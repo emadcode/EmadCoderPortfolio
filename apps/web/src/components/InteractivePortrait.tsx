@@ -95,20 +95,20 @@ export function InteractivePortrait({ imageUrl, size = 'lg' }: InteractivePortra
             <Scan className="h-3 w-3" />
             <span>{depthScan ? 'SCAN ON' : 'DEPTH SCAN'}</span>
           </button>
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#06080C]/90 via-[#06080C]/30 to-transparent p-3.5">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#06080C] via-[#06080C]/80 to-transparent p-3.5 pt-10">
             <div className="flex items-center justify-between gap-2 font-mono-tech text-[10px]">
-              <span className="inline-flex items-center gap-1 text-[#10B981]">
-                <ShieldCheck className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-1 font-medium text-[#34D399]">
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
                 {isAr ? 'صورة GitHub الحقيقية' : 'VERIFIED GITHUB AVATAR'}
               </span>
               <a
                 href="https://github.com/emadcode"
                 target="_blank"
                 rel="noreferrer"
-                className="pointer-events-auto inline-flex items-center gap-1 text-[#38BDF8] hover:underline"
+                className="pointer-events-auto inline-flex items-center gap-1 font-medium text-[#60A5FA] hover:underline"
               >
                 <span>@emadcode</span>
-                <ExternalLink className="h-2.5 w-2.5" />
+                <ExternalLink className="h-2.5 w-2.5 shrink-0" />
               </a>
             </div>
           </div>

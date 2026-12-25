@@ -2,6 +2,7 @@
 @source not "../public";
 
 :root {
+  color-scheme: dark;
   --bg-primary: #08090c;
   --bg-surface: #111318;
   --bg-elevated: #1a1d24;
@@ -14,6 +15,7 @@
 }
 
 html.light {
+  color-scheme: light;
   --bg-primary: #f5f7fa;
   --bg-surface: #ffffff;
   --bg-elevated: #e9edf3;

@@ -206,11 +206,11 @@ export function Navbar() {
             })}
           </nav>
 
-          <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-3">
+          <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-3 md:hidden">
             <button
               type="button"
               onClick={toggleSound}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] px-3 py-1.5 text-xs text-[var(--text-secondary)]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] px-3 py-1.5 text-xs text-[var(--text-secondary)] sm:hidden"
             >
               {soundEnabled ? <Volume2 className="h-3.5 w-3.5 text-[#377DFF]" /> : <VolumeX className="h-3.5 w-3.5" />}
               <span>{isAr ? 'الصوت' : 'Sound'}</span>

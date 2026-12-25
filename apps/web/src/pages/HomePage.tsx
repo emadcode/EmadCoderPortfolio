@@ -227,9 +227,9 @@ export function HomePage() {
         id="ch-boot"
         className="relative mx-auto flex min-h-[540px] max-w-7xl items-center px-4 py-8 sm:px-6 lg:min-h-[min(calc(100vh-64px),840px)] lg:px-8 lg:py-10"
       >
-        <div className="grid w-full items-center gap-8 lg:grid-cols-12 lg:gap-10">
+        <div className="grid w-full min-w-0 grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
           {/* LEFT 7 COLS: Prominent Real Portrait Card + Editorial Type + Minimal CTAs */}
-          <div className="space-y-6 lg:col-span-7">
+          <div className="min-w-0 space-y-6 lg:col-span-7">
             {/* Prominent Personal Portrait Identity Card on Screen #1 */}
             <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-5">
               <div
@@ -246,11 +246,15 @@ export function HomePage() {
                   className="absolute bottom-2 right-2 h-3 w-3 rounded-full border-2 border-[#08090C] bg-[#10B981]"
                 />
               </div>
-              <div className="min-w-0 space-y-1">
-                <p className="font-mono-tech text-xs font-semibold uppercase tracking-widest text-[var(--text-primary)]">
+              <div className="min-w-0 max-w-full space-y-1">
+                <p
+                  className={`font-mono-tech text-xs font-semibold text-[var(--text-primary)] ${
+                    isAr ? 'tracking-normal' : 'uppercase tracking-widest'
+                  }`}
+                >
                   {isAr ? 'عماد عبد الحليم أحمد' : 'Emad Abdelhalim Ahmed'}
                 </p>
-                <p className="text-xs text-[var(--text-muted)] sm:text-sm">
+                <p className="break-words text-xs text-[var(--text-muted)] sm:text-sm">
                   {isAr
                     ? 'القاهرة، مصر · متخصص هاردوير ومطور بالذكاء الاصطناعي'
                     : 'Cairo, Egypt · Hardware Specialist & AI-Assisted Developer'}
@@ -259,7 +263,7 @@ export function HomePage() {
                   href="#ch-identity"
                   className="inline-block pt-1 font-mono-tech text-[11px] font-medium text-[#377DFF] underline-offset-4 hover:underline"
                 >
-                  {isAr ? 'استكشف القصة والـ Depth Scan ←' : 'Read personal story & Depth Scan →'}
+                  {isAr ? 'استكشف القصة وخاصية Depth Scan ←' : 'Read personal story & Depth Scan →'}
                 </a>
                 {spiderSense && (
                   <p className="pt-0.5 font-mono-tech text-[10px] font-bold tracking-wider text-[#EF4444]">
@@ -291,22 +295,22 @@ export function HomePage() {
             </div>
 
             {/* Minimal Rounded-Full Editorial CTAs */}
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
               <Magnetic>
                 <a
                   href="#ch-systems"
-                  className="inline-flex items-center gap-2 rounded-full bg-[#F5F7FA] px-5 py-2.5 text-sm font-semibold text-[#08090C] transition hover:bg-white sm:px-6 sm:py-3 dark:bg-[#F5F7FA] dark:text-[#08090C]"
+                  className="inline-flex max-w-full items-center gap-2 rounded-full bg-[#F5F7FA] px-4 py-2.5 text-sm font-semibold text-[#08090C] transition hover:bg-white sm:px-6 sm:py-3 dark:bg-[#F5F7FA] dark:text-[#08090C]"
                   style={isLight ? { backgroundColor: '#08090C', color: '#F5F7FA' } : undefined}
                 >
                   <span>{t.exploreBtn}</span>
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" />
                 </a>
               </Magnetic>
 
               <Magnetic>
                 <Link
                   to="/contact"
-                  className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-transparent px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition hover:border-[#377DFF] sm:px-6 sm:py-3"
+                  className="inline-flex max-w-full items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-transparent px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] transition hover:border-[#377DFF] sm:px-6 sm:py-3"
                 >
                   <span>{t.contactBtn}</span>
                 </Link>
@@ -317,7 +321,9 @@ export function HomePage() {
                 onClick={() => setHeroModel(heroModel === 'mask' ? 'core' : 'mask')}
                 className="px-2 py-2 font-mono-tech text-[11px] text-[var(--text-muted)] underline-offset-4 transition hover:text-[#377DFF] hover:underline"
               >
-                {heroModel === 'mask' ? 'View Silicon Core' : 'View 3D Hero Bust'}
+                {heroModel === 'mask'
+                  ? isAr ? 'عرض نواة المعالج 3D' : 'View Silicon Core'
+                  : isAr ? 'عرض المجسم الرئيسي 3D' : 'View 3D Hero Bust'}
               </button>
 
               {heroModel === 'core' && (
@@ -331,17 +337,28 @@ export function HomePage() {
               )}
             </div>
 
-            {/* Clean Hairline Spec Pills (zero awkward trailing middots on mobile!) */}
+            {/* Clean Hairline Spec Pills (translated cleanly in Arabic RTL, zero bidi reversal) */}
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[var(--border-subtle)] pt-4 font-mono-tech text-[11px] text-[var(--text-muted)]">
-              <span><strong className="text-[var(--text-primary)]">10 yrs</strong> Hardware</span>
-              <span><strong className="text-[var(--text-primary)]">3 yrs</strong> Programming</span>
-              <span><strong className="text-[var(--text-primary)]">B.Sc.</strong> Information Systems</span>
-              <span>ALX</span>
+              {isAr ? (
+                <>
+                  <span><strong className="text-[var(--text-primary)]">10 سنوات</strong> هاردوير</span>
+                  <span><strong className="text-[var(--text-primary)]">3 سنوات</strong> برمجة</span>
+                  <span><strong className="text-[var(--text-primary)]">بكالوريوس</strong> نظم المعلومات</span>
+                  <span dir="ltr">ALX</span>
+                </>
+              ) : (
+                <>
+                  <span><strong className="text-[var(--text-primary)]">10 yrs</strong> Hardware</span>
+                  <span><strong className="text-[var(--text-primary)]">3 yrs</strong> Programming</span>
+                  <span><strong className="text-[var(--text-primary)]">B.Sc.</strong> Information Systems</span>
+                  <span>ALX</span>
+                </>
+              )}
             </div>
           </div>
 
           {/* RIGHT 5 COLS: Dedicated Unobstructed Aspect-Aware 3D Bust Stage */}
-          <div className="relative mx-auto w-full max-w-md lg:col-span-5 lg:max-w-none" data-cursor="3D">
+          <div className="relative mx-auto w-full min-w-0 max-w-md lg:col-span-5 lg:max-w-none" data-cursor="3D">
             {/* Soft Studio Backlight Glow */}
             <div
               aria-hidden="true"
@@ -397,14 +414,16 @@ export function HomePage() {
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 font-mono-tech text-[10px] text-[var(--text-muted)]">
               <span>
                 {heroModel === 'mask'
-                  ? 'Move pointer to track · Click for reaction'
+                  ? isAr
+                    ? 'حرّك المؤشر للتتبع · انقر للتفاعل'
+                    : 'Move pointer to track · Click for reaction'
                   : selectedStratum
                     ? isAr ? STRATUM_INFO[selectedStratum].ar : STRATUM_INFO[selectedStratum].en
-                    : 'Interactive Silicon Core'}
+                    : isAr ? 'نواة السيليكون التفاعلية' : 'Interactive Silicon Core'}
               </span>
               {heroModel === 'mask' && (
-                <span>
-                  3D model:{' '}
+                <span dir="ltr">
+                  {isAr ? 'نموذج 3D: ' : '3D model: '}
                   <a
                     href="https://sketchfab.com/3d-models/spider-man-spider-man-no-way-home-2cb11e591cc44357bffc6e23931a78e2"
                     target="_blank"
@@ -425,9 +444,9 @@ export function HomePage() {
           02 / IDENTITY — Hardware-to-Code Bus Trace + Real Workstation Photo
          ============================================================ */}
       <section id="ch-identity" className="reveal-chapter relative mx-auto max-w-7xl border-t border-[var(--border-subtle)] px-4 py-24 sm:px-6">
-        <div className="grid items-center gap-12 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-6">
-            <p className="font-mono-tech text-xs uppercase tracking-widest text-[#377DFF]">
+        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+          <div className="min-w-0 space-y-6 lg:col-span-6">
+            <p className={`font-mono-tech text-xs text-[#377DFF] ${isAr ? 'tracking-normal' : 'uppercase tracking-widest'}`}>
               02 / 07 · {isAr ? 'الهوية والمسار' : 'IDENTITY & TRACE'}
             </p>
             <h2 className="font-display text-3xl font-bold leading-tight sm:text-5xl">
@@ -444,8 +463,8 @@ export function HomePage() {
               {BUS_TRACE.map((row) => (
                 <div key={row.idx} className="grid grid-cols-12 items-center gap-2 py-3.5 text-xs">
                   <span className="col-span-1 font-mono-tech text-[var(--text-muted)]">{row.idx}</span>
-                  <div className="col-span-8">
-                    <p className="font-mono-tech font-semibold text-[#38BDF8]">{row.node}</p>
+                  <div className="col-span-8 min-w-0">
+                    <p className="break-words font-mono-tech text-[11px] font-semibold text-[#38BDF8] sm:text-xs">{row.node}</p>
                     <p className="mt-0.5 text-[var(--text-secondary)]">
                       {isAr ? row.labelAr : row.labelEn}
                     </p>
@@ -538,7 +557,7 @@ export function HomePage() {
                 {activeLabTab === 'laptop' && <Wrench className="h-4 w-4" />}
                 {activeLabTab === 'os' && <Monitor className="h-4 w-4" />}
                 <span>{isAr ? lab.ctaAr : lab.ctaEn}</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" />
               </Link>
             </div>
           </div>
@@ -551,7 +570,7 @@ export function HomePage() {
       <section id="ch-systems" className="reveal-chapter relative mx-auto max-w-7xl border-t border-[var(--border-subtle)] px-4 py-24 sm:px-6">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="font-mono-tech text-xs uppercase tracking-widest text-[#377DFF]">
+            <p className={`font-mono-tech text-xs text-[#377DFF] ${isAr ? 'tracking-normal' : 'uppercase tracking-widest'}`}>
               04 / 07 · {isAr ? 'مكتبة الأنظمة والمشاريع' : 'SELECTED SYSTEMS'}
             </p>
             <h2 className="mt-1 font-display text-3xl font-bold sm:text-5xl">
@@ -692,7 +711,7 @@ export function HomePage() {
          ============================================================ */}
       <section id="ch-signals" className="reveal-chapter relative mx-auto max-w-7xl border-t border-[var(--border-subtle)] px-4 py-24 sm:px-6">
         <div className="mb-8">
-          <p className="font-mono-tech text-xs uppercase tracking-widest text-[#377DFF]">
+          <p className={`font-mono-tech text-xs text-[#377DFF] ${isAr ? 'tracking-normal' : 'uppercase tracking-widest'}`}>
             05 / 07 · {isAr ? 'نشاط GitHub المباشر' : 'LIVE GITHUB SIGNALS'}
           </p>
           <h2 className="mt-1 font-display text-3xl font-bold sm:text-4xl">
@@ -707,7 +726,7 @@ export function HomePage() {
          ============================================================ */}
       <section id="ch-gaming" className="reveal-chapter relative mx-auto max-w-7xl border-t border-[var(--border-subtle)] px-4 py-24 sm:px-6">
         <div className="mb-8">
-          <p className="font-mono-tech text-xs uppercase tracking-widest text-[#F59E0B]">
+          <p className={`font-mono-tech text-xs text-[#F59E0B] ${isAr ? 'tracking-normal' : 'uppercase tracking-widest'}`}>
             06 / 07 · {isAr ? 'عالم الألعاب' : 'GAMING SANCTUARY'}
           </p>
           <h2 className="mt-1 font-display text-3xl font-bold sm:text-5xl">
@@ -721,9 +740,9 @@ export function HomePage() {
           07 / SIGNAL — Closing Split + Embedded Live Terminal
          ============================================================ */}
       <section id="ch-signal" className="reveal-chapter relative mx-auto max-w-7xl border-t border-[var(--border-subtle)] px-4 py-24 sm:px-6">
-        <div className="grid items-center gap-12 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-6">
-            <p className="font-mono-tech text-xs uppercase tracking-widest text-[#377DFF]">
+        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+          <div className="min-w-0 space-y-6 lg:col-span-6">
+            <p className={`font-mono-tech text-xs text-[#377DFF] ${isAr ? 'tracking-normal' : 'uppercase tracking-widest'}`}>
               07 / 07 · {isAr ? 'قناة اتصال مفتوحة' : 'OPEN SIGNAL'}
             </p>
             <h2
@@ -750,17 +769,17 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={copyEmail}
-                className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 font-mono-tech text-sm font-semibold hover:border-[#377DFF]"
+                className="inline-flex max-w-full items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 font-mono-tech text-xs font-semibold hover:border-[#377DFF] sm:px-4 sm:text-sm"
               >
-                <span>emad.abdelhalim.dev@gmail.com</span>
-                {copiedEmail ? <Check className="h-4 w-4 text-[#10B981]" /> : <Copy className="h-4 w-4 text-[#377DFF]" />}
+                <span className="truncate">emad.abdelhalim.dev@gmail.com</span>
+                {copiedEmail ? <Check className="h-4 w-4 shrink-0 text-[#10B981]" /> : <Copy className="h-4 w-4 shrink-0 text-[#377DFF]" />}
               </button>
               <Link
                 to="/contact"
                 className="inline-flex items-center gap-2 rounded-md bg-[#377DFF] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#5390FF]"
               >
                 <span>{t.contactBtn}</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" />
               </Link>
             </div>
 
@@ -780,7 +799,7 @@ export function HomePage() {
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-[#222836] bg-[#08090C] shadow-2xl lg:col-span-6">
+          <div className="min-w-0 overflow-hidden rounded-xl border border-[#222836] bg-[#08090C] shadow-2xl lg:col-span-6">
             <div className="flex items-center justify-between border-b border-[#222836] bg-[#11141B] px-4 py-2.5 font-mono-tech text-xs">
               <span className="text-[#377DFF]">● EMAD@SYSTEM: ~</span>
               <span className="text-[#8B93A1]">Try: neofetch, gaming, projects</span>

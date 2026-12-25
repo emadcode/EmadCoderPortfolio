@@ -81,20 +81,20 @@ export function AIAssistantWidget() {
   if (pathname === '/os') return null;
 
   return (
-    <div className="fixed bottom-5 right-5 z-40">
+    <div className="fixed bottom-4 right-4 z-40 sm:bottom-5 sm:right-5">
       {!open ? (
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Open AI Portfolio Assistant"
-          className="flex items-center gap-2 rounded-full bg-[#377DFF] px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-[#5390FF]"
+          className="flex items-center gap-2 rounded-full bg-[#377DFF] p-2.5 text-sm font-semibold text-white shadow-lg transition hover:bg-[#5390FF] sm:px-4 sm:py-3"
         >
           <Bot className="h-5 w-5" />
           <span className="hidden sm:inline">{language === 'ar' ? 'المساعد الذكي' : 'AI Assistant'}</span>
         </button>
       ) : (
         <div
-          className="flex h-[460px] w-[340px] flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-2xl sm:w-[380px]"
+          className="flex h-[460px] max-h-[calc(100vh-110px)] w-[min(calc(100vw-32px),380px)] flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-2xl"
           role="dialog"
           aria-label="AI Portfolio Assistant"
         >
