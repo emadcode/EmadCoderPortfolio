@@ -38,8 +38,8 @@ describe('validatePCCompatibility', () => {
     expect(codes).toContain('PSU_HEADROOM');
   });
 
-  it('validates all 8 PC build category presets are mutually compatible', () => {
-    expect(PC_BUILD_CATEGORIES).toHaveLength(8);
+  it('validates all 9 PC build category presets are mutually compatible', () => {
+    expect(PC_BUILD_CATEGORIES).toHaveLength(9);
     for (const preset of PC_BUILD_CATEGORIES) {
       const result = validatePCCompatibility({
         cpu: byId(preset.selection.cpu),

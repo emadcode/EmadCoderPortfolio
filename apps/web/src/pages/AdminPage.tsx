@@ -1,9 +1,10 @@
+import { PC_BUILD_CATEGORIES, RGB_PRESETS } from '@emadcoder/shared';
 import { Database, Download, Gamepad2, LogOut, RefreshCw, Shield, Sliders, Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../lib/api.js';
 import { useAppStore } from '../store/useAppStore.js';
 
-type AdminTab = 'overview' | 'profile' | 'projects' | 'gaming' | 'media' | 'inbox' | 'appearance' | 'preview' | 'system';
+type AdminTab = 'overview' | 'profile' | 'projects' | 'hardware' | 'gaming' | 'media' | 'inbox' | 'appearance' | 'preview' | 'system';
 
 export function AdminPage() {
   const {
@@ -242,6 +243,7 @@ export function AdminPage() {
             ['overview', isAr ? 'نظرة عامة' : 'Overview'],
             ['profile', isAr ? 'الملف الشخصي' : 'Profile'],
             ['projects', isAr ? 'المشاريع' : 'Projects'],
+            ['hardware', isAr ? 'معرض الهاردوير' : 'Hardware Lab'],
             ['gaming', isAr ? 'الألعاب' : 'Gaming'],
             ['media', isAr ? 'الوسائط و 3D' : 'Media & 3D'],
             ['inbox', isAr ? 'الرسائل والطلبات' : 'Inbox & Requests'],
@@ -769,6 +771,55 @@ export function AdminPage() {
           >
             Save Settings
           </button>
+        </div>
+      )}
+
+      {tab === 'hardware' && (
+        <div className="space-y-4">
+          <div className="surface-panel rounded-xl p-5">
+            <h2 className="font-display text-lg font-bold">
+              {isAr ? 'إدارة تجميعات معرض الهاردوير (9 فئات)' : 'Hardware Showroom Build Presets (9 Categories)'}
+            </h2>
+            <p className="mt-1 text-xs text-[var(--text-muted)]">
+              {isAr
+                ? 'يمكنك تعديل صور التجميعات أو نماذج GLB أو إعدادات RGB الافتراضية وحفظها عبر إعدادات النظام.'
+                : 'Manage reference images, default RGB presets, and visibility for all nine Hardware Showroom builds.'}
+            </p>
+            <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+              {PC_BUILD_CATEGORIES.map((b) => (
+                <div key={b.id} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
+                  <img
+                    src={`${import.meta.env.BASE_URL}${b.image}`}
+                    alt={b.titleEn}
+                    className="aspect-[16/10] w-full rounded-lg object-cover"
+                  />
+                  <p className="mt-2 font-display text-sm font-bold">{isAr ? b.titleAr : b.titleEn}</p>
+                  <p className="font-mono-tech text-[10px] text-[#377DFF]">
+                    RGB: {RGB_PRESETS.find((r) => r.id === b.defaultRgbPreset)?.labelEn ?? b.defaultRgbPreset} · {b.gpuModelVariant.toUpperCase()} / {b.coolerModelVariant.toUpperCase()}
+                  </p>
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                await apiFetch('/api/v1/admin/settings', {
+                  method: 'PUT',
+                  headers: { 'X-CSRF-Token': csrfToken },
+                  body: JSON.stringify({
+                    theme: {
+                      hardware_showroom_enabled: true,
+                      hardware_rgb_default: 'arctic-white',
+                    },
+                  }),
+                });
+                setFeedback('Hardware Showroom configuration saved.');
+              }}
+              className="mt-4 rounded-lg bg-[#377DFF] px-4 py-2 text-xs font-semibold text-white"
+            >
+              {isAr ? 'حفظ إعدادات المعرض' : 'Save Hardware Settings'}
+            </button>
+          </div>
         </div>
       )}
 

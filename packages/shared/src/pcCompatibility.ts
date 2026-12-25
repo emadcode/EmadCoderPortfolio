@@ -5,6 +5,7 @@ export interface PCComponentSpec {
   brand: string;
   descriptionEn: string;
   descriptionAr: string;
+  image?: string;
   specs: {
     socket?: string;
     chipset?: string;
@@ -40,6 +41,13 @@ export interface PCBuildCategoryPreset {
   titleAr: string;
   summaryEn: string;
   summaryAr: string;
+  workloadEn: string;
+  workloadAr: string;
+  image: string;
+  defaultRgbPreset: string;
+  gpuModelVariant: 'fe' | 'trio';
+  coolerModelVariant: 'air' | 'aio';
+  chassisTone: 'dark' | 'white' | 'graphite';
   highlights: string[];
   accentColor: string;
   selection: {
@@ -52,6 +60,35 @@ export interface PCBuildCategoryPreset {
     case: string;
     cooling: string;
     accessory: string;
+  };
+}
+
+export interface RGBPresetConfig {
+  id: string;
+  labelEn: string;
+  labelAr: string;
+  color: string;
+  mode: 'static' | 'breathing' | 'off';
+  brightness: number;
+}
+
+export interface LaptopCategorySpec {
+  id: 'business' | 'gaming' | 'thin-light' | 'workstation';
+  titleEn: string;
+  titleAr: string;
+  summaryEn: string;
+  summaryAr: string;
+  image: string;
+  modelVariant: 'gaming' | 'pro';
+  accentColor: string;
+  upgradeabilityNoteEn: string;
+  upgradeabilityNoteAr: string;
+  specs: {
+    display: string;
+    cpuClass: string;
+    ram: string;
+    storage: string;
+    cooling: string;
   };
 }
 

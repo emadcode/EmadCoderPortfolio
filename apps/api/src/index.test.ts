@@ -81,7 +81,7 @@ describe('EmadCoder Portfolio API v1', () => {
     const cats = await app.request('/api/v1/pc-build-categories', {}, env);
     expect(cats.status).toBe(200);
     const catsJson = (await cats.json()) as { categories: Array<unknown>; isExampleOnly: boolean };
-    expect(catsJson.categories).toHaveLength(8);
+    expect(catsJson.categories).toHaveLength(9);
     expect(catsJson.isExampleOnly).toBe(true);
 
     const bad = await app.request(
