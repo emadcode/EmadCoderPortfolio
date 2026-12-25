@@ -314,6 +314,94 @@ adminRoutes.delete('/projects/:slug', requireAdmin, async (c) => {
   return c.json({ ok: true });
 });
 
+adminRoutes.post('/skills', requireAdmin, async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as {
+    slug?: string;
+    nameEn?: string;
+    nameAr?: string;
+    categorySlug?: string;
+    tier?: 'core' | 'project' | 'learning';
+  };
+  if (!body.slug || !body.nameEn || !body.nameAr) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR' }, 400);
+  }
+  await c.env.DB.prepare(
+    `INSERT INTO skills (id, slug, name_en, name_ar, category_slug, tier, status)
+     VALUES (?, ?, ?, ?, ?, ?, 'published')
+     ON CONFLICT(slug) DO UPDATE SET name_en = excluded.name_en, name_ar = excluded.name_ar, tier = excluded.tier`,
+  )
+    .bind(`sk-${body.slug}`, body.slug, body.nameEn, body.nameAr, body.categorySlug || 'core', body.tier || 'core')
+    .run();
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'upsert_skill', 'skill', body.slug);
+  return c.json({ ok: true }, 201);
+});
+
+adminRoutes.post('/services', requireAdmin, async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as {
+    slug?: string;
+    titleEn?: string;
+    titleAr?: string;
+    descriptionEn?: string;
+    descriptionAr?: string;
+    category?: string;
+  };
+  if (!body.slug || !body.titleEn || !body.titleAr) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR' }, 400);
+  }
+  await c.env.DB.prepare(
+    `INSERT INTO services (id, slug, title_en, title_ar, description_en, description_ar, category, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'published')
+     ON CONFLICT(slug) DO UPDATE SET title_en = excluded.title_en, title_ar = excluded.title_ar,
+       description_en = excluded.description_en, description_ar = excluded.description_ar`,
+  )
+    .bind(
+      `srv-${body.slug}`,
+      body.slug,
+      body.titleEn,
+      body.titleAr,
+      body.descriptionEn || '',
+      body.descriptionAr || '',
+      body.category || 'diagnostics',
+    )
+    .run();
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'upsert_service', 'service', body.slug);
+  return c.json({ ok: true }, 201);
+});
+
+adminRoutes.post('/gaming', requireAdmin, async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as {
+    slug?: string;
+    title?: string;
+    platform?: string;
+    genre?: string;
+    descriptionEn?: string;
+    descriptionAr?: string;
+    accentColor?: string;
+  };
+  if (!body.slug || !body.title) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR' }, 400);
+  }
+  await c.env.DB.prepare(
+    `INSERT INTO gaming_library (id, slug, title, platform, genre, description_en, description_ar, accent_color, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'published')
+     ON CONFLICT(slug) DO UPDATE SET title = excluded.title, platform = excluded.platform,
+       genre = excluded.genre, description_en = excluded.description_en, description_ar = excluded.description_ar`,
+  )
+    .bind(
+      `gm-${body.slug}`,
+      body.slug,
+      body.title,
+      body.platform || 'PlayStation / PC',
+      body.genre || 'Action',
+      body.descriptionEn || '',
+      body.descriptionAr || '',
+      body.accentColor || '#377DFF',
+    )
+    .run();
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'upsert_game', 'gaming', body.slug);
+  return c.json({ ok: true }, 201);
+});
+
 adminRoutes.get('/messages', requireAdmin, async (c) => {
   const contacts = await c.env.DB.prepare('SELECT * FROM contact_messages ORDER BY created_at DESC LIMIT 100').all();
   const serviceRequests = await c.env.DB.prepare(

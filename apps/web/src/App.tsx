@@ -44,6 +44,23 @@ function AppShell() {
   }, [language]);
 
   useEffect(() => {
+    const isProdDomain =
+      window.location.hostname === 'emadcoder.com' ||
+      window.location.hostname === 'www.emadcoder.com';
+    let meta = document.querySelector('meta[name="robots"]') as HTMLMetaElement | null;
+    if (!isProdDomain) {
+      if (!meta) {
+        meta = document.createElement('meta');
+        meta.name = 'robots';
+        document.head.appendChild(meta);
+      }
+      meta.content = 'noindex, nofollow';
+    } else if (meta) {
+      meta.content = 'index, follow';
+    }
+  }, []);
+
+  useEffect(() => {
     const root = document.documentElement;
     const isLight =
       theme === 'light' ||

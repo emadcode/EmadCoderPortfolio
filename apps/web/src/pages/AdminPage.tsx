@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { apiFetch } from '../lib/api.js';
 import { useAppStore } from '../store/useAppStore.js';
 
-type AdminTab = 'overview' | 'profile' | 'projects' | 'inbox' | 'appearance' | 'system';
+type AdminTab = 'overview' | 'profile' | 'projects' | 'inbox' | 'appearance' | 'preview' | 'system';
 
 export function AdminPage() {
   const { language, setLanguage } = useAppStore();
@@ -45,6 +45,31 @@ export function AdminPage() {
     animation_intensity: 'normal',
     maintenance_mode: false,
     assistant_enabled: true,
+  });
+
+  // Profile form
+  const [profileForm, setProfileForm] = useState({
+    brandName: 'EMAD CODER',
+    fullNameEn: 'Emad Abdelhalim Ahmed',
+    fullNameAr: 'عماد عبد الحليم أحمد',
+    taglinePrimaryEn: 'I Fix. I Build. I Code.',
+    taglinePrimaryAr: 'أُصلِح. أبني. أُبرمج.',
+    taglineSecondaryEn: 'From Hardware to Digital Worlds.',
+    taglineSecondaryAr: 'من عالم الهاردوير إلى العوالم الرقمية.',
+    headlineEn: 'Hardware Specialist & AI-Assisted Developer',
+    headlineAr: 'متخصص هاردوير ومطور برمجيات مدعوم بالذكاء الاصطناعي',
+    bioEn:
+      'Emad has been passionate about computers and technology since childhood. He developed practical experience in computer hardware, custom PC builds, operating systems, and technical troubleshooting before expanding into programming, web development, automation, and AI-assisted software development.',
+    bioAr:
+      'شغوف بالكمبيوتر والتكنولوجيا منذ الطفولة. طوّر عماد خبرة عملية قوية في صيانة الهاردوير، تجميع أجهزة الكمبيوتر الاحترافية، أنظمة التشغيل، وحل المشكلات التقنية قبل التوسع في البرمجة وتطوير الويب والأتمتة وتطوير البرمجيات بمساعدة الذكاء الاصطناعي.',
+    locationEn: 'Cairo, Egypt',
+    locationAr: 'القاهرة، مصر',
+    email: 'emad.abdelhalim.dev@gmail.com',
+    hardwareYears: 10,
+    programmingYears: 3,
+    age: 24,
+    avatarUrl: '',
+    cvUrl: '',
   });
 
   const loadDashboard = async () => {
@@ -175,9 +200,11 @@ export function AdminPage() {
         {(
           [
             ['overview', isAr ? 'نظرة عامة' : 'Overview'],
+            ['profile', isAr ? 'الملف الشخصي' : 'Profile'],
             ['projects', isAr ? 'المشاريع' : 'Projects'],
             ['inbox', isAr ? 'الرسائل والطلبات' : 'Inbox & Requests'],
             ['appearance', isAr ? 'المظهر و 3D' : 'Appearance & 3D'],
+            ['preview', isAr ? 'معاينة حية' : 'Live Preview'],
             ['system', isAr ? 'النظام والنسخ الاحتياطي' : 'System & Backup'],
           ] as Array<[AdminTab, string]>
         ).map(([key, label]) => (
@@ -219,6 +246,70 @@ export function AdminPage() {
             <p className="mt-1 font-mono-tech text-2xl font-bold">{overview.pcBuilds}</p>
           </div>
         </div>
+      )}
+
+      {tab === 'profile' && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            await apiFetch('/api/v1/admin/profile', {
+              method: 'PUT',
+              headers: { 'X-CSRF-Token': csrfToken },
+              body: JSON.stringify(profileForm),
+            });
+            setFeedback('Profile updated in database.');
+          }}
+          className="surface-panel grid gap-4 rounded-xl p-6 md:grid-cols-2"
+        >
+          <input
+            type="text"
+            value={profileForm.fullNameEn}
+            onChange={(e) => setProfileForm({ ...profileForm, fullNameEn: e.target.value })}
+            placeholder="Full Name (EN)"
+            className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
+          />
+          <input
+            type="text"
+            value={profileForm.fullNameAr}
+            onChange={(e) => setProfileForm({ ...profileForm, fullNameAr: e.target.value })}
+            placeholder="Full Name (AR)"
+            className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
+          />
+          <input
+            type="text"
+            value={profileForm.headlineEn}
+            onChange={(e) => setProfileForm({ ...profileForm, headlineEn: e.target.value })}
+            placeholder="Headline (EN)"
+            className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
+          />
+          <input
+            type="text"
+            value={profileForm.headlineAr}
+            onChange={(e) => setProfileForm({ ...profileForm, headlineAr: e.target.value })}
+            placeholder="Headline (AR)"
+            className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
+          />
+          <textarea
+            rows={3}
+            value={profileForm.bioEn}
+            onChange={(e) => setProfileForm({ ...profileForm, bioEn: e.target.value })}
+            placeholder="Bio (EN)"
+            className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
+          />
+          <textarea
+            rows={3}
+            value={profileForm.bioAr}
+            onChange={(e) => setProfileForm({ ...profileForm, bioAr: e.target.value })}
+            placeholder="Bio (AR)"
+            className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
+          />
+          <button
+            type="submit"
+            className="w-fit rounded-lg bg-[#377DFF] px-5 py-2 text-xs font-semibold text-white"
+          >
+            Save Profile
+          </button>
+        </form>
       )}
 
       {tab === 'projects' && (
@@ -397,6 +488,18 @@ export function AdminPage() {
           >
             Save Settings
           </button>
+        </div>
+      )}
+
+      {tab === 'preview' && (
+        <div className="surface-panel overflow-hidden rounded-xl">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-2 text-xs">
+            <span className="font-mono-tech text-[#377DFF]">LIVE WEBSITE PREVIEW (/)</span>
+            <a href="/" target="_blank" rel="noreferrer" className="text-[#377DFF] hover:underline">
+              Open in New Tab ↗
+            </a>
+          </div>
+          <iframe title="Live Portfolio Preview" src="/" className="h-[620px] w-full border-0" />
         </div>
       )}
 
