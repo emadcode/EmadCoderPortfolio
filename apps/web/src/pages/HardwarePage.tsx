@@ -325,13 +325,19 @@ export function HardwarePage() {
                   : 'radial-gradient(circle at 55% 40%, #1F2636 0%, #111622 58%, #090C12 100%)',
               }}
             >
-              {/* Floating Top Controls */}
-              <div className="pointer-events-auto absolute left-3 right-3 top-3 z-20 flex flex-wrap items-center justify-between gap-2">
+              {/* Normal-flow Top Studio Controls Bar (zero overlap on mobile or exploded view!) */}
+              <div
+                className={`relative z-20 flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2.5 backdrop-blur-md ${
+                  isLight
+                    ? 'border-black/10 bg-white/85 text-[#0F172A]'
+                    : 'border-white/10 bg-[#0A0D14]/80 text-[#CBD5E1]'
+                }`}
+              >
                 <div
-                  className={`flex flex-wrap items-center gap-1 rounded-full border p-1 backdrop-blur-md ${
+                  className={`flex flex-wrap items-center gap-1 rounded-full border p-1 ${
                     isLight
-                      ? 'border-black/15 bg-white/85 text-[#0F172A]'
-                      : 'border-white/15 bg-[#0A0D14]/80 text-[#CBD5E1]'
+                      ? 'border-black/10 bg-black/[0.03] text-[#0F172A]'
+                      : 'border-white/15 bg-white/[0.04] text-[#CBD5E1]'
                   }`}
                 >
                   {CAMERA_BUTTONS.map((btn) => (
