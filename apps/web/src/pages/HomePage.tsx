@@ -1,64 +1,37 @@
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Cpu, Layers, Monitor, ShieldCheck, Terminal } from 'lucide-react';
-import { useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { ArrowRight, Cpu, Gamepad2, Layers, Monitor, ShieldCheck, Terminal, Wrench } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { HeroRigScene, type RigComponentId } from '../components/three/HeroRigScene.js';
+import { Magnetic } from '../components/MagneticButton.js';
+import { ScrollHud } from '../components/ScrollHud.js';
+import { EmadStudioScene, type StudioZone } from '../components/three/EmadStudioScene.js';
 import { SceneContainer } from '../components/three/SceneContainer.js';
 import { fetchProfileWithFallback, fetchProjectsWithFallback } from '../lib/api.js';
 import { translations } from '../lib/i18n.js';
 import { useAppStore } from '../store/useAppStore.js';
 
-const PART_DETAILS: Record<RigComponentId, { titleEn: string; titleAr: string; descEn: string; descAr: string }> = {
-  cpu: {
-    titleEn: 'CPU — Core Processing',
-    titleAr: 'المعالج — نواة الأداء',
-    descEn: 'Socket selection, thermal paste application, VRM pairing, and multi-core workload tuning.',
-    descAr: 'اختيار المقبس المناسب، تبريد المعالج، وتوزيع الأحمال البرمجية.',
-  },
-  gpu: {
-    titleEn: 'GPU — Graphics & Compute',
-    titleAr: 'كرت الشاشة — الرسوميات والحوسبة',
-    descEn: 'PCIe bandwidth, driver stability, display calibration, and gaming/3D rendering optimization.',
-    descAr: 'توافق PCIe، استقرار التعريفات، وتحسين أداء الألعاب والتصميم.',
-  },
-  motherboard: {
-    titleEn: 'Motherboard — System Architecture',
-    titleAr: 'اللوحة الأم — معمارية النظام',
-    descEn: 'Chipset lanes, BIOS/UEFI configuration, form-factor fitment, and peripheral I/O diagnostics.',
-    descAr: 'تخطيط المسارات، إعدادات BIOS/UEFI، وتشخيص الأعطال.',
-  },
-  ram: {
-    titleEn: 'Memory — Dual-Channel DDR',
-    titleAr: 'الذاكرة العشوائية — DDR',
-    descEn: 'DDR4/DDR5 compatibility, XMP/EXPO stability, and capacity planning for dev & gaming.',
-    descAr: 'توافق DDR4/DDR5، استقرار الترددات، وتخطيط السعة للبرمجة والألعاب.',
-  },
-  ssd: {
-    titleEn: 'NVMe Storage — Fast I/O',
-    titleAr: 'تخزين NVMe — سرعة الإقلاع',
-    descEn: 'Clean OS partitioning, NVMe thermal pads, and health diagnostics.',
-    descAr: 'تقسيم الأقراص النظيف، تثبيت النظام، وفحص سلامة التخزين.',
-  },
-  cooling: {
-    titleEn: 'Thermal & Airflow System',
-    titleAr: 'نظام التبريد وتدفق الهواء',
-    descEn: 'Fan curves, AIO vs air cooler clearance, and acoustic/thermal balancing.',
-    descAr: 'منحنيات المراوح، اختيار التبريد الهوائي أو المائي، وخفض الحرارة.',
-  },
-  psu: {
-    titleEn: 'Power Supply Unit',
-    titleAr: 'مزود الطاقة PSU',
-    descEn: 'Wattage headroom calculation, 80+ efficiency, and clean modular cabling.',
-    descAr: 'حساب القدرة المناسبة للأحمال، الكفاءة، وتنظيم الكابلات.',
-  },
-};
+gsap.registerPlugin(ScrollTrigger);
+
+const CHAPTERS = [
+  { id: 'ch-boot', label: 'BOOT' },
+  { id: 'ch-identity', label: 'IDENTITY' },
+  { id: 'ch-hardware', label: 'HARDWARE' },
+  { id: 'ch-systems', label: 'SYSTEMS' },
+  { id: 'ch-gaming', label: 'GAMING' },
+  { id: 'ch-signal', label: 'SIGNAL' },
+];
 
 export function HomePage() {
-  const { language, bootDismissed, dismissBoot, setClassicMode, setTerminalOpen } = useAppStore();
+  const { language, reducedMotion, setClassicMode, setTerminalOpen } = useAppStore();
   const isAr = language === 'ar';
   const t = translations[language].hero;
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const [exploded, setExploded] = useState(false);
-  const [selectedPart, setSelectedPart] = useState<RigComponentId | null>('cpu');
+  const [activeZone, setActiveZone] = useState<StudioZone>('overview');
 
   const { data: profileData } = useQuery({ queryKey: ['profile'], queryFn: fetchProfileWithFallback });
   const { data: projectsData } = useQuery({ queryKey: ['projects'], queryFn: fetchProjectsWithFallback });
@@ -66,274 +39,358 @@ export function HomePage() {
   const profile = profileData?.profile;
   const featuredProjects = (projectsData?.projects ?? []).filter((p) => p.featured).slice(0, 3);
 
+  useEffect(() => {
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+      setScrollProgress(Math.min(1, Math.max(0, window.scrollY / max)));
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (reducedMotion || !containerRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.utils.toArray<HTMLElement>('.reveal-chapter').forEach((el) => {
+        gsap.fromTo(
+          el,
+          { opacity: 0, y: 28 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.75,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 82%',
+              once: true,
+            },
+          },
+        );
+      });
+    }, containerRef);
+    return () => ctx.revert();
+  }, [reducedMotion]);
+
   return (
-    <div className="grid-blueprint">
-      {/* Non-blocking System Boot Strip */}
-      {!bootDismissed && (
-        <div className="border-b border-[#377DFF]/30 bg-[#0E131E] px-4 py-2 text-xs">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-mono-tech text-[#C8CDD4]">
-              <span className="inline-block h-2 w-2 rounded-full bg-[#10B981]" />
-              <span>BIOS_CHECK: OK</span>
-              <span className="text-[#377DFF]">|</span>
-              <span>EMAD CODER — SYSTEM ONLINE</span>
-            </div>
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setClassicMode(true)}
-                className="font-mono-tech text-[#377DFF] hover:underline"
-              >
-                {t.classicBtn}
-              </button>
-              <button
-                type="button"
-                onClick={dismissBoot}
-                className="rounded border border-[#23262D] px-2 py-0.5 font-mono-tech text-[#C8CDD4] hover:border-[#377DFF]"
-              >
-                {t.skipBoot}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+    <div ref={containerRef} className="relative overflow-x-clip">
+      <ScrollHud chapters={CHAPTERS} />
 
-      {/* Hero Section */}
-      <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:py-16">
-        <div className="space-y-6 lg:col-span-5">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#377DFF]/40 bg-[#377DFF]/10 px-3 py-1 font-mono-tech text-xs text-[#377DFF]">
-            <span className="h-2 w-2 rounded-full bg-[#377DFF]" />
-            <span>{t.status}</span>
-          </div>
+      {/* Persistent Full-Viewport 3D Studio Backdrop */}
+      <div className="pointer-events-none fixed inset-0 top-[57px] z-0 opacity-85">
+        <SceneContainer
+          className="h-full w-full rounded-none border-0"
+          cameraPosition={[3.8, 2.35, 5.2]}
+          ariaLabel="Emad Coder Interactive 3D Hardware & Code Studio"
+          fallback={
+            <div className="grid-blueprint flex h-full w-full items-center justify-center bg-[var(--bg-primary)] p-8 text-center">
+              <p className="font-mono-tech text-xs text-[var(--text-muted)]">
+                {translations[language].common.webglFallback}
+              </p>
+            </div>
+          }
+        >
+          <EmadStudioScene
+            scrollProgress={scrollProgress}
+            exploded={exploded}
+            activeZone={activeZone}
+            onSelectZone={setActiveZone}
+          />
+        </SceneContainer>
+        {/* Editorial readability scrim */}
+        <div
+          className={`absolute inset-0 ${
+            isAr
+              ? 'bg-gradient-to-l from-[var(--bg-primary)]/92 via-[var(--bg-primary)]/68 to-transparent'
+              : 'bg-gradient-to-r from-[var(--bg-primary)]/92 via-[var(--bg-primary)]/68 to-transparent'
+          }`}
+        />
+      </div>
 
-          <div className="space-y-2">
-            <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">
+      {/* Foreground Editorial Storytelling Chapters */}
+      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6">
+        {/* 01 / BOOT */}
+        <section id="ch-boot" className="flex min-h-[calc(100vh-64px)] flex-col justify-center py-14">
+          <div className="max-w-2xl space-y-6">
+            <div className="flex flex-wrap items-center gap-3 font-mono-tech text-xs">
+              <span className="inline-flex items-center gap-2 text-[#10B981]">
+                <span className="h-2 w-2 rounded-full bg-[#10B981]" />
+                01 / 06 · {t.status}
+              </span>
+              <span className="text-[var(--text-muted)]">|</span>
+              <span className="text-[#F59E0B]">CAIRO, EG</span>
+            </div>
+
+            <h1 className="font-display text-5xl font-bold leading-[0.95] tracking-tight sm:text-7xl">
               {String(profile?.brand_name || 'EMAD CODER')}
             </h1>
-            <p className="font-display text-xl font-semibold text-[#377DFF]">
+
+            <p className="font-display text-2xl font-semibold text-[#377DFF] sm:text-3xl">
               {isAr
                 ? String(profile?.tagline_primary_ar || 'أُصلِح. أبني. أُبرمج.')
                 : String(profile?.tagline_primary_en || 'I Fix. I Build. I Code.')}
             </p>
-            <p className="text-base text-[var(--text-secondary)]">
+
+            <p className="max-w-xl text-base leading-relaxed text-[var(--text-secondary)]">
               {isAr
-                ? String(profile?.tagline_secondary_ar || 'من عالم الهاردوير إلى العوالم الرقمية.')
-                : String(profile?.tagline_secondary_en || 'From Hardware to Digital Worlds.')}
+                ? 'من شغف الطفولة بفك وتركيب الكمبيوتر إلى 10 سنوات خبرة عملية في الهاردوير و3 سنوات في تطوير الويب والأنظمة المدعومة بالذكاء الاصطناعي.'
+                : 'From childhood hardware curiosity to 10 years of hands-on PC engineering and 3 years of building web platforms, Telegram bots, and AI-assisted software.'}
             </p>
-          </div>
 
-          <p className="text-sm leading-relaxed text-[var(--text-muted)]">
-            {isAr ? String(profile?.headline_ar || t.headline) : String(profile?.headline_en || t.headline)}
-          </p>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="surface-panel rounded-lg p-3.5">
-              <p className="font-mono-tech text-xl font-bold text-[#377DFF]">
-                {Number(profile?.hardware_years ?? 10)} {isAr ? 'سنوات' : 'Years'}
-              </p>
-              <p className="text-xs text-[var(--text-muted)]">{t.hwExp}</p>
-            </div>
-            <div className="surface-panel rounded-lg p-3.5">
-              <p className="font-mono-tech text-xl font-bold text-[#377DFF]">
-                {Number(profile?.programming_years ?? 3)} {isAr ? 'سنوات' : 'Years'}
-              </p>
-              <p className="text-xs text-[var(--text-muted)]">{t.swExp}</p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-3">
-            <Link
-              to="/projects"
-              className="inline-flex items-center gap-2 rounded-lg bg-[#377DFF] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5390FF]"
-            >
-              <span>{t.exploreBtn}</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link
-              to="/contact"
-              className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-2.5 text-sm font-semibold hover:border-[#377DFF]"
-            >
-              <span>{t.contactBtn}</span>
-            </Link>
-            <button
-              type="button"
-              onClick={() => setTerminalOpen(true)}
-              className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] px-4 py-2.5 font-mono-tech text-xs text-[var(--text-secondary)] hover:border-[#377DFF]"
-            >
-              <Terminal className="h-4 w-4" />
-              <span>CLI</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Interactive 3D Rig */}
-        <div className="space-y-3 lg:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap gap-1.5">
-              {(['cpu', 'gpu', 'motherboard', 'ram', 'ssd', 'cooling', 'psu'] as RigComponentId[]).map((part) => (
-                <button
-                  key={part}
-                  type="button"
-                  onClick={() => setSelectedPart(part)}
-                  className={`rounded px-2.5 py-1 font-mono-tech text-xs uppercase transition ${
-                    selectedPart === part
-                      ? 'bg-[#377DFF] text-white'
-                      : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[#377DFF]'
-                  }`}
+            {/* Primary Actions */}
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <Magnetic>
+                <Link
+                  to="/projects"
+                  className="inline-flex items-center gap-2 rounded-md bg-[#377DFF] px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-[#377DFF]/25 hover:bg-[#5390FF]"
                 >
-                  {part}
+                  <span>{t.exploreBtn}</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Magnetic>
+
+              <Magnetic>
+                <button
+                  type="button"
+                  onClick={() => setExploded(!exploded)}
+                  className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 px-5 py-3 font-mono-tech text-xs font-semibold backdrop-blur hover:border-[#F59E0B] hover:text-[#F59E0B]"
+                >
+                  <Layers className="h-4 w-4" />
+                  <span>{exploded ? t.assembleBtn : t.explodeBtn}</span>
                 </button>
-              ))}
+              </Magnetic>
+
+              <button
+                type="button"
+                onClick={() => setTerminalOpen(true)}
+                className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]/70 px-4 py-3 font-mono-tech text-xs text-[var(--text-secondary)] backdrop-blur hover:border-[#377DFF]"
+              >
+                <Terminal className="h-4 w-4" />
+                <span>CLI</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setClassicMode(true)}
+                className="font-mono-tech text-xs text-[var(--text-muted)] underline-offset-4 hover:text-[#377DFF] hover:underline"
+              >
+                {t.classicBtn}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setExploded(!exploded)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#377DFF]/50 bg-[#377DFF]/10 px-3 py-1 font-mono-tech text-xs font-semibold text-[#377DFF] hover:bg-[#377DFF]/20"
-            >
-              <Layers className="h-3.5 w-3.5" />
-              <span>{exploded ? t.assembleBtn : t.explodeBtn}</span>
-            </button>
           </div>
+        </section>
 
-          <SceneContainer
-            className="h-[400px] w-full sm:h-[440px]"
-            ariaLabel="Interactive 3D Custom Desktop Computer"
-            fallback={
-              <div className="surface-panel flex h-full flex-col justify-center rounded-xl p-6">
-                <p className="font-mono-tech text-xs text-[#377DFF]">{translations[language].common.webglFallback}</p>
-                <h2 className="mt-2 font-display text-xl font-bold">
-                  {selectedPart ? (isAr ? PART_DETAILS[selectedPart].titleAr : PART_DETAILS[selectedPart].titleEn) : 'Custom PC Rig'}
-                </h2>
-                <p className="mt-2 text-sm text-[var(--text-secondary)]">
-                  {selectedPart ? (isAr ? PART_DETAILS[selectedPart].descAr : PART_DETAILS[selectedPart].descEn) : ''}
-                </p>
+        {/* 02 / IDENTITY — Personal Story & System Architecture */}
+        <section id="ch-identity" className="reveal-chapter border-t border-[var(--border-subtle)]/70 py-20">
+          <div className="grid gap-10 lg:grid-cols-12">
+            <div className="space-y-4 lg:col-span-6">
+              <p className="font-mono-tech text-xs uppercase tracking-widest text-[#377DFF]">
+                02 / 06 · {isAr ? 'الهوية والقصة الشخصية' : 'PERSONAL ARCHITECTURE'}
+              </p>
+              <h2 className="font-display text-3xl font-bold sm:text-4xl">
+                {isAr
+                  ? String(profile?.full_name_ar || 'عماد عبد الحليم أحمد')
+                  : String(profile?.full_name_en || 'Emad Abdelhalim Ahmed')}
+              </h2>
+              <p className="text-base leading-relaxed text-[var(--text-secondary)]">
+                {isAr ? String(profile?.bio_ar || '') : String(profile?.bio_en || '')}
+              </p>
+              <div className="pt-2">
+                <Link to="/about" className="inline-flex items-center gap-2 text-sm font-semibold text-[#377DFF] hover:underline">
+                  <span>{isAr ? 'اقرأ القصة الكاملة والمهارات وGitHub' : 'Full Story, Skills & Live GitHub'}</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
               </div>
-            }
-          >
-            <HeroRigScene exploded={exploded} selectedPart={selectedPart} onSelectPart={setSelectedPart} />
-          </SceneContainer>
+            </div>
 
-          {selectedPart && (
-            <div className="surface-panel flex items-start justify-between gap-4 rounded-xl p-4">
-              <div>
-                <p className="font-mono-tech text-xs uppercase text-[#377DFF]">{selectedPart} module</p>
-                <h3 className="font-display text-base font-semibold">
-                  {isAr ? PART_DETAILS[selectedPart].titleAr : PART_DETAILS[selectedPart].titleEn}
-                </h3>
-                <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                  {isAr ? PART_DETAILS[selectedPart].descAr : PART_DETAILS[selectedPart].descEn}
-                </p>
+            {/* Verified System Bus Specification (Hairline table, not generic cards) */}
+            <div className="lg:col-span-6">
+              <div className="border-y border-[var(--border-subtle)] bg-[var(--bg-surface)]/75 backdrop-blur-md">
+                {[
+                  [isAr ? 'الخبرة العملية في الهاردوير' : 'Hardware & PC Building', `${Number(profile?.hardware_years ?? 10)} Years`],
+                  [isAr ? 'خبرة البرمجة وتطوير الويب' : 'Software & Web Development', `${Number(profile?.programming_years ?? 3)} Years`],
+                  [isAr ? 'التعليم الجامعي' : 'Academic Degree', "B.Sc. Information Systems"],
+                  [isAr ? 'التدريب الهندسي' : 'Engineering Program', 'ALX Learning Experience'],
+                  [isAr ? 'التخصص الحديث' : 'Modern Workflow', 'AI-Assisted Dev & Vibe Coding'],
+                ].map(([label, val]) => (
+                  <div
+                    key={label}
+                    className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-5 py-3.5 last:border-b-0"
+                  >
+                    <span className="text-xs text-[var(--text-muted)]">{label}</span>
+                    <span className="font-mono-tech text-xs font-semibold text-[var(--text-primary)]">{val}</span>
+                  </div>
+                ))}
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 03 / HARDWARE — Interactive Hardware & Diagnostic Lab */}
+        <section id="ch-hardware" className="reveal-chapter border-t border-[var(--border-subtle)]/70 py-20">
+          <div className="max-w-2xl space-y-5">
+            <p className="font-mono-tech text-xs uppercase tracking-widest text-[#F59E0B]">
+              03 / 06 · {isAr ? 'من الهاردوير إلى الأداء' : 'SILICON & DIAGNOSTICS'}
+            </p>
+            <h2 className="font-display text-3xl font-bold sm:text-4xl">
+              {isAr
+                ? '10 سنوات بين المعالجات، اللوحات الأم، وأنظمة التشغيل'
+                : 'Ten years inside desktop rigs, laptops, and operating systems.'}
+            </h2>
+            <p className="text-base leading-relaxed text-[var(--text-secondary)]">
+              {isAr
+                ? 'تجميع الأجهزة الاحترافية، تشخيص أعطال اللابتوب والكمبيوتر، تثبيت Windows والتعريفات، وتحسين الأداء.'
+                : 'Custom PC assembly, component compatibility planning, laptop & desktop troubleshooting, clean Windows & driver deployment, and system optimization.'}
+            </p>
+            <div className="flex flex-wrap gap-4 pt-2">
               <Link
                 to="/hardware"
-                className="shrink-0 rounded-md border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium hover:border-[#377DFF]"
+                className="inline-flex items-center gap-2 rounded-md border border-[#377DFF] bg-[#377DFF]/15 px-5 py-2.5 text-sm font-semibold text-[#377DFF] hover:bg-[#377DFF] hover:text-white"
               >
-                {isAr ? 'معمارية الهاردوير' : 'PC Builder →'}
+                <Cpu className="h-4 w-4" />
+                <span>{isAr ? 'مُجمّع الكمبيوتر التفاعلي 3D' : 'Open 3D PC Builder'}</span>
+              </Link>
+              <Link
+                to="/services"
+                className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 px-5 py-2.5 text-sm font-semibold hover:border-[#F59E0B]"
+              >
+                <Wrench className="h-4 w-4" />
+                <span>{isAr ? 'معمل تشخيص اللابتوب' : 'Laptop Diagnostic Lab'}</span>
               </Link>
             </div>
-          )}
-        </div>
-      </section>
-
-      {/* Featured Projects */}
-      <section className="mx-auto max-w-7xl border-t border-[var(--border-subtle)] px-4 py-14 sm:px-6">
-        <div className="mb-8 flex items-end justify-between gap-4">
-          <div>
-            <p className="font-mono-tech text-xs uppercase tracking-wider text-[#377DFF]">
-              {isAr ? 'مكتبة البرمجيات' : 'SOFTWARE LIBRARY'}
-            </p>
-            <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
-              {isAr ? 'المشاريع المميزة' : 'Featured Systems & Projects'}
-            </h2>
           </div>
-          <Link to="/projects" className="text-sm font-semibold text-[#377DFF] hover:underline">
-            {isAr ? 'عرض الكل' : 'All Projects →'}
-          </Link>
-        </div>
+        </section>
 
-        <div className="grid gap-6 md:grid-cols-3">
-          {featuredProjects.map((proj) => (
-            <article key={String(proj.slug)} className="surface-panel flex flex-col justify-between rounded-xl p-6">
-              <div>
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <span className="font-mono-tech text-xs uppercase text-[#377DFF]">
-                    {String(proj.project_status || 'active')}
-                  </span>
-                  {proj.visibility === 'private_showcase' && (
-                    <span className="inline-flex items-center gap-1 rounded bg-[#23262D] px-2 py-0.5 text-[10px] text-[#C8CDD4]">
-                      <ShieldCheck className="h-3 w-3 text-[#377DFF]" />
-                      {isAr ? 'مشروع خاص' : 'Private'}
-                    </span>
-                  )}
-                </div>
-                <h3 className="font-display text-xl font-bold">
-                  {isAr ? String(proj.title_ar) : String(proj.title_en)}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
-                  {isAr ? String(proj.summary_ar) : String(proj.summary_en)}
-                </p>
-              </div>
-              <div className="mt-5 flex items-center justify-between border-t border-[var(--border-subtle)] pt-4">
-                <Link
-                  to={`/projects/${String(proj.slug)}`}
-                  className="text-sm font-semibold text-[#377DFF] hover:underline"
+        {/* 04 / SYSTEMS — Editorial Case Study Rows (No generic cards) */}
+        <section id="ch-systems" className="reveal-chapter border-t border-[var(--border-subtle)]/70 py-20">
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="font-mono-tech text-xs uppercase tracking-widest text-[#377DFF]">
+                04 / 06 · {isAr ? 'مكتبة الأنظمة والمشاريع' : 'SELECTED SYSTEMS'}
+              </p>
+              <h2 className="mt-1 font-display text-3xl font-bold sm:text-4xl">
+                {isAr ? 'دراسات الحالة البرمجية' : 'Engineered Platforms & Case Studies'}
+              </h2>
+            </div>
+            <Link to="/projects" className="font-mono-tech text-xs text-[#377DFF] hover:underline">
+              VIEW ALL PROJECTS →
+            </Link>
+          </div>
+
+          <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)] bg-[var(--bg-surface)]/75 backdrop-blur-md">
+            {featuredProjects.map((proj, idx) => {
+              const techs = Array.isArray(proj.technologies) ? proj.technologies.slice(0, 4) : [];
+              return (
+                <div
+                  key={String(proj.slug)}
+                  className="grid items-center gap-4 px-5 py-6 transition hover:bg-[var(--bg-elevated)]/60 md:grid-cols-12"
                 >
-                  {translations[language].common.viewDetails} →
+                  <span className="font-mono-tech text-sm font-bold text-[#377DFF] md:col-span-1">
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
+                  <div className="md:col-span-4">
+                    <h3 className="font-display text-xl font-bold">
+                      {isAr ? String(proj.title_ar) : String(proj.title_en)}
+                    </h3>
+                    {proj.visibility === 'private_showcase' && (
+                      <span className="mt-1 inline-flex items-center gap-1 font-mono-tech text-[11px] text-[#F59E0B]">
+                        <ShieldCheck className="h-3 w-3" />
+                        {isAr ? 'نظرة عامة معتمدة' : 'Approved Private Overview'}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm text-[var(--text-secondary)] md:col-span-5">
+                    {isAr ? String(proj.summary_ar) : String(proj.summary_en)}
+                    <span className="mt-2 flex flex-wrap gap-2 font-mono-tech text-[11px] text-[var(--text-muted)]">
+                      {techs.map((tech: string) => (
+                        <span key={tech}>#{tech}</span>
+                      ))}
+                    </span>
+                  </p>
+                  <div className="flex justify-start md:col-span-2 md:justify-end">
+                    <Link
+                      to={`/projects/${String(proj.slug)}`}
+                      className="inline-flex items-center gap-1.5 font-mono-tech text-xs font-semibold text-[#377DFF] hover:underline"
+                    >
+                      <span>{translations[language].common.viewDetails}</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 05 / GAMING — PlayStation & PC Culture */}
+        <section id="ch-gaming" className="reveal-chapter border-t border-[var(--border-subtle)]/70 py-20">
+          <div className="grid items-center gap-8 lg:grid-cols-12">
+            <div className="space-y-4 lg:col-span-6">
+              <p className="font-mono-tech text-xs uppercase tracking-widest text-[#377DFF]">
+                05 / 06 · {isAr ? 'عالم الألعاب' : 'OFF THE CLOCK'}
+              </p>
+              <h2 className="font-display text-3xl font-bold sm:text-4xl">
+                {isAr ? 'PC & PlayStation Gaming' : 'PlayStation & PC Gaming Culture'}
+              </h2>
+              <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                Marvel&apos;s Spider-Man 2 · Pragmata · God of War · Resident Evil
+              </p>
+              <div className="flex flex-wrap gap-3 pt-2">
+                <Link
+                  to="/gaming"
+                  className="inline-flex items-center gap-2 rounded-md bg-[var(--bg-surface)] px-5 py-2.5 text-sm font-semibold border border-[var(--border-subtle)] hover:border-[#377DFF]"
+                >
+                  <Gamepad2 className="h-4 w-4 text-[#377DFF]" />
+                  <span>{isAr ? 'ادخل غرفة الألعاب 3D' : 'Enter 3D Gaming Zone'}</span>
                 </Link>
-                {proj.live_url ? (
-                  <a
-                    href={String(proj.live_url)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                  >
-                    {translations[language].common.liveDemo} ↗
-                  </a>
-                ) : null}
+                <Link
+                  to="/os"
+                  className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]/75 px-5 py-2.5 text-sm font-semibold hover:border-[#377DFF]"
+                >
+                  <Monitor className="h-4 w-4 text-[#377DFF]" />
+                  <span>EMAD OS</span>
+                </Link>
               </div>
-            </article>
-          ))}
-        </div>
-      </section>
+            </div>
+          </div>
+        </section>
 
-      {/* Quick Entry Cards to Key Interactive Experiences */}
-      <section className="mx-auto max-w-7xl border-t border-[var(--border-subtle)] px-4 py-14 sm:px-6">
-        <div className="grid gap-5 md:grid-cols-3">
-          <Link to="/services" className="surface-panel group rounded-xl p-6 transition hover:border-[#377DFF]">
-            <Cpu className="h-6 w-6 text-[#377DFF]" />
-            <h3 className="mt-4 font-display text-lg font-bold">
-              {isAr ? 'معمل التشخيص والصيانة' : 'Diagnostic Lab'}
-            </h3>
-            <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
-              {isAr
-                ? 'استكشف مكونات اللابتوب واطلب خدمات تثبيت Windows أو تشخيص الأعطال.'
-                : 'Interactive 3D laptop internals, verified repair & OS services, and service requests.'}
+        {/* 06 / SIGNAL — Direct Contact */}
+        <section id="ch-signal" className="reveal-chapter border-t border-[var(--border-subtle)]/70 py-20">
+          <div className="max-w-2xl space-y-5">
+            <p className="font-mono-tech text-xs uppercase tracking-widest text-[#377DFF]">
+              06 / 06 · {isAr ? 'تواصل مباشر' : 'OPEN SIGNAL'}
             </p>
-          </Link>
-
-          <Link to="/hardware" className="surface-panel group rounded-xl p-6 transition hover:border-[#377DFF]">
-            <Layers className="h-6 w-6 text-[#377DFF]" />
-            <h3 className="mt-4 font-display text-lg font-bold">
-              {isAr ? 'مُجمّع الكمبيوتر التفاعلي' : 'Interactive PC Builder'}
-            </h3>
-            <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
+            <h2 className="font-display text-3xl font-bold sm:text-5xl">
+              {isAr ? 'من الهاردوير إلى العوالم الرقمية.' : 'From Hardware to Digital Worlds.'}
+            </h2>
+            <p className="text-sm text-[var(--text-secondary)]">
               {isAr
-                ? 'اختر المعالج واللوحة الأم وكرت الشاشة مع فحص التوافق الفوري ومشاركة التجميعة.'
-                : 'Configure CPU, Motherboard, GPU, RAM, PSU, and Cooling with live compatibility checks.'}
+                ? 'هل لديك مشروع ويب، بوت تيليجرام، تجميعة PC، أو مشكلة تقنية؟ تواصل مباشرة.'
+                : 'Available for web development, Telegram bots, custom PC builds, and technical diagnostics.'}
             </p>
-          </Link>
-
-          <Link to="/os" className="surface-panel group rounded-xl p-6 transition hover:border-[#377DFF]">
-            <Monitor className="h-6 w-6 text-[#377DFF]" />
-            <h3 className="mt-4 font-display text-lg font-bold">EMAD OS</h3>
-            <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
-              {isAr
-                ? 'نظام تشغيل تفاعلي داخل المتصفح بنوافذ قابلة للسحب، الطرفية، وعارض السيرة الذاتية.'
-                : 'Optional browser-based OS with draggable windows, terminal, CV viewer, and apps.'}
-            </p>
-          </Link>
-        </div>
-      </section>
+            <div className="flex flex-wrap items-center gap-4 pt-2">
+              <Magnetic>
+                <Link
+                  to="/contact"
+                  className="inline-flex items-center gap-2 rounded-md bg-[#377DFF] px-6 py-3 text-sm font-semibold text-white hover:bg-[#5390FF]"
+                >
+                  <span>{t.contactBtn}</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Magnetic>
+              <a
+                href="mailto:emad.abdelhalim.dev@gmail.com"
+                className="font-mono-tech text-xs text-[var(--text-secondary)] hover:text-[#377DFF]"
+              >
+                emad.abdelhalim.dev@gmail.com
+              </a>
+            </div>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
