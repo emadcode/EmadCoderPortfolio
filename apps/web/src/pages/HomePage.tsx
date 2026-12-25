@@ -347,9 +347,11 @@ export function HomePage() {
 
             <SceneContainer
               transparent
-              fov={36}
-              className="relative z-10 h-[430px] w-full sm:h-[520px] lg:h-[600px]"
-              cameraPosition={heroModel === 'mask' ? [0, 0.14, 1.55] : [0, 1.15, 4.8]}
+              fov={heroModel === 'mask' ? 34 : 42}
+              className={`relative z-10 h-[430px] w-full sm:h-[520px] lg:h-[600px] ${
+                heroModel === 'mask' ? '[mask-image:linear-gradient(to_bottom,black_80%,transparent_100%)]' : ''
+              }`}
+              cameraPosition={heroModel === 'mask' ? [0, 0.08, 2.25] : [0, 2.8, 7.6]}
               ariaLabel={
                 heroModel === 'mask'
                   ? 'Interactive 3D Spider-Man Head and Shoulders Bust'

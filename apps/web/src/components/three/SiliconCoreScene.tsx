@@ -1,6 +1,6 @@
 import { Float, OrbitControls, RoundedBox, Sparkles } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useAppStore } from '../../store/useAppStore.js';
 
@@ -81,6 +81,16 @@ export function SiliconCoreScene({
   const lightRef = useRef<THREE.PointLight>(null);
   const reducedMotion = useAppStore((s) => s.reducedMotion);
 
+  useEffect(() => {
+    const persp = camera as THREE.PerspectiveCamera;
+    if (persp.isPerspectiveCamera) {
+      persp.fov = 42;
+      persp.updateProjectionMatrix();
+    }
+    camera.position.set(0, 2.8, 7.6);
+    camera.lookAt(0, 0, 0);
+  }, [camera]);
+
   const shaderMat = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -118,7 +128,7 @@ export function SiliconCoreScene({
       if (ring2Ref.current) ring2Ref.current.rotation.z -= delta * 0.18;
       if (groupRef.current) {
         const targetRotY = state.pointer.x * 0.35 + scrollProgress * 1.1;
-        const targetRotX = -0.35 + state.pointer.y * 0.18;
+        const targetRotX = 0.2 + state.pointer.y * 0.16;
         groupRef.current.rotation.y = THREE.MathUtils.lerp(groupRef.current.rotation.y, targetRotY, 0.05);
         groupRef.current.rotation.x = THREE.MathUtils.lerp(groupRef.current.rotation.x, targetRotX, 0.05);
       }
@@ -129,7 +139,7 @@ export function SiliconCoreScene({
     }
 
     // Subtle camera breathing tied to scroll
-    const targetCamZ = 4.6 + Math.min(1.4, scrollProgress * 1.5);
+    const targetCamZ = 7.6 + Math.min(1.4, scrollProgress * 1.5);
     camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 0.04);
 
     // Explode layers smoothly along local Y axis
@@ -156,7 +166,7 @@ export function SiliconCoreScene({
       )}
 
       <Float speed={reducedMotion ? 0 : 1.4} rotationIntensity={0.08} floatIntensity={0.18}>
-        <group ref={groupRef} position={[1.15, 0.15, 0]} scale={1.08}>
+        <group ref={groupRef} position={[0, 0.05, 0]} scale={0.86}>
           {/* Orbital holographic telemetry rings */}
           <mesh ref={ring1Ref} rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
             <torusGeometry args={[2.15, 0.012, 16, 96]} />

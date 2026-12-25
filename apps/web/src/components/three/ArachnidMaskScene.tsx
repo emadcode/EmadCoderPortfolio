@@ -1,7 +1,8 @@
-import { ContactShadows, Environment, useGLTF } from '@react-three/drei';
+import { Environment, useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { useAppStore } from '../../store/useAppStore.js';
 
 interface ArachnidMaskSceneProps {
@@ -9,23 +10,31 @@ interface ArachnidMaskSceneProps {
   onPulse?: (clickCount: number) => void;
 }
 
+interface BoneRigState {
+  bone: THREE.Object3D;
+  baseLocalQuat: THREE.Quaternion;
+  parentWorldQuat: THREE.Quaternion;
+  parentWorldQuatInv: THREE.Quaternion;
+}
+
 const MODEL_PATH = `${import.meta.env.BASE_URL}models/spider-hero.glb`;
 
-function SpiderBustInner({ scrollProgress, onPulse }: ArachnidMaskSceneProps) {
+function ArachnidBustInner({ scrollProgress, onPulse }: ArachnidMaskSceneProps) {
   const { scene } = useGLTF(MODEL_PATH);
   const { camera } = useThree();
   const rootRef = useRef<THREE.Group>(null);
   const keyLightRef = useRef<THREE.PointLight>(null);
 
-  const headBone = useRef<THREE.Object3D | null>(null);
-  const neckBone = useRef<THREE.Object3D | null>(null);
-  const spineBone = useRef<THREE.Object3D | null>(null);
-  const baseHeadQuat = useRef(new THREE.Quaternion());
-  const baseNeckQuat = useRef(new THREE.Quaternion());
-  const baseSpineQuat = useRef(new THREE.Quaternion());
-  const eulerTmp = useMemo(() => new THREE.Euler(0, 0, 0, 'YXZ'), []);
-  const quatTmp = useMemo(() => new THREE.Quaternion(), []);
+  const headRig = useRef<BoneRigState | null>(null);
+  const neckRig = useRef<BoneRigState | null>(null);
+  const spineRig = useRef<BoneRigState | null>(null);
 
+  const eulerTmp = useMemo(() => new THREE.Euler(0, 0, 0, 'YXZ'), []);
+  const worldDeltaTmp = useMemo(() => new THREE.Quaternion(), []);
+  const parentDeltaTmp = useMemo(() => new THREE.Quaternion(), []);
+  const targetLocalTmp = useMemo(() => new THREE.Quaternion(), []);
+
+  const viewportPointer = useRef({ x: 0, y: 0 });
   const pointerInside = useRef(true);
   const clickImpulse = useRef(0);
   const [clickCount, setClickCount] = useState(0);
@@ -33,9 +42,9 @@ function SpiderBustInner({ scrollProgress, onPulse }: ArachnidMaskSceneProps) {
   const { reducedMotion, mouseSensitivity, theme } = useAppStore();
   const isLight = theme === 'light';
 
-  // Clone once, hide stray manhole/web props, enhance PBR fabric sheen & frame exact head/shoulders bust
+  // Clone with SkeletonUtils so SkinnedMesh skeletons remain bound to cloned bones
   const { bustScene, scaleFactor, offset } = useMemo(() => {
-    const cloned = scene.clone(true);
+    const cloned = cloneSkinned(scene);
 
     let foundHead: THREE.Object3D | null = null;
     let foundNeck: THREE.Object3D | null = null;
@@ -79,49 +88,85 @@ function SpiderBustInner({ scrollProgress, onPulse }: ArachnidMaskSceneProps) {
       }
     });
 
-    headBone.current = foundHead;
-    neckBone.current = foundNeck;
-    spineBone.current = foundSpine;
-    if (foundHead) baseHeadQuat.current.copy((foundHead as THREE.Object3D).quaternion);
-    if (foundNeck) baseNeckQuat.current.copy((foundNeck as THREE.Object3D).quaternion);
-    if (foundSpine) baseSpineQuat.current.copy((foundSpine as THREE.Object3D).quaternion);
-
-    // Measure full bounding box to auto-frame upper chest + shoulders + head cleanly
     cloned.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(cloned);
-    const size = box.getSize(new THREE.Vector3());
-    const center = box.getCenter(new THREE.Vector3());
-    const height = Math.max(size.y, 0.01);
 
-    // Frame top ~38% (head + neck + shoulders) to fill the hero bust stage
-    const desiredHeadWorldSize = 2.65;
-    const sf = desiredHeadWorldSize / height;
-    const headY = box.max.y - height * 0.22;
+    const captureRig = (bone: THREE.Object3D | null): BoneRigState | null => {
+      if (!bone) return null;
+      const parentWorldQuat = new THREE.Quaternion();
+      if (bone.parent) {
+        bone.parent.getWorldQuaternion(parentWorldQuat);
+      }
+      return {
+        bone,
+        baseLocalQuat: bone.quaternion.clone(),
+        parentWorldQuat,
+        parentWorldQuatInv: parentWorldQuat.clone().invert(),
+      };
+    };
+
+    headRig.current = captureRig(foundHead);
+    neckRig.current = captureRig(foundNeck);
+    spineRig.current = captureRig(foundSpine);
+
+    // Exact world-anchored bust framing from Bip001 Head_043 (never Box3, which stray joints corrupt)
+    const headPos = new THREE.Vector3(-0.002, 1.766, 0.026);
+    if (foundHead) {
+      (foundHead as THREE.Object3D).getWorldPosition(headPos);
+    }
+
+    const anchor = new THREE.Vector3(headPos.x, headPos.y - 0.055, headPos.z);
+    const sf = 2.2;
 
     return {
       bustScene: cloned,
       scaleFactor: sf,
-      offset: new THREE.Vector3(-center.x * sf, -headY * sf, -center.z * sf),
+      offset: new THREE.Vector3(-anchor.x * sf, -anchor.y * sf, -anchor.z * sf),
     };
   }, [scene]);
 
   useEffect(() => {
-    camera.position.set(0, 0.14, 1.55);
+    const persp = camera as THREE.PerspectiveCamera;
+    if (persp.isPerspectiveCamera) {
+      persp.fov = 34;
+      persp.updateProjectionMatrix();
+    }
+    camera.position.set(0, 0.08, 2.25);
     camera.lookAt(0, 0.02, 0);
   }, [camera]);
 
   useEffect(() => {
-    const onLeave = () => {
-      pointerInside.current = false;
-    };
-    const onEnter = () => {
+    const updateFromClient = (clientX: number, clientY: number) => {
+      const w = Math.max(window.innerWidth, 1);
+      const h = Math.max(window.innerHeight, 1);
+      const nx = (clientX / w) * 2 - 1;
+      const ny = -(clientY / h) * 2 + 1;
+      viewportPointer.current.x = THREE.MathUtils.clamp(nx, -1, 1);
+      viewportPointer.current.y = THREE.MathUtils.clamp(ny, -1, 1);
       pointerInside.current = true;
     };
-    window.addEventListener('pointerleave', onLeave);
-    window.addEventListener('pointerenter', onEnter);
+
+    const onPointerMove = (e: PointerEvent) => {
+      updateFromClient(e.clientX, e.clientY);
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (t) updateFromClient(t.clientX, t.clientY);
+    };
+    const onLeave = () => {
+      pointerInside.current = false;
+      viewportPointer.current.x = 0;
+      viewportPointer.current.y = 0;
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    document.addEventListener('pointerleave', onLeave);
+    window.addEventListener('blur', onLeave);
     return () => {
-      window.removeEventListener('pointerleave', onLeave);
-      window.removeEventListener('pointerenter', onEnter);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('touchmove', onTouchMove);
+      document.removeEventListener('pointerleave', onLeave);
+      window.removeEventListener('blur', onLeave);
     };
   }, []);
 
@@ -132,47 +177,55 @@ function SpiderBustInner({ scrollProgress, onPulse }: ArachnidMaskSceneProps) {
     onPulse?.(next);
   };
 
+  const applyWorldDelta = (
+    rig: BoneRigState,
+    pitch: number,
+    yaw: number,
+    roll: number,
+    slerpAlpha: number,
+  ) => {
+    eulerTmp.set(pitch, yaw, roll, 'YXZ');
+    worldDeltaTmp.setFromEuler(eulerTmp);
+    parentDeltaTmp.copy(rig.parentWorldQuatInv).multiply(worldDeltaTmp).multiply(rig.parentWorldQuat);
+    targetLocalTmp.copy(parentDeltaTmp).multiply(rig.baseLocalQuat);
+    rig.bone.quaternion.slerp(targetLocalTmp, slerpAlpha);
+  };
+
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
     const t = state.clock.getElapsedTime();
     const sens = mouseSensitivity || 1;
-    const px = pointerInside.current && !reducedMotion ? state.pointer.x : 0;
-    const py = pointerInside.current && !reducedMotion ? state.pointer.y : 0;
+    const px = pointerInside.current && !reducedMotion ? viewportPointer.current.x : 0;
+    const py = pointerInside.current && !reducedMotion ? viewportPointer.current.y : 0;
 
     if (clickImpulse.current > 0) {
-      clickImpulse.current = Math.max(0, clickImpulse.current - delta * 2.2);
+      clickImpulse.current = Math.max(0, clickImpulse.current - delta * 2.4);
     }
     const nodBoost = Math.sin(clickImpulse.current * Math.PI) * -0.14;
 
-    // Clamped natural head/neck yaw & pitch limits (15-24 deg yaw, 10-14 deg pitch)
-    const yaw = THREE.MathUtils.clamp(px * 0.38 * sens, -0.4, 0.4);
-    const pitch = THREE.MathUtils.clamp(-py * 0.22 * sens + nodBoost, -0.24, 0.22);
-    const roll = THREE.MathUtils.clamp(-px * 0.06, -0.08, 0.08);
+    // Clamped natural world-space yaw/pitch/roll limits
+    const yaw = THREE.MathUtils.clamp(px * 0.44 * sens, -0.45, 0.45);
+    const pitch = THREE.MathUtils.clamp(-py * 0.26 * sens + nodBoost, -0.28, 0.24);
+    const roll = THREE.MathUtils.clamp(-px * 0.07, -0.09, 0.09);
 
-    // Subtle torso follow & breathing idle motion
+    // Subtle torso follow & idle breathing motion
     if (rootRef.current) {
-      const idleY = reducedMotion ? 0 : Math.sin(t * 1.15) * 0.015;
+      const idleY = reducedMotion ? 0 : Math.sin(t * 1.15) * 0.012;
       rootRef.current.position.y = THREE.MathUtils.damp(rootRef.current.position.y, offset.y + idleY, 6, delta);
-      const bodyYaw = yaw * 0.22 + scrollProgress * 0.25;
+      const bodyYaw = yaw * 0.12 + scrollProgress * 0.2;
       rootRef.current.rotation.y = THREE.MathUtils.damp(rootRef.current.rotation.y, bodyYaw, 5, delta);
     }
 
-    // Apply smooth damped quaternion rotation directly to rigged Head & Neck bones
-    if (headBone.current) {
-      eulerTmp.set(pitch * 0.65, yaw * 0.65, roll * 0.7);
-      quatTmp.setFromEuler(eulerTmp).premultiply(baseHeadQuat.current);
-      headBone.current.quaternion.slerp(quatTmp, 1 - Math.exp(-8 * delta));
+    // Apply world-space delta quaternions transformed into each bone's parent frame
+    if (headRig.current) {
+      applyWorldDelta(headRig.current, pitch * 0.62, yaw * 0.62, roll * 0.65, 1 - Math.exp(-8 * delta));
     }
-    if (neckBone.current) {
-      eulerTmp.set(pitch * 0.35, yaw * 0.35, roll * 0.3);
-      quatTmp.setFromEuler(eulerTmp).premultiply(baseNeckQuat.current);
-      neckBone.current.quaternion.slerp(quatTmp, 1 - Math.exp(-6 * delta));
+    if (neckRig.current) {
+      applyWorldDelta(neckRig.current, pitch * 0.38, yaw * 0.38, roll * 0.35, 1 - Math.exp(-6 * delta));
     }
-    if (spineBone.current && !reducedMotion) {
-      const breath = Math.sin(t * 1.15) * 0.012;
-      eulerTmp.set(breath, yaw * 0.08, 0);
-      quatTmp.setFromEuler(eulerTmp).premultiply(baseSpineQuat.current);
-      spineBone.current.quaternion.slerp(quatTmp, 1 - Math.exp(-4 * delta));
+    if (spineRig.current && !reducedMotion) {
+      const breath = Math.sin(t * 1.15) * 0.01;
+      applyWorldDelta(spineRig.current, breath, yaw * 0.1, 0, 1 - Math.exp(-4 * delta));
     }
 
     // Pointer-responsive key rim light
@@ -207,8 +260,6 @@ function SpiderBustInner({ scrollProgress, onPulse }: ArachnidMaskSceneProps) {
       >
         <primitive object={bustScene} />
       </group>
-
-      <ContactShadows position={[0, -1.05, 0]} opacity={0.35} scale={3.5} blur={2.5} far={2} />
     </>
   );
 }
@@ -216,7 +267,7 @@ function SpiderBustInner({ scrollProgress, onPulse }: ArachnidMaskSceneProps) {
 export function ArachnidMaskScene(props: ArachnidMaskSceneProps) {
   return (
     <Suspense fallback={null}>
-      <SpiderBustInner {...props} />
+      <ArachnidBustInner {...props} />
     </Suspense>
   );
 }

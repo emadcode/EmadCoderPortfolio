@@ -181,6 +181,8 @@ export function TerminalPane({ onExit, embedded = false }: TerminalPaneProps) {
       >
         <span className="text-[#377DFF]">emad@system:~$</span>
         <input
+          id="terminal-command-input"
+          name="terminal-command"
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
