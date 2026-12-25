@@ -21,6 +21,8 @@ interface SceneContainerProps {
   children: ReactNode;
   fallback: ReactNode;
   cameraPosition?: [number, number, number];
+  fov?: number;
+  transparent?: boolean;
   className?: string;
   ariaLabel?: string;
 }
@@ -29,6 +31,8 @@ export function SceneContainer({
   children,
   fallback,
   cameraPosition = [4.2, 2.5, 4.8],
+  fov = 42,
+  transparent = false,
   className = 'h-[420px] w-full',
   ariaLabel = 'Interactive 3D Scene',
 }: SceneContainerProps) {
@@ -56,8 +60,10 @@ export function SceneContainer({
   return (
     <div
       ref={hostRef}
-      className={`relative overflow-hidden rounded-xl border border-[var(--border-subtle)] ${
-        isLight ? 'bg-[#E8EEF8]' : 'bg-[#0B0D12]'
+      className={`relative overflow-hidden ${
+        transparent
+          ? 'bg-transparent'
+          : `rounded-xl border border-[var(--border-subtle)] ${isLight ? 'bg-[#E8EEF8]' : 'bg-[#0B0D12]'}`
       } ${className}`}
       role="region"
       aria-label={ariaLabel}
@@ -67,15 +73,21 @@ export function SceneContainer({
           shadows={qualityPreset !== 'low'}
           dpr={detectDeviceDpr(qualityPreset)}
           frameloop={!inView ? 'never' : reducedMotion ? 'demand' : 'always'}
-          camera={{ position: cameraPosition, fov: 42 }}
-          gl={{ antialias: qualityPreset !== 'low', powerPreference: 'high-performance' }}
+          camera={{ position: cameraPosition, fov }}
+          gl={{
+            antialias: qualityPreset !== 'low',
+            alpha: transparent,
+            powerPreference: 'high-performance',
+            toneMapping: 4, // ACESFilmicToneMapping
+            toneMappingExposure: 1.08,
+          }}
         >
-          <color attach="background" args={[isLight ? '#E8EEF8' : '#0E121B']} />
-          <hemisphereLight args={[isLight ? '#FFFFFF' : '#93C5FD', isLight ? '#CBD5E1' : '#1E293B', isLight ? 1.2 : 0.8]} />
-          <ambientLight intensity={isLight ? 0.8 : 0.45} />
-          <directionalLight position={[6, 8, 5]} intensity={1.75} color="#FFF7ED" castShadow />
-          <pointLight position={[-4, 3, 2]} intensity={1.6} color="#377DFF" />
-          <pointLight position={[4, 2, -2]} intensity={1.1} color="#F59E0B" />
+          {!transparent && <color attach="background" args={[isLight ? '#E8EEF8' : '#0E121B']} />}
+          <hemisphereLight args={[isLight ? '#FFFFFF' : '#CBD5E1', isLight ? '#CBD5E1' : '#0F172A', isLight ? 1.15 : 0.7]} />
+          <ambientLight intensity={isLight ? 0.55 : 0.35} />
+          <directionalLight position={[5, 8, 5]} intensity={1.75} color="#FFF7ED" castShadow />
+          <pointLight position={[-4, 3, 2]} intensity={1.4} color="#377DFF" />
+          <pointLight position={[4, 2, -2]} intensity={1.0} color="#F59E0B" />
           {children}
         </Canvas>
       </WebGLErrorBoundary>

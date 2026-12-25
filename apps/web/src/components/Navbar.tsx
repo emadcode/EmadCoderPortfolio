@@ -35,27 +35,33 @@ export function Navbar() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/85 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)]/70 bg-[var(--bg-primary)]/80 backdrop-blur-xl">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+        {/* Bespoke Minimal Brand Identity */}
         <Link
           to="/"
           onClick={() => playTick(soundEnabled, 520)}
-          className="flex items-center gap-2.5 font-display text-sm font-bold tracking-wider uppercase"
+          className="flex items-center gap-2.5 text-sm font-semibold tracking-tight"
         >
-          <svg
-            viewBox="0 0 36 36"
-            className="h-8 w-8 shrink-0"
-            aria-hidden="true"
-          >
-            <rect width="36" height="36" rx="8" fill="#0B1120" stroke="#377DFF" strokeWidth="1.5" />
-            <path d="M9 12H17M9 18H15M9 24H17M9 12V24" stroke="#F5F7FA" strokeWidth="2.4" strokeLinecap="round" />
-            <path d="M27 13.5C25.8 12.2 24.4 11.7 22.8 11.7C19.9 11.7 18.5 14.2 18.5 18C18.5 21.8 19.9 24.3 22.8 24.3C24.5 24.3 25.9 23.7 27 22.4" stroke="#377DFF" strokeWidth="2.4" strokeLinecap="round" fill="none" />
-            <circle cx="27.5" cy="9.5" r="2" fill="#F59E0B" />
+          <svg viewBox="0 0 36 36" className="h-7 w-7 shrink-0" aria-hidden="true">
+            <rect width="36" height="36" rx="9" fill="#0B101B" stroke="#377DFF" strokeWidth="1.2" />
+            <path d="M9.5 12H16.5M9.5 18H14.8M9.5 24H16.5M9.5 12V24" stroke="#F5F7FA" strokeWidth="2.3" strokeLinecap="round" />
+            <path
+              d="M26.5 13.6C25.4 12.4 24.1 11.9 22.6 11.9C19.8 11.9 18.5 14.3 18.5 18C18.5 21.7 19.8 24.1 22.6 24.1C24.2 24.1 25.5 23.6 26.5 22.3"
+              stroke="#377DFF"
+              strokeWidth="2.3"
+              strokeLinecap="round"
+              fill="none"
+            />
+            <circle cx="27.2" cy="9.6" r="1.9" fill="#EF4444" />
           </svg>
-          <span>EMAD CODER</span>
+          <span className="font-mono-tech text-xs font-semibold tracking-wider text-[var(--text-primary)]">
+            emad<span className="text-[#377DFF]">.coder</span>
+          </span>
         </Link>
 
-        <nav aria-label="Primary Navigation" className="hidden items-center gap-1 lg:flex">
+        {/* Airy Editorial Center Navigation */}
+        <nav aria-label="Primary Navigation" className="hidden items-center gap-5 lg:flex">
           {links.map((l) => {
             const active = pathname === l.to;
             return (
@@ -63,22 +69,23 @@ export function Navbar() {
                 key={l.to}
                 to={l.to}
                 onClick={() => playTick(soundEnabled, 600)}
-                className={`relative px-3 py-1.5 text-xs font-medium tracking-wide transition-colors ${
+                className={`relative py-1 text-[13px] font-medium transition-colors ${
                   active
-                    ? 'text-[#377DFF]'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    ? 'text-[var(--text-primary)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {l.label}
                 {active && (
-                  <span className="absolute inset-x-3 -bottom-[13px] h-[2px] bg-[#377DFF]" />
+                  <span className="absolute inset-x-0 -bottom-[15px] h-[2px] bg-[#377DFF]" />
                 )}
               </Link>
             );
           })}
         </nav>
 
-        <div className="flex items-center gap-1.5">
+        {/* Minimal Unboxed Ghost Utilities */}
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => {
@@ -86,13 +93,11 @@ export function Navbar() {
               setMusicEnabled(next);
               setAmbientMusic(next);
             }}
-            title={musicEnabled ? 'Pause Ambient Music' : 'Play Optional Ambient Music'}
+            title={musicEnabled ? 'Pause Ambient Music' : 'Play Ambient Music'}
             aria-label="Toggle Ambient Music"
             aria-pressed={musicEnabled}
-            className={`hidden rounded-md border p-1.5 transition sm:inline-flex ${
-              musicEnabled
-                ? 'border-[#F59E0B] text-[#F59E0B]'
-                : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[#F59E0B]'
+            className={`hidden rounded-full p-2 transition sm:inline-flex ${
+              musicEnabled ? 'text-[#F59E0B]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
             <Music2 className="h-4 w-4" />
@@ -105,16 +110,46 @@ export function Navbar() {
               setSoundEnabled(next);
               if (next) playBootChime(true);
             }}
-            title={soundEnabled ? 'Mute UI Sound' : 'Enable Subtle UI Sound'}
+            title={soundEnabled ? 'Mute UI Sound' : 'Enable UI Sound'}
             aria-label="Toggle UI Sound"
             aria-pressed={soundEnabled}
-            className={`rounded-md border p-1.5 transition ${
-              soundEnabled
-                ? 'border-[#377DFF] text-[#377DFF]'
-                : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[#377DFF]'
+            className={`rounded-full p-2 transition ${
+              soundEnabled ? 'text-[#377DFF]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
             {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setClassicMode(!classicMode)}
+            title={classicMode ? 'Enable 3D' : 'Classic 2D Mode'}
+            aria-label="Toggle 3D / 2D Mode"
+            aria-pressed={classicMode}
+            className={`hidden rounded-full p-2 transition sm:inline-flex ${
+              classicMode ? 'text-[#377DFF]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <Eye className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setLanguage(language === 'en' ? 'ar' : 'en')}
+            aria-label="Switch Language"
+            className="flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
+          >
+            <Globe className="h-3.5 w-3.5" />
+            <span>{language === 'en' ? 'AR' : 'EN'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            aria-label="Toggle Color Theme"
+            className="rounded-full p-2 text-[var(--text-muted)] transition hover:text-[var(--text-primary)]"
+          >
+            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
 
           <button
@@ -123,45 +158,11 @@ export function Navbar() {
               playTick(soundEnabled, 480);
               setTerminalOpen(true);
             }}
-            title="Open Terminal (Ctrl+`)"
             aria-label="Open Interactive Terminal"
-            className="rounded-md border border-[var(--border-subtle)] p-1.5 text-[var(--text-secondary)] hover:border-[#377DFF] hover:text-[#377DFF]"
+            className="hidden items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 px-3.5 py-1.5 font-mono-tech text-[11px] font-medium text-[var(--text-primary)] transition hover:border-[#377DFF] sm:inline-flex"
           >
-            <Terminal className="h-4 w-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setClassicMode(!classicMode)}
-            title={classicMode ? 'Enable 3D Studio' : 'Switch to Classic Accessible View'}
-            aria-pressed={classicMode}
-            className={`hidden items-center gap-1 rounded-md border px-2 py-1 font-mono-tech text-[11px] sm:flex ${
-              classicMode
-                ? 'border-[#377DFF] bg-[#377DFF]/15 text-[#377DFF]'
-                : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[#377DFF]'
-            }`}
-          >
-            <Eye className="h-3.5 w-3.5" />
-            <span>{classicMode ? '2D' : '3D'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setLanguage(language === 'en' ? 'ar' : 'en')}
-            aria-label="Switch Language"
-            className="flex items-center gap-1 rounded-md border border-[var(--border-subtle)] px-2 py-1 text-xs font-medium text-[var(--text-secondary)] hover:border-[#377DFF]"
-          >
-            <Globe className="h-3.5 w-3.5" />
-            <span>{language === 'en' ? 'عربي' : 'EN'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            aria-label="Toggle Color Theme"
-            className="rounded-md border border-[var(--border-subtle)] p-1.5 text-[var(--text-secondary)] hover:border-[#377DFF]"
-          >
-            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            <Terminal className="h-3 w-3 text-[#377DFF]" />
+            <span>CLI</span>
           </button>
 
           <button
@@ -169,18 +170,18 @@ export function Navbar() {
             onClick={() => setMobileOpen(!mobileOpen)}
             aria-label="Toggle Navigation Menu"
             aria-expanded={mobileOpen}
-            className="rounded-md border border-[var(--border-subtle)] p-1.5 text-[var(--text-secondary)] lg:hidden"
+            className="rounded-full p-2 text-[var(--text-secondary)] lg:hidden"
           >
-            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
       </div>
 
-      {/* Clean Mobile Drawer (zero horizontal overflow) */}
+      {/* Clean Mobile Drawer */}
       {mobileOpen && (
         <nav
           aria-label="Mobile Navigation"
-          className="grid grid-cols-2 gap-1.5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 lg:hidden"
+          className="grid grid-cols-2 gap-1.5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-4 lg:hidden"
         >
           {links.map((l) => {
             const active = pathname === l.to;
@@ -189,7 +190,7 @@ export function Navbar() {
                 key={l.to}
                 to={l.to}
                 onClick={() => setMobileOpen(false)}
-                className={`rounded-md px-3 py-2 text-xs font-medium ${
+                className={`rounded-lg px-3 py-2 text-sm font-medium ${
                   active ? 'bg-[#377DFF] text-white' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'
                 }`}
               >

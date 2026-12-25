@@ -220,83 +220,71 @@ export function HomePage() {
       <ScrollHud chapters={CHAPTERS} />
 
       {/* ============================================================
-          01 / BOOT — Full-Bleed Unobstructed 3D Silicon Core Hero
+          01 / BOOT — Gallery-Grade Editorial Hero + Real 3D Bust
          ============================================================ */}
-      <section id="ch-boot" className="relative flex min-h-[calc(100vh-58px)] items-end overflow-hidden pb-24 pt-20 sm:pb-20" data-cursor="3D">
-        {/* Crystal-Clear Unobstructed 3D Canvas */}
-        <div className="absolute inset-0 z-0">
-          <SceneContainer
-            className="h-full w-full rounded-none border-0 bg-transparent"
-            cameraPosition={heroModel === 'mask' ? [0, 0.25, 4.35] : [0, 1.15, 4.8]}
-            ariaLabel={heroModel === 'mask' ? 'Interactive 3D Arachnid-Inspired Hero Mask' : 'Interactive 3D Explodable Silicon Processor Core'}
-            fallback={
-              <img
-                src={`${baseUrl}images/hardware-circuit.jpg`}
-                alt="Computer hardware circuit board"
-                className="h-full w-full object-cover opacity-50"
-              />
-            }
-          >
-            {heroModel === 'mask' ? (
-              <ArachnidMaskScene
-                scrollProgress={scrollProgress}
-                onPulse={(clicks) => {
-                  if (clicks >= 3) setSpiderSense(true);
-                }}
-              />
-            ) : (
-              <SiliconCoreScene
-                scrollProgress={scrollProgress}
-                exploded={exploded}
-                selectedStratum={selectedStratum}
-                onSelectStratum={setSelectedStratum}
-              />
-            )}
-          </SceneContainer>
-          {/* Theme-aware readability fade — keeps 3D core vivid while guaranteeing text contrast */}
-          <div
-            className={`pointer-events-none absolute inset-x-0 bottom-0 h-80 ${
-              isLight
-                ? 'bg-gradient-to-t from-[#F2F5FA] via-[#F2F5FA]/80 to-transparent'
-                : 'bg-gradient-to-t from-[#06080C] via-[#06080C]/55 to-transparent'
-            }`}
-          />
-        </div>
-
-        {/* Hero Typography & Actions */}
-        <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col justify-between gap-10 px-4 sm:px-6 lg:flex-row lg:items-end">
-          <div className="max-w-3xl space-y-5">
-            <div className="flex flex-wrap items-center gap-3 font-mono-tech text-xs">
-              <span dir="ltr" className="inline-flex items-center gap-2 text-[#10B981]">
-                <span className="h-2 w-2 rounded-full bg-[#10B981]" />
-                01 / 07 · {t.status}
-              </span>
-              <span className="text-[var(--text-muted)]">|</span>
-              <span className="text-[#F59E0B]">CAIRO, EG</span>
+      <section
+        id="ch-boot"
+        className="relative mx-auto flex min-h-[calc(100vh-64px)] max-w-7xl items-center px-5 py-10 sm:px-8 lg:py-12"
+      >
+        <div className="grid w-full items-center gap-10 lg:grid-cols-12">
+          {/* LEFT 6 COLS: Real Portrait Identity Row + Editorial Type + Minimal CTAs */}
+          <div className="space-y-7 lg:col-span-6">
+            {/* Personal Identity Row with REAL Portrait right on Screen #1 */}
+            <div className="flex items-center gap-4">
+              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[#0E1320] shadow-lg sm:h-[72px] sm:w-[72px]">
+                <img
+                  src={`${baseUrl}images/emad-github-avatar.jpg`}
+                  alt="Emad Abdelhalim Ahmed portrait"
+                  className="h-full w-full object-cover object-top"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-1 right-1 h-2.5 w-2.5 rounded-full border-2 border-[#08090C] bg-[#10B981]"
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="font-mono-tech text-[11px] font-semibold uppercase tracking-widest text-[var(--text-primary)]">
+                  {isAr ? 'عماد عبد الحليم أحمد' : 'Emad Abdelhalim Ahmed'}
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                  {isAr ? 'القاهرة، مصر · هاردوير وبرمجة' : 'Cairo, Egypt · Hardware Specialist & Developer'}
+                </p>
+                {spiderSense && (
+                  <p className="mt-1 font-mono-tech text-[10px] font-bold tracking-wider text-[#EF4444]">
+                    SPIDER-SENSE ONLINE
+                  </p>
+                )}
+              </div>
             </div>
 
-            <h1
-              className="font-display font-bold leading-[0.9] tracking-tight"
-              style={{ fontSize: 'clamp(3.2rem, 8.8vw, 7.2rem)' }}
-            >
-              <span className="text-[var(--text-primary)]">EMAD</span>
-              <span className="text-[#377DFF]">CODER</span>
-            </h1>
+            {/* Monumental Editorial Display Heading */}
+            <div className="space-y-4">
+              <h1
+                className="font-display font-bold leading-[0.94] tracking-[-0.04em]"
+                style={{ fontSize: 'clamp(3.1rem, 6.2vw, 5.4rem)' }}
+              >
+                <span className="text-[var(--text-primary)]">Emad</span>{' '}
+                <span className="text-[#377DFF]">Coder</span>
+              </h1>
+              <p className="font-display text-xl font-medium tracking-tight text-[var(--text-secondary)] sm:text-2xl">
+                {isAr
+                  ? String(profile?.tagline_primary_ar || 'أُصلِح. أبني. أُبرمج.')
+                  : String(profile?.tagline_primary_en || 'I Fix. I Build. I Code.')}
+              </p>
+              <p className="max-w-lg text-sm leading-relaxed text-[var(--text-muted)] sm:text-[15px]">
+                {isAr
+                  ? 'أجمع بين 10 سنوات من الخبرة العملية في الهاردوير وتجميع الأجهزة و3 سنوات في تطوير الويب والأنظمة المدعومة بالذكاء الاصطناعي.'
+                  : 'Combining 10 years of hands-on PC hardware and diagnostics with 3 years of building web platforms, Telegram bots, and interactive digital worlds.'}
+              </p>
+            </div>
 
-            <p className="font-display text-xl font-semibold text-[var(--text-primary)] sm:text-2xl">
-              {isAr
-                ? String(profile?.tagline_primary_ar || 'أُصلِح. أبني. أُبرمج.')
-                : String(profile?.tagline_primary_en || 'I Fix. I Build. I Code.')}{' '}
-              <span className="text-[var(--text-muted)] font-normal">
-                — {isAr ? 'متخصص هاردوير ومطور ويب وذكاء اصطناعي.' : 'Hardware Specialist & AI-Assisted Developer.'}
-              </span>
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            {/* Minimal Rounded-Full Editorial CTAs */}
+            <div className="flex flex-wrap items-center gap-3">
               <Magnetic>
                 <a
                   href="#ch-systems"
-                  className="inline-flex items-center gap-2 rounded-md bg-[#377DFF] px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-[#377DFF]/30 hover:bg-[#5390FF]"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#F5F7FA] px-6 py-3 text-sm font-semibold text-[#08090C] transition hover:bg-white dark:bg-[#F5F7FA] dark:text-[#08090C]"
+                  style={isLight ? { backgroundColor: '#08090C', color: '#F5F7FA' } : undefined}
                 >
                   <span>{t.exploreBtn}</span>
                   <ArrowRight className="h-4 w-4" />
@@ -304,69 +292,117 @@ export function HomePage() {
               </Magnetic>
 
               <Magnetic>
-                <button
-                  type="button"
-                  onClick={() => setHeroModel(heroModel === 'mask' ? 'core' : 'mask')}
-                  className="inline-flex items-center gap-2 rounded-md border border-[#EF4444]/60 bg-[#0A0E17]/80 px-5 py-3 font-mono-tech text-xs font-semibold text-[#F87171] backdrop-blur hover:bg-[#EF4444]/15"
+                <Link
+                  to="/contact"
+                  className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-transparent px-6 py-3 text-sm font-medium text-[var(--text-primary)] transition hover:border-[#377DFF]"
                 >
-                  <Cpu className="h-4 w-4" />
-                  <span>{heroModel === 'mask' ? 'Switch to Silicon Core' : 'Switch to Arachnid Mask'}</span>
-                </button>
+                  <span>{t.contactBtn}</span>
+                </Link>
               </Magnetic>
 
+              <button
+                type="button"
+                onClick={() => setHeroModel(heroModel === 'mask' ? 'core' : 'mask')}
+                className="px-2 py-2 font-mono-tech text-[11px] text-[var(--text-muted)] underline-offset-4 transition hover:text-[#377DFF] hover:underline"
+              >
+                {heroModel === 'mask' ? 'View Silicon Core' : 'View 3D Hero Bust'}
+              </button>
+
               {heroModel === 'core' && (
-                <Magnetic>
-                  <button
-                    type="button"
-                    onClick={() => setExploded(!exploded)}
-                    className="inline-flex items-center gap-2 rounded-md border border-[#F59E0B]/50 bg-[#0A0E17]/80 px-5 py-3 font-mono-tech text-xs font-semibold text-[#F59E0B] backdrop-blur hover:bg-[#F59E0B]/15"
-                  >
-                    <Layers className="h-4 w-4" />
-                    <span>{exploded ? t.assembleBtn : t.explodeBtn}</span>
-                  </button>
-                </Magnetic>
+                <button
+                  type="button"
+                  onClick={() => setExploded(!exploded)}
+                  className="px-2 py-2 font-mono-tech text-[11px] text-[#F59E0B] underline-offset-4 hover:underline"
+                >
+                  {exploded ? t.assembleBtn : t.explodeBtn}
+                </button>
               )}
+            </div>
 
-              <button
-                type="button"
-                onClick={() => setTerminalOpen(true)}
-                className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 px-4 py-3 font-mono-tech text-xs text-[var(--text-secondary)] backdrop-blur hover:border-[#377DFF]"
-              >
-                <Terminal className="h-4 w-4" />
-                <span>CLI</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setClassicMode(true)}
-                className="font-mono-tech text-xs text-[var(--text-muted)] underline-offset-4 hover:text-[#377DFF] hover:underline"
-              >
-                {t.classicBtn}
-              </button>
+            {/* Clean Hairline Spec Strip (Zero heavy stat boxes) */}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[var(--border-subtle)] pt-5 font-mono-tech text-[11px] text-[var(--text-muted)]">
+              <span><strong className="text-[var(--text-primary)]">10 yrs</strong> Hardware</span>
+              <span>·</span>
+              <span><strong className="text-[var(--text-primary)]">3 yrs</strong> Programming</span>
+              <span>·</span>
+              <span><strong className="text-[var(--text-primary)]">B.Sc.</strong> Information Systems</span>
+              <span>·</span>
+              <span>ALX</span>
             </div>
           </div>
 
-          {/* Right Live Interactive Readout */}
-          <div className="flex flex-col items-start gap-2 font-mono-tech text-[11px] lg:items-end lg:pb-12">
-            {spiderSense && (
-              <span className="rounded-full border border-[#EF4444]/60 bg-[#EF4444]/15 px-3 py-1 text-[10px] font-bold tracking-wider text-[#FCA5A5]">
-                SPIDER-SENSE ONLINE · EASTER EGG
+          {/* RIGHT 6 COLS: Dedicated Unobstructed Transparent 3D Stage */}
+          <div className="relative lg:col-span-6" data-cursor="3D">
+            {/* Soft Studio Backlight Glow (no giant ring!) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-10 rounded-full opacity-55 blur-3xl"
+              style={{
+                background:
+                  heroModel === 'mask'
+                    ? 'radial-gradient(circle, rgba(220,38,38,0.28) 0%, rgba(55,125,255,0.18) 55%, transparent 75%)'
+                    : 'radial-gradient(circle, rgba(55,125,255,0.3) 0%, rgba(245,158,11,0.15) 55%, transparent 75%)',
+              }}
+            />
+
+            <SceneContainer
+              transparent
+              fov={36}
+              className="relative z-10 h-[430px] w-full sm:h-[520px] lg:h-[600px]"
+              cameraPosition={heroModel === 'mask' ? [0, 0.14, 1.55] : [0, 1.15, 4.8]}
+              ariaLabel={
+                heroModel === 'mask'
+                  ? 'Interactive 3D Spider-Man Head and Shoulders Bust'
+                  : 'Interactive 3D Explodable Silicon Processor Core'
+              }
+              fallback={
+                <img
+                  src={`${baseUrl}images/studio-workstation.jpg`}
+                  alt="Custom desktop PC workstation"
+                  className="h-full w-full rounded-2xl object-cover"
+                />
+              }
+            >
+              {heroModel === 'mask' ? (
+                <ArachnidMaskScene
+                  scrollProgress={scrollProgress}
+                  onPulse={(clicks) => {
+                    if (clicks >= 3) setSpiderSense(true);
+                  }}
+                />
+              ) : (
+                <SiliconCoreScene
+                  scrollProgress={scrollProgress}
+                  exploded={exploded}
+                  selectedStratum={selectedStratum}
+                  onSelectStratum={setSelectedStratum}
+                />
+              )}
+            </SceneContainer>
+
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 font-mono-tech text-[10px] text-[var(--text-muted)]">
+              <span>
+                {heroModel === 'mask'
+                  ? 'Move pointer to track · Click for reaction'
+                  : selectedStratum
+                    ? isAr ? STRATUM_INFO[selectedStratum].ar : STRATUM_INFO[selectedStratum].en
+                    : 'Interactive Silicon Core'}
               </span>
-            )}
-            <span className="text-[#38BDF8]">
-              {heroModel === 'mask'
-                ? isAr
-                  ? 'قناع تفاعلي ثلاثي الأبعاد مستوحى من عالم العنكبوت — يتحرك مع المؤشر'
-                  : 'ORIGINAL ARACHNID-INSPIRED 3D MASK · MOVE OR CLICK'
-                : selectedStratum
-                  ? isAr
-                    ? STRATUM_INFO[selectedStratum].ar
-                    : STRATUM_INFO[selectedStratum].en
-                  : ''}
-            </span>
-            <span className="text-[var(--text-muted)]">
-              {isAr ? 'اضغط للتفاعل أو مرّر للاستكشاف' : 'CLICK TO PULSE · SCROLL TO EXPLORE ↓'}
-            </span>
+              {heroModel === 'mask' && (
+                <span>
+                  3D model:{' '}
+                  <a
+                    href="https://sketchfab.com/3d-models/spider-man-spider-man-no-way-home-2cb11e591cc44357bffc6e23931a78e2"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline hover:text-[#377DFF]"
+                  >
+                    Spiderware
+                  </a>{' '}
+                  (CC-BY-4.0)
+                </span>
+              )}
+            </div>
           </div>
         </div>
       </section>

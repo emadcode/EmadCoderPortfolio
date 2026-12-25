@@ -31,7 +31,12 @@ High-resolution hardware & gaming photography licensed under the **Unsplash Lice
 | Gaming Controller & Setup | `images/gaming-setup.jpg` | Unsplash (`photo-1592156668899-2cc871c9ac2d`) | Gaming Lounge Banner (`/gaming`) |
 | Hardware Circuit Architecture | `images/hardware-circuit.jpg` | Unsplash (`photo-1518770660439-4636190af475`) | Silicon & Diagnostics Chapter (`03 / 07`) |
 
-## 4. Original Procedural 3D Models, Shaders & Owner Avatar
-- **Real Profile Picture (`images/emad-github-avatar.jpg`):** Retrieved directly from Emad's public GitHub profile (`https://avatars.githubusercontent.com/u/165240908?v=4`). Owner-owned likeness, unaltered.
-- **Interactive 3D Arachnid-Inspired Mask (`ArachnidMaskScene.tsx`):** 100% original procedural Three.js head geometry, woven fabric diffuse/bump textures, and beveled eye lenses. Creative superhero-inspired tribute only; no official Marvel affiliation claimed and replaceable with any owner-provided `.glb` via `/admin`.
-- **Other Procedural 3D & Schematics:** `SiliconCoreScene`, `HeroRigScene`, `LaptopDiagnosticScene`, `PCBuilderScene`, `AvatarPlaceholderScene`, `GameCase3D`, `GamingRoomScene`, and `SmartCashArchitectureVisual` are 100% original code written for this repository. Zero ripped or unlicensed third-party `.glb`/`.gltf` meshes are used.
+## 4. Licensed 3D Models, Procedural Shaders & Owner Avatar
+- **Real Profile Picture (`images/emad-github-avatar.jpg`):** Retrieved directly from Emad's public GitHub profile (`https://avatars.githubusercontent.com/u/165240908?v=4`). Owner-owned likeness, unaltered (awaiting optional higher-res owner-attached portrait).
+- **Interactive 3D Spider-Man Hero Model (`models/spider-hero.glb`):**
+  - Title: *Spider-man (Spider-man: No Way Home)* (Integrated Suit)
+  - Author: **Spiderware** (Sketchfab: `https://sketchfab.com/3d-models/spider-man-spider-man-no-way-home-2cb11e591cc44357bffc6e23931a78e2`)
+  - Source mirror: `https://github.com/victor-kiss/spider-man-3DUI`
+  - License: **CC-BY-4.0** (`https://creativecommons.org/licenses/by/4.0/`)
+  - Note: Attribution provided here and in the portfolio credits. No official Marvel affiliation is claimed. Replaceable via `/admin` `.glb` upload.
+- **Other Procedural 3D & Schematics:** `SiliconCoreScene`, `HeroRigScene`, `LaptopDiagnosticScene`, `PCBuilderScene`, `AvatarPlaceholderScene`, `GameCase3D`, `GamingRoomScene`, and `SmartCashArchitectureVisual` are 100% original code written for this repository.

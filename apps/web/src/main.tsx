@@ -3,6 +3,12 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App.js';
 import './index.css';
 
+// Always start cleanly at the top on initial load / reload
+if ('scrollRestoration' in window.history) {
+  window.history.scrollRestoration = 'manual';
+}
+window.scrollTo(0, 0);
+
 // Restore deep-linked route from GitHub Pages 404.html redirect (?p=...)
 const params = new URLSearchParams(window.location.search);
 const redirectedPath = params.get('p');
