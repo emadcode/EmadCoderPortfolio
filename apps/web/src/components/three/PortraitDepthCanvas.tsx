@@ -109,9 +109,9 @@ const FRAGMENT_SHADER = /* glsl */ `
       color = mix(color, mix(color * 0.45, depthCol, 0.78), uInspectDepth);
     }
 
-    // Cinematic vertical reveal on mount
-    float revealMask = smoothstep(uReveal - 0.12, uReveal + 0.02, 1.0 - uv.y * 0.0);
-    gl_FragColor = vec4(color, revealMask);
+    // Cinematic smooth fade-in reveal on mount (always settles strictly at 1.0)
+    float revealAlpha = clamp(uReveal, 0.0, 1.0);
+    gl_FragColor = vec4(color, revealAlpha);
   }
 `;
 
@@ -206,8 +206,30 @@ export function PortraitDepthCanvas({
     scene.add(mesh);
 
     let disposed = false;
+    let lastInspect = inspectRef.current;
+    let lastReveal = 0.25;
+    const startTs = performance.now();
+
+    const drawNow = (px: number, py: number, speed: number, scroll: number) => {
+      if (disposed || !uniforms.uTexture.value) return;
+      const t = (performance.now() - startTs) / 1000;
+      uniforms.uTime.value = t;
+      uniforms.uPointer.value.set(px, py);
+      uniforms.uSpeed.value = speed;
+      uniforms.uScroll.value = scroll;
+      lastInspect += (inspectRef.current - lastInspect) * 0.16;
+      uniforms.uInspectDepth.value = lastInspect;
+      uniforms.uLightMode.value = lightModeRef.current;
+      lastReveal = Math.min(1.0, lastReveal + 0.08);
+      uniforms.uReveal.value = lastReveal;
+      renderer.render(scene, camera);
+    };
+
     const loader = new THREE.TextureLoader();
-    loader.setCrossOrigin('anonymous');
+    const isSameOrigin = src.startsWith('/') || src.startsWith(window.location.origin) || !/^https?:\/\//i.test(src);
+    if (!isSameOrigin) {
+      loader.setCrossOrigin('anonymous');
+    }
     loader.load(
       src,
       (tex) => {
@@ -218,8 +240,11 @@ export function PortraitDepthCanvas({
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.minFilter = THREE.LinearFilter;
         tex.magFilter = THREE.LinearFilter;
+        tex.needsUpdate = true;
         uniforms.uTexture.value = tex;
         setReady(true);
+        const snap = pointerEngine.getSnapshot();
+        drawNow(snap.insideViewport ? snap.sx : 0, snap.insideViewport ? snap.sy : 0, snap.speed, snap.scrollProgress);
       },
       undefined,
       () => {
@@ -235,27 +260,13 @@ export function PortraitDepthCanvas({
     };
     window.addEventListener('resize', onResize, { passive: true });
 
-    let lastInspect = inspectRef.current;
-    let lastReveal = 0;
-    const startTs = performance.now();
-
     const unsub = pointerEngine.subscribe((snap) => {
-      if (disposed || !uniforms.uTexture.value) return;
-      const t = (performance.now() - startTs) / 1000;
-      uniforms.uTime.value = t;
-      uniforms.uPointer.value.set(
+      drawNow(
         snap.insideViewport ? snap.sx : 0,
         snap.insideViewport ? snap.sy : 0,
+        snap.speed,
+        snap.scrollProgress,
       );
-      uniforms.uSpeed.value = snap.speed;
-      uniforms.uScroll.value = snap.scrollProgress;
-      lastInspect += (inspectRef.current - lastInspect) * 0.14;
-      uniforms.uInspectDepth.value = lastInspect;
-      uniforms.uLightMode.value = lightModeRef.current;
-      lastReveal = Math.min(1.15, lastReveal + 0.06);
-      uniforms.uReveal.value = lastReveal;
-
-      renderer.render(scene, camera);
     });
 
     return () => {

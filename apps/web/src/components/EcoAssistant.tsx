@@ -68,6 +68,20 @@ const VOICE_OPTIONS: Array<{ id: EcoVoiceProfile; labelEn: string; labelAr: stri
   { id: 'en-female', labelEn: 'English (Female)', labelAr: 'إنجليزي (أنثى)', lang: 'en-US', preferFemale: true },
 ];
 
+function renderFormattedText(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return (
+        <strong key={i} className="font-semibold text-white">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <span key={i}>{part}</span>;
+  });
+}
+
 export function EcoAssistant() {
   const navigate = useNavigate();
   const { language, voiceVolume, audioMuted } = useAppStore();
@@ -470,7 +484,15 @@ export function EcoAssistant() {
   };
 
   return (
-    <div className="fixed bottom-4 right-4 z-40 sm:bottom-5 sm:right-5">
+    <div
+      className={
+        open
+          ? expanded
+            ? 'fixed inset-3 z-40 sm:inset-8'
+            : 'fixed inset-x-3 bottom-3 z-40 sm:inset-x-auto sm:bottom-5 sm:right-5'
+          : 'fixed bottom-4 right-4 z-40 sm:bottom-5 sm:right-5'
+      }
+    >
       {!open ? (
         <button
           type="button"
@@ -491,8 +513,8 @@ export function EcoAssistant() {
           aria-label={`${config.assistantName} — ${isAr ? config.subtitleAr : config.subtitleEn}`}
           className={`flex flex-col overflow-hidden rounded-2xl border border-[#38BDF8]/25 bg-[#090D16]/95 text-[#F5F7FA] shadow-2xl shadow-black/60 backdrop-blur-xl transition-all duration-300 ${
             expanded
-              ? 'fixed inset-3 h-auto w-auto sm:inset-8'
-              : 'h-[520px] max-h-[calc(100vh-92px)] w-[min(calc(100vw-24px),390px)]'
+              ? 'h-full w-full'
+              : 'h-[520px] max-h-[calc(100vh-84px)] w-full sm:w-[390px]'
           }`}
         >
           {/* Header */}
@@ -599,6 +621,8 @@ export function EcoAssistant() {
               </p>
               <div className="flex flex-wrap items-center gap-1.5">
                 <select
+                  id="eco-voice-profile"
+                  name="voiceProfile"
                   aria-label="Assistant voice profile"
                   value={voiceProfile}
                   onChange={(e) => setVoiceProfile(e.target.value as EcoVoiceProfile)}
@@ -630,7 +654,7 @@ export function EcoAssistant() {
                       : 'border border-white/10 bg-[#111827] text-[#E2E8F0]'
                   }`}
                 >
-                  <p className="whitespace-pre-line">{m.content}</p>
+                  <p className="whitespace-pre-line">{renderFormattedText(m.content)}</p>
                   {m.providerLabel && (
                     <p className="font-mono-tech text-[9px] text-[#64748B]">{m.providerLabel}</p>
                   )}
@@ -702,11 +726,13 @@ export function EcoAssistant() {
               </button>
             )}
             <input
+              id="eco-chat-input"
+              name="ecoMessage"
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={
-                isAr ? 'اسأل عن تجميعة، مشروع، أو تحكم بالموقع...' : 'Ask for a PC build, project, or action...'
+                isAr ? 'اسأل عن تجميعة، مشروع، أو تحكم بالموقع...' : 'Ask E.C.O...'
               }
               className="min-w-0 flex-1 rounded-full border border-white/15 bg-[#0F172A] px-3.5 py-2 text-xs text-white placeholder:text-[#64748B] focus:border-[#38BDF8] focus:outline-none"
             />
