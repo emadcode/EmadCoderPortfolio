@@ -1,0 +1,479 @@
+import { AdminLoginSchema, ProfileUpdateSchema, ProjectUpsertSchema } from '@emadcoder/shared';
+import { Hono, type MiddlewareHandler } from 'hono';
+import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
+import {
+  checkRateLimit,
+  getClientIp,
+  hashIp,
+  randomTokenHex,
+  sha256Hex,
+  verifyPassword,
+} from '../security.js';
+import { getGitHubMonitorData } from '../services/github.js';
+import type { AppVariables, EnvBindings } from '../types.js';
+
+export const adminRoutes = new Hono<{ Bindings: EnvBindings; Variables: AppVariables }>();
+
+const SESSION_COOKIE = 'emad_admin_session';
+
+async function logAudit(
+  db: D1Database,
+  actorEmail: string,
+  action: string,
+  targetType: string,
+  targetId = '',
+  details: Record<string, unknown> = {},
+  ipHash = '',
+) {
+  await db
+    .prepare(
+      'INSERT INTO audit_logs (id, actor_email, action, target_type, target_id, details_json, ip_hash) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    )
+    .bind(`aud-${randomTokenHex(8)}`, actorEmail, action, targetType, targetId, JSON.stringify(details), ipHash)
+    .run();
+}
+
+const requireAdmin: MiddlewareHandler<{ Bindings: EnvBindings; Variables: AppVariables }> = async (c, next) => {
+  const token = getCookie(c, SESSION_COOKIE);
+  if (!token) {
+    return c.json({ ok: false, error: 'UNAUTHORIZED', message: 'Authentication required.' }, 401);
+  }
+  const tokenHash = await sha256Hex(token);
+  const session = await c.env.DB.prepare(
+    `SELECT s.id as session_id, s.csrf_token, s.expires_at, u.id as user_id, u.email, u.display_name, u.role, u.is_active
+     FROM admin_sessions s
+     JOIN admin_users u ON u.id = s.user_id
+     WHERE s.token_hash = ?`,
+  )
+    .bind(tokenHash)
+    .first<{
+      session_id: string;
+      csrf_token: string;
+      expires_at: string;
+      user_id: string;
+      email: string;
+      display_name: string;
+      role: string;
+      is_active: number;
+    }>();
+
+  if (!session || !session.is_active || new Date(session.expires_at).getTime() <= Date.now()) {
+    return c.json({ ok: false, error: 'UNAUTHORIZED', message: 'Invalid or expired session.' }, 401);
+  }
+
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.req.method)) {
+    const csrfHeader = c.req.header('X-CSRF-Token');
+    if (!csrfHeader || csrfHeader !== session.csrf_token) {
+      return c.json({ ok: false, error: 'CSRF_INVALID', message: 'Invalid CSRF token.' }, 403);
+    }
+  }
+
+  c.set('adminUser', {
+    id: session.user_id,
+    email: session.email,
+    displayName: session.display_name,
+    role: session.role,
+    csrfToken: session.csrf_token,
+  });
+
+  await next();
+};
+
+adminRoutes.post('/login', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:login:${ipHash}`, 8, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Too many login attempts.' }, 429);
+  }
+
+  const body = await c.req.json().catch(() => null);
+  const parsed = AdminLoginSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
+  }
+
+  const user = await c.env.DB.prepare(
+    'SELECT id, email, password_hash, display_name, role, is_active FROM admin_users WHERE email = ?',
+  )
+    .bind(parsed.data.email)
+    .first<{
+      id: string;
+      email: string;
+      password_hash: string;
+      display_name: string;
+      role: string;
+      is_active: number;
+    }>();
+
+  if (!user || !user.is_active || !(await verifyPassword(parsed.data.password, user.password_hash))) {
+    await logAudit(c.env.DB, parsed.data.email, 'login_failed', 'auth', '', {}, ipHash);
+    return c.json({ ok: false, error: 'INVALID_CREDENTIALS', message: 'Invalid email or password.' }, 401);
+  }
+
+  const rawToken = randomTokenHex(32);
+  const tokenHash = await sha256Hex(rawToken);
+  const csrfToken = randomTokenHex(24);
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+
+  await c.env.DB.prepare(
+    'INSERT INTO admin_sessions (id, user_id, token_hash, csrf_token, ip_address, user_agent, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+  )
+    .bind(
+      `sess-${randomTokenHex(8)}`,
+      user.id,
+      tokenHash,
+      csrfToken,
+      ipHash,
+      (c.req.header('User-Agent') || '').slice(0, 200),
+      expiresAt,
+    )
+    .run();
+
+  await c.env.DB.prepare("UPDATE admin_users SET last_login_at = datetime('now') WHERE id = ?")
+    .bind(user.id)
+    .run();
+
+  await logAudit(c.env.DB, user.email, 'login_success', 'auth', user.id, {}, ipHash);
+
+  const isProd = c.env.ENVIRONMENT === 'production' || c.env.ENVIRONMENT === 'staging';
+  setCookie(c, SESSION_COOKIE, rawToken, {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: 'Lax',
+    path: '/',
+    maxAge: 7 * 24 * 60 * 60,
+  });
+
+  return c.json({
+    ok: true,
+    user: { id: user.id, email: user.email, displayName: user.display_name, role: user.role },
+    csrfToken,
+  });
+});
+
+adminRoutes.post('/logout', requireAdmin, async (c) => {
+  const token = getCookie(c, SESSION_COOKIE);
+  if (token) {
+    const tokenHash = await sha256Hex(token);
+    await c.env.DB.prepare('DELETE FROM admin_sessions WHERE token_hash = ?').bind(tokenHash).run();
+  }
+  deleteCookie(c, SESSION_COOKIE, { path: '/' });
+  const admin = c.get('adminUser')!;
+  await logAudit(c.env.DB, admin.email, 'logout', 'auth', admin.id);
+  return c.json({ ok: true });
+});
+
+adminRoutes.get('/me', requireAdmin, async (c) => {
+  return c.json({ ok: true, user: c.get('adminUser') });
+});
+
+adminRoutes.get('/overview', requireAdmin, async (c) => {
+  const [visitors, projectViews, contacts, serviceReqs, pcBuilds, mediaCount, ghCache] = await Promise.all([
+    c.env.DB.prepare("SELECT COUNT(*) as c FROM analytics_events WHERE event_type = 'page_view'").first<{ c: number }>(),
+    c.env.DB.prepare('SELECT SUM(views_count) as c FROM projects').first<{ c: number }>(),
+    c.env.DB.prepare('SELECT COUNT(*) as c FROM contact_messages').first<{ c: number }>(),
+    c.env.DB.prepare('SELECT COUNT(*) as c FROM service_requests').first<{ c: number }>(),
+    c.env.DB.prepare('SELECT COUNT(*) as c FROM pc_configurations').first<{ c: number }>(),
+    c.env.DB.prepare('SELECT COALESCE(SUM(size_bytes), 0) as total FROM media_assets').first<{ total: number }>(),
+    c.env.DB.prepare('SELECT synced_at FROM github_cache LIMIT 1').first<{ synced_at: string }>(),
+  ]);
+
+  const popularSections = await c.env.DB.prepare(
+    'SELECT path, COUNT(*) as hits FROM analytics_events GROUP BY path ORDER BY hits DESC LIMIT 8',
+  ).all();
+
+  return c.json({
+    ok: true,
+    metrics: {
+      visitors: visitors?.c ?? 0,
+      projectViews: projectViews?.c ?? 0,
+      contactMessages: contacts?.c ?? 0,
+      serviceRequests: serviceReqs?.c ?? 0,
+      pcBuilds: pcBuilds?.c ?? 0,
+      storageBytes: mediaCount?.total ?? 0,
+      githubLastSyncedAt: ghCache?.synced_at ?? null,
+    },
+    popularSections: popularSections.results ?? [],
+  });
+});
+
+adminRoutes.put('/profile', requireAdmin, async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = ProfileUpdateSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
+  }
+  const d = parsed.data;
+  await c.env.DB.prepare(
+    `UPDATE profile SET
+      brand_name = ?, full_name_en = ?, full_name_ar = ?,
+      tagline_primary_en = ?, tagline_primary_ar = ?,
+      tagline_secondary_en = ?, tagline_secondary_ar = ?,
+      headline_en = ?, headline_ar = ?,
+      bio_en = ?, bio_ar = ?,
+      location_en = ?, location_ar = ?,
+      email = ?, hardware_years = ?, programming_years = ?, age = ?,
+      avatar_url = ?, cv_url = ?, updated_at = datetime('now')
+     WHERE id = 'owner'`,
+  )
+    .bind(
+      d.brandName,
+      d.fullNameEn,
+      d.fullNameAr,
+      d.taglinePrimaryEn,
+      d.taglinePrimaryAr,
+      d.taglineSecondaryEn,
+      d.taglineSecondaryAr,
+      d.headlineEn,
+      d.headlineAr,
+      d.bioEn,
+      d.bioAr,
+      d.locationEn,
+      d.locationAr,
+      d.email,
+      d.hardwareYears,
+      d.programmingYears,
+      d.age,
+      d.avatarUrl,
+      d.cvUrl,
+    )
+    .run();
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'update_profile', 'profile', 'owner');
+  return c.json({ ok: true });
+});
+
+adminRoutes.get('/projects', requireAdmin, async (c) => {
+  const rows = await c.env.DB.prepare('SELECT * FROM projects ORDER BY display_order ASC').all();
+  return c.json({ ok: true, projects: rows.results ?? [] });
+});
+
+adminRoutes.post('/projects', requireAdmin, async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = ProjectUpsertSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
+  }
+  const p = parsed.data;
+  const id = `proj-${p.slug}`;
+  await c.env.DB.prepare(
+    `INSERT INTO projects (
+      id, slug, title_en, title_ar, summary_en, summary_ar,
+      problem_en, problem_ar, solution_en, solution_ar,
+      challenges_en, challenges_ar, results_en, results_ar,
+      technologies_json, architecture_mermaid, project_status, visibility,
+      repo_url, live_url, featured, status, display_order
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(slug) DO UPDATE SET
+      title_en = excluded.title_en, title_ar = excluded.title_ar,
+      summary_en = excluded.summary_en, summary_ar = excluded.summary_ar,
+      problem_en = excluded.problem_en, problem_ar = excluded.problem_ar,
+      solution_en = excluded.solution_en, solution_ar = excluded.solution_ar,
+      challenges_en = excluded.challenges_en, challenges_ar = excluded.challenges_ar,
+      results_en = excluded.results_en, results_ar = excluded.results_ar,
+      technologies_json = excluded.technologies_json, architecture_mermaid = excluded.architecture_mermaid,
+      project_status = excluded.project_status, visibility = excluded.visibility,
+      repo_url = excluded.repo_url, live_url = excluded.live_url,
+      featured = excluded.featured, status = excluded.status,
+      display_order = excluded.display_order, updated_at = datetime('now')`,
+  )
+    .bind(
+      id,
+      p.slug,
+      p.titleEn,
+      p.titleAr,
+      p.summaryEn,
+      p.summaryAr,
+      p.problemEn,
+      p.problemAr,
+      p.solutionEn,
+      p.solutionAr,
+      p.challengesEn,
+      p.challengesAr,
+      p.resultsEn,
+      p.resultsAr,
+      JSON.stringify(p.technologies),
+      p.architectureMermaid,
+      p.projectStatus,
+      p.visibility,
+      p.repoUrl,
+      p.liveUrl,
+      p.featured ? 1 : 0,
+      p.status,
+      p.displayOrder,
+    )
+    .run();
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'upsert_project', 'project', p.slug);
+  return c.json({ ok: true, id }, 201);
+});
+
+adminRoutes.delete('/projects/:slug', requireAdmin, async (c) => {
+  const slug = c.req.param('slug');
+  await c.env.DB.prepare('DELETE FROM projects WHERE slug = ?').bind(slug).run();
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'delete_project', 'project', slug);
+  return c.json({ ok: true });
+});
+
+adminRoutes.get('/messages', requireAdmin, async (c) => {
+  const contacts = await c.env.DB.prepare('SELECT * FROM contact_messages ORDER BY created_at DESC LIMIT 100').all();
+  const serviceRequests = await c.env.DB.prepare(
+    'SELECT * FROM service_requests ORDER BY created_at DESC LIMIT 100',
+  ).all();
+  const pcBuilds = await c.env.DB.prepare('SELECT * FROM pc_configurations ORDER BY created_at DESC LIMIT 100').all();
+  return c.json({
+    ok: true,
+    contactMessages: contacts.results ?? [],
+    serviceRequests: serviceRequests.results ?? [],
+    pcBuilds: pcBuilds.results ?? [],
+  });
+});
+
+adminRoutes.patch('/messages/:type/:id', requireAdmin, async (c) => {
+  const type = c.req.param('type');
+  const id = c.req.param('id');
+  const body = (await c.req.json().catch(() => ({}))) as { status?: string };
+  const status = body.status || 'reviewed';
+  const table =
+    type === 'contact'
+      ? 'contact_messages'
+      : type === 'service'
+        ? 'service_requests'
+        : type === 'pc'
+          ? 'pc_configurations'
+          : null;
+  if (!table) return c.json({ ok: false, error: 'INVALID_TYPE' }, 400);
+  await c.env.DB.prepare(`UPDATE ${table} SET status = ? WHERE id = ?`).bind(status, id).run();
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'update_inbox_status', type, id, { status });
+  return c.json({ ok: true });
+});
+
+adminRoutes.post('/github/sync', requireAdmin, async (c) => {
+  const data = await getGitHubMonitorData(c.env.DB, c.env, true);
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'github_sync', 'github', data.username);
+  return c.json({ ok: true, github: data });
+});
+
+adminRoutes.put('/settings', requireAdmin, async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as {
+    settings?: Record<string, unknown>;
+    theme?: {
+      default_theme?: string;
+      accent_color?: string;
+      animation_intensity?: string;
+      sound_enabled_default?: boolean;
+      quality_preset?: string;
+    };
+  };
+
+  if (body.settings) {
+    for (const [key, val] of Object.entries(body.settings)) {
+      await c.env.DB.prepare(
+        `INSERT INTO site_settings (key, value_json, is_public, updated_at) VALUES (?, ?, 1, datetime('now'))
+         ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = datetime('now')`,
+      )
+        .bind(key, JSON.stringify(val))
+        .run();
+    }
+  }
+
+  if (body.theme) {
+    await c.env.DB.prepare(
+      `UPDATE theme_settings SET
+        default_theme = COALESCE(?, default_theme),
+        accent_color = COALESCE(?, accent_color),
+        animation_intensity = COALESCE(?, animation_intensity),
+        sound_enabled_default = COALESCE(?, sound_enabled_default),
+        quality_preset = COALESCE(?, quality_preset),
+        updated_at = datetime('now')
+       WHERE id = 'default'`,
+    )
+      .bind(
+        body.theme.default_theme ?? null,
+        body.theme.accent_color ?? null,
+        body.theme.animation_intensity ?? null,
+        body.theme.sound_enabled_default !== undefined ? (body.theme.sound_enabled_default ? 1 : 0) : null,
+        body.theme.quality_preset ?? null,
+      )
+      .run();
+  }
+
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'update_settings', 'settings', 'default');
+  return c.json({ ok: true });
+});
+
+adminRoutes.post('/media/upload', requireAdmin, async (c) => {
+  const form = await c.req.formData().catch(() => null);
+  const file = form?.get('file') as unknown as
+    | { name: string; type: string; size: number; arrayBuffer: () => Promise<ArrayBuffer> }
+    | string
+    | null
+    | undefined;
+  if (!file || typeof file === 'string' || typeof file.arrayBuffer !== 'function') {
+    return c.json({ ok: false, error: 'NO_FILE', message: 'File is required.' }, 400);
+  }
+  const allowedTypes = [
+    'image/png',
+    'image/jpeg',
+    'image/webp',
+    'application/pdf',
+    'model/gltf-binary',
+    'application/octet-stream',
+  ];
+  if (!allowedTypes.includes(file.type) && !file.name.endsWith('.glb')) {
+    return c.json({ ok: false, error: 'INVALID_MIME', message: 'Unsupported file type.' }, 400);
+  }
+  if (file.size > 15 * 1024 * 1024) {
+    return c.json({ ok: false, error: 'FILE_TOO_LARGE', message: 'Max file size is 15MB.' }, 400);
+  }
+
+  const key = `uploads/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+  if (c.env.MEDIA_BUCKET) {
+    await c.env.MEDIA_BUCKET.put(key, await file.arrayBuffer(), {
+      httpMetadata: { contentType: file.type || 'application/octet-stream' },
+    });
+  }
+
+  const id = `med-${randomTokenHex(8)}`;
+  const publicUrl = `/api/v1/media/${encodeURIComponent(key)}`;
+  await c.env.DB.prepare(
+    'INSERT INTO media_assets (id, file_key, file_name, mime_type, size_bytes, public_url) VALUES (?, ?, ?, ?, ?, ?)',
+  )
+    .bind(id, key, file.name, file.type || 'application/octet-stream', file.size, publicUrl)
+    .run();
+
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'upload_media', 'media', id, { key });
+  return c.json({ ok: true, id, key, publicUrl, r2Stored: Boolean(c.env.MEDIA_BUCKET) }, 201);
+});
+
+adminRoutes.get('/audit-logs', requireAdmin, async (c) => {
+  const rows = await c.env.DB.prepare('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 100').all();
+  return c.json({ ok: true, logs: rows.results ?? [] });
+});
+
+adminRoutes.get('/backup/export', requireAdmin, async (c) => {
+  const [profile, projects, skills, services, education, timeline, gaming, settings] = await Promise.all([
+    c.env.DB.prepare('SELECT * FROM profile').all(),
+    c.env.DB.prepare('SELECT * FROM projects').all(),
+    c.env.DB.prepare('SELECT * FROM skills').all(),
+    c.env.DB.prepare('SELECT * FROM services').all(),
+    c.env.DB.prepare('SELECT * FROM education').all(),
+    c.env.DB.prepare('SELECT * FROM timeline_events').all(),
+    c.env.DB.prepare('SELECT * FROM gaming_library').all(),
+    c.env.DB.prepare('SELECT * FROM site_settings').all(),
+  ]);
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'export_backup', 'system', 'all');
+  return c.json({
+    ok: true,
+    exportedAt: new Date().toISOString(),
+    data: {
+      profile: profile.results ?? [],
+      projects: projects.results ?? [],
+      skills: skills.results ?? [],
+      services: services.results ?? [],
+      education: education.results ?? [],
+      timeline: timeline.results ?? [],
+      gaming: gaming.results ?? [],
+      settings: settings.results ?? [],
+    },
+  });
+});

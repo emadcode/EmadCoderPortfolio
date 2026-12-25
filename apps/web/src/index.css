@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+:root {
+  --bg-primary: #08090c;
+  --bg-surface: #111318;
+  --bg-elevated: #1a1d24;
+  --border-subtle: #23262d;
+  --text-primary: #f5f7fa;
+  --text-secondary: #c8cdd4;
+  --text-muted: #8b93a1;
+  --accent: #377dff;
+  --accent-hover: #5390ff;
+}
+
+html.light {
+  --bg-primary: #f5f7fa;
+  --bg-surface: #ffffff;
+  --bg-elevated: #e9edf3;
+  --border-subtle: #d0d7e2;
+  --text-primary: #08090c;
+  --text-secondary: #23262d;
+  --text-muted: #525b6b;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: 'Inter', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+[dir="rtl"] body {
+  font-family: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif;
+}
+
+.font-display {
+  font-family: 'Space Grotesk', 'IBM Plex Sans Arabic', sans-serif;
+}
+
+.font-mono-tech {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.surface-panel {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.grid-blueprint {
+  background-image:
+    linear-gradient(to right, rgba(55, 125, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(55, 125, 255, 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+}

@@ -1,0 +1,40 @@
+name = "emadcoder-portfolio-api"
+main = "src/index.ts"
+compatibility_date = "2025-04-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ENVIRONMENT = "development"
+GITHUB_USERNAME = "emadcode"
+CONTACT_RECIPIENT_EMAIL = "emad.abdelhalim.dev@gmail.com"
+ALLOWED_ORIGINS = "http://localhost:5173,https://emadcoder.com,https://www.emadcoder.com"
+AI_PROVIDER = "fallback"
+AI_MODEL = "gemini-2.5-flash"
+
+# Provision D1, R2, and KV via `wrangler d1 create`, `wrangler r2 bucket create`, `wrangler kv namespace create`
+# before deploying to staging/production and replace the placeholder IDs below.
+[[d1_databases]]
+binding = "DB"
+database_name = "emadcoder_db"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "emadcoder-media"
+
+[[kv_namespaces]]
+binding = "CACHE_KV"
+id = "00000000000000000000000000000000"
+
+[env.staging]
+name = "emadcoder-portfolio-api-staging"
+[env.staging.vars]
+ENVIRONMENT = "staging"
+ALLOWED_ORIGINS = "https://staging.emadcoder.com,https://emadcoder.pages.dev"
+
+[env.production]
+name = "emadcoder-portfolio-api-prod"
+[env.production.vars]
+ENVIRONMENT = "production"
+ALLOWED_ORIGINS = "https://emadcoder.com,https://www.emadcoder.com"

@@ -1,0 +1,52 @@
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import { adminRoutes } from './routes/admin.js';
+import { publicRoutes } from './routes/public.js';
+import { randomTokenHex } from './security.js';
+import { ensureSeeded } from './seed.js';
+import type { AppVariables, EnvBindings } from './types.js';
+
+export function createApp() {
+  const app = new Hono<{ Bindings: EnvBindings; Variables: AppVariables }>();
+
+  app.use('*', async (c, next) => {
+    c.set('requestId', randomTokenHex(8));
+    await next();
+    c.header('X-Content-Type-Options', 'nosniff');
+    c.header('X-Frame-Options', 'DENY');
+    c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+    c.header('Permissions-Policy', 'camera=(), geolocation=(), payment=()');
+  });
+
+  app.use('/api/*', async (c, next) => {
+    const allowed = (c.env.ALLOWED_ORIGINS || 'http://localhost:5173')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const corsMw = cors({
+      origin: (origin) => (!origin || allowed.includes(origin) ? origin || '*' : allowed[0]),
+      credentials: true,
+      allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowHeaders: ['Content-Type', 'X-CSRF-Token'],
+    });
+    return corsMw(c, next);
+  });
+
+  app.use('/api/v1/*', async (c, next) => {
+    await ensureSeeded(c.env.DB, c.env);
+    await next();
+  });
+
+  app.route('/api/v1', publicRoutes);
+  app.route('/api/v1/admin', adminRoutes);
+
+  app.onError((err, c) => {
+    console.error(`[${c.get('requestId')}] API Error:`, err);
+    return c.json({ ok: false, error: 'INTERNAL_ERROR', message: 'Unexpected server error.' }, 500);
+  });
+
+  return app;
+}
+
+const app = createApp();
+export default app;

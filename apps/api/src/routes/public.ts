@@ -1,0 +1,422 @@
+import {
+  AIChatRequestSchema,
+  AnalyticsEventSchema,
+  ContactRequestSchema,
+  PCBuildRequestSchema,
+  ServiceRequestSchema,
+  validatePCCompatibility,
+  type PCComponentSpec,
+} from '@emadcoder/shared';
+import { Hono } from 'hono';
+import { checkRateLimit, getClientIp, hashIp, randomTokenHex, verifyTurnstile } from '../security.js';
+import { generateAssistantReply } from '../services/assistant.js';
+import { sendOwnerNotificationEmail } from '../services/email.js';
+import { getGitHubMonitorData } from '../services/github.js';
+import type { AppVariables, EnvBindings } from '../types.js';
+
+export const publicRoutes = new Hono<{ Bindings: EnvBindings; Variables: AppVariables }>();
+
+publicRoutes.get('/health', async (c) => {
+  await c.env.DB.prepare('SELECT 1').first();
+  return c.json({ ok: true, service: 'emadcoder-portfolio-api', version: 'v1', timestamp: new Date().toISOString() });
+});
+
+publicRoutes.get('/profile', async (c) => {
+  const profile = await c.env.DB.prepare('SELECT * FROM profile WHERE id = ?').bind('owner').first();
+  const socials = await c.env.DB.prepare(
+    "SELECT id, platform, url, handle, display_order FROM social_links WHERE status = 'published' ORDER BY display_order ASC",
+  ).all();
+  return c.json({ ok: true, profile, socialLinks: socials.results ?? [] });
+});
+
+publicRoutes.get('/skills', async (c) => {
+  const categories = await c.env.DB.prepare(
+    'SELECT * FROM skill_categories ORDER BY display_order ASC',
+  ).all();
+  const skills = await c.env.DB.prepare(
+    "SELECT * FROM skills WHERE status = 'published' ORDER BY display_order ASC",
+  ).all();
+  return c.json({ ok: true, categories: categories.results ?? [], skills: skills.results ?? [] });
+});
+
+publicRoutes.get('/projects', async (c) => {
+  const featuredOnly = c.req.query('featured') === 'true';
+  const sql = featuredOnly
+    ? "SELECT * FROM projects WHERE status = 'published' AND featured = 1 ORDER BY display_order ASC"
+    : "SELECT * FROM projects WHERE status = 'published' ORDER BY display_order ASC";
+  const rows = await c.env.DB.prepare(sql).all<Record<string, unknown>>();
+  const projects = (rows.results ?? []).map((p) => ({
+    ...p,
+    technologies: JSON.parse(String(p.technologies_json || '[]')),
+    featured: Boolean(p.featured),
+  }));
+  return c.json({ ok: true, projects });
+});
+
+publicRoutes.get('/projects/:slug', async (c) => {
+  const slug = c.req.param('slug');
+  const project = await c.env.DB.prepare(
+    "SELECT * FROM projects WHERE slug = ? AND status = 'published'",
+  )
+    .bind(slug)
+    .first<Record<string, unknown>>();
+
+  if (!project) {
+    return c.json({ ok: false, error: 'PROJECT_NOT_FOUND', message: 'Project not found.' }, 404);
+  }
+
+  await c.env.DB.prepare('UPDATE projects SET views_count = views_count + 1 WHERE id = ?')
+    .bind(project.id)
+    .run();
+
+  const media = await c.env.DB.prepare(
+    'SELECT * FROM project_media WHERE project_id = ? ORDER BY display_order ASC',
+  )
+    .bind(project.id)
+    .all();
+
+  return c.json({
+    ok: true,
+    project: {
+      ...project,
+      technologies: JSON.parse(String(project.technologies_json || '[]')),
+      featured: Boolean(project.featured),
+      media: media.results ?? [],
+    },
+  });
+});
+
+publicRoutes.get('/services', async (c) => {
+  const rows = await c.env.DB.prepare(
+    "SELECT * FROM services WHERE status = 'published' ORDER BY display_order ASC",
+  ).all();
+  return c.json({ ok: true, services: rows.results ?? [] });
+});
+
+publicRoutes.get('/timeline', async (c) => {
+  const rows = await c.env.DB.prepare(
+    "SELECT * FROM timeline_events WHERE status = 'published' ORDER BY display_order ASC",
+  ).all();
+  return c.json({ ok: true, events: rows.results ?? [] });
+});
+
+publicRoutes.get('/education', async (c) => {
+  const education = await c.env.DB.prepare(
+    "SELECT * FROM education WHERE status = 'published' ORDER BY display_order ASC",
+  ).all();
+  const certificates = await c.env.DB.prepare(
+    "SELECT * FROM certificates WHERE status = 'published' ORDER BY display_order ASC",
+  ).all();
+  return c.json({
+    ok: true,
+    education: education.results ?? [],
+    certificates: certificates.results ?? [],
+  });
+});
+
+publicRoutes.get('/achievements', async (c) => {
+  const rows = await c.env.DB.prepare(
+    "SELECT * FROM achievements WHERE status = 'published' ORDER BY display_order ASC",
+  ).all();
+  return c.json({ ok: true, achievements: rows.results ?? [] });
+});
+
+publicRoutes.get('/gaming', async (c) => {
+  const rows = await c.env.DB.prepare(
+    "SELECT * FROM gaming_library WHERE status = 'published' ORDER BY display_order ASC",
+  ).all();
+  return c.json({ ok: true, games: rows.results ?? [] });
+});
+
+publicRoutes.get('/pc-components', async (c) => {
+  const rows = await c.env.DB.prepare(
+    "SELECT * FROM pc_components WHERE status = 'published' ORDER BY display_order ASC",
+  ).all<Record<string, unknown>>();
+  const components = (rows.results ?? []).map((row) => ({
+    id: String(row.id),
+    category: String(row.category),
+    name: String(row.name),
+    brand: String(row.brand),
+    descriptionEn: String(row.description_en),
+    descriptionAr: String(row.description_ar),
+    specs: JSON.parse(String(row.specs_json || '{}')),
+  }));
+  return c.json({ ok: true, components });
+});
+
+publicRoutes.get('/github', async (c) => {
+  const data = await getGitHubMonitorData(c.env.DB, c.env, false);
+  return c.json({ ok: true, github: data });
+});
+
+publicRoutes.get('/settings/public', async (c) => {
+  const settingsRows = await c.env.DB.prepare(
+    'SELECT key, value_json FROM site_settings WHERE is_public = 1',
+  ).all<{ key: string; value_json: string }>();
+  const theme = await c.env.DB.prepare('SELECT * FROM theme_settings WHERE id = ?')
+    .bind('default')
+    .first();
+
+  const settings: Record<string, unknown> = {};
+  for (const row of settingsRows.results ?? []) {
+    settings[row.key] = JSON.parse(row.value_json);
+  }
+  return c.json({ ok: true, settings, theme });
+});
+
+publicRoutes.post('/contact', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:contact:${ipHash}`, 5, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Too many requests. Please wait.' }, 429);
+  }
+
+  const body = await c.req.json().catch(() => null);
+  const parsed = ContactRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
+  }
+
+  const turnstileOk = await verifyTurnstile(c.env.TURNSTILE_SECRET_KEY, parsed.data.turnstileToken, ip);
+  if (!turnstileOk) {
+    return c.json({ ok: false, error: 'BOT_CHECK_FAILED', message: 'Bot verification failed.' }, 403);
+  }
+
+  const emailRes = await sendOwnerNotificationEmail(c.env, {
+    subject: `[Portfolio Contact] ${parsed.data.inquiryType}: ${parsed.data.subject}`,
+    replyTo: parsed.data.email,
+    html: `<h2>New Portfolio Contact</h2>
+      <p><strong>Name:</strong> ${parsed.data.name}</p>
+      <p><strong>Email:</strong> ${parsed.data.email}</p>
+      <p><strong>Phone:</strong> ${parsed.data.phone || 'N/A'}</p>
+      <p><strong>Type:</strong> ${parsed.data.inquiryType}</p>
+      <p><strong>Message:</strong></p><p>${parsed.data.message.replace(/</g, '&lt;')}</p>`,
+  });
+
+  const id = `msg-${randomTokenHex(8)}`;
+  await c.env.DB.prepare(
+    `INSERT INTO contact_messages (id, name, email, phone, inquiry_type, subject, message, locale, email_delivery_status, ip_hash)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(
+      id,
+      parsed.data.name,
+      parsed.data.email,
+      parsed.data.phone,
+      parsed.data.inquiryType,
+      parsed.data.subject,
+      parsed.data.message,
+      parsed.data.locale,
+      emailRes.status,
+      ipHash,
+    )
+    .run();
+
+  return c.json(
+    {
+      ok: true,
+      id,
+      emailDeliveryStatus: emailRes.status,
+      emailDetail: emailRes.detail,
+    },
+    201,
+  );
+});
+
+publicRoutes.post('/service-requests', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:service:${ipHash}`, 5, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Too many requests.' }, 429);
+  }
+
+  const body = await c.req.json().catch(() => null);
+  const parsed = ServiceRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
+  }
+
+  const turnstileOk = await verifyTurnstile(c.env.TURNSTILE_SECRET_KEY, parsed.data.turnstileToken, ip);
+  if (!turnstileOk) {
+    return c.json({ ok: false, error: 'BOT_CHECK_FAILED', message: 'Bot verification failed.' }, 403);
+  }
+
+  const emailRes = await sendOwnerNotificationEmail(c.env, {
+    subject: `[Diagnostic Lab] ${parsed.data.serviceSlug} - ${parsed.data.deviceType}`,
+    replyTo: parsed.data.email,
+    html: `<h2>New Service Request</h2>
+      <p><strong>Name:</strong> ${parsed.data.name}</p>
+      <p><strong>Email:</strong> ${parsed.data.email}</p>
+      <p><strong>Phone:</strong> ${parsed.data.phone || 'N/A'}</p>
+      <p><strong>Service:</strong> ${parsed.data.serviceSlug}</p>
+      <p><strong>Device:</strong> ${parsed.data.deviceType}</p>
+      <p><strong>Preferred Contact:</strong> ${parsed.data.preferredContact}</p>
+      <p><strong>Issue:</strong></p><p>${parsed.data.issueSummary.replace(/</g, '&lt;')}</p>`,
+  });
+
+  const id = `srvreq-${randomTokenHex(8)}`;
+  await c.env.DB.prepare(
+    `INSERT INTO service_requests (id, name, email, phone, service_slug, device_type, issue_summary, preferred_contact, email_delivery_status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(
+      id,
+      parsed.data.name,
+      parsed.data.email,
+      parsed.data.phone,
+      parsed.data.serviceSlug,
+      parsed.data.deviceType,
+      parsed.data.issueSummary,
+      parsed.data.preferredContact,
+      emailRes.status,
+    )
+    .run();
+
+  return c.json({ ok: true, id, emailDeliveryStatus: emailRes.status, emailDetail: emailRes.detail }, 201);
+});
+
+publicRoutes.post('/pc-configurations', async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = PCBuildRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
+  }
+
+  const rows = await c.env.DB.prepare("SELECT * FROM pc_components WHERE status = 'published'").all<
+    Record<string, unknown>
+  >();
+  const map = new Map<string, PCComponentSpec>();
+  for (const row of rows.results ?? []) {
+    map.set(String(row.id), {
+      id: String(row.id),
+      category: String(row.category) as PCComponentSpec['category'],
+      name: String(row.name),
+      brand: String(row.brand),
+      descriptionEn: String(row.description_en),
+      descriptionAr: String(row.description_ar),
+      specs: JSON.parse(String(row.specs_json || '{}')),
+    });
+  }
+
+  const comp = parsed.data.components;
+  const compatibility = validatePCCompatibility({
+    cpu: map.get(comp.cpuId),
+    motherboard: map.get(comp.motherboardId),
+    gpu: map.get(comp.gpuId),
+    ram: map.get(comp.ramId),
+    storage: map.get(comp.storageId),
+    psu: map.get(comp.psuId),
+    case: map.get(comp.caseId),
+    cooling: map.get(comp.coolingId),
+  });
+
+  const id = `pc-${randomTokenHex(8)}`;
+  const shareCode = randomTokenHex(4).toUpperCase();
+
+  await c.env.DB.prepare(
+    `INSERT INTO pc_configurations (id, share_code, components_json, compatibility_json, requester_name, requester_email, notes, request_build_quote)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(
+      id,
+      shareCode,
+      JSON.stringify(comp),
+      JSON.stringify(compatibility),
+      parsed.data.name || '',
+      parsed.data.email || '',
+      parsed.data.notes || '',
+      parsed.data.requestBuildQuote ? 1 : 0,
+    )
+    .run();
+
+  if (parsed.data.requestBuildQuote && parsed.data.email) {
+    await sendOwnerNotificationEmail(c.env, {
+      subject: `[PC Builder Request] ${shareCode}`,
+      replyTo: parsed.data.email,
+      html: `<h2>Custom PC Build Request (${shareCode})</h2>
+        <p><strong>Name:</strong> ${parsed.data.name || 'N/A'}</p>
+        <p><strong>Email:</strong> ${parsed.data.email}</p>
+        <p><strong>Notes:</strong> ${parsed.data.notes || 'None'}</p>
+        <pre>${JSON.stringify(comp, null, 2)}</pre>`,
+    });
+  }
+
+  return c.json({ ok: true, id, shareCode, compatibility }, 201);
+});
+
+publicRoutes.get('/pc-configurations/:shareCode', async (c) => {
+  const code = c.req.param('shareCode').toUpperCase();
+  const row = await c.env.DB.prepare('SELECT * FROM pc_configurations WHERE share_code = ?')
+    .bind(code)
+    .first<Record<string, unknown>>();
+  if (!row) {
+    return c.json({ ok: false, error: 'NOT_FOUND', message: 'Configuration not found.' }, 404);
+  }
+  return c.json({
+    ok: true,
+    configuration: {
+      shareCode: row.share_code,
+      components: JSON.parse(String(row.components_json)),
+      compatibility: JSON.parse(String(row.compatibility_json)),
+      createdAt: row.created_at,
+    },
+  });
+});
+
+publicRoutes.post('/assistant/chat', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:ai:${ipHash}`, 20, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Assistant rate limit reached.' }, 429);
+  }
+
+  const setting = await c.env.DB.prepare("SELECT value_json FROM site_settings WHERE key = 'assistant_enabled'")
+    .first<{ value_json: string }>();
+  if (setting && JSON.parse(setting.value_json) === false) {
+    return c.json({ ok: false, error: 'ASSISTANT_DISABLED', message: 'AI Assistant is currently disabled.' }, 503);
+  }
+
+  const body = await c.req.json().catch(() => null);
+  const parsed = AIChatRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
+  }
+
+  const result = await generateAssistantReply(c.env.DB, c.env, parsed.data);
+
+  await c.env.DB.prepare(
+    'INSERT INTO ai_usage (id, ip_hash, language, tokens_estimated, provider) VALUES (?, ?, ?, ?, ?)',
+  )
+    .bind(
+      `ai-${randomTokenHex(8)}`,
+      ipHash,
+      parsed.data.language,
+      Math.ceil((parsed.data.message.length + result.reply.length) / 4),
+      result.provider,
+    )
+    .run();
+
+  return c.json({ ok: true, ...result });
+});
+
+publicRoutes.post('/analytics/event', async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = AnalyticsEventSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR' }, 400);
+  }
+  await c.env.DB.prepare(
+    'INSERT INTO analytics_events (id, event_type, path, metadata_json) VALUES (?, ?, ?, ?)',
+  )
+    .bind(
+      `ev-${randomTokenHex(8)}`,
+      parsed.data.eventType,
+      parsed.data.path,
+      JSON.stringify(parsed.data.metadata ?? {}),
+    )
+    .run();
+  return c.json({ ok: true });
+});
