@@ -31,7 +31,7 @@ High-resolution hardware & gaming photography licensed under the **Unsplash Lice
 | Gaming Controller & Setup | `images/gaming-setup.jpg` | Unsplash (`photo-1592156668899-2cc871c9ac2d`) | Gaming Lounge Banner (`/gaming`) |
 | Hardware Circuit Architecture | `images/hardware-circuit.jpg` | Unsplash (`photo-1518770660439-4636190af475`) | Silicon & Diagnostics Chapter (`03 / 07`) |
 
-## 4. Original Procedural 3D Models, Shaders & Interactive Diagrams
-- All Three.js / React Three Fiber geometry (`SiliconCoreScene`, `HeroRigScene`, `LaptopDiagnosticScene`, `PCBuilderScene`, `AvatarPlaceholderScene`, `GameCase3D`, `GamingRoomScene`) and GLSL shaders are 100% original code written for this repository.
-- `SmartCashArchitectureVisual.tsx` is an original animated SVG schematic containing zero credentials, internal endpoints, or customer data.
-- Zero ripped or unlicensed third-party `.glb`/`.gltf` meshes are used.
+## 4. Original Procedural 3D Models, Shaders & Owner Avatar
+- **Real Profile Picture (`images/emad-github-avatar.jpg`):** Retrieved directly from Emad's public GitHub profile (`https://avatars.githubusercontent.com/u/165240908?v=4`). Owner-owned likeness, unaltered.
+- **Interactive 3D Arachnid-Inspired Mask (`ArachnidMaskScene.tsx`):** 100% original procedural Three.js head geometry, woven fabric diffuse/bump textures, and beveled eye lenses. Creative superhero-inspired tribute only; no official Marvel affiliation claimed and replaceable with any owner-provided `.glb` via `/admin`.
+- **Other Procedural 3D & Schematics:** `SiliconCoreScene`, `HeroRigScene`, `LaptopDiagnosticScene`, `PCBuilderScene`, `AvatarPlaceholderScene`, `GameCase3D`, `GamingRoomScene`, and `SmartCashArchitectureVisual` are 100% original code written for this repository. Zero ripped or unlicensed third-party `.glb`/`.gltf` meshes are used.

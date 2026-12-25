@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom';
 import { AIAssistantWidget } from './components/AIAssistantWidget.js';
 import { AtmosphericCanvas } from './components/AtmosphericCanvas.js';
+import { CustomCursor } from './components/CustomCursor.js';
 import { Navbar } from './components/Navbar.js';
 import { TerminalModal } from './components/TerminalWidget.js';
 import { apiFetch } from './lib/api.js';
@@ -28,6 +29,7 @@ const queryClient = new QueryClient({
 function RouteTracker() {
   const { pathname } = useLocation();
   useEffect(() => {
+    window.scrollTo(0, 0);
     apiFetch('/api/v1/analytics/event', {
       method: 'POST',
       body: JSON.stringify({ eventType: 'page_view', path: pathname }),
@@ -126,6 +128,7 @@ function AppShell() {
       </footer>
       <TerminalModal />
       <AIAssistantWidget />
+      <CustomCursor />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import {
+  DRAFT_PRIVATE_PROJECTS,
   VERIFIED_EDUCATION,
   VERIFIED_GAMING_LIBRARY,
   VERIFIED_PC_COMPONENTS,
@@ -123,6 +124,44 @@ export async function ensureSeeded(db: D1Database, env?: EnvBindings): Promise<v
           p.repoUrl,
           p.liveUrl,
           p.featured ? 1 : 0,
+          p.displayOrder,
+        )
+        .run();
+    }
+
+    for (const p of DRAFT_PRIVATE_PROJECTS) {
+      await db
+        .prepare(
+          `INSERT OR IGNORE INTO projects (
+            id, slug, title_en, title_ar, summary_en, summary_ar,
+            problem_en, problem_ar, solution_en, solution_ar,
+            challenges_en, challenges_ar, results_en, results_ar,
+            technologies_json, architecture_mermaid, project_status, visibility,
+            repo_url, live_url, featured, status, display_order
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?)`,
+        )
+        .bind(
+          `proj-${p.slug}`,
+          p.slug,
+          p.titleEn,
+          p.titleAr,
+          p.summaryEn,
+          p.summaryAr,
+          p.problemEn,
+          p.problemAr,
+          p.solutionEn,
+          p.solutionAr,
+          p.challengesEn,
+          p.challengesAr,
+          p.resultsEn,
+          p.resultsAr,
+          JSON.stringify(p.technologies),
+          p.architectureMermaid,
+          p.projectStatus,
+          p.visibility,
+          p.repoUrl,
+          p.liveUrl,
+          0,
           p.displayOrder,
         )
         .run();

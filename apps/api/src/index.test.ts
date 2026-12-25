@@ -46,7 +46,12 @@ describe('EmadCoder Portfolio API v1', () => {
       path.resolve(import.meta.dirname, '../migrations/0001_initial.sql'),
       'utf8',
     );
+    const migrationV2 = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../migrations/0002_v2_extensions.sql'),
+      'utf8',
+    );
     sqlite.exec(migrationSql);
+    sqlite.exec(migrationV2);
     env = {
       DB: createD1Adapter(sqlite),
       ENVIRONMENT: 'test',
@@ -69,7 +74,37 @@ describe('EmadCoder Portfolio API v1', () => {
     const projectsRes = await app.request('/api/v1/projects', {}, env);
     const projectsJson = (await projectsRes.json()) as { projects: Array<{ slug: string }> };
     expect(projectsJson.projects.some((p) => p.slug === 'smart-services-bot')).toBe(true);
-    expect(projectsJson.projects.some((p) => p.slug === 'smart-cash-gateway')).toBe(true);
+    expect(projectsJson.projects.some((p) => p.slug === 'smart-cash-gateway')).toBe(false);
+  });
+
+  it('serves PC build categories and validates PC builder compatibility', async () => {
+    const cats = await app.request('/api/v1/pc-build-categories', {}, env);
+    expect(cats.status).toBe(200);
+    const catsJson = (await cats.json()) as { categories: Array<unknown>; isExampleOnly: boolean };
+    expect(catsJson.categories).toHaveLength(8);
+    expect(catsJson.isExampleOnly).toBe(true);
+
+    const bad = await app.request(
+      '/api/v1/pc-builder/validate',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          components: {
+            cpuId: 'cpu-r7-7800x3d',
+            motherboardId: 'mb-b550m-pro',
+            gpuId: 'gpu-rtx-4090',
+            ramId: 'ram-32gb-ddr5',
+            caseId: 'case-compact-matx',
+            coolingId: 'cool-360-aio',
+          },
+        }),
+      },
+      env,
+    );
+    expect(bad.status).toBe(200);
+    const badJson = (await bad.json()) as { status: string };
+    expect(badJson.status).toBe('incompatible');
   });
 
   it('validates and saves PC configurations', async () => {

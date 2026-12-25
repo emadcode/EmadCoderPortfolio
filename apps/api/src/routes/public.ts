@@ -2,8 +2,10 @@ import {
   AIChatRequestSchema,
   AnalyticsEventSchema,
   ContactRequestSchema,
+  PC_BUILD_CATEGORIES,
   PCBuildRequestSchema,
   ServiceRequestSchema,
+  VERIFIED_PC_COMPONENTS,
   validatePCCompatibility,
   type PCComponentSpec,
 } from '@emadcoder/shared';
@@ -142,6 +144,51 @@ publicRoutes.get('/pc-components', async (c) => {
     specs: JSON.parse(String(row.specs_json || '{}')),
   }));
   return c.json({ ok: true, components });
+});
+
+publicRoutes.get('/pc-build-categories', async (c) => {
+  return c.json({ ok: true, categories: PC_BUILD_CATEGORIES, isExampleOnly: true });
+});
+
+publicRoutes.post('/pc-builder/validate', async (c) => {
+  const body = (await c.req.json().catch(() => null)) as { components?: Record<string, string> } | null;
+  if (!body?.components) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', message: 'components map is required.' }, 400);
+  }
+  const rows = await c.env.DB.prepare("SELECT * FROM pc_components WHERE status = 'published'").all<
+    Record<string, unknown>
+  >();
+  const map = new Map<string, PCComponentSpec>();
+  for (const fallback of VERIFIED_PC_COMPONENTS) map.set(fallback.id, fallback);
+  for (const row of rows.results ?? []) {
+    map.set(String(row.id), {
+      id: String(row.id),
+      category: String(row.category) as PCComponentSpec['category'],
+      name: String(row.name),
+      brand: String(row.brand),
+      descriptionEn: String(row.description_en),
+      descriptionAr: String(row.description_ar),
+      specs: JSON.parse(String(row.specs_json || '{}')),
+    });
+  }
+
+  const comp = body.components;
+  const compatibility = validatePCCompatibility({
+    cpu: map.get(comp.cpuId),
+    motherboard: map.get(comp.motherboardId),
+    gpu: map.get(comp.gpuId),
+    ram: map.get(comp.ramId),
+    storage: map.get(comp.storageId),
+    psu: map.get(comp.psuId),
+    case: map.get(comp.caseId),
+    cooling: map.get(comp.coolingId),
+    accessory: map.get(comp.accessoryId),
+  });
+  const hasError = compatibility.issues.some((i) => i.severity === 'error');
+  const hasWarning = compatibility.issues.some((i) => i.severity === 'warning');
+  const hasKnownParts = Object.values(comp).some((id) => map.has(id));
+  const status = !hasKnownParts ? 'unknown' : hasError ? 'incompatible' : hasWarning ? 'warning' : 'compatible';
+  return c.json({ ok: true, status, compatibility });
 });
 
 publicRoutes.get('/github', async (c) => {

@@ -1,4 +1,5 @@
 let audioCtx: AudioContext | null = null;
+let ambientNodes: { oscs: OscillatorNode[]; gain: GainNode } | null = null;
 
 function getCtx(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -52,5 +53,55 @@ export function playBootChime(enabled: boolean) {
     });
   } catch {
     // Ignore audio errors
+  }
+}
+
+// Gentle optional ambient synth pad (off by default, never autoplays)
+export function setAmbientMusic(active: boolean) {
+  if (!active) {
+    if (ambientNodes) {
+      try {
+        ambientNodes.gain.gain.setTargetAtTime(0.0001, audioCtx!.currentTime, 0.25);
+        setTimeout(() => {
+          ambientNodes?.oscs.forEach((o) => {
+            try {
+              o.stop();
+            } catch {
+              // ignore
+            }
+          });
+          ambientNodes = null;
+        }, 400);
+      } catch {
+        ambientNodes = null;
+      }
+    }
+    return;
+  }
+
+  const ctx = getCtx();
+  if (!ctx || ambientNodes) return;
+  try {
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 340;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.035, ctx.currentTime + 1.2);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    // Subtle A-minor 9th harmonic drone
+    const oscs = [110, 164.81, 220, 246.94].map((freq, idx) => {
+      const osc = ctx.createOscillator();
+      osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+      osc.frequency.value = freq;
+      osc.connect(filter);
+      osc.start();
+      return osc;
+    });
+    ambientNodes = { oscs, gain };
+  } catch {
+    ambientNodes = null;
   }
 }

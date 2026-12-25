@@ -1,4 +1,5 @@
 import {
+  PC_BUILD_CATEGORIES,
   VERIFIED_EDUCATION,
   VERIFIED_GAMING_LIBRARY,
   VERIFIED_PROFILE,
@@ -16,8 +17,10 @@ const SUPPORTED_COMMANDS = [
   'skills',
   'projects',
   'hardware',
+  'builds',
   'experience',
   'education',
+  'achievements',
   'gaming',
   'github',
   'contact',
@@ -88,6 +91,13 @@ export function TerminalPane({ onExit, embedded = false }: TerminalPaneProps) {
             VERIFIED_SERVICES.map((s) => `  - ${s.titleEn}`).join('\n'),
         );
         break;
+      case 'builds':
+        append(
+          `PC Build Categories (Example Configurations):\n` +
+            PC_BUILD_CATEGORIES.map((b) => `  * ${b.titleEn} [${b.highlights.join(' | ')}] — ${b.summaryEn}`).join('\n') +
+            `\nOpen /hardware to configure and validate compatibility.`,
+        );
+        break;
       case 'experience':
         append(
           `Hardware & PC Building: ${VERIFIED_PROFILE.hardwareYears} years\nProgramming & Web Dev: ${VERIFIED_PROFILE.programmingYears} years`,
@@ -95,6 +105,15 @@ export function TerminalPane({ onExit, embedded = false }: TerminalPaneProps) {
         break;
       case 'education':
         append(VERIFIED_EDUCATION.map((e) => `  - ${e.degreeEn} (${e.status})`).join('\n'));
+        break;
+      case 'achievements':
+        append(
+          `Verified Milestones & Public Projects:\n` +
+            `  - Bachelor's Degree in Information Systems\n` +
+            `  - ALX Learning Experience (program/certification pending verification)\n` +
+            `  - 10 Years practical hardware & custom PC building\n` +
+            `  - 4 Curated Public Projects: SmartServicesBot, LaRose.js, Noor Al-Quran, DeepVision`,
+        );
         break;
       case 'gaming':
         append(

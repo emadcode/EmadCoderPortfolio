@@ -18,11 +18,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { GamingShowcase, type ShowcaseGame } from '../components/GamingShowcase.js';
 import { GitHubSignals } from '../components/GitHubSignals.js';
+import { InteractivePortrait } from '../components/InteractivePortrait.js';
 import { LaRoseLibraryVisual } from '../components/LaRoseLibraryVisual.js';
 import { Magnetic } from '../components/MagneticButton.js';
 import { ScrollHud } from '../components/ScrollHud.js';
 import { SmartCashArchitectureVisual } from '../components/SmartCashArchitectureVisual.js';
 import { TerminalPane } from '../components/TerminalWidget.js';
+import { ArachnidMaskScene } from '../components/three/ArachnidMaskScene.js';
 import { SiliconCoreScene, type CoreStratumId } from '../components/three/SiliconCoreScene.js';
 import { SceneContainer } from '../components/three/SceneContainer.js';
 import { fetchGamingWithFallback, fetchProfileWithFallback, fetchProjectsWithFallback } from '../lib/api.js';
@@ -135,6 +137,8 @@ export function HomePage() {
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const [heroModel, setHeroModel] = useState<'mask' | 'core'>('mask');
+  const [spiderSense, setSpiderSense] = useState(false);
   const [exploded, setExploded] = useState(false);
   const [selectedStratum, setSelectedStratum] = useState<CoreStratumId | null>('gpu');
   const [activeLabTab, setActiveLabTab] = useState<'pc' | 'laptop' | 'os'>('pc');
@@ -218,13 +222,13 @@ export function HomePage() {
       {/* ============================================================
           01 / BOOT — Full-Bleed Unobstructed 3D Silicon Core Hero
          ============================================================ */}
-      <section id="ch-boot" className="relative flex min-h-[calc(100vh-58px)] items-end overflow-hidden pb-24 pt-20 sm:pb-20">
+      <section id="ch-boot" className="relative flex min-h-[calc(100vh-58px)] items-end overflow-hidden pb-24 pt-20 sm:pb-20" data-cursor="3D">
         {/* Crystal-Clear Unobstructed 3D Canvas */}
         <div className="absolute inset-0 z-0">
           <SceneContainer
             className="h-full w-full rounded-none border-0 bg-transparent"
-            cameraPosition={[0, 1.15, 4.8]}
-            ariaLabel="Interactive 3D Explodable Silicon Processor Core"
+            cameraPosition={heroModel === 'mask' ? [0, 0.25, 4.35] : [0, 1.15, 4.8]}
+            ariaLabel={heroModel === 'mask' ? 'Interactive 3D Arachnid-Inspired Hero Mask' : 'Interactive 3D Explodable Silicon Processor Core'}
             fallback={
               <img
                 src={`${baseUrl}images/hardware-circuit.jpg`}
@@ -233,12 +237,21 @@ export function HomePage() {
               />
             }
           >
-            <SiliconCoreScene
-              scrollProgress={scrollProgress}
-              exploded={exploded}
-              selectedStratum={selectedStratum}
-              onSelectStratum={setSelectedStratum}
-            />
+            {heroModel === 'mask' ? (
+              <ArachnidMaskScene
+                scrollProgress={scrollProgress}
+                onPulse={(clicks) => {
+                  if (clicks >= 3) setSpiderSense(true);
+                }}
+              />
+            ) : (
+              <SiliconCoreScene
+                scrollProgress={scrollProgress}
+                exploded={exploded}
+                selectedStratum={selectedStratum}
+                onSelectStratum={setSelectedStratum}
+              />
+            )}
           </SceneContainer>
           {/* Theme-aware readability fade — keeps 3D core vivid while guaranteeing text contrast */}
           <div
@@ -293,13 +306,26 @@ export function HomePage() {
               <Magnetic>
                 <button
                   type="button"
-                  onClick={() => setExploded(!exploded)}
-                  className="inline-flex items-center gap-2 rounded-md border border-[#F59E0B]/50 bg-[#0A0E17]/80 px-5 py-3 font-mono-tech text-xs font-semibold text-[#F59E0B] backdrop-blur hover:bg-[#F59E0B]/15"
+                  onClick={() => setHeroModel(heroModel === 'mask' ? 'core' : 'mask')}
+                  className="inline-flex items-center gap-2 rounded-md border border-[#EF4444]/60 bg-[#0A0E17]/80 px-5 py-3 font-mono-tech text-xs font-semibold text-[#F87171] backdrop-blur hover:bg-[#EF4444]/15"
                 >
-                  <Layers className="h-4 w-4" />
-                  <span>{exploded ? t.assembleBtn : t.explodeBtn}</span>
+                  <Cpu className="h-4 w-4" />
+                  <span>{heroModel === 'mask' ? 'Switch to Silicon Core' : 'Switch to Arachnid Mask'}</span>
                 </button>
               </Magnetic>
+
+              {heroModel === 'core' && (
+                <Magnetic>
+                  <button
+                    type="button"
+                    onClick={() => setExploded(!exploded)}
+                    className="inline-flex items-center gap-2 rounded-md border border-[#F59E0B]/50 bg-[#0A0E17]/80 px-5 py-3 font-mono-tech text-xs font-semibold text-[#F59E0B] backdrop-blur hover:bg-[#F59E0B]/15"
+                  >
+                    <Layers className="h-4 w-4" />
+                    <span>{exploded ? t.assembleBtn : t.explodeBtn}</span>
+                  </button>
+                </Magnetic>
+              )}
 
               <button
                 type="button"
@@ -320,13 +346,26 @@ export function HomePage() {
             </div>
           </div>
 
-          {/* Right Live Layer Readout */}
-          <div className="flex flex-col items-start gap-2 font-mono-tech text-[11px] lg:items-end">
+          {/* Right Live Interactive Readout */}
+          <div className="flex flex-col items-start gap-2 font-mono-tech text-[11px] lg:items-end lg:pb-12">
+            {spiderSense && (
+              <span className="rounded-full border border-[#EF4444]/60 bg-[#EF4444]/15 px-3 py-1 text-[10px] font-bold tracking-wider text-[#FCA5A5]">
+                SPIDER-SENSE ONLINE · EASTER EGG
+              </span>
+            )}
             <span className="text-[#38BDF8]">
-              {selectedStratum ? (isAr ? STRATUM_INFO[selectedStratum].ar : STRATUM_INFO[selectedStratum].en) : ''}
+              {heroModel === 'mask'
+                ? isAr
+                  ? 'قناع تفاعلي ثلاثي الأبعاد مستوحى من عالم العنكبوت — يتحرك مع المؤشر'
+                  : 'ORIGINAL ARACHNID-INSPIRED 3D MASK · MOVE OR CLICK'
+                : selectedStratum
+                  ? isAr
+                    ? STRATUM_INFO[selectedStratum].ar
+                    : STRATUM_INFO[selectedStratum].en
+                  : ''}
             </span>
             <span className="text-[var(--text-muted)]">
-              {isAr ? 'اضغط على الطبقات أو مرّر للاستكشاف' : 'CLICK CORE LAYERS OR SCROLL ↓'}
+              {isAr ? 'اضغط للتفاعل أو مرّر للاستكشاف' : 'CLICK TO PULSE · SCROLL TO EXPLORE ↓'}
             </span>
           </div>
         </div>
@@ -376,15 +415,16 @@ export function HomePage() {
             </Link>
           </div>
 
-          <div className="lg:col-span-6">
+          <div className="space-y-6 lg:col-span-6">
+            <InteractivePortrait size="lg" />
             <div className="group relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[#0A0E17] shadow-2xl">
               <img
                 src={`${baseUrl}images/studio-workstation.jpg`}
                 alt="Custom desktop PC workstation and hardware environment"
-                className="aspect-[16/11] w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                className="aspect-[16/8] w-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#06080C] via-transparent to-transparent" />
-              <div className="absolute bottom-5 left-5 right-5 flex flex-wrap items-end justify-between gap-2 font-mono-tech text-[11px]">
+              <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-end justify-between gap-2 font-mono-tech text-[10px]">
                 <span className="rounded bg-black/65 px-2.5 py-1 text-white backdrop-blur">
                   HARDWARE LAB · 10 YRS HANDS-ON
                 </span>

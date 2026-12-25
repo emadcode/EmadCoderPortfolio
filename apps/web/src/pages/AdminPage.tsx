@@ -6,7 +6,18 @@ import { useAppStore } from '../store/useAppStore.js';
 type AdminTab = 'overview' | 'profile' | 'projects' | 'gaming' | 'media' | 'inbox' | 'appearance' | 'preview' | 'system';
 
 export function AdminPage() {
-  const { language, setLanguage } = useAppStore();
+  const {
+    language,
+    setLanguage,
+    cursorEnabled,
+    setCursorEnabled,
+    mouseSensitivity,
+    setMouseSensitivity,
+    soundEnabled,
+    setSoundEnabled,
+    musicEnabled,
+    setMusicEnabled,
+  } = useAppStore();
   const isAr = language === 'ar';
 
   const [user, setUser] = useState<{ email: string; displayName: string } | null>(null);
@@ -64,6 +75,11 @@ export function AdminPage() {
 
   // Media upload state
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
+  const [importedItems, setImportedItems] = useState([
+    { id: 'imp-gh', source: 'GitHub API', field: 'Profile & Avatar (@emadcode)', value: 'Verified public avatar + 30+ public repos', status: 'approved' as 'pending' | 'approved' | 'rejected' },
+    { id: 'imp-alx', source: 'Owner Input', field: 'ALX Program Details', value: 'Pending exact program name & certification status', status: 'pending' as 'pending' | 'approved' | 'rejected' },
+    { id: 'imp-fb', source: 'Facebook', field: 'Public Facebook Profile', value: 'Unverified — awaiting owner-provided URL', status: 'pending' as 'pending' | 'approved' | 'rejected' },
+  ]);
 
   // Profile form
   const [profileForm, setProfileForm] = useState({
@@ -330,11 +346,63 @@ export function AdminPage() {
             className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
           />
           <button
+            type="button"
+            onClick={() => {
+              setProfileForm({
+                ...profileForm,
+                avatarUrl: 'https://avatars.githubusercontent.com/u/165240908?v=4',
+              });
+              setFeedback('Synced GitHub avatar URL. Click Save Profile to persist.');
+            }}
+            className="w-fit rounded-lg border border-[#377DFF] px-4 py-2 text-xs font-semibold text-[#377DFF]"
+          >
+            Sync GitHub Avatar
+          </button>
+          <button
             type="submit"
             className="w-fit rounded-lg bg-[#377DFF] px-5 py-2 text-xs font-semibold text-white"
           >
             Save Profile
           </button>
+
+          <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4 md:col-span-2">
+            <h3 className="font-display text-sm font-bold text-[#377DFF]">
+              Imported Public Information Review
+            </h3>
+            {importedItems.map((item) => (
+              <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--border-subtle)] p-3 text-xs">
+                <div>
+                  <p className="font-semibold">{item.field} <span className="font-mono-tech text-[10px] text-[var(--text-muted)]">({item.source})</span></p>
+                  <p className="text-[var(--text-secondary)]">{item.value}</p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="font-mono-tech text-[10px] uppercase text-[#F59E0B]">{item.status}</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setImportedItems((prev) =>
+                        prev.map((x) => (x.id === item.id ? { ...x, status: 'approved' } : x)),
+                      )
+                    }
+                    className="rounded border border-[#10B981]/50 px-2 py-0.5 text-[10px] text-[#10B981]"
+                  >
+                    Approve
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setImportedItems((prev) =>
+                        prev.map((x) => (x.id === item.id ? { ...x, status: 'rejected' } : x)),
+                      )
+                    }
+                    className="rounded border border-red-500/40 px-2 py-0.5 text-[10px] text-red-400"
+                  >
+                    Reject
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
         </form>
       )}
 
@@ -589,6 +657,41 @@ export function AdminPage() {
               <option value="high">High</option>
               <option value="low">Low</option>
             </select>
+          </label>
+          <label className="flex items-center justify-between text-sm">
+            <span>Custom Cursor Enabled</span>
+            <input
+              type="checkbox"
+              checked={cursorEnabled}
+              onChange={(e) => setCursorEnabled(e.target.checked)}
+            />
+          </label>
+          <label className="flex items-center justify-between gap-4 text-sm">
+            <span>Mouse Tracking Sensitivity ({mouseSensitivity.toFixed(1)}×)</span>
+            <input
+              type="range"
+              min="0.5"
+              max="1.8"
+              step="0.1"
+              value={mouseSensitivity}
+              onChange={(e) => setMouseSensitivity(Number(e.target.value))}
+            />
+          </label>
+          <label className="flex items-center justify-between text-sm">
+            <span>UI Sound Effects Enabled</span>
+            <input
+              type="checkbox"
+              checked={soundEnabled}
+              onChange={(e) => setSoundEnabled(e.target.checked)}
+            />
+          </label>
+          <label className="flex items-center justify-between text-sm">
+            <span>Ambient Music Default</span>
+            <input
+              type="checkbox"
+              checked={musicEnabled}
+              onChange={(e) => setMusicEnabled(e.target.checked)}
+            />
           </label>
           <label className="flex items-center justify-between text-sm">
             <span>Accent Color</span>

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { Award, ExternalLink, GitBranch, GraduationCap, Star } from 'lucide-react';
+import { ExternalLink, GitBranch, GraduationCap, Star } from 'lucide-react';
 import { useState } from 'react';
+import { InteractivePortrait } from '../components/InteractivePortrait.js';
 import { AvatarPlaceholderScene } from '../components/three/AvatarPlaceholderScene.js';
 import { GitHubMatrixScene } from '../components/three/GitHubMatrixScene.js';
 import { SceneContainer } from '../components/three/SceneContainer.js';
@@ -17,6 +18,7 @@ export function AboutPage() {
   const { language } = useAppStore();
   const isAr = language === 'ar';
   const [pose, setPose] = useState<'idle' | 'wave' | 'focus'>('idle');
+  const [show3DPlaceholder, setShow3DPlaceholder] = useState(false);
 
   const { data: profileData } = useQuery({ queryKey: ['profile'], queryFn: fetchProfileWithFallback });
   const { data: skillsData } = useQuery({ queryKey: ['skills'], queryFn: fetchSkillsWithFallback });
@@ -55,43 +57,51 @@ export function AboutPage() {
         <div className="space-y-4 lg:col-span-5">
           <div className="flex items-center justify-between">
             <span className="font-mono-tech text-xs uppercase text-[#377DFF]">
-              {isAr ? 'نموذج أفاتار مؤقت محايد' : 'NEUTRAL AVATAR PLACEHOLDER'}
+              {show3DPlaceholder
+                ? isAr ? 'نموذج 3D مؤقت' : 'OPTIONAL 3D PLACEHOLDER'
+                : isAr ? 'الصورة الشخصية الحقيقية' : 'VERIFIED GITHUB PORTRAIT'}
             </span>
-            <div className="flex gap-1.5">
-              {(['idle', 'wave', 'focus'] as const).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setPose(p)}
-                  className={`rounded px-2 py-0.5 font-mono-tech text-xs uppercase ${
-                    pose === p ? 'bg-[#377DFF] text-white' : 'border border-[var(--border-subtle)]'
-                  }`}
-                >
-                  {p}
-                </button>
-              ))}
-            </div>
+            <button
+              type="button"
+              onClick={() => setShow3DPlaceholder(!show3DPlaceholder)}
+              className="rounded border border-[var(--border-subtle)] px-2.5 py-1 font-mono-tech text-[10px] hover:border-[#377DFF]"
+            >
+              {show3DPlaceholder ? 'Show Real Photo' : 'Preview 3D Avatar'}
+            </button>
           </div>
 
-          <SceneContainer
-            className="h-[360px] w-full"
-            cameraPosition={[0, 1.1, 3.6]}
-            ariaLabel="Neutral 3D Avatar Placeholder"
-            fallback={
-              <div className="surface-panel flex h-full items-center justify-center rounded-xl p-6 text-center text-sm text-[var(--text-secondary)]">
-                {isAr
-                  ? 'نموذج أفاتار محايد مؤقت — سيتم استبداله بنموذج مخصص بعد اعتماد الصورة المرجعية.'
-                  : 'Temporary neutral avatar placeholder until approved reference photos are provided.'}
+          {!show3DPlaceholder ? (
+            <InteractivePortrait size="lg" />
+          ) : (
+            <div className="space-y-3">
+              <div className="flex gap-1.5">
+                {(['idle', 'wave', 'focus'] as const).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setPose(p)}
+                    className={`rounded px-2 py-0.5 font-mono-tech text-xs uppercase ${
+                      pose === p ? 'bg-[#377DFF] text-white' : 'border border-[var(--border-subtle)]'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
               </div>
-            }
-          >
-            <AvatarPlaceholderScene pose={pose} />
-          </SceneContainer>
-          <p className="text-xs text-[var(--text-muted)]">
-            {isAr
-              ? 'ملاحظة: هذا مجسم محايد مؤقت يتبع حركة المؤشر؛ لن يتم ابتكار ملامح شخصية قبل اعتماد صورة مرجعية من عماد.'
-              : 'Note: This is a temporary neutral placeholder with pointer tracking; personal facial likeness will only be built from approved reference photos.'}
-          </p>
+              <SceneContainer
+                className="h-[360px] w-full"
+                cameraPosition={[0, 1.1, 3.6]}
+                ariaLabel="Neutral 3D Avatar Placeholder"
+                fallback={
+                  <div className="surface-panel flex h-full items-center justify-center rounded-xl p-6 text-center text-sm text-[var(--text-secondary)]">
+                    Temporary neutral avatar placeholder.
+                  </div>
+                }
+              >
+                <AvatarPlaceholderScene pose={pose} />
+              </SceneContainer>
+            </div>
+          )}
         </div>
 
         <div className="space-y-5 lg:col-span-7">

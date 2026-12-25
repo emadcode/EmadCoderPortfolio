@@ -1,8 +1,8 @@
-import { Cpu, Eye, Globe, Menu, Moon, Sun, Terminal, Volume2, VolumeX, X } from 'lucide-react';
+import { Eye, Globe, Menu, Moon, Music2, Sun, Terminal, Volume2, VolumeX, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { translations } from '../lib/i18n.js';
-import { playBootChime, playTick } from '../lib/sound.js';
+import { playBootChime, playTick, setAmbientMusic } from '../lib/sound.js';
 import { useAppStore } from '../store/useAppStore.js';
 
 export function Navbar() {
@@ -17,6 +17,8 @@ export function Navbar() {
     setClassicMode,
     soundEnabled,
     setSoundEnabled,
+    musicEnabled,
+    setMusicEnabled,
     setTerminalOpen,
   } = useAppStore();
   const t = translations[language].nav;
@@ -40,9 +42,16 @@ export function Navbar() {
           onClick={() => playTick(soundEnabled, 520)}
           className="flex items-center gap-2.5 font-display text-sm font-bold tracking-wider uppercase"
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#377DFF] text-white">
-            <Cpu className="h-4 w-4" />
-          </span>
+          <svg
+            viewBox="0 0 36 36"
+            className="h-8 w-8 shrink-0"
+            aria-hidden="true"
+          >
+            <rect width="36" height="36" rx="8" fill="#0B1120" stroke="#377DFF" strokeWidth="1.5" />
+            <path d="M9 12H17M9 18H15M9 24H17M9 12V24" stroke="#F5F7FA" strokeWidth="2.4" strokeLinecap="round" />
+            <path d="M27 13.5C25.8 12.2 24.4 11.7 22.8 11.7C19.9 11.7 18.5 14.2 18.5 18C18.5 21.8 19.9 24.3 22.8 24.3C24.5 24.3 25.9 23.7 27 22.4" stroke="#377DFF" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+            <circle cx="27.5" cy="9.5" r="2" fill="#F59E0B" />
+          </svg>
           <span>EMAD CODER</span>
         </Link>
 
@@ -70,6 +79,25 @@ export function Navbar() {
         </nav>
 
         <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              const next = !musicEnabled;
+              setMusicEnabled(next);
+              setAmbientMusic(next);
+            }}
+            title={musicEnabled ? 'Pause Ambient Music' : 'Play Optional Ambient Music'}
+            aria-label="Toggle Ambient Music"
+            aria-pressed={musicEnabled}
+            className={`hidden rounded-md border p-1.5 transition sm:inline-flex ${
+              musicEnabled
+                ? 'border-[#F59E0B] text-[#F59E0B]'
+                : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[#F59E0B]'
+            }`}
+          >
+            <Music2 className="h-4 w-4" />
+          </button>
+
           <button
             type="button"
             onClick={() => {
