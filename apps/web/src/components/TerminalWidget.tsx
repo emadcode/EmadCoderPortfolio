@@ -192,7 +192,7 @@ export function TerminalPane({ onExit, embedded = false }: TerminalPaneProps) {
           placeholder="Type command (e.g. neofetch, help)..."
           aria-label="Terminal command input"
           className="flex-1 bg-transparent text-[#F5F7FA] placeholder-[#6B7280] focus:outline-none"
-          autoFocus
+          autoFocus={!embedded}
         />
       </form>
     </div>

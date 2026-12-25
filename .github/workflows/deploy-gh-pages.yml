@@ -50,12 +50,33 @@ jobs:
           VITE_BASE_PATH=/EmadCoderPortfolio/preview/ npm run build --workspace=apps/web
           cp apps/web/dist/index.html apps/web/dist/404.html
 
-      - name: Combine into _site (main at /, v3 preview at /preview/)
+      - name: Combine into _site (main at /, v3 preview at /preview/) with smart 404 router
         run: |
           rm -rf _site
           mkdir -p _site/preview
           cp -r _main/apps/web/dist/. _site/
           cp -r _preview/apps/web/dist/. _site/preview/
+          cat <<'EOF' > _site/404.html
+          <!doctype html>
+          <html>
+            <head>
+              <meta charset="utf-8" />
+              <script>
+                (function () {
+                  var p = window.location.pathname;
+                  if (p.indexOf('/EmadCoderPortfolio/preview/') === 0) {
+                    var rest = p.slice('/EmadCoderPortfolio/preview'.length) + window.location.search + window.location.hash;
+                    window.location.replace('/EmadCoderPortfolio/preview/?p=' + encodeURIComponent(rest));
+                  } else if (p.indexOf('/EmadCoderPortfolio/') === 0) {
+                    var mainRest = p.slice('/EmadCoderPortfolio'.length) + window.location.search + window.location.hash;
+                    window.location.replace('/EmadCoderPortfolio/?p=' + encodeURIComponent(mainRest));
+                  }
+                })();
+              </script>
+            </head>
+            <body>Redirecting...</body>
+          </html>
+          EOF
 
       - uses: actions/upload-pages-artifact@v3
         with:

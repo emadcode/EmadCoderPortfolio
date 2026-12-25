@@ -1,5 +1,6 @@
 import { Bot, Mic, Send, Volume2, X } from 'lucide-react';
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { apiFetch } from '../lib/api.js';
 import { useAppStore } from '../store/useAppStore.js';
 
@@ -9,6 +10,7 @@ interface ChatMsg {
 }
 
 export function AIAssistantWidget() {
+  const { pathname } = useLocation();
   const { language } = useAppStore();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -75,6 +77,8 @@ export function AIAssistantWidget() {
     };
     rec.start();
   };
+
+  if (pathname === '/os') return null;
 
   return (
     <div className="fixed bottom-5 right-5 z-40">

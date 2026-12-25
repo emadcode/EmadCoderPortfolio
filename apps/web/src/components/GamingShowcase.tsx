@@ -100,7 +100,7 @@ export function GamingShowcase({
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="min-w-[44px] text-center text-white/80">
+          <span dir="ltr" className="min-w-[44px] text-center text-white/80">
             {String(activeIdx + 1).padStart(2, '0')} / {String(games.length).padStart(2, '0')}
           </span>
           <button
@@ -200,7 +200,9 @@ export function GamingShowcase({
                     <img
                       src={assetUrl(game.coverImage)}
                       alt={game.title}
-                      className="h-full w-full object-cover"
+                      className={`h-full w-full ${
+                        game.slug === 'pragmata' ? 'object-contain bg-[#090D16]' : 'object-cover'
+                      }`}
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center p-4 text-center font-display font-bold text-white">

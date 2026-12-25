@@ -223,7 +223,7 @@ export function GamingPage() {
                   className={`h-16 rounded-lg border font-mono-tech text-sm font-bold transition ${
                     revealed
                       ? 'border-[#377DFF] bg-[#377DFF]/20 text-[#377DFF]'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-transparent hover:border-[#377DFF]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:border-[#377DFF] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {revealed ? label : '?'}

@@ -35,7 +35,10 @@ export function ScrollHud({ chapters }: ScrollHudProps) {
   const active = chapters[activeIdx] || chapters[0];
 
   return (
-    <div className="fixed bottom-5 left-5 z-30 hidden items-center gap-3 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/85 px-3.5 py-2 font-mono-tech text-[11px] backdrop-blur-md sm:flex">
+    <div
+      dir="ltr"
+      className="fixed bottom-5 left-5 z-30 hidden items-center gap-3 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/85 px-3.5 py-2 font-mono-tech text-[11px] backdrop-blur-md sm:flex"
+    >
       <span className="h-2 w-2 rounded-full bg-[#377DFF]" />
       <span className="text-[var(--text-primary)]">
         {String(activeIdx + 1).padStart(2, '0')} / {String(chapters.length).padStart(2, '0')}

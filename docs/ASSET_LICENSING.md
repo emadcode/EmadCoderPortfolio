@@ -18,9 +18,9 @@ Captured directly from Emad's own live public deployments at `1440×900` via Chr
 | Project | Local File | Live Source URL | Owner |
 | :--- | :--- | :--- | :--- |
 | SmartServicesBot | `images/projects/smartservicesbot.png` | https://smartservicesbot.pages.dev/ | Emad Coder (`emadcode`) |
-| LaRose.js | `images/projects/larose.png` | https://larose.vercel.app | Emad Coder (`emadcode`) |
 | Noor Al-Quran | `images/projects/noor-al-quran.png` | https://emadcode.github.io/noor-al-quran/ | Emad Coder (`emadcode`) |
 | DeepVision | `images/projects/deep-vision.png` | https://emadcode.github.io/DeepVision/ | Emad Coder (`emadcode`) |
+| LaRose.js | Component schematic (`LaRoseLibraryVisual.tsx`) | https://github.com/emadcode/LaRose.js | Emad Coder (`emadcode`) — `larose.vercel.app` excluded after live verification showed a mismatched site |
 
 ## 3. Verified Free Editorial Photography (Unsplash License)
 High-resolution hardware & gaming photography licensed under the **Unsplash License** (free for commercial and non-commercial use without attribution required; credited here for transparency).

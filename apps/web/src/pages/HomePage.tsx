@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { GamingShowcase, type ShowcaseGame } from '../components/GamingShowcase.js';
 import { GitHubSignals } from '../components/GitHubSignals.js';
+import { LaRoseLibraryVisual } from '../components/LaRoseLibraryVisual.js';
 import { Magnetic } from '../components/MagneticButton.js';
 import { ScrollHud } from '../components/ScrollHud.js';
 import { SmartCashArchitectureVisual } from '../components/SmartCashArchitectureVisual.js';
@@ -126,8 +127,9 @@ const LAB_TABS = [
 ] as const;
 
 export function HomePage() {
-  const { language, reducedMotion, setClassicMode, setTerminalOpen } = useAppStore();
+  const { language, theme, reducedMotion, setClassicMode, setTerminalOpen } = useAppStore();
   const isAr = language === 'ar';
+  const isLight = theme === 'light';
   const t = translations[language].hero;
   const baseUrl = import.meta.env.BASE_URL;
 
@@ -216,7 +218,7 @@ export function HomePage() {
       {/* ============================================================
           01 / BOOT — Full-Bleed Unobstructed 3D Silicon Core Hero
          ============================================================ */}
-      <section id="ch-boot" className="relative flex min-h-[calc(100vh-58px)] items-end overflow-hidden pb-14 pt-20">
+      <section id="ch-boot" className="relative flex min-h-[calc(100vh-58px)] items-end overflow-hidden pb-24 pt-20 sm:pb-20">
         {/* Crystal-Clear Unobstructed 3D Canvas */}
         <div className="absolute inset-0 z-0">
           <SceneContainer
@@ -238,15 +240,21 @@ export function HomePage() {
               onSelectStratum={setSelectedStratum}
             />
           </SceneContainer>
-          {/* Only a light bottom fade for typography legibility — never hiding the 3D core */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[var(--bg-primary)] via-[var(--bg-primary)]/40 to-transparent" />
+          {/* Theme-aware readability fade — keeps 3D core vivid while guaranteeing text contrast */}
+          <div
+            className={`pointer-events-none absolute inset-x-0 bottom-0 h-80 ${
+              isLight
+                ? 'bg-gradient-to-t from-[#F2F5FA] via-[#F2F5FA]/80 to-transparent'
+                : 'bg-gradient-to-t from-[#06080C] via-[#06080C]/55 to-transparent'
+            }`}
+          />
         </div>
 
         {/* Hero Typography & Actions */}
         <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col justify-between gap-10 px-4 sm:px-6 lg:flex-row lg:items-end">
           <div className="max-w-3xl space-y-5">
             <div className="flex flex-wrap items-center gap-3 font-mono-tech text-xs">
-              <span className="inline-flex items-center gap-2 text-[#10B981]">
+              <span dir="ltr" className="inline-flex items-center gap-2 text-[#10B981]">
                 <span className="h-2 w-2 rounded-full bg-[#10B981]" />
                 01 / 07 · {t.status}
               </span>
@@ -400,7 +408,7 @@ export function HomePage() {
                 className="aspect-[16/10] w-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-tr from-[#06080C]/80 via-transparent to-[#377DFF]/20" />
-              <div className="absolute left-5 top-5 font-mono-tech text-[11px] uppercase tracking-wider text-[#F59E0B]">
+              <div className="absolute left-5 top-5 rounded-full border border-[#F59E0B]/40 bg-black/75 px-3 py-1 font-mono-tech text-[11px] uppercase tracking-wider text-[#F59E0B] backdrop-blur">
                 03 / 07 · SILICON &amp; DIAGNOSTICS
               </div>
             </div>
@@ -487,7 +495,11 @@ export function HomePage() {
           <div className="grid items-center gap-10 lg:grid-cols-12">
             {/* Real Screenshot Browser Mockup / Safe Schematic */}
             <div className="lg:col-span-7">
-              {activeProj.slug === 'smart-cash-gateway' || !activeProj.previewImage ? (
+              {activeProj.slug === 'smart-cash-gateway' ? (
+                <SmartCashArchitectureVisual />
+              ) : activeProj.slug === 'larose-js' ? (
+                <LaRoseLibraryVisual />
+              ) : !activeProj.previewImage ? (
                 <SmartCashArchitectureVisual />
               ) : (
                 <div className="group overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[#0C101A] shadow-2xl shadow-black/50 transition duration-500 hover:border-[#377DFF]/60">

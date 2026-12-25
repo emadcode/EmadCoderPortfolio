@@ -2,6 +2,7 @@ import { VERIFIED_PROJECTS } from '@emadcoder/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ExternalLink, ShieldCheck } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
+import { LaRoseLibraryVisual } from '../components/LaRoseLibraryVisual.js';
 import { SmartCashArchitectureVisual } from '../components/SmartCashArchitectureVisual.js';
 import { apiFetch, fetchProjectsWithFallback } from '../lib/api.js';
 import { useAppStore } from '../store/useAppStore.js';
@@ -98,7 +99,11 @@ export function ProjectDetailPage() {
       </header>
 
       {/* Large Visual Preview */}
-      {p.slug === 'smart-cash-gateway' || !previewImage ? (
+      {p.slug === 'smart-cash-gateway' ? (
+        <SmartCashArchitectureVisual />
+      ) : p.slug === 'larose-js' ? (
+        <LaRoseLibraryVisual />
+      ) : !previewImage ? (
         <SmartCashArchitectureVisual />
       ) : (
         <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[#0A0E17] shadow-2xl">

@@ -158,7 +158,10 @@ export function AdminPage() {
             Protected with PBKDF2-SHA256, HttpOnly session cookies, and CSRF validation.
           </p>
           <input
+            id="admin-email"
+            name="email"
             type="email"
+            autoComplete="username"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -166,7 +169,10 @@ export function AdminPage() {
             className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
           />
           <input
+            id="admin-password"
+            name="password"
             type="password"
+            autoComplete="current-password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}

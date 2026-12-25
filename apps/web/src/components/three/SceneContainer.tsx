@@ -32,10 +32,11 @@ export function SceneContainer({
   className = 'h-[420px] w-full',
   ariaLabel = 'Interactive 3D Scene',
 }: SceneContainerProps) {
-  const { classicMode, qualityPreset, reducedMotion } = useAppStore();
+  const { classicMode, qualityPreset, reducedMotion, theme } = useAppStore();
   const [webglSupported] = useState(() => isWebGLAvailable());
   const [inView, setInView] = useState(true);
   const hostRef = useRef<HTMLDivElement>(null);
+  const isLight = theme === 'light';
 
   useEffect(() => {
     const el = hostRef.current;
@@ -55,7 +56,9 @@ export function SceneContainer({
   return (
     <div
       ref={hostRef}
-      className={`relative overflow-hidden rounded-xl border border-[#23262D] bg-[#0B0D12] ${className}`}
+      className={`relative overflow-hidden rounded-xl border border-[var(--border-subtle)] ${
+        isLight ? 'bg-[#E8EEF8]' : 'bg-[#0B0D12]'
+      } ${className}`}
       role="region"
       aria-label={ariaLabel}
     >
@@ -67,9 +70,9 @@ export function SceneContainer({
           camera={{ position: cameraPosition, fov: 42 }}
           gl={{ antialias: qualityPreset !== 'low', powerPreference: 'high-performance' }}
         >
-          <color attach="background" args={['#0E121B']} />
-          <hemisphereLight args={['#93C5FD', '#1E293B', 0.8]} />
-          <ambientLight intensity={0.45} />
+          <color attach="background" args={[isLight ? '#E8EEF8' : '#0E121B']} />
+          <hemisphereLight args={[isLight ? '#FFFFFF' : '#93C5FD', isLight ? '#CBD5E1' : '#1E293B', isLight ? 1.2 : 0.8]} />
+          <ambientLight intensity={isLight ? 0.8 : 0.45} />
           <directionalLight position={[6, 8, 5]} intensity={1.75} color="#FFF7ED" castShadow />
           <pointLight position={[-4, 3, 2]} intensity={1.6} color="#377DFF" />
           <pointLight position={[4, 2, -2]} intensity={1.1} color="#F59E0B" />

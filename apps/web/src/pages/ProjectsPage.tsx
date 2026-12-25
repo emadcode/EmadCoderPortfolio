@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { LaRoseLibraryVisual } from '../components/LaRoseLibraryVisual.js';
 import { SmartCashArchitectureVisual } from '../components/SmartCashArchitectureVisual.js';
 import { fetchProjectsWithFallback } from '../lib/api.js';
 import { translations } from '../lib/i18n.js';
@@ -40,7 +41,11 @@ export function ProjectsPage() {
               className="grid items-center gap-10 border-t border-[var(--border-subtle)] pt-12 lg:grid-cols-12"
             >
               <div className={`lg:col-span-7 ${reverse ? 'lg:order-2' : ''}`}>
-                {p.slug === 'smart-cash-gateway' || !p.previewImage ? (
+                {p.slug === 'smart-cash-gateway' ? (
+                  <SmartCashArchitectureVisual />
+                ) : p.slug === 'larose-js' ? (
+                  <LaRoseLibraryVisual />
+                ) : !p.previewImage ? (
                   <SmartCashArchitectureVisual />
                 ) : (
                   <Link
