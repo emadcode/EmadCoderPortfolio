@@ -88,6 +88,7 @@ export async function fetchProjectsWithFallback() {
         live_url: p.liveUrl,
         project_status: p.projectStatus,
         architecture_mermaid: p.architectureMermaid,
+        previewImage: p.previewImage,
       })),
     };
   }
@@ -183,9 +184,14 @@ export async function fetchGamingWithFallback() {
         title: g.title,
         platform: g.platform,
         genre: g.genre,
+        releaseYear: g.releaseYear,
+        taglineEn: g.taglineEn,
+        taglineAr: g.taglineAr,
         description_en: g.descriptionEn,
         description_ar: g.descriptionAr,
         accent_color: g.accentColor,
+        coverImage: g.coverImage,
+        heroImage: g.heroImage,
       })),
     };
   }

@@ -1,6 +1,8 @@
+import { VERIFIED_PROJECTS } from '@emadcoder/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ExternalLink, ShieldCheck } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
+import { SmartCashArchitectureVisual } from '../components/SmartCashArchitectureVisual.js';
 import { apiFetch, fetchProjectsWithFallback } from '../lib/api.js';
 import { useAppStore } from '../store/useAppStore.js';
 
@@ -8,6 +10,7 @@ export function ProjectDetailPage() {
   const { slug } = useParams();
   const { language } = useAppStore();
   const isAr = language === 'ar';
+  const baseUrl = import.meta.env.BASE_URL;
 
   const { data } = useQuery({
     queryKey: ['project', slug],
@@ -34,10 +37,12 @@ export function ProjectDetailPage() {
     );
   }
 
+  const seedMatch = VERIFIED_PROJECTS.find((x) => x.slug === p.slug);
+  const previewImage = String(p.previewImage || seedMatch?.previewImage || '');
   const techs = Array.isArray(p.technologies) ? p.technologies : [];
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 px-4 py-12 sm:px-6">
+    <div className="mx-auto max-w-5xl space-y-10 px-4 py-12 sm:px-6">
       <Link to="/projects" className="inline-flex items-center gap-1.5 text-sm text-[#377DFF] hover:underline">
         <ArrowLeft className="h-4 w-4" />
         <span>{isAr ? 'العودة للمشاريع' : 'Back to Projects'}</span>
@@ -49,13 +54,13 @@ export function ProjectDetailPage() {
             {String(p.project_status || 'active')}
           </span>
           {p.visibility === 'private_showcase' && (
-            <span className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] px-2.5 py-0.5 text-xs">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#377DFF]" />
+            <span className="inline-flex items-center gap-1 rounded border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-2.5 py-0.5 text-xs text-[#F59E0B]">
+              <ShieldCheck className="h-3.5 w-3.5" />
               {isAr ? 'مشروع خاص — عرض آمن بدون كشف بيانات حساسة' : 'Private Project — Approved Public Overview Only'}
             </span>
           )}
         </div>
-        <h1 className="font-display text-3xl font-bold sm:text-4xl">
+        <h1 className="font-display text-3xl font-bold sm:text-5xl">
           {isAr ? String(p.title_ar) : String(p.title_en)}
         </h1>
         <p className="text-base text-[var(--text-secondary)]">
@@ -92,8 +97,21 @@ export function ProjectDetailPage() {
         </div>
       </header>
 
+      {/* Large Visual Preview */}
+      {p.slug === 'smart-cash-gateway' || !previewImage ? (
+        <SmartCashArchitectureVisual />
+      ) : (
+        <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[#0A0E17] shadow-2xl">
+          <img
+            src={`${baseUrl}${previewImage.replace(/^\//, '')}`}
+            alt={String(p.title_en)}
+            className="w-full object-cover object-top"
+          />
+        </div>
+      )}
+
       <div className="grid gap-6 md:grid-cols-2">
-        <div className="surface-panel rounded-xl p-5">
+        <div className="surface-panel rounded-xl p-6">
           <h2 className="font-display text-lg font-bold text-[#377DFF]">
             {isAr ? 'المشكلة' : 'Problem Statement'}
           </h2>
@@ -101,7 +119,7 @@ export function ProjectDetailPage() {
             {isAr ? String(p.problem_ar) : String(p.problem_en)}
           </p>
         </div>
-        <div className="surface-panel rounded-xl p-5">
+        <div className="surface-panel rounded-xl p-6">
           <h2 className="font-display text-lg font-bold text-[#377DFF]">
             {isAr ? 'الحل المقترح' : 'Proposed Solution'}
           </h2>
@@ -109,7 +127,7 @@ export function ProjectDetailPage() {
             {isAr ? String(p.solution_ar) : String(p.solution_en)}
           </p>
         </div>
-        <div className="surface-panel rounded-xl p-5">
+        <div className="surface-panel rounded-xl p-6">
           <h2 className="font-display text-lg font-bold text-[#377DFF]">
             {isAr ? 'التحديات' : 'Challenges'}
           </h2>
@@ -117,7 +135,7 @@ export function ProjectDetailPage() {
             {isAr ? String(p.challenges_ar) : String(p.challenges_en)}
           </p>
         </div>
-        <div className="surface-panel rounded-xl p-5">
+        <div className="surface-panel rounded-xl p-6">
           <h2 className="font-display text-lg font-bold text-[#377DFF]">
             {isAr ? 'النتائج' : 'Verified Results'}
           </h2>
@@ -128,7 +146,7 @@ export function ProjectDetailPage() {
       </div>
 
       {p.architecture_mermaid ? (
-        <div className="surface-panel rounded-xl p-5">
+        <div className="surface-panel rounded-xl p-6">
           <h2 className="font-display text-lg font-bold">
             {isAr ? 'معمارية النظام' : 'System Architecture'}
           </h2>

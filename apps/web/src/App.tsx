@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom';
 import { AIAssistantWidget } from './components/AIAssistantWidget.js';
+import { AtmosphericCanvas } from './components/AtmosphericCanvas.js';
 import { Navbar } from './components/Navbar.js';
 import { TerminalModal } from './components/TerminalWidget.js';
 import { apiFetch } from './lib/api.js';
@@ -81,10 +82,11 @@ function AppShell() {
   }, [setTerminalOpen]);
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="relative flex min-h-screen flex-col">
+      <AtmosphericCanvas />
       <RouteTracker />
       <Navbar />
-      <main className="flex-1">
+      <main className="relative z-10 flex-1">
         <Suspense
           fallback={
             <div className="flex h-64 items-center justify-center font-mono-tech text-xs text-[var(--text-muted)]">
@@ -106,7 +108,7 @@ function AppShell() {
           </Routes>
         </Suspense>
       </main>
-      <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-6 pb-20 text-xs text-[var(--text-muted)] sm:pb-6 sm:pe-40">
+      <footer className="relative z-10 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-4 py-6 pb-20 text-xs text-[var(--text-muted)] backdrop-blur sm:pb-6 sm:pe-40">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
           <p>© {new Date().getFullYear()} Emad Abdelhalim Ahmed (EMAD CODER). I Fix. I Build. I Code.</p>
           <div className="flex items-center gap-4">

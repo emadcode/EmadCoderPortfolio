@@ -1,9 +1,9 @@
-import { Database, Download, LogOut, RefreshCw, Shield, Sliders } from 'lucide-react';
+import { Database, Download, Gamepad2, LogOut, RefreshCw, Shield, Sliders, Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../lib/api.js';
 import { useAppStore } from '../store/useAppStore.js';
 
-type AdminTab = 'overview' | 'profile' | 'projects' | 'inbox' | 'appearance' | 'preview' | 'system';
+type AdminTab = 'overview' | 'profile' | 'projects' | 'gaming' | 'media' | 'inbox' | 'appearance' | 'preview' | 'system';
 
 export function AdminPage() {
   const { language, setLanguage } = useAppStore();
@@ -41,11 +41,29 @@ export function AdminPage() {
   // Appearance form
   const [appearance, setAppearance] = useState({
     default_theme: 'dark',
+    accent_color: '#377DFF',
     quality_preset: 'auto',
     animation_intensity: 'normal',
     maintenance_mode: false,
     assistant_enabled: true,
+    gaming_enabled: true,
+    os_enabled: true,
+    experiences_3d_enabled: true,
   });
+
+  // Gaming item form
+  const [gameForm, setGameForm] = useState({
+    slug: '',
+    title: '',
+    platform: 'PlayStation / PC',
+    genre: 'Action-Adventure',
+    descriptionEn: '',
+    descriptionAr: '',
+    accentColor: '#377DFF',
+  });
+
+  // Media upload state
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
 
   // Profile form
   const [profileForm, setProfileForm] = useState({
@@ -202,6 +220,8 @@ export function AdminPage() {
             ['overview', isAr ? 'نظرة عامة' : 'Overview'],
             ['profile', isAr ? 'الملف الشخصي' : 'Profile'],
             ['projects', isAr ? 'المشاريع' : 'Projects'],
+            ['gaming', isAr ? 'الألعاب' : 'Gaming'],
+            ['media', isAr ? 'الوسائط و 3D' : 'Media & 3D'],
             ['inbox', isAr ? 'الرسائل والطلبات' : 'Inbox & Requests'],
             ['appearance', isAr ? 'المظهر و 3D' : 'Appearance & 3D'],
             ['preview', isAr ? 'معاينة حية' : 'Live Preview'],
@@ -399,6 +419,121 @@ export function AdminPage() {
         </div>
       )}
 
+      {tab === 'gaming' && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            await apiFetch('/api/v1/admin/gaming', {
+              method: 'POST',
+              headers: { 'X-CSRF-Token': csrfToken },
+              body: JSON.stringify(gameForm),
+            });
+            setFeedback('Game saved to library.');
+          }}
+          className="surface-panel max-w-2xl space-y-3 rounded-xl p-6"
+        >
+          <div className="flex items-center gap-2 text-[#F59E0B]">
+            <Gamepad2 className="h-5 w-5" />
+            <h2 className="font-display text-lg font-bold">Gaming Library &amp; Artwork Manager</h2>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input
+              type="text"
+              required
+              placeholder="slug (e.g. marvels-spider-man-2)"
+              value={gameForm.slug}
+              onChange={(e) => setGameForm({ ...gameForm, slug: e.target.value })}
+              className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
+            />
+            <input
+              type="text"
+              required
+              placeholder="Game Title"
+              value={gameForm.title}
+              onChange={(e) => setGameForm({ ...gameForm, title: e.target.value })}
+              className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
+            />
+            <input
+              type="text"
+              placeholder="Platform"
+              value={gameForm.platform}
+              onChange={(e) => setGameForm({ ...gameForm, platform: e.target.value })}
+              className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
+            />
+            <input
+              type="text"
+              placeholder="Genre"
+              value={gameForm.genre}
+              onChange={(e) => setGameForm({ ...gameForm, genre: e.target.value })}
+              className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
+            />
+          </div>
+          <textarea
+            rows={2}
+            placeholder="Description (EN)"
+            value={gameForm.descriptionEn}
+            onChange={(e) => setGameForm({ ...gameForm, descriptionEn: e.target.value })}
+            className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
+          />
+          <textarea
+            rows={2}
+            placeholder="Description (AR)"
+            value={gameForm.descriptionAr}
+            onChange={(e) => setGameForm({ ...gameForm, descriptionAr: e.target.value })}
+            className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
+          />
+          <label className="flex items-center gap-3 text-xs">
+            <span>Accent Color</span>
+            <input
+              type="color"
+              value={gameForm.accentColor}
+              onChange={(e) => setGameForm({ ...gameForm, accentColor: e.target.value })}
+            />
+          </label>
+          <button type="submit" className="rounded-lg bg-[#377DFF] px-5 py-2 text-xs font-semibold text-white">
+            Save Game Entry
+          </button>
+        </form>
+      )}
+
+      {tab === 'media' && (
+        <div className="surface-panel max-w-2xl space-y-4 rounded-xl p-6">
+          <div className="flex items-center gap-2 text-[#377DFF]">
+            <Upload className="h-5 w-5" />
+            <h2 className="font-display text-lg font-bold">Media, Covers &amp; 3D Model (.glb) Upload</h2>
+          </div>
+          <p className="text-xs text-[var(--text-muted)]">
+            Supports PNG, JPEG, WEBP, PDF, and glTF Binary (.glb) up to 15 MB. Files upload securely to Cloudflare R2 via /api/v1/admin/media/upload.
+          </p>
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp,application/pdf,.glb"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              setUploadStatus('Uploading...');
+              try {
+                const fd = new FormData();
+                fd.append('file', file);
+                const res = await apiFetch<{ ok: boolean; publicUrl: string; r2Stored: boolean }>(
+                  '/api/v1/admin/media/upload',
+                  {
+                    method: 'POST',
+                    headers: { 'X-CSRF-Token': csrfToken },
+                    body: fd,
+                  },
+                );
+                setUploadStatus(`Uploaded: ${res.publicUrl} (R2: ${res.r2Stored ? 'stored' : 'local metadata'})`);
+              } catch (err) {
+                setUploadStatus(err instanceof Error ? err.message : 'Upload failed.');
+              }
+            }}
+            className="block w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-2 text-xs"
+          />
+          {uploadStatus && <p className="font-mono-tech text-xs text-[#38BDF8]">{uploadStatus}</p>}
+        </div>
+      )}
+
       {tab === 'inbox' && (
         <div className="space-y-6">
           <div className="surface-panel rounded-xl p-5">
@@ -450,6 +585,38 @@ export function AdminPage() {
             </select>
           </label>
           <label className="flex items-center justify-between text-sm">
+            <span>Accent Color</span>
+            <input
+              type="color"
+              value={appearance.accent_color}
+              onChange={(e) => setAppearance({ ...appearance, accent_color: e.target.value })}
+            />
+          </label>
+          <label className="flex items-center justify-between text-sm">
+            <span>3D Experiences Enabled</span>
+            <input
+              type="checkbox"
+              checked={appearance.experiences_3d_enabled}
+              onChange={(e) => setAppearance({ ...appearance, experiences_3d_enabled: e.target.checked })}
+            />
+          </label>
+          <label className="flex items-center justify-between text-sm">
+            <span>Gaming Section Enabled</span>
+            <input
+              type="checkbox"
+              checked={appearance.gaming_enabled}
+              onChange={(e) => setAppearance({ ...appearance, gaming_enabled: e.target.checked })}
+            />
+          </label>
+          <label className="flex items-center justify-between text-sm">
+            <span>EMAD OS Enabled</span>
+            <input
+              type="checkbox"
+              checked={appearance.os_enabled}
+              onChange={(e) => setAppearance({ ...appearance, os_enabled: e.target.checked })}
+            />
+          </label>
+          <label className="flex items-center justify-between text-sm">
             <span>AI Assistant Enabled</span>
             <input
               type="checkbox"
@@ -475,9 +642,14 @@ export function AdminPage() {
                   settings: {
                     maintenance_mode: appearance.maintenance_mode,
                     assistant_enabled: appearance.assistant_enabled,
+                    gaming_enabled: appearance.gaming_enabled,
+                    os_enabled: appearance.os_enabled,
+                    '3d_experiences_enabled': appearance.experiences_3d_enabled,
                   },
                   theme: {
                     default_theme: appearance.default_theme,
+                    accent_color: appearance.accent_color,
+                    animation_intensity: appearance.animation_intensity,
                     quality_preset: appearance.quality_preset,
                   },
                 }),
