@@ -21,7 +21,7 @@ const MODEL_PATH = `${import.meta.env.BASE_URL}models/spider-hero.glb`;
 
 function ArachnidBustInner({ scrollProgress, onPulse }: ArachnidMaskSceneProps) {
   const { scene } = useGLTF(MODEL_PATH);
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const rootRef = useRef<THREE.Group>(null);
   const keyLightRef = useRef<THREE.PointLight>(null);
 
@@ -81,7 +81,7 @@ function ArachnidBustInner({ scrollProgress, onPulse }: ArachnidMaskSceneProps) 
         mats.forEach((m) => {
           if (m && (m as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
             const sm = m as THREE.MeshStandardMaterial;
-            sm.envMapIntensity = 1.15;
+            sm.envMapIntensity = 1.18;
             sm.needsUpdate = true;
           }
         });
@@ -108,14 +108,14 @@ function ArachnidBustInner({ scrollProgress, onPulse }: ArachnidMaskSceneProps) 
     neckRig.current = captureRig(foundNeck);
     spineRig.current = captureRig(foundSpine);
 
-    // Exact world-anchored bust framing from Bip001 Head_043 (never Box3, which stray joints corrupt)
+    // Exact world-anchored bust framing around Bip001 Head_043 (never Box3, which stray joints corrupt)
     const headPos = new THREE.Vector3(-0.002, 1.766, 0.026);
     if (foundHead) {
       (foundHead as THREE.Object3D).getWorldPosition(headPos);
     }
 
-    const anchor = new THREE.Vector3(headPos.x, headPos.y - 0.055, headPos.z);
-    const sf = 2.2;
+    const anchor = new THREE.Vector3(headPos.x, headPos.y - 0.06, headPos.z);
+    const sf = 2.15;
 
     return {
       bustScene: cloned,
@@ -124,15 +124,22 @@ function ArachnidBustInner({ scrollProgress, onPulse }: ArachnidMaskSceneProps) 
     };
   }, [scene]);
 
+  // Automatic aspect-aware camera framing on every viewport resize so head + shoulders never clip
   useEffect(() => {
     const persp = camera as THREE.PerspectiveCamera;
+    const fovDeg = 34;
     if (persp.isPerspectiveCamera) {
-      persp.fov = 34;
+      persp.fov = fovDeg;
       persp.updateProjectionMatrix();
     }
-    camera.position.set(0, 0.08, 2.25);
+    const aspect = Math.max(size.width / Math.max(size.height, 1), 0.52);
+    const tanHalfV = Math.tan(THREE.MathUtils.degToRad(fovDeg / 2));
+    const distV = 0.74 / tanHalfV;
+    const distH = 0.78 / (tanHalfV * aspect);
+    const camZ = THREE.MathUtils.clamp(Math.max(distV, distH), 2.35, 4.4);
+    camera.position.set(0, 0.08, camZ);
     camera.lookAt(0, 0.02, 0);
-  }, [camera]);
+  }, [camera, size.width, size.height]);
 
   useEffect(() => {
     const updateFromClient = (clientX: number, clientY: number) => {
@@ -201,37 +208,37 @@ function ArachnidBustInner({ scrollProgress, onPulse }: ArachnidMaskSceneProps) 
     if (clickImpulse.current > 0) {
       clickImpulse.current = Math.max(0, clickImpulse.current - delta * 2.4);
     }
-    const nodBoost = Math.sin(clickImpulse.current * Math.PI) * -0.14;
+    const nodBoost = Math.sin(clickImpulse.current * Math.PI) * -0.12;
 
-    // Clamped natural world-space yaw/pitch/roll limits
-    const yaw = THREE.MathUtils.clamp(px * 0.44 * sens, -0.45, 0.45);
-    const pitch = THREE.MathUtils.clamp(-py * 0.26 * sens + nodBoost, -0.28, 0.24);
-    const roll = THREE.MathUtils.clamp(-px * 0.07, -0.09, 0.09);
+    // Anatomical head limits: yaw ±20 deg (~0.35 rad), pitch ±12 deg (~0.21 rad), roll ±3 deg (~0.052 rad)
+    const yaw = THREE.MathUtils.clamp(px * 0.36 * sens, -0.35, 0.35);
+    const pitch = THREE.MathUtils.clamp(-py * 0.21 * sens + nodBoost, -0.22, 0.21);
+    const roll = THREE.MathUtils.clamp(-px * 0.052, -0.055, 0.055);
 
-    // Subtle torso follow & idle breathing motion
+    // Pivot cleanly around (0, 0, 0) (head/upper-chest center — NEVER around feet!)
     if (rootRef.current) {
       const idleY = reducedMotion ? 0 : Math.sin(t * 1.15) * 0.012;
-      rootRef.current.position.y = THREE.MathUtils.damp(rootRef.current.position.y, offset.y + idleY, 6, delta);
-      const bodyYaw = yaw * 0.12 + scrollProgress * 0.2;
-      rootRef.current.rotation.y = THREE.MathUtils.damp(rootRef.current.rotation.y, bodyYaw, 5, delta);
+      rootRef.current.position.y = THREE.MathUtils.damp(rootRef.current.position.y, idleY, 6, delta);
+      const subtleTurn = yaw * 0.08 + scrollProgress * 0.14;
+      rootRef.current.rotation.y = THREE.MathUtils.damp(rootRef.current.rotation.y, subtleTurn, 5, delta);
     }
 
-    // Apply world-space delta quaternions transformed into each bone's parent frame
+    // Smooth world-space bone tracking distributed across Head & Neck
     if (headRig.current) {
-      applyWorldDelta(headRig.current, pitch * 0.62, yaw * 0.62, roll * 0.65, 1 - Math.exp(-8 * delta));
+      applyWorldDelta(headRig.current, pitch * 0.65, yaw * 0.65, roll * 0.7, 1 - Math.exp(-8 * delta));
     }
     if (neckRig.current) {
-      applyWorldDelta(neckRig.current, pitch * 0.38, yaw * 0.38, roll * 0.35, 1 - Math.exp(-6 * delta));
+      applyWorldDelta(neckRig.current, pitch * 0.35, yaw * 0.35, roll * 0.3, 1 - Math.exp(-6 * delta));
     }
     if (spineRig.current && !reducedMotion) {
-      const breath = Math.sin(t * 1.15) * 0.01;
-      applyWorldDelta(spineRig.current, breath, yaw * 0.1, 0, 1 - Math.exp(-4 * delta));
+      const breath = Math.sin(t * 1.15) * 0.008;
+      applyWorldDelta(spineRig.current, breath, yaw * 0.08, 0, 1 - Math.exp(-4 * delta));
     }
 
     // Pointer-responsive key rim light
     if (keyLightRef.current && !reducedMotion) {
-      keyLightRef.current.position.x = THREE.MathUtils.damp(keyLightRef.current.position.x, px * 2.4, 6, delta);
-      keyLightRef.current.position.y = THREE.MathUtils.damp(keyLightRef.current.position.y, 0.5 + py * 1.6, 6, delta);
+      keyLightRef.current.position.x = THREE.MathUtils.damp(keyLightRef.current.position.x, px * 2.2, 6, delta);
+      keyLightRef.current.position.y = THREE.MathUtils.damp(keyLightRef.current.position.y, 0.5 + py * 1.4, 6, delta);
       keyLightRef.current.intensity = THREE.MathUtils.damp(
         keyLightRef.current.intensity,
         clickImpulse.current > 0.1 ? 3.8 : 2.1,
@@ -249,16 +256,18 @@ function ArachnidBustInner({ scrollProgress, onPulse }: ArachnidMaskSceneProps) 
       <pointLight ref={keyLightRef} position={[1.2, 0.6, 2.0]} intensity={2.1} color="#E0F2FE" distance={7} />
       <pointLight position={[-1.4, -0.4, -1.8]} intensity={1.9} color="#EF4444" distance={6} />
 
+      {/* Outer pivot stays at (0,0,0) while inner group anchors bust center at origin */}
       <group
         ref={rootRef}
-        position={[offset.x, offset.y, offset.z]}
-        scale={scaleFactor}
+        position={[0, 0, 0]}
         onClick={(e) => {
           e.stopPropagation();
           handleClick();
         }}
       >
-        <primitive object={bustScene} />
+        <group position={[offset.x, offset.y, offset.z]} scale={scaleFactor}>
+          <primitive object={bustScene} />
+        </group>
       </group>
     </>
   );

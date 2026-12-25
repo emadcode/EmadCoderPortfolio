@@ -25,6 +25,12 @@ html.light {
   --accent-hover: #1d4ed8;
 }
 
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
 body {
   background-color: var(--bg-primary);
   color: var(--text-primary);
