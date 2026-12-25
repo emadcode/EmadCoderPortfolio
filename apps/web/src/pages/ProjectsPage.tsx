@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ExternalLink, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { fetchProjectsWithFallback } from '../lib/api.js';
 import { translations } from '../lib/i18n.js';
@@ -13,78 +13,89 @@ export function ProjectsPage() {
   const projects = data?.projects ?? [];
 
   return (
-    <div className="mx-auto max-w-7xl space-y-10 px-4 py-12 sm:px-6">
-      <div>
-        <p className="font-mono-tech text-xs uppercase text-[#377DFF]">SOFTWARE LIBRARY</p>
-        <h1 className="mt-1 font-display text-3xl font-bold sm:text-4xl">
-          {isAr ? 'المشاريع ودراسات الحالة' : 'Projects & Case Studies'}
+    <div className="mx-auto max-w-7xl space-y-12 px-4 py-12 sm:px-6">
+      <header className="max-w-3xl space-y-3">
+        <p className="font-mono-tech text-xs uppercase tracking-widest text-[#377DFF]">
+          SOFTWARE LIBRARY // CASE STUDIES
+        </p>
+        <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">
+          {isAr ? 'المشاريع ودراسات الحالة' : 'Engineered Systems & Case Studies'}
         </h1>
-      </div>
+        <p className="text-base text-[var(--text-secondary)]">
+          {isAr
+            ? 'مشاريع حقيقية من مستودعات GitHub العامة مع نظرة عامة معتمدة للأنظمة الخاصة.'
+            : 'Real public platforms, Telegram bots, UI libraries, and approved overviews of private architecture.'}
+        </p>
+      </header>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {projects.map((p) => {
+      <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
+        {projects.map((p, idx) => {
           const techs = Array.isArray(p.technologies) ? p.technologies : [];
           return (
-            <article key={String(p.slug)} className="surface-panel flex flex-col justify-between rounded-xl p-6">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono-tech text-xs uppercase text-[#377DFF]">
-                    {String(p.project_status || 'active')}
-                  </span>
-                  {p.visibility === 'private_showcase' && (
-                    <span className="inline-flex items-center gap-1 rounded bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px]">
-                      <ShieldCheck className="h-3 w-3 text-[#377DFF]" />
-                      {t.privateShowcase}
-                    </span>
-                  )}
-                </div>
-                <h2 className="mt-3 font-display text-xl font-bold">
+            <article
+              key={String(p.slug)}
+              className="grid items-start gap-6 py-8 transition hover:bg-[var(--bg-surface)]/60 md:grid-cols-12 md:px-4"
+            >
+              <div className="flex items-center gap-3 md:col-span-2">
+                <span className="font-mono-tech text-2xl font-bold text-[#377DFF]">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <span className="font-mono-tech text-[11px] uppercase text-[var(--text-muted)]">
+                  {String(p.project_status || 'active')}
+                </span>
+              </div>
+
+              <div className="space-y-2 md:col-span-4">
+                <h2 className="font-display text-2xl font-bold">
                   {isAr ? String(p.title_ar) : String(p.title_en)}
                 </h2>
-                <p className="mt-2 text-sm text-[var(--text-secondary)]">
+                {p.visibility === 'private_showcase' && (
+                  <span className="inline-flex items-center gap-1 font-mono-tech text-[11px] text-[#F59E0B]">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    {t.privateShowcase}
+                  </span>
+                )}
+              </div>
+
+              <div className="space-y-3 md:col-span-4">
+                <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
                   {isAr ? String(p.summary_ar) : String(p.summary_en)}
                 </p>
-                <div className="mt-4 flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2 font-mono-tech text-[11px] text-[var(--text-muted)]">
                   {techs.map((tech: string) => (
-                    <span
-                      key={tech}
-                      className="rounded border border-[var(--border-subtle)] px-2 py-0.5 font-mono-tech text-[11px]"
-                    >
-                      {tech}
-                    </span>
+                    <span key={tech}>#{tech}</span>
                   ))}
                 </div>
               </div>
 
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-4">
+              <div className="flex flex-wrap items-center gap-4 md:col-span-2 md:justify-end">
                 <Link
                   to={`/projects/${String(p.slug)}`}
-                  className="text-sm font-semibold text-[#377DFF] hover:underline"
+                  className="inline-flex items-center gap-1 font-mono-tech text-xs font-semibold text-[#377DFF] hover:underline"
                 >
-                  {t.viewDetails} →
+                  <span>{t.viewDetails}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
-                <div className="flex items-center gap-3 text-xs">
-                  {p.repo_url ? (
-                    <a
-                      href={String(p.repo_url)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                    >
-                      GitHub <ExternalLink className="h-3 w-3" />
-                    </a>
-                  ) : null}
-                  {p.live_url ? (
-                    <a
-                      href={String(p.live_url)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                    >
-                      {t.liveDemo} <ExternalLink className="h-3 w-3" />
-                    </a>
-                  ) : null}
-                </div>
+                {p.repo_url ? (
+                  <a
+                    href={String(p.repo_url)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-mono-tech text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  >
+                    GitHub ↗
+                  </a>
+                ) : null}
+                {p.live_url ? (
+                  <a
+                    href={String(p.live_url)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-mono-tech text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  >
+                    Live ↗
+                  </a>
+                ) : null}
               </div>
             </article>
           );

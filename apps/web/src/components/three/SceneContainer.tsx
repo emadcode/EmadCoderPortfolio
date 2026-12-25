@@ -67,10 +67,12 @@ export function SceneContainer({
           camera={{ position: cameraPosition, fov: 42 }}
           gl={{ antialias: qualityPreset !== 'low', powerPreference: 'high-performance' }}
         >
-          <color attach="background" args={['#0B0D12']} />
+          <color attach="background" args={['#0E121B']} />
+          <hemisphereLight args={['#93C5FD', '#1E293B', 0.8]} />
           <ambientLight intensity={0.45} />
-          <directionalLight position={[6, 8, 5]} intensity={1.3} castShadow />
-          <pointLight position={[-4, 3, -3]} intensity={0.7} color="#377DFF" />
+          <directionalLight position={[6, 8, 5]} intensity={1.75} color="#FFF7ED" castShadow />
+          <pointLight position={[-4, 3, 2]} intensity={1.6} color="#377DFF" />
+          <pointLight position={[4, 2, -2]} intensity={1.1} color="#F59E0B" />
           {children}
         </Canvas>
       </WebGLErrorBoundary>
