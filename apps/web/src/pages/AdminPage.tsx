@@ -50,6 +50,27 @@ export function AdminPage() {
   });
   const [ecoKnowledge, setEcoKnowledge] = useState<any[]>([]);
   const [kbDraft, setKbDraft] = useState({ topic: '', contentEn: '', contentAr: '' });
+  const [voiceStudio, setVoiceStudio] = useState({
+    assistantName: 'E.C.O',
+    voiceId: 'pNInz6obpgDQGcFmaJgB',
+    modelId: 'eleven_flash_v2_5' as 'eleven_flash_v2_5' | 'eleven_multilingual_v2',
+    stability: 0.45,
+    similarityBoost: 0.78,
+    style: 0.2,
+    speed: 1.0,
+    defaultLanguage: 'auto' as 'auto' | 'ar-EG' | 'en',
+    personalityPrompt:
+      'Calm, intelligent, concise personal portfolio guide inspired by the conversational polish of modern AI operators.',
+    welcomeEn: "E.C.O online. Ask about Emad's hardware work, public projects, or compatible PC builds.",
+    welcomeAr: 'أهلاً بك، أنا E.C.O. اسألني عن خبرة عماد في الهاردوير، مشاريعه، أو تجميعات الكمبيوتر.',
+    dailyCharLimit: 15000,
+    idleTimeoutSec: 120,
+    enabled: true,
+    portraitColorPreset: 'electric-blue' as 'electric-blue' | 'crimson' | 'ice-white' | 'emerald' | 'monochrome',
+    portraitDefaultMode: 'hybrid' as 'hybrid' | 'points' | 'wireframe' | 'photo3d' | 'original',
+  });
+  const [elevenVoices, setElevenVoices] = useState<any[]>([]);
+  const [connStatus, setConnStatus] = useState<string | null>(null);
 
   // Project form
   const [projForm, setProjForm] = useState({
@@ -839,6 +860,167 @@ export function AdminPage() {
 
       {tab === 'eco' && (
         <div className="space-y-6">
+          {/* ElevenLabs Voice Studio & 3D Portrait Controls */}
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await apiFetch('/api/v1/admin/eco/studio', {
+                method: 'PUT',
+                headers: { 'X-CSRF-Token': csrfToken },
+                body: JSON.stringify(voiceStudio),
+              });
+              setFeedback('E.C.O Voice Studio & 3D Portrait settings saved.');
+            }}
+            className="surface-panel grid gap-4 rounded-xl p-6 md:grid-cols-2"
+          >
+            <div className="md:col-span-2 flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-bold">E.C.O Voice Studio (ElevenLabs)</h2>
+                <p className="text-xs text-[var(--text-muted)]">
+                  Store API key strictly via Cloudflare Worker secret: <code className="font-mono-tech text-[#38BDF8]">npx wrangler secret put ELEVENLABS_API_KEY</code>
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await apiFetch<{ ok: boolean; voices: any[] }>('/api/v1/admin/eco/voices');
+                    setElevenVoices(res.voices || []);
+                  }}
+                  className="rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold hover:border-[#38BDF8]"
+                >
+                  Load Voices
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const res = await apiFetch<any>('/api/v1/admin/eco/test-connection', {
+                        method: 'POST',
+                        headers: { 'X-CSRF-Token': csrfToken },
+                      });
+                      setConnStatus(`Connected (${res.latencyMs}ms) · Tier: ${res.tier} · Remaining: ${res.remainingCharacters} chars`);
+                    } catch (err) {
+                      setConnStatus(err instanceof Error ? err.message : 'Not configured.');
+                    }
+                  }}
+                  className="rounded-lg bg-[#38BDF8]/15 px-3 py-1.5 text-xs font-semibold text-[#38BDF8]"
+                >
+                  Test Connection
+                </button>
+              </div>
+            </div>
+            {connStatus && (
+              <p className="md:col-span-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 font-mono-tech text-xs text-[#38BDF8]">
+                {connStatus}
+              </p>
+            )}
+            <label className="space-y-1 text-xs">
+              <span className="text-[var(--text-muted)]">Model</span>
+              <select
+                value={voiceStudio.modelId}
+                onChange={(e) => setVoiceStudio({ ...voiceStudio, modelId: e.target.value as any })}
+                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
+              >
+                <option value="eleven_flash_v2_5">eleven_flash_v2_5 (Ultra-low latency multilingual)</option>
+                <option value="eleven_multilingual_v2">eleven_multilingual_v2 (High expressiveness)</option>
+              </select>
+            </label>
+            <label className="space-y-1 text-xs">
+              <span className="text-[var(--text-muted)]">ElevenLabs Voice ID</span>
+              <select
+                value={voiceStudio.voiceId}
+                onChange={(e) => setVoiceStudio({ ...voiceStudio, voiceId: e.target.value })}
+                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
+              >
+                {(elevenVoices.length > 0 ? elevenVoices : [{ id: 'pNInz6obpgDQGcFmaJgB', name: 'Adam — Calm Cinematic Guide' }, { id: 'EXAVITQu4vr4xnSDxMaL', name: 'Sarah — Warm Multilingual Female' }, { id: 'onwK4e9ZLuTAKqWW03F9', name: 'Daniel — Authoritative English Male' }]).map((v: any) => (
+                  <option key={v.id} value={v.id}>{v.name}</option>
+                ))}
+              </select>
+            </label>
+            <label className="space-y-1 text-xs">
+              <span className="text-[var(--text-muted)]">Speed ({voiceStudio.speed.toFixed(2)}×)</span>
+              <input type="range" min={0.7} max={1.2} step={0.05} value={voiceStudio.speed} onChange={(e) => setVoiceStudio({ ...voiceStudio, speed: Number(e.target.value) })} className="w-full accent-[#377DFF]" />
+            </label>
+            <label className="space-y-1 text-xs">
+              <span className="text-[var(--text-muted)]">Stability ({Math.round(voiceStudio.stability * 100)}%)</span>
+              <input type="range" min={0} max={1} step={0.05} value={voiceStudio.stability} onChange={(e) => setVoiceStudio({ ...voiceStudio, stability: Number(e.target.value) })} className="w-full accent-[#377DFF]" />
+            </label>
+            <label className="space-y-1 text-xs">
+              <span className="text-[var(--text-muted)]">Similarity ({Math.round(voiceStudio.similarityBoost * 100)}%)</span>
+              <input type="range" min={0} max={1} step={0.05} value={voiceStudio.similarityBoost} onChange={(e) => setVoiceStudio({ ...voiceStudio, similarityBoost: Number(e.target.value) })} className="w-full accent-[#377DFF]" />
+            </label>
+            {voiceStudio.modelId === 'eleven_multilingual_v2' && (
+              <label className="space-y-1 text-xs">
+                <span className="text-[var(--text-muted)]">Expressiveness / Style ({Math.round(voiceStudio.style * 100)}%)</span>
+                <input type="range" min={0} max={1} step={0.05} value={voiceStudio.style} onChange={(e) => setVoiceStudio({ ...voiceStudio, style: Number(e.target.value) })} className="w-full accent-[#377DFF]" />
+              </label>
+            )}
+            <label className="space-y-1 text-xs">
+              <span className="text-[var(--text-muted)]">Daily Character Limit</span>
+              <input type="number" min={500} max={500000} value={voiceStudio.dailyCharLimit} onChange={(e) => setVoiceStudio({ ...voiceStudio, dailyCharLimit: Number(e.target.value) })} className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm" />
+            </label>
+            <label className="space-y-1 text-xs">
+              <span className="text-[var(--text-muted)]">3D Portrait Color Preset</span>
+              <select
+                value={voiceStudio.portraitColorPreset}
+                onChange={(e) => setVoiceStudio({ ...voiceStudio, portraitColorPreset: e.target.value as any })}
+                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
+              >
+                <option value="electric-blue">Electric Blue</option>
+                <option value="crimson">Crimson</option>
+                <option value="ice-white">Ice White</option>
+                <option value="emerald">Emerald</option>
+                <option value="monochrome">Monochrome</option>
+              </select>
+            </label>
+            <label className="space-y-1 text-xs">
+              <span className="text-[var(--text-muted)]">3D Portrait Default Mode</span>
+              <select
+                value={voiceStudio.portraitDefaultMode}
+                onChange={(e) => setVoiceStudio({ ...voiceStudio, portraitDefaultMode: e.target.value as any })}
+                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
+              >
+                <option value="hybrid">Hybrid Scan (Default)</option>
+                <option value="points">Point Cloud</option>
+                <option value="wireframe">Wireframe</option>
+                <option value="photo3d">3D Photo Relief</option>
+                <option value="original">Original Photo</option>
+              </select>
+            </label>
+            <div className="md:col-span-2 flex flex-wrap gap-2">
+              <button type="submit" className="rounded-lg bg-[#377DFF] px-5 py-2 text-xs font-semibold text-white">
+                Save Voice Studio &amp; Portrait Settings
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+                    const res = await fetch(`${apiBase}/api/v1/admin/eco/preview-voice`, {
+                      method: 'POST',
+                      credentials: 'include',
+                      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+                      body: JSON.stringify({ voiceId: voiceStudio.voiceId, modelId: voiceStudio.modelId, stability: voiceStudio.stability, similarityBoost: voiceStudio.similarityBoost, style: voiceStudio.style, speed: voiceStudio.speed }),
+                    });
+                    if (!res.ok) {
+                      setConnStatus(`Voice preview unavailable (HTTP ${res.status}) — configure ELEVENLABS_API_KEY secret.`);
+                      return;
+                    }
+                    const blob = await res.blob();
+                    const audio = new Audio(URL.createObjectURL(blob));
+                    await audio.play();
+                  } catch {
+                    setConnStatus('Preview requires live Worker backend with ELEVENLABS_API_KEY.');
+                  }
+                }}
+                className="rounded-lg border border-[var(--border-subtle)] px-4 py-2 text-xs font-semibold"
+              >
+                Preview Voice
+              </button>
+            </div>
+          </form>
+
           <form
             onSubmit={async (e) => {
               e.preventDefault();

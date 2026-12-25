@@ -12,6 +12,14 @@ import {
 import { Hono } from 'hono';
 import { checkRateLimit, getClientIp, hashIp, randomTokenHex, verifyTurnstile } from '../security.js';
 import { generateAssistantReply, getAssistantPublicConfig } from '../services/assistant.js';
+import {
+  getDailyUsage,
+  getElevenLabsSignedUrl,
+  getVoiceStudioConfig,
+  isElevenLabsAgentConfigured,
+  isElevenLabsConfigured,
+  streamElevenLabsTTS,
+} from '../services/elevenlabs.js';
 import { sendOwnerNotificationEmail } from '../services/email.js';
 import { getGitHubMonitorData } from '../services/github.js';
 import type { AppVariables, EnvBindings } from '../types.js';
@@ -413,8 +421,71 @@ publicRoutes.get('/pc-configurations/:shareCode', async (c) => {
 });
 
 publicRoutes.get('/assistant/config', async (c) => {
-  const config = await getAssistantPublicConfig(c.env.DB, c.env);
-  return c.json({ ok: true, config });
+  const [config, studio] = await Promise.all([
+    getAssistantPublicConfig(c.env.DB, c.env),
+    getVoiceStudioConfig(c.env.DB, c.env),
+  ]);
+  const dailyUsage = await getDailyUsage(c.env.DB, studio.dailyCharLimit);
+  return c.json({
+    ok: true,
+    config: {
+      ...config,
+      voiceProvider: isElevenLabsConfigured(c.env) ? 'elevenlabs' : 'browser_fallback',
+      elevenlabsConfigured: isElevenLabsConfigured(c.env),
+      elevenlabsAgentConfigured: isElevenLabsAgentConfigured(c.env),
+      studio: {
+        assistantName: studio.assistantName,
+        voiceId: studio.voiceId,
+        modelId: studio.modelId,
+        defaultLanguage: studio.defaultLanguage,
+        welcomeEn: studio.welcomeEn,
+        welcomeAr: studio.welcomeAr,
+        idleTimeoutSec: studio.idleTimeoutSec,
+        enabled: studio.enabled,
+      },
+      dailyUsage,
+      portrait: {
+        colorPreset: studio.portraitColorPreset,
+        defaultMode: studio.portraitDefaultMode,
+      },
+    },
+  });
+});
+
+publicRoutes.post('/assistant/speak', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:speak:${ipHash}`, 25, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Voice synthesis rate limit reached.' }, 429);
+  }
+  const body = (await c.req.json().catch(() => null)) as {
+    text?: string;
+    voiceId?: string;
+    modelId?: 'eleven_flash_v2_5' | 'eleven_multilingual_v2';
+  } | null;
+  if (!body?.text) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', message: 'text is required.' }, 400);
+  }
+  return streamElevenLabsTTS(c.env.DB, c.env, {
+    text: body.text,
+    voiceId: body.voiceId,
+    modelId: body.modelId,
+  });
+});
+
+publicRoutes.post('/assistant/elevenlabs-session', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:el_sess:${ipHash}`, 10, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Too many voice session requests.' }, 429);
+  }
+  const res = await getElevenLabsSignedUrl(c.env);
+  if (!res.ok) {
+    return c.json({ ok: false, error: res.error, message: res.message }, res.status);
+  }
+  return c.json({ ok: true, signedUrl: res.signedUrl });
 });
 
 publicRoutes.post('/assistant/chat', async (c) => {

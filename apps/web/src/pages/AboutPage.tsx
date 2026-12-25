@@ -52,35 +52,83 @@ export function AboutPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-16 px-4 py-12 sm:px-6">
-      {/* Meet Emad + Neutral 3D Avatar Placeholder */}
-      <section className="grid items-center gap-10 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-5">
-          <div className="flex items-center justify-between">
-            <span className="font-mono-tech text-xs uppercase text-[#377DFF]">
-              {show3DPlaceholder
-                ? isAr ? 'نموذج 3D مؤقت' : 'OPTIONAL 3D PLACEHOLDER'
-                : isAr ? 'الصورة الشخصية الحقيقية' : 'VERIFIED GITHUB PORTRAIT'}
-            </span>
+      {/* Borderless Editorial Identity Section + True 3D Depth Portrait Reconstruction */}
+      <section className="grid items-center gap-10 py-6 lg:grid-cols-12 lg:gap-12">
+        <div className="space-y-6 lg:col-span-6">
+          <p className="font-mono-tech text-xs uppercase tracking-[0.22em] text-[#377DFF]">
+            {isAr ? '01 / الهوية الشخصية' : '01 / SYSTEM IDENTITY'}
+          </p>
+          <h1 className="font-display text-4xl font-bold leading-[1.02] tracking-tight sm:text-5xl lg:text-6xl">
+            {isAr
+              ? String(profile?.full_name_ar || 'عماد عبد الحليم أحمد')
+              : String(profile?.full_name_en || 'Emad Abdelhalim Ahmed')}
+          </h1>
+          <p className="max-w-xl text-base leading-relaxed text-[var(--text-secondary)]">
+            {isAr ? String(profile?.bio_ar || '') : String(profile?.bio_en || '')}
+          </p>
+
+          <div className="flex flex-wrap gap-x-8 gap-y-4 border-y border-[var(--border-subtle)] py-5">
+            <div>
+              <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                {isAr ? 'العمر' : 'Age'}
+              </p>
+              <p className="mt-0.5 font-display text-2xl font-bold">{Number(profile?.age ?? 24)}</p>
+            </div>
+            <div>
+              <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                {isAr ? 'خبرة الهاردوير' : 'Hardware'}
+              </p>
+              <p className="mt-0.5 font-display text-2xl font-bold">
+                {Number(profile?.hardware_years ?? 10)} <span className="text-sm font-normal text-[var(--text-muted)]">{isAr ? 'سنوات' : 'yrs'}</span>
+              </p>
+            </div>
+            <div>
+              <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                {isAr ? 'خبرة البرمجة' : 'Programming'}
+              </p>
+              <p className="mt-0.5 font-display text-2xl font-bold">
+                {Number(profile?.programming_years ?? 3)} <span className="text-sm font-normal text-[var(--text-muted)]">{isAr ? 'سنوات' : 'yrs'}</span>
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {(profileData?.socialLinks ?? []).map((s: any) => (
+              <a
+                key={s.platform}
+                href={s.url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] px-3.5 py-1.5 text-xs font-medium transition hover:border-[#377DFF] hover:text-[#377DFF]"
+              >
+                <span>{s.platform}</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            ))}
             <button
               type="button"
               onClick={() => setShow3DPlaceholder(!show3DPlaceholder)}
-              className="rounded border border-[var(--border-subtle)] px-2.5 py-1 font-mono-tech text-[10px] hover:border-[#377DFF]"
+              className="rounded-full border border-[var(--border-subtle)] px-3.5 py-1.5 font-mono-tech text-[10px] text-[var(--text-muted)] hover:border-[#38BDF8] hover:text-[#38BDF8]"
             >
-              {show3DPlaceholder ? 'Show Real Photo' : 'Preview 3D Avatar'}
+              {show3DPlaceholder
+                ? isAr ? 'العودة للبورتريه 3D' : 'Show 3D Portrait'
+                : isAr ? 'معاينة الأفاتار المؤقت' : 'Preview 3D Avatar'}
             </button>
           </div>
+        </div>
 
+        <div className="lg:col-span-6">
           {!show3DPlaceholder ? (
             <InteractivePortrait size="editorial" />
           ) : (
             <div className="space-y-3">
-              <div className="flex gap-1.5">
+              <div className="flex justify-center gap-1.5">
                 {(['idle', 'wave', 'focus'] as const).map((p) => (
                   <button
                     key={p}
                     type="button"
                     onClick={() => setPose(p)}
-                    className={`rounded px-2 py-0.5 font-mono-tech text-xs uppercase ${
+                    className={`rounded-full px-3 py-1 font-mono-tech text-xs uppercase ${
                       pose === p ? 'bg-[#377DFF] text-white' : 'border border-[var(--border-subtle)]'
                     }`}
                   >
@@ -89,7 +137,7 @@ export function AboutPage() {
                 ))}
               </div>
               <SceneContainer
-                className="h-[360px] w-full"
+                className="h-[420px] w-full"
                 cameraPosition={[0, 1.1, 3.6]}
                 ariaLabel="Neutral 3D Avatar Placeholder"
                 fallback={
@@ -102,50 +150,6 @@ export function AboutPage() {
               </SceneContainer>
             </div>
           )}
-        </div>
-
-        <div className="space-y-5 lg:col-span-7">
-          <p className="font-mono-tech text-xs uppercase tracking-wider text-[#377DFF]">
-            {isAr ? 'الهوية الشخصية' : 'SYSTEM IDENTITY'}
-          </p>
-          <h1 className="font-display text-3xl font-bold sm:text-4xl">
-            {isAr
-              ? String(profile?.full_name_ar || 'عماد عبد الحليم أحمد')
-              : String(profile?.full_name_en || 'Emad Abdelhalim Ahmed')}
-          </h1>
-          <p className="text-base leading-relaxed text-[var(--text-secondary)]">
-            {isAr ? String(profile?.bio_ar || '') : String(profile?.bio_en || '')}
-          </p>
-
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="surface-panel rounded-lg p-3.5">
-              <p className="text-xs text-[var(--text-muted)]">{isAr ? 'العمر' : 'Age'}</p>
-              <p className="font-mono-tech text-lg font-bold">{Number(profile?.age ?? 24)}</p>
-            </div>
-            <div className="surface-panel rounded-lg p-3.5">
-              <p className="text-xs text-[var(--text-muted)]">{isAr ? 'خبرة الهاردوير' : 'Hardware'}</p>
-              <p className="font-mono-tech text-lg font-bold">{Number(profile?.hardware_years ?? 10)} yrs</p>
-            </div>
-            <div className="surface-panel rounded-lg p-3.5">
-              <p className="text-xs text-[var(--text-muted)]">{isAr ? 'خبرة البرمجة' : 'Programming'}</p>
-              <p className="font-mono-tech text-lg font-bold">{Number(profile?.programming_years ?? 3)} yrs</p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {(profileData?.socialLinks ?? []).map((s: any) => (
-              <a
-                key={s.platform}
-                href={s.url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium hover:border-[#377DFF]"
-              >
-                <span>{s.platform}</span>
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            ))}
-          </div>
         </div>
       </section>
 

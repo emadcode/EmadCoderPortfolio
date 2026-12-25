@@ -54,9 +54,14 @@ describe('EmadCoder Portfolio API v1', () => {
       path.resolve(import.meta.dirname, '../migrations/0003_v5_eco_assistant.sql'),
       'utf8',
     );
+    const migrationV4 = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../migrations/0004_v6_elevenlabs_portrait.sql'),
+      'utf8',
+    );
     sqlite.exec(migrationSql);
     sqlite.exec(migrationV2);
     sqlite.exec(migrationV3);
+    sqlite.exec(migrationV4);
     env = {
       DB: createD1Adapter(sqlite),
       ENVIRONMENT: 'test',
@@ -320,5 +325,83 @@ describe('EmadCoder Portfolio API v1', () => {
     const cfgAfter = await app.request('/api/v1/assistant/config', {}, env);
     const cfgAfterJson = (await cfgAfter.json()) as { config: { assistantName: string } };
     expect(cfgAfterJson.config.assistantName).toBe('NOVA');
+  });
+
+  it('honestly reports unconfigured ElevenLabs endpoints and protects Voice Studio CRUD', async () => {
+    const speakRes = await app.request(
+      '/api/v1/assistant/speak',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: 'Hello from E.C.O' }),
+      },
+      env,
+    );
+    expect(speakRes.status).toBe(503);
+    const speakJson = (await speakRes.json()) as { error: string };
+    expect(speakJson.error).toBe('ELEVENLABS_NOT_CONFIGURED');
+
+    const sessRes = await app.request('/api/v1/assistant/elevenlabs-session', { method: 'POST' }, env);
+    expect(sessRes.status).toBe(503);
+
+    const loginRes = await app.request(
+      '/api/v1/admin/login',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'emad.abdelhalim.dev@gmail.com',
+          password: 'TestStrongPassword!2026',
+        }),
+      },
+      env,
+    );
+    const cookie = loginRes.headers.get('set-cookie')?.split(';')[0] ?? '';
+    const loginData = (await loginRes.json()) as { csrfToken: string };
+
+    const putRes = await app.request(
+      '/api/v1/admin/eco/studio',
+      {
+        method: 'PUT',
+        headers: { Cookie: cookie, 'X-CSRF-Token': loginData.csrfToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          assistantName: 'E.C.O',
+          voiceId: 'pNInz6obpgDQGcFmaJgB',
+          modelId: 'eleven_flash_v2_5',
+          stability: 0.5,
+          similarityBoost: 0.8,
+          style: 0.15,
+          speed: 1.0,
+          defaultLanguage: 'ar-EG',
+          personalityPrompt: 'Calm intelligent assistant for Emad Coder portfolio.',
+          welcomeEn: 'Welcome to Emad Coder portfolio.',
+          welcomeAr: 'مرحباً بك في بورتفوليو عماد كودر.',
+          dailyCharLimit: 20000,
+          idleTimeoutSec: 120,
+          enabled: true,
+          portraitColorPreset: 'electric-blue',
+          portraitDefaultMode: 'hybrid',
+        }),
+      },
+      env,
+    );
+    expect(putRes.status).toBe(200);
+
+    const cfgRes = await app.request('/api/v1/assistant/config', {}, env);
+    const cfgJson = (await cfgRes.json()) as {
+      config: { elevenlabsConfigured: boolean; studio: { modelId: string }; portrait: { colorPreset: string } };
+    };
+    expect(cfgJson.config.elevenlabsConfigured).toBe(false);
+    expect(cfgJson.config.studio.modelId).toBe('eleven_flash_v2_5');
+    expect(cfgJson.config.portrait.colorPreset).toBe('electric-blue');
+
+    const connRes = await app.request(
+      '/api/v1/admin/eco/test-connection',
+      { method: 'POST', headers: { Cookie: cookie, 'X-CSRF-Token': loginData.csrfToken } },
+      env,
+    );
+    expect(connRes.status).toBe(503);
+    const connText = await connRes.text();
+    expect(connText).not.toContain('xi-api-key');
   });
 });

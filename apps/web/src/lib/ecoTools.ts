@@ -143,7 +143,7 @@ export function runLocalVerifiedEcoQuery(query: string, language: 'en' | 'ar'): 
     };
   }
 
-  // Explicit theme / language / music / camera commands
+  // Explicit theme / language / music / camera commands (natural Egyptian Arabic & English)
   if (/(light mode|bright mode|وضع فاتح|الوضع الفاتح|نهاري)/i.test(q)) {
     return {
       mode: 'local_verified_tools',
@@ -151,39 +151,56 @@ export function runLocalVerifiedEcoQuery(query: string, language: 'en' | 'ar'): 
       reply: isAr ? 'جاهز! اضغط لتفعيل الوضع الفاتح.' : 'Ready — click below to switch to Light Mode.',
     };
   }
-  if (/(dark mode|night mode|وضع داكن|الوضع الداكن|ليلي)/i.test(q)) {
+  if (/(dark mode|night mode|وضع داكن|الوضع الداكن|وضع ليلي|الوضع الليلي|ليلي)/i.test(q)) {
     return {
       mode: 'local_verified_tools',
       actions: [{ type: 'set_theme', theme: 'dark' }],
-      reply: isAr ? 'جاهز! اضغط لتفعيل الوضع الداكن.' : 'Ready — click below to switch to Dark Mode.',
+      reply: isAr ? 'جاهز! اضغط لتفعيل الوضع الليلي.' : 'Ready — click below to switch to Dark Mode.',
     };
   }
-  if (/(switch to arabic|arabic|بالعربي|عربي|اللغة العربية)/i.test(q) && /(switch|change|غير|حول|حوّل|لغة|language)/i.test(q)) {
+  if (/(arabic|بالعربي|للعربي|عربي|اللغة العربية)/i.test(q) && /(switch|change|غير|غيّر|حول|حوّل|لغة|language)/i.test(q)) {
     return {
       mode: 'local_verified_tools',
       actions: [{ type: 'set_language', language: 'ar' }],
       reply: 'تم تجهيز أمر التحويل إلى اللغة العربية.',
     };
   }
-  if (/(switch to english|english|بالانجليزي|انجليزي|إنجليزي)/i.test(q) && /(switch|change|غير|حول|حوّل|لغة|language)/i.test(q)) {
+  if (/(english|بالانجليزي|للانجليزي|انجليزي|إنجليزي)/i.test(q) && /(switch|change|غير|غيّر|حول|حوّل|لغة|language)/i.test(q)) {
     return {
       mode: 'local_verified_tools',
       actions: [{ type: 'set_language', language: 'en' }],
       reply: 'Ready — click below to switch the website to English.',
     };
   }
-  if (/(play music|start music|enable music|شغل الموسيقى|شغّل الموسيقى|موسيقى)/i.test(q) && !/(stop|pause|mute|وقف|أوقف|اكتم)/i.test(q)) {
+  if (/(turn off|stop|pause|mute|off|وقف|أوقف|اطفي|اقفل|اكتم)/i.test(q) && /(music|audio|background|موسيقى|الصوت|الخلفية)/i.test(q)) {
+    return {
+      mode: 'local_verified_tools',
+      actions: [{ type: 'toggle_music', enabled: false }],
+      reply: isAr ? 'جاهز لإيقاف الموسيقى.' : 'Ready to turn off the background music.',
+    };
+  }
+  if (/(play music|start music|enable music|turn on.*music|شغل الموسيقى|شغّل الموسيقى|موسيقى)/i.test(q)) {
     return {
       mode: 'local_verified_tools',
       actions: [{ type: 'toggle_music', enabled: true }],
       reply: isAr ? 'جاهز لتشغيل الموسيقى الهادئة (تعمل بعد النقر احترامًا لقواعد المتصفح).' : 'Ready to start calm ambient music (activates on click to respect autoplay rules).',
     };
   }
-  if (/(stop music|pause music|mute music|وقف الموسيقى|أوقف الموسيقى|اكتم)/i.test(q)) {
+  if (/(hardware experience|خبرة.*هاردوير|الهاردوير)/i.test(q)) {
+    const kb = VERIFIED_ECO_KNOWLEDGE.find((k) => k.topic === 'identity')!;
     return {
       mode: 'local_verified_tools',
-      actions: [{ type: 'toggle_music', enabled: false }],
-      reply: isAr ? 'جاهز لإيقاف الموسيقى.' : 'Ready to pause ambient music.',
+      reply: isAr ? kb.contentAr : kb.contentEn,
+      actions: [{ type: 'navigate_to', target: 'hardware', labelEn: 'Open 3D Hardware Lab', labelAr: 'فتح معرض الهاردوير 3D' }],
+    };
+  }
+  if (/(وريني تجميعات|تجميعات الكمبيوتر|show.*builds|pc builds)/i.test(q)) {
+    return {
+      mode: 'local_verified_tools',
+      reply: isAr
+        ? 'يمكنك استعراض 9 تجميعات كمبيوتر متكاملة مع مجسمات 3D حقيقية وفحص التوافق الكامل في معرض الهاردوير.'
+        : 'Explore 9 distinct PC configurations with real studio-lit 3D hardware models and compatibility checks in the Hardware Showroom.',
+      actions: [{ type: 'navigate_to', target: 'hardware', labelEn: 'Open Hardware Showroom', labelAr: 'عرض تجميعات الكمبيوتر' }],
     };
   }
   if (/(reset camera|اعادة الكاميرا|إعادة الكاميرا|رجع الكاميرا)/i.test(q)) {

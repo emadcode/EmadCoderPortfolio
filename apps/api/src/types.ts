@@ -20,6 +20,11 @@ export interface EnvBindings {
   OPENAI_MODEL?: string;
   OPENAI_REALTIME_MODEL?: string;
   GEMINI_API_KEY?: string;
+  // ElevenLabs secrets (strictly server-side via `npx wrangler secret put`)
+  ELEVENLABS_API_KEY?: string;
+  ELEVENLABS_AGENT_ID?: string;
+  ELEVENLABS_VOICE_ID?: string;
+  ELEVENLABS_MODEL_ID?: string;
 }
 
 export interface AppVariables {

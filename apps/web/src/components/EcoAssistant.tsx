@@ -40,6 +40,11 @@ interface AssistantConfig {
   providerConfigured: boolean;
   activeProvider: 'openai' | 'gemini' | 'unconfigured';
   realtimeSupported: boolean;
+  voiceProvider?: 'elevenlabs' | 'browser_fallback';
+  elevenlabsConfigured?: boolean;
+  elevenlabsAgentConfigured?: boolean;
+  portrait?: { colorPreset?: string; defaultMode?: string };
+  dailyUsage?: { charactersUsed: number; dailyCharLimit: number; remainingChars: number };
   setupRequirements: string[];
 }
 
@@ -55,9 +60,12 @@ const DEFAULT_CONFIG: AssistantConfig = {
   providerConfigured: false,
   activeProvider: 'unconfigured',
   realtimeSupported: false,
+  voiceProvider: 'browser_fallback',
+  elevenlabsConfigured: false,
+  elevenlabsAgentConfigured: false,
   setupRequirements: [
-    'Server-side OPENAI_API_KEY or GEMINI_API_KEY is required in Cloudflare Worker secrets for live LLM/Realtime voice.',
-    'API keys are never exposed in frontend JavaScript or GitHub Pages builds.',
+    'ElevenLabs premium voice requires ELEVENLABS_API_KEY via `npx wrangler secret put ELEVENLABS_API_KEY` on Cloudflare Workers.',
+    'Cloud LLM/Realtime responses require server-side OPENAI_API_KEY or GEMINI_API_KEY. Keys are never exposed in frontend assets.',
   ],
 };
 
@@ -84,7 +92,8 @@ function renderFormattedText(text: string) {
 
 export function EcoAssistant() {
   const navigate = useNavigate();
-  const { language, voiceVolume, audioMuted } = useAppStore();
+  const { language, voiceVolume, audioMuted, setEcoVisualState, setPortraitColorPreset, setPortraitDefaultMode } =
+    useAppStore();
   const isAr = language === 'ar';
 
   const [open, setOpen] = useState(false);
@@ -114,6 +123,16 @@ export function EcoAssistant() {
   const speakTimerRef = useRef(0);
   const recognitionRef = useRef<any>(null);
   const listEndRef = useRef<HTMLDivElement>(null);
+  const activeAudioRef = useRef<HTMLAudioElement | null>(null);
+  const activeAudioUrlRef = useRef<string | null>(null);
+  const outCtxRef = useRef<AudioContext | null>(null);
+  const outRafRef = useRef(0);
+
+  // Publish live E.C.O state to store (synchronizes 3D portrait intensity/scan speed safely)
+  useEffect(() => {
+    setEcoVisualState(open ? ecoState : 'standby');
+    return () => setEcoVisualState('standby');
+  }, [open, ecoState, setEcoVisualState]);
 
   // Sync voice-ducking with centralized audioEngine
   useEffect(() => {
@@ -131,6 +150,12 @@ export function EcoAssistant() {
         if (res.ok && res.config) {
           setConfig(res.config);
           setVoiceProfile(res.config.defaultVoice);
+          if (res.config.portrait?.colorPreset) {
+            setPortraitColorPreset(res.config.portrait.colorPreset as any);
+          }
+          if (res.config.portrait?.defaultMode) {
+            setPortraitDefaultMode(res.config.portrait.defaultMode as any);
+          }
           setMessages([
             {
               id: 'welcome',
@@ -198,10 +223,114 @@ export function EcoAssistant() {
       clearInterval(speakTimerRef.current);
       speakTimerRef.current = 0;
     }
+    if (outRafRef.current) {
+      cancelAnimationFrame(outRafRef.current);
+      outRafRef.current = 0;
+    }
+    if (activeAudioRef.current) {
+      try {
+        activeAudioRef.current.pause();
+        activeAudioRef.current.src = '';
+      } catch {
+        // ignore
+      }
+      activeAudioRef.current = null;
+    }
+    if (activeAudioUrlRef.current) {
+      URL.revokeObjectURL(activeAudioUrlRef.current);
+      activeAudioUrlRef.current = null;
+    }
+    if (outCtxRef.current) {
+      outCtxRef.current.close().catch(() => {});
+      outCtxRef.current = null;
+    }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
     setAudioLevel(0);
+  };
+
+  /**
+   * Primary speech playback: streams real ElevenLabs MP3 audio from our secure
+   * backend endpoint through a live AnalyserNode (zero fake waveform!).
+   * Falls back honestly to Browser TTS when ELEVENLABS_API_KEY is not configured.
+   */
+  const speakResponse = async (text: string) => {
+    if (muted || audioMuted || voiceVolume <= 0.01) return;
+    if (!config.elevenlabsConfigured) {
+      speakBrowserFallback(text);
+      return;
+    }
+
+    stopSpeech();
+    const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      const res = await fetch(`${apiBase}/api/v1/assistant/speak`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({ text: text.replace(/\*\*/g, '') }),
+      });
+      if (!res.ok) {
+        if (res.status === 429) {
+          setErrorNote(
+            isAr
+              ? 'تم الوصول للحد اليومي لحصة ElevenLabs الصوتية. تم التحويل لصوت المتصفح مؤقتاً.'
+              : 'Daily ElevenLabs character quota limit reached. Falling back to browser voice.',
+          );
+        }
+        speakBrowserFallback(text);
+        return;
+      }
+
+      const blob = await res.blob();
+      const objUrl = URL.createObjectURL(blob);
+      activeAudioUrlRef.current = objUrl;
+
+      const audio = new Audio(objUrl);
+      audio.volume = audioEngine.getVoiceVolume();
+      activeAudioRef.current = audio;
+
+      const Ctx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (Ctx) {
+        const ctx = new Ctx();
+        outCtxRef.current = ctx;
+        const src = ctx.createMediaElementSource(audio);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 64;
+        src.connect(analyser);
+        analyser.connect(ctx.destination);
+        const bins = new Uint8Array(analyser.frequencyBinCount);
+        const pump = () => {
+          if (!outCtxRef.current) return;
+          analyser.getByteFrequencyData(bins);
+          let sum = 0;
+          for (let i = 0; i < bins.length; i++) sum += bins[i];
+          setAudioLevel(Math.min(1, sum / (bins.length * 140)));
+          outRafRef.current = requestAnimationFrame(pump);
+        };
+        outRafRef.current = requestAnimationFrame(pump);
+      }
+
+      audio.onplay = () => setEcoState('speaking');
+      audio.onended = () => {
+        stopSpeech();
+        setEcoState('standby');
+      };
+      audio.onerror = () => {
+        stopSpeech();
+        setEcoState('standby');
+      };
+      await audio.play();
+    } catch (e) {
+      if ((e as Error)?.name === 'AbortError') return;
+      speakBrowserFallback(text);
+    }
   };
 
   const stopEverything = () => {
@@ -321,7 +450,7 @@ export function EcoAssistant() {
       };
       setMessages((prev) => [...prev, assistantMsg]);
       setEcoState('standby');
-      if (!muted && !audioMuted) speakBrowserFallback(res.reply);
+      if (!muted && !audioMuted) speakResponse(res.reply);
     } catch (err) {
       if ((err as Error)?.name === 'AbortError') return;
       // Transparent local verified tool mode (never fabricates cloud AI responses)
@@ -335,7 +464,7 @@ export function EcoAssistant() {
       };
       setMessages((prev) => [...prev, assistantMsg]);
       setEcoState('standby');
-      if (!muted && !audioMuted) speakBrowserFallback(local.reply);
+      if (!muted && !audioMuted) speakResponse(local.reply);
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
     }
@@ -587,8 +716,8 @@ export function EcoAssistant() {
                 <span className="inline-flex items-center gap-1.5 text-[#FCD34D]">
                   <AlertCircle className="h-3 w-3 shrink-0" />
                   {isAr
-                    ? 'مزود الذكاء السحابي غير مُفعّل — وضع الأدوات الموثقة'
-                    : 'Cloud AI unconfigured — Verified Local Tools'}
+                    ? 'ElevenLabs غير مُهيأ بعد — وضع الأدوات الموثقة'
+                    : 'ElevenLabs unconfigured — Verified Local Tools'}
                 </span>
                 <button
                   type="button"

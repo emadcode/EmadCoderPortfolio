@@ -11,6 +11,29 @@ export interface PendingPcSelection {
   selection: Record<string, string>;
 }
 
+export type EcoSyncVisualState =
+  | 'standby'
+  | 'listening'
+  | 'processing'
+  | 'speaking'
+  | 'interrupted'
+  | 'disconnected'
+  | 'error';
+
+export type PortraitColorPresetId =
+  | 'electric-blue'
+  | 'crimson'
+  | 'ice-white'
+  | 'emerald'
+  | 'monochrome';
+
+export type PortraitModeId =
+  | 'hybrid'
+  | 'points'
+  | 'wireframe'
+  | 'photo3d'
+  | 'original';
+
 interface AppState {
   language: 'en' | 'ar';
   theme: ThemeMode;
@@ -30,6 +53,9 @@ interface AppState {
   bootDismissed: boolean;
   pendingPcSelection: PendingPcSelection | null;
   hardwareCameraResetTick: number;
+  ecoVisualState: EcoSyncVisualState;
+  portraitColorPreset: PortraitColorPresetId;
+  portraitDefaultMode: PortraitModeId;
   setLanguage: (lang: 'en' | 'ar') => void;
   setTheme: (theme: ThemeMode) => void;
   setReducedMotion: (v: boolean) => void;
@@ -48,6 +74,9 @@ interface AppState {
   dismissBoot: () => void;
   setPendingPcSelection: (v: PendingPcSelection | null) => void;
   triggerHardwareCameraReset: () => void;
+  setEcoVisualState: (s: EcoSyncVisualState) => void;
+  setPortraitColorPreset: (p: PortraitColorPresetId) => void;
+  setPortraitDefaultMode: (m: PortraitModeId) => void;
 }
 
 export const useAppStore = create<AppState>()(
@@ -71,6 +100,9 @@ export const useAppStore = create<AppState>()(
       bootDismissed: false,
       pendingPcSelection: null,
       hardwareCameraResetTick: 0,
+      ecoVisualState: 'standby',
+      portraitColorPreset: 'electric-blue',
+      portraitDefaultMode: 'hybrid',
       setLanguage: (language) => set({ language }),
       setTheme: (theme) => set({ theme }),
       setReducedMotion: (reducedMotion) => set({ reducedMotion }),
@@ -90,6 +122,9 @@ export const useAppStore = create<AppState>()(
       setPendingPcSelection: (pendingPcSelection) => set({ pendingPcSelection }),
       triggerHardwareCameraReset: () =>
         set((s) => ({ hardwareCameraResetTick: s.hardwareCameraResetTick + 1 })),
+      setEcoVisualState: (ecoVisualState) => set({ ecoVisualState }),
+      setPortraitColorPreset: (portraitColorPreset) => set({ portraitColorPreset }),
+      setPortraitDefaultMode: (portraitDefaultMode) => set({ portraitDefaultMode }),
     }),
     {
       name: 'emadcoder-preferences',
@@ -107,6 +142,8 @@ export const useAppStore = create<AppState>()(
         audioMuted: state.audioMuted,
         cursorEnabled: state.cursorEnabled,
         mouseSensitivity: state.mouseSensitivity,
+        portraitColorPreset: state.portraitColorPreset,
+        portraitDefaultMode: state.portraitDefaultMode,
       }),
     },
   ),

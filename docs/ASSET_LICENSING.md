@@ -80,5 +80,10 @@ All 21 local studio renders originate from **CC-BY-4.0** Sketchfab models listed
   - `laptops/thin-light.jpg` — MacBook Pro 13" by timblewee (`efab224280fd4c3993c808107f7c0b38`, CC-BY-4.0)
   - `laptops/workstation.jpg` — MacBook Pro M3 16" by jackbaeten (`8e34fc2b303144f78490007d91ff57c4`, CC-BY-4.0)
 
-## 7. Procedural Graphics
-Only non-hardware decorative shaders remain procedural: `SiliconCoreScene` (die shader), `AvatarPlaceholderScene` (pending owner portrait), `GameCase3D`, `GamingRoomScene`, and `SmartCashArchitectureVisual`. All primitive PC/Laptop box scenes have been completely replaced with the real CC-BY-4.0 GLB models above.
+## 7. Real Monocular 3D Portrait Reconstruction Assets (`apps/web/public/images/portrait/`)
+- **`emad-source.jpg`**: Owner's verified public GitHub portrait (`512×512`), unaltered identity.
+- **`emad-depth.png`**: Offline depth map generated from `emad-source.jpg` via **Depth Anything V2 Small** (`onnx-community/depth-anything-v2-small`, **Apache-2.0 License**, `scripts/generate_portrait_depth.py`).
+- **`emad-mask.png`**: Foreground subject segmentation mask generated offline via OpenCV GrabCut + Depth Anything V2 relief thresholding.
+
+## 8. Procedural Graphics
+Only non-hardware decorative shaders remain procedural: `SiliconCoreScene` (die shader), `AvatarPlaceholderScene` (pending owner portrait), `GameCase3D`, `GamingRoomScene`, and `SmartCashArchitectureVisual`. All primitive PC/Laptop box scenes and the flat-photo portrait shader have been replaced with real CC-BY-4.0 GLB models and real Depth Anything V2 3D point cloud / wireframe reconstruction.

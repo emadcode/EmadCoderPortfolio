@@ -2,9 +2,17 @@ import {
   AdminLoginSchema,
   EcoKnowledgeEntrySchema,
   EcoSettingsSchema,
+  EcoVoiceStudioSchema,
   ProfileUpdateSchema,
   ProjectUpsertSchema,
 } from '@emadcoder/shared';
+import {
+  getDailyUsage,
+  getVoiceStudioConfig,
+  listElevenLabsVoices,
+  streamElevenLabsTTS,
+  testElevenLabsConnection,
+} from '../services/elevenlabs.js';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import {
@@ -644,4 +652,103 @@ adminRoutes.delete('/assistant/knowledge/:id', requireAdmin, async (c) => {
   await c.env.DB.prepare('DELETE FROM ai_knowledge_base WHERE id = ?').bind(id).run();
   await logAudit(c.env.DB, c.get('adminUser')!.email, 'delete_knowledge', 'assistant_kb', id);
   return c.json({ ok: true });
+});
+
+// ============================================================
+// V6 — E.C.O ElevenLabs Voice Studio & 3D Portrait Controls
+// ============================================================
+adminRoutes.get('/eco/studio', requireAdmin, async (c) => {
+  const studio = await getVoiceStudioConfig(c.env.DB, c.env);
+  const usage = await getDailyUsage(c.env.DB, studio.dailyCharLimit);
+  return c.json({ ok: true, studio, usage });
+});
+
+adminRoutes.put('/eco/studio', requireAdmin, async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = EcoVoiceStudioSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
+  }
+  const s = parsed.data;
+  await c.env.DB.prepare(
+    `INSERT INTO eco_voice_studio (
+       id, assistant_name, voice_id, model_id, stability, similarity_boost, style, speed,
+       default_language, personality_prompt, welcome_en, welcome_ar,
+       daily_char_limit, idle_timeout_sec, enabled, portrait_color_preset, portrait_default_mode, updated_at
+     ) VALUES ('default', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+     ON CONFLICT(id) DO UPDATE SET
+       assistant_name = excluded.assistant_name,
+       voice_id = excluded.voice_id,
+       model_id = excluded.model_id,
+       stability = excluded.stability,
+       similarity_boost = excluded.similarity_boost,
+       style = excluded.style,
+       speed = excluded.speed,
+       default_language = excluded.default_language,
+       personality_prompt = excluded.personality_prompt,
+       welcome_en = excluded.welcome_en,
+       welcome_ar = excluded.welcome_ar,
+       daily_char_limit = excluded.daily_char_limit,
+       idle_timeout_sec = excluded.idle_timeout_sec,
+       enabled = excluded.enabled,
+       portrait_color_preset = excluded.portrait_color_preset,
+       portrait_default_mode = excluded.portrait_default_mode,
+       updated_at = datetime('now')`,
+  )
+    .bind(
+      s.assistantName,
+      s.voiceId,
+      s.modelId,
+      s.stability,
+      s.similarityBoost,
+      s.style,
+      s.speed,
+      s.defaultLanguage,
+      s.personalityPrompt,
+      s.welcomeEn,
+      s.welcomeAr,
+      s.dailyCharLimit,
+      s.idleTimeoutSec,
+      s.enabled ? 1 : 0,
+      s.portraitColorPreset,
+      s.portraitDefaultMode,
+    )
+    .run();
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'update_eco_studio', 'eco_voice_studio', 'default', {
+    assistantName: s.assistantName,
+    modelId: s.modelId,
+    portraitColorPreset: s.portraitColorPreset,
+  });
+  return c.json({ ok: true, studio: s });
+});
+
+adminRoutes.get('/eco/voices', requireAdmin, async (c) => {
+  const res = await listElevenLabsVoices(c.env);
+  return c.json({ ok: true, ...res });
+});
+
+adminRoutes.post('/eco/test-connection', requireAdmin, async (c) => {
+  const res = await testElevenLabsConnection(c.env);
+  return c.json(res, res.ok ? 200 : res.configured ? 502 : 503);
+});
+
+adminRoutes.post('/eco/preview-voice', requireAdmin, async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as {
+    text?: string;
+    voiceId?: string;
+    modelId?: 'eleven_flash_v2_5' | 'eleven_multilingual_v2';
+    stability?: number;
+    similarityBoost?: number;
+    style?: number;
+    speed?: number;
+  };
+  return streamElevenLabsTTS(c.env.DB, c.env, {
+    text: body.text || 'E.C.O online. Ready to guide you through Emad Coder’s portfolio.',
+    voiceId: body.voiceId,
+    modelId: body.modelId,
+    stability: body.stability,
+    similarityBoost: body.similarityBoost,
+    style: body.style,
+    speed: body.speed,
+  });
 });

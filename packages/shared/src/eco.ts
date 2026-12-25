@@ -10,6 +10,108 @@ export const EcoVoiceProfileSchema = z.enum([
 ]);
 export type EcoVoiceProfile = z.infer<typeof EcoVoiceProfileSchema>;
 
+export const ElevenLabsModelIdSchema = z.enum([
+  'eleven_flash_v2_5',
+  'eleven_multilingual_v2',
+]);
+export type ElevenLabsModelId = z.infer<typeof ElevenLabsModelIdSchema>;
+
+export const PortraitColorPresetSchema = z.enum([
+  'electric-blue',
+  'crimson',
+  'ice-white',
+  'emerald',
+  'monochrome',
+]);
+export type PortraitColorPreset = z.infer<typeof PortraitColorPresetSchema>;
+
+export const PortraitModeSchema = z.enum([
+  'hybrid',
+  'points',
+  'wireframe',
+  'photo3d',
+  'original',
+]);
+export type PortraitMode = z.infer<typeof PortraitModeSchema>;
+
+export const EcoVoiceStudioSchema = z.object({
+  assistantName: z.string().trim().min(2).max(40).default('E.C.O'),
+  voiceId: z.string().trim().min(4).max(80).default('pNInz6obpgDQGcFmaJgB'),
+  modelId: ElevenLabsModelIdSchema.default('eleven_flash_v2_5'),
+  stability: z.number().min(0).max(1).default(0.45),
+  similarityBoost: z.number().min(0).max(1).default(0.78),
+  style: z.number().min(0).max(1).default(0.2),
+  speed: z.number().min(0.7).max(1.2).default(1.0),
+  defaultLanguage: z.enum(['auto', 'ar-EG', 'en']).default('auto'),
+  personalityPrompt: z.string().trim().min(10).max(1500),
+  welcomeEn: z.string().trim().min(5).max(500),
+  welcomeAr: z.string().trim().min(5).max(500),
+  dailyCharLimit: z.number().int().min(500).max(500000).default(15000),
+  idleTimeoutSec: z.number().int().min(30).max(600).default(120),
+  enabled: z.boolean().default(true),
+  portraitColorPreset: PortraitColorPresetSchema.default('electric-blue'),
+  portraitDefaultMode: PortraitModeSchema.default('hybrid'),
+});
+export type EcoVoiceStudioConfig = z.infer<typeof EcoVoiceStudioSchema>;
+
+export const CURATED_ELEVENLABS_VOICES = [
+  {
+    id: 'pNInz6obpgDQGcFmaJgB',
+    name: 'Adam — Calm Cinematic Guide',
+    category: 'premade',
+    language: 'multilingual',
+    gender: 'male',
+    accent: 'neutral / arabic-capable',
+    descriptionEn: 'Deep, calm, measured delivery ideal for an original cinematic portfolio operator.',
+    descriptionAr: 'صوت هادئ وواضح ومتزن مناسب لشخصية المساعد الذكي السينمائي.',
+    previewUrl: '',
+  },
+  {
+    id: 'onwK4e9ZLuTAKqWW03F9',
+    name: 'Daniel — Authoritative English Male',
+    category: 'premade',
+    language: 'en / multilingual',
+    gender: 'male',
+    accent: 'british-neutral',
+    descriptionEn: 'Composed, articulate English delivery well-suited for technical explanations.',
+    descriptionAr: 'صوت إنجليزي هادئ ودقيق مناسب للشرح التقني.',
+    previewUrl: '',
+  },
+  {
+    id: 'EXAVITQu4vr4xnSDxMaL',
+    name: 'Sarah — Warm Multilingual Female',
+    category: 'premade',
+    language: 'multilingual',
+    gender: 'female',
+    accent: 'neutral',
+    descriptionEn: 'Warm, clear conversational tone supporting English and Arabic with v2.5 Flash.',
+    descriptionAr: 'نبرة دافئة وواضحة تدعم العربية والإنجليزية بنموذج Flash v2.5.',
+    previewUrl: '',
+  },
+  {
+    id: 'JBFqnCBsd6RMkjVDRZzb',
+    name: 'George — Warm Storyteller Male',
+    category: 'premade',
+    language: 'multilingual',
+    gender: 'male',
+    accent: 'british-warm',
+    descriptionEn: 'Balanced warm cadence suitable for guiding visitors through projects and PC builds.',
+    descriptionAr: 'نبرة متزنة ودافئة لاستعراض المشاريع وتجميعات الكمبيوتر.',
+    previewUrl: '',
+  },
+  {
+    id: 'cgSgspJ2msm6clMCkdW9',
+    name: 'Jessica — Expressive Assistant Female',
+    category: 'premade',
+    language: 'multilingual',
+    gender: 'female',
+    accent: 'american-clear',
+    descriptionEn: 'Friendly, modern conversational cadence for interactive website guidance.',
+    descriptionAr: 'أداء تفاعلي حديث وواضح لتوجيه الزوار داخل الموقع.',
+    previewUrl: '',
+  },
+] as const;
+
 export const EcoSettingsSchema = z.object({
   assistantName: z.string().trim().min(2).max(40).default('E.C.O'),
   subtitleEn: z.string().trim().min(2).max(120).default('Emad Cognitive Operator'),
