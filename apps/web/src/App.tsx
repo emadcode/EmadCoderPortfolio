@@ -106,7 +106,7 @@ function AppShell() {
           </Routes>
         </Suspense>
       </main>
-      <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-6 text-xs text-[var(--text-muted)]">
+      <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-6 pb-20 text-xs text-[var(--text-muted)] sm:pb-6 sm:pe-40">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
           <p>© {new Date().getFullYear()} Emad Abdelhalim Ahmed (EMAD CODER). I Fix. I Build. I Code.</p>
           <div className="flex items-center gap-4">

@@ -73,8 +73,8 @@ export function EmadOSPage() {
   const [launcherOpen, setLauncherOpen] = useState(false);
   const [topZ, setTopZ] = useState(10);
   const [windows, setWindows] = useState<OSWindow[]>([
-    { id: 'about', title: 'About Emad', x: 40, y: 24, w: 460, h: 330, minimized: false, maximized: false, z: 9 },
-    { id: 'terminal', title: 'Terminal', x: 520, y: 40, w: 480, h: 340, minimized: false, maximized: false, z: 10 },
+    { id: 'about', title: 'About Emad', x: 165, y: 20, w: 440, h: 320, minimized: false, maximized: false, z: 9 },
+    { id: 'terminal', title: 'Terminal', x: 625, y: 36, w: 460, h: 330, minimized: false, maximized: false, z: 10 },
   ]);
 
   const openApp = (id: OSAppId) => {
@@ -265,7 +265,7 @@ export function EmadOSPage() {
   };
 
   return (
-    <div className="relative flex h-[calc(100vh-64px)] flex-col overflow-hidden bg-[#07090D] grid-blueprint">
+    <div className="relative flex h-[calc(100vh-110px)] flex-col overflow-hidden bg-[#07090D] grid-blueprint lg:h-[calc(100vh-64px)]">
       {/* Desktop Shortcuts */}
       <div className="grid grid-cols-3 gap-3 p-4 sm:flex sm:flex-col sm:flex-wrap sm:w-36">
         {OS_APPS.slice(0, 6).map((app) => {
