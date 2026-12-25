@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { pointerEngine } from '../lib/pointerEngine.js';
 import { useAppStore } from '../store/useAppStore.js';
 
 export function CustomCursor() {
@@ -9,54 +10,37 @@ export function CustomCursor() {
 
   const ringRef = useRef<HTMLDivElement>(null);
   const dotRef = useRef<HTMLDivElement>(null);
-  const pos = useRef({ tx: -100, ty: -100, rx: -100, ry: -100 });
+  const ringPos = useRef({ rx: -100, ry: -100 });
+  const lastLabelRef = useRef('');
+  const lastVisRef = useRef(false);
 
   useEffect(() => {
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     setIsTouch(coarse);
     if (coarse || !cursorEnabled || reducedMotion) return;
 
-    let raf = 0;
-    const onMove = (e: PointerEvent) => {
-      pos.current.tx = e.clientX;
-      pos.current.ty = e.clientY;
-      setVisible(true);
-
-      const el = (e.target as HTMLElement | null)?.closest('[data-cursor], a, button, input, select, textarea');
-      if (!el) {
-        setLabel('');
-      } else if (el.matches('input, textarea, select')) {
-        setLabel('TEXT');
-      } else if (el.getAttribute('data-cursor')) {
-        setLabel(el.getAttribute('data-cursor') || '');
-      } else {
-        setLabel('•');
+    return pointerEngine.subscribe((snap) => {
+      if (snap.insideViewport !== lastVisRef.current) {
+        lastVisRef.current = snap.insideViewport;
+        setVisible(snap.insideViewport);
       }
-    };
-    const onLeave = () => setVisible(false);
+      if (snap.cursorLabel !== lastLabelRef.current) {
+        lastLabelRef.current = snap.cursorLabel;
+        setLabel(snap.cursorLabel);
+      }
 
-    const tick = () => {
-      const p = pos.current;
-      p.rx += (p.tx - p.rx) * 0.16;
-      p.ry += (p.ty - p.ry) * 0.16;
+      const rp = ringPos.current;
+      rp.rx += (snap.clientX - rp.rx) * 0.16;
+      rp.ry += (snap.clientY - rp.ry) * 0.16;
+
       if (ringRef.current) {
-        ringRef.current.style.transform = `translate3d(${p.rx}px, ${p.ry}px, 0) translate(-50%, -50%)`;
+        const stretch = 1 + Math.min(0.18, snap.speed * 0.08);
+        ringRef.current.style.transform = `translate3d(${rp.rx}px, ${rp.ry}px, 0) translate(-50%, -50%) scale(${stretch.toFixed(3)})`;
       }
       if (dotRef.current) {
-        dotRef.current.style.transform = `translate3d(${p.tx}px, ${p.ty}px, 0) translate(-50%, -50%)`;
+        dotRef.current.style.transform = `translate3d(${snap.clientX}px, ${snap.clientY}px, 0) translate(-50%, -50%)`;
       }
-      raf = requestAnimationFrame(tick);
-    };
-
-    window.addEventListener('pointermove', onMove, { passive: true });
-    document.addEventListener('pointerleave', onLeave);
-    raf = requestAnimationFrame(tick);
-
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('pointermove', onMove);
-      document.removeEventListener('pointerleave', onLeave);
-    };
+    });
   }, [cursorEnabled, reducedMotion]);
 
   if (isTouch || !cursorEnabled || reducedMotion) return null;

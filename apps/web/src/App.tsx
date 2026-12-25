@@ -7,6 +7,7 @@ import { CustomCursor } from './components/CustomCursor.js';
 import { Navbar } from './components/Navbar.js';
 import { TerminalModal } from './components/TerminalWidget.js';
 import { apiFetch } from './lib/api.js';
+import { audioEngine } from './lib/audioEngine.js';
 import { useAppStore } from './store/useAppStore.js';
 
 const HomePage = lazy(() => import('./pages/HomePage.js').then((m) => ({ default: m.HomePage })));
@@ -30,6 +31,7 @@ function RouteTracker() {
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
+    audioEngine.setSection(pathname);
     apiFetch('/api/v1/analytics/event', {
       method: 'POST',
       body: JSON.stringify({ eventType: 'page_view', path: pathname }),

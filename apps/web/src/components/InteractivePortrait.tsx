@@ -1,76 +1,105 @@
 import { ExternalLink, Scan, ShieldCheck } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { pointerEngine } from '../lib/pointerEngine.js';
 import { useAppStore } from '../store/useAppStore.js';
+import { PortraitDepthCanvas } from './three/PortraitDepthCanvas.js';
 
 interface InteractivePortraitProps {
   imageUrl?: string;
-  size?: 'md' | 'lg';
+  size?: 'md' | 'lg' | 'editorial';
 }
 
 export function InteractivePortrait({ imageUrl, size = 'lg' }: InteractivePortraitProps) {
-  const { reducedMotion, language } = useAppStore();
+  const { reducedMotion, classicMode, language } = useAppStore();
   const isAr = language === 'ar';
   const baseUrl = import.meta.env.BASE_URL;
   const fallbackLocal = `${baseUrl}images/emad-github-avatar.jpg`;
   const [src, setSrc] = useState(imageUrl || fallbackLocal);
   const [depthScan, setDepthScan] = useState(false);
+  const [shaderFailed, setShaderFailed] = useState(false);
   const frameRef = useRef<HTMLDivElement>(null);
   const [glare, setGlare] = useState({ x: 50, y: 50 });
 
-  const onMove = (e: React.MouseEvent<HTMLDivElement>) => {
+  useEffect(() => {
+    if (imageUrl) setSrc(imageUrl);
+  }, [imageUrl]);
+
+  const handleFallback = useCallback(() => {
+    setShaderFailed(true);
+  }, []);
+
+  // Unified global pointer tilt on the outer frame (subtle, natural, zero face warping)
+  useEffect(() => {
+    if (reducedMotion) return;
+    return pointerEngine.subscribe((snap) => {
+      if (!frameRef.current) return;
+      const rx = snap.insideViewport ? -snap.sy * 5.2 : 0;
+      const ry = snap.insideViewport ? snap.sx * 6.0 : 0;
+      frameRef.current.style.transform = `perspective(1000px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+    });
+  }, [reducedMotion]);
+
+  const onLocalMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (reducedMotion || !frameRef.current) return;
     const rect = frameRef.current.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / rect.width;
-    const ny = (e.clientY - rect.top) / rect.height;
-    const ry = (nx - 0.5) * 14;
-    const rx = (0.5 - ny) * 14;
-    frameRef.current.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
-    setGlare({ x: nx * 100, y: ny * 100 });
+    const nx = ((e.clientX - rect.left) / rect.width) * 100;
+    const ny = ((e.clientY - rect.top) / rect.height) * 100;
+    setGlare({ x: nx, y: ny });
   };
 
-  const onLeave = () => {
-    if (!frameRef.current) return;
-    frameRef.current.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg)';
-  };
+  const useWebGLShader = !classicMode && !reducedMotion && !shaderFailed;
+  const widthClass =
+    size === 'editorial'
+      ? 'max-w-md lg:max-w-[460px]'
+      : size === 'lg'
+        ? 'max-w-sm'
+        : 'max-w-[260px]';
 
   return (
-    <div className={`relative mx-auto ${size === 'lg' ? 'max-w-sm' : 'max-w-[260px]'}`} data-cursor="VIEW">
+    <div className={`relative mx-auto w-full ${widthClass}`} data-cursor="VIEW">
       <div
         ref={frameRef}
-        onMouseMove={onMove}
-        onMouseLeave={onLeave}
+        onMouseMove={onLocalMove}
         className="group relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[#0A0E17] p-2.5 shadow-2xl transition-transform duration-200 ease-out will-change-transform"
       >
-        {/* Corner Telemetry Brackets */}
+        {/* Subtle Corner Telemetry Brackets */}
         <span className="pointer-events-none absolute left-2 top-2 z-20 h-4 w-4 border-l-2 border-t-2 border-[#377DFF]" />
-        <span className="pointer-events-none absolute right-2 top-2 z-20 h-4 w-4 border-r-2 border-t-2 border-[#F59E0B]" />
-        <span className="pointer-events-none absolute bottom-2 left-2 z-20 h-4 w-4 border-b-2 border-l-2 border-[#F59E0B]" />
+        <span className="pointer-events-none absolute right-2 top-2 z-20 h-4 w-4 border-r-2 border-t-2 border-[#38BDF8]" />
+        <span className="pointer-events-none absolute bottom-2 left-2 z-20 h-4 w-4 border-b-2 border-l-2 border-[#38BDF8]" />
         <span className="pointer-events-none absolute bottom-2 right-2 z-20 h-4 w-4 border-b-2 border-r-2 border-[#377DFF]" />
 
-        <div className="relative overflow-hidden rounded-xl bg-[#0D121D]">
-          <img
-            src={src}
-            alt="Emad Abdelhalim Ahmed (Emad Coder) real profile photo from GitHub"
-            onError={() => {
-              if (src !== fallbackLocal) setSrc(fallbackLocal);
-            }}
-            className="aspect-square w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
-          />
-          {/* Pointer-responsive subtle glare */}
+        <div className="relative aspect-square overflow-hidden rounded-xl bg-[#0D121D]">
+          {useWebGLShader ? (
+            <PortraitDepthCanvas
+              src={src}
+              alt="Emad Abdelhalim Ahmed (Emad Coder) interactive layered portrait"
+              inspectDepth={depthScan}
+              onFallback={handleFallback}
+            />
+          ) : (
+            <img
+              src={src}
+              alt="Emad Abdelhalim Ahmed (Emad Coder) real profile photo"
+              onError={() => {
+                if (src !== fallbackLocal) setSrc(fallbackLocal);
+              }}
+              className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
+            />
+          )}
+
+          {/* Pointer-responsive subtle glare layer */}
           {!reducedMotion && (
             <div
               className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
               style={{
-                background: `radial-gradient(circle at ${glare.x}% ${glare.y}%, rgba(56,189,248,0.22), transparent 55%)`,
+                background: `radial-gradient(circle at ${glare.x}% ${glare.y}%, rgba(56,189,248,0.18), transparent 55%)`,
               }}
             />
           )}
-          {/* Toggleable Depth Scan Telemetry Overlay (never distorts face) */}
-          {depthScan && (
-            <div
-              className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
-              aria-hidden="true"
-            >
+
+          {/* Fallback grid overlay when WebGL shader is unavailable */}
+          {!useWebGLShader && depthScan && (
+            <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden" aria-hidden="true">
               <div
                 className="h-full w-full opacity-35"
                 style={{
@@ -82,6 +111,7 @@ export function InteractivePortrait({ imageUrl, size = 'lg' }: InteractivePortra
               <div className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2 bg-[#38BDF8] shadow-[0_0_16px_4px_rgba(56,189,248,0.85)]" />
             </div>
           )}
+
           <button
             type="button"
             onClick={() => setDepthScan(!depthScan)}
@@ -93,8 +123,13 @@ export function InteractivePortrait({ imageUrl, size = 'lg' }: InteractivePortra
             }`}
           >
             <Scan className="h-3 w-3" />
-            <span>{depthScan ? 'SCAN ON' : 'DEPTH SCAN'}</span>
+            <span>
+              {depthScan
+                ? isAr ? 'إنهاء الفحص' : 'SCAN ON'
+                : isAr ? 'فحص العمق' : 'DEPTH SCAN'}
+            </span>
           </button>
+
           <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#06080C] via-[#06080C]/80 to-transparent p-3.5 pt-10">
             <div className="flex items-center justify-between gap-2 font-mono-tech text-[10px]">
               <span className="inline-flex items-center gap-1 font-medium text-[#34D399]">
@@ -112,6 +147,24 @@ export function InteractivePortrait({ imageUrl, size = 'lg' }: InteractivePortra
               </a>
             </div>
           </div>
+        </div>
+
+        {/* Minimal honest mode label */}
+        <div className="mt-2 flex items-center justify-between px-1 font-mono-tech text-[10px] text-[var(--text-muted)]">
+          <span>
+            {useWebGLShader
+              ? isAr
+                ? 'تظليل WebGL · حماية كاملة لملامح الوجه'
+                : 'WebGL depth parallax · Face-locked'
+              : isAr
+                ? 'وضع الصورة القياسي'
+                : 'Standard portrait view'}
+          </span>
+          {depthScan && (
+            <span className="text-[#38BDF8]">
+              {isAr ? 'خريطة العمق مفعلة' : 'DEPTH FIELD'}
+            </span>
+          )}
         </div>
       </div>
     </div>

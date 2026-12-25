@@ -16,6 +16,10 @@ export interface EnvBindings {
   AI_PROVIDER?: string;
   AI_API_KEY?: string;
   AI_MODEL?: string;
+  OPENAI_API_KEY?: string;
+  OPENAI_MODEL?: string;
+  OPENAI_REALTIME_MODEL?: string;
+  GEMINI_API_KEY?: string;
 }
 
 export interface AppVariables {

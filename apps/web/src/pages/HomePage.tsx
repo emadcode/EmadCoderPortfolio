@@ -422,17 +422,19 @@ export function HomePage() {
                     : isAr ? 'نواة السيليكون التفاعلية' : 'Interactive Silicon Core'}
               </span>
               {heroModel === 'mask' && (
-                <span dir="ltr">
-                  {isAr ? 'نموذج 3D: ' : '3D model: '}
-                  <a
-                    href="https://sketchfab.com/3d-models/spider-man-spider-man-no-way-home-2cb11e591cc44357bffc6e23931a78e2"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline hover:text-[#377DFF]"
-                  >
-                    Spiderware
-                  </a>{' '}
-                  (CC-BY-4.0)
+                <span>
+                  {isAr ? 'نموذج ثلاثي الأبعاد: ' : '3D model: '}
+                  <bdi dir="ltr">
+                    <a
+                      href="https://sketchfab.com/3d-models/spider-man-spider-man-no-way-home-2cb11e591cc44357bffc6e23931a78e2"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline hover:text-[#377DFF]"
+                    >
+                      Spiderware
+                    </a>{' '}
+                    (CC-BY-4.0)
+                  </bdi>
                 </span>
               )}
             </div>

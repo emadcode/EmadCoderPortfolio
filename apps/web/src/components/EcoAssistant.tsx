@@ -1,0 +1,726 @@
+import type { EcoToolAction, EcoVoiceProfile } from '@emadcoder/shared';
+import {
+  AlertCircle,
+  ArrowUpRight,
+  Cpu,
+  Maximize2,
+  Mic,
+  MicOff,
+  Minimize2,
+  RotateCcw,
+  Send,
+  Square,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { apiFetch } from '../lib/api.js';
+import { audioEngine } from '../lib/audioEngine.js';
+import { executeValidatedEcoAction, runLocalVerifiedEcoQuery } from '../lib/ecoTools.js';
+import { useAppStore } from '../store/useAppStore.js';
+import { EcoCoreCanvas, type EcoVisualState } from './EcoCoreCanvas.js';
+
+interface EcoMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  actions?: EcoToolAction[];
+  providerLabel?: string;
+}
+
+interface AssistantConfig {
+  assistantName: string;
+  subtitleEn: string;
+  subtitleAr: string;
+  defaultVoice: EcoVoiceProfile;
+  welcomeEn: string;
+  welcomeAr: string;
+  providerConfigured: boolean;
+  activeProvider: 'openai' | 'gemini' | 'unconfigured';
+  realtimeSupported: boolean;
+  setupRequirements: string[];
+}
+
+const DEFAULT_CONFIG: AssistantConfig = {
+  assistantName: 'E.C.O',
+  subtitleEn: 'Emad Cognitive Operator',
+  subtitleAr: 'المشغل المعرفي لعماد',
+  defaultVoice: 'en-male',
+  welcomeEn:
+    "E.C.O online in Verified Local Tools mode. Ask about Emad's experience, projects, or a compatible PC build recommendation.",
+  welcomeAr:
+    'أهلاً بك، أنا E.C.O (وضع الأدوات المحلية الموثقة). اسألني عن خبرة عماد، المشاريع، أو استشارة تجميعة كمبيوتر متوافقة.',
+  providerConfigured: false,
+  activeProvider: 'unconfigured',
+  realtimeSupported: false,
+  setupRequirements: [
+    'Server-side OPENAI_API_KEY or GEMINI_API_KEY is required in Cloudflare Worker secrets for live LLM/Realtime voice.',
+    'API keys are never exposed in frontend JavaScript or GitHub Pages builds.',
+  ],
+};
+
+const VOICE_OPTIONS: Array<{ id: EcoVoiceProfile; labelEn: string; labelAr: string; lang: string; preferFemale: boolean }> = [
+  { id: 'ar-eg-male', labelEn: 'Egyptian AR (Male)', labelAr: 'عربي مصري (ذكر)', lang: 'ar-EG', preferFemale: false },
+  { id: 'ar-eg-female', labelEn: 'Egyptian AR (Female)', labelAr: 'عربي مصري (أنثى)', lang: 'ar-EG', preferFemale: true },
+  { id: 'en-male', labelEn: 'English (Male)', labelAr: 'إنجليزي (ذكر)', lang: 'en-US', preferFemale: false },
+  { id: 'en-female', labelEn: 'English (Female)', labelAr: 'إنجليزي (أنثى)', lang: 'en-US', preferFemale: true },
+];
+
+export function EcoAssistant() {
+  const navigate = useNavigate();
+  const { language, voiceVolume, audioMuted } = useAppStore();
+  const isAr = language === 'ar';
+
+  const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [showSetup, setShowSetup] = useState(false);
+  const [config, setConfig] = useState<AssistantConfig>(DEFAULT_CONFIG);
+  const [ecoState, setEcoState] = useState<EcoVisualState>('standby');
+  const [audioLevel, setAudioLevel] = useState(0);
+  const [liveTranscript, setLiveTranscript] = useState('');
+  const [errorNote, setErrorNote] = useState<string | null>(null);
+  const [input, setInput] = useState('');
+  const [muted, setMuted] = useState(false);
+  const [voiceProfile, setVoiceProfile] = useState<EcoVoiceProfile>(isAr ? 'ar-eg-male' : 'en-male');
+  const [messages, setMessages] = useState<EcoMessage[]>([
+    {
+      id: 'welcome',
+      role: 'assistant',
+      content: isAr ? DEFAULT_CONFIG.welcomeAr : DEFAULT_CONFIG.welcomeEn,
+      providerLabel: isAr ? 'أدوات محلية موثقة' : 'Verified Local Tools',
+    },
+  ]);
+
+  const abortRef = useRef<AbortController | null>(null);
+  const micStreamRef = useRef<MediaStream | null>(null);
+  const micCtxRef = useRef<AudioContext | null>(null);
+  const micRafRef = useRef(0);
+  const speakTimerRef = useRef(0);
+  const recognitionRef = useRef<any>(null);
+  const listEndRef = useRef<HTMLDivElement>(null);
+
+  // Sync voice-ducking with centralized audioEngine
+  useEffect(() => {
+    const active = open && (ecoState === 'listening' || ecoState === 'speaking');
+    audioEngine.setVoiceActive(active);
+    return () => {
+      audioEngine.setVoiceActive(false);
+    };
+  }, [open, ecoState]);
+
+  // Fetch server-side assistant config when available (honest fallback otherwise)
+  useEffect(() => {
+    apiFetch<{ ok: boolean; config: AssistantConfig }>('/api/v1/assistant/config')
+      .then((res) => {
+        if (res.ok && res.config) {
+          setConfig(res.config);
+          setVoiceProfile(res.config.defaultVoice);
+          setMessages([
+            {
+              id: 'welcome',
+              role: 'assistant',
+              content: isAr ? res.config.welcomeAr : res.config.welcomeEn,
+              providerLabel: res.config.providerConfigured
+                ? res.config.activeProvider.toUpperCase()
+                : isAr
+                  ? 'أدوات محلية موثقة'
+                  : 'Verified Local Tools',
+            },
+          ]);
+        }
+      })
+      .catch(() => {
+        setConfig(DEFAULT_CONFIG);
+      });
+  }, [isAr]);
+
+  // Keyboard shortcuts: Alt+E toggles E.C.O, Escape closes
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey && e.key.toLowerCase() === 'e') {
+        e.preventDefault();
+        setOpen((v) => !v);
+      } else if (e.key === 'Escape' && open) {
+        stopEverything();
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  useEffect(() => {
+    listEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, liveTranscript]);
+
+  const stopMic = () => {
+    if (micRafRef.current) {
+      cancelAnimationFrame(micRafRef.current);
+      micRafRef.current = 0;
+    }
+    try {
+      recognitionRef.current?.stop?.();
+    } catch {
+      // ignore
+    }
+    recognitionRef.current = null;
+    if (micStreamRef.current) {
+      micStreamRef.current.getTracks().forEach((tr) => tr.stop());
+      micStreamRef.current = null;
+    }
+    if (micCtxRef.current) {
+      micCtxRef.current.close().catch(() => {});
+      micCtxRef.current = null;
+    }
+    setAudioLevel(0);
+    setLiveTranscript('');
+  };
+
+  const stopSpeech = () => {
+    if (speakTimerRef.current) {
+      clearInterval(speakTimerRef.current);
+      speakTimerRef.current = 0;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setAudioLevel(0);
+  };
+
+  const stopEverything = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    stopMic();
+    stopSpeech();
+    setEcoState((prev) => (prev === 'speaking' || prev === 'processing' || prev === 'listening' ? 'interrupted' : 'standby'));
+    window.setTimeout(() => {
+      setEcoState((prev) => (prev === 'interrupted' ? 'standby' : prev));
+    }, 900);
+  };
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+      stopMic();
+      stopSpeech();
+    };
+  }, []);
+
+  const speakBrowserFallback = (text: string) => {
+    if (muted || audioMuted || voiceVolume <= 0.01) return;
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+
+    stopSpeech();
+    const cleanText = text.replace(/\*\*/g, '').replace(/[•✓]/g, '');
+    const opt = VOICE_OPTIONS.find((v) => v.id === voiceProfile) ?? VOICE_OPTIONS[0];
+    const hasArabic = /[\u0600-\u06FF]/.test(cleanText);
+    const targetLang = hasArabic ? 'ar-EG' : opt.lang;
+
+    const utter = new SpeechSynthesisUtterance(cleanText);
+    utter.lang = targetLang;
+    utter.rate = 0.96;
+    utter.pitch = opt.preferFemale ? 1.06 : 0.95;
+    utter.volume = audioEngine.getVoiceVolume();
+
+    const voices = window.speechSynthesis.getVoices();
+    const langPrefix = hasArabic ? 'ar' : 'en';
+    const matching = voices.filter((v) => v.lang.toLowerCase().startsWith(langPrefix));
+    if (matching.length > 0) {
+      utter.voice = matching[0];
+    }
+
+    utter.onstart = () => {
+      setEcoState('speaking');
+      let phase = 0;
+      speakTimerRef.current = window.setInterval(() => {
+        phase += 0.35;
+        setAudioLevel(0.28 + Math.abs(Math.sin(phase) * 0.45));
+      }, 90);
+    };
+    utter.onend = () => {
+      stopSpeech();
+      setEcoState('standby');
+    };
+    utter.onerror = () => {
+      stopSpeech();
+      setEcoState('standby');
+    };
+
+    window.speechSynthesis.speak(utter);
+  };
+
+  const handleSend = async (rawText: string) => {
+    const trimmed = rawText.trim();
+    if (!trimmed) return;
+
+    // Barge-in cancellation if currently speaking or processing
+    stopSpeech();
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setErrorNote(null);
+    setInput('');
+    setLiveTranscript('');
+    setEcoState('processing');
+
+    const userMsg: EcoMessage = {
+      id: `u-${Date.now()}`,
+      role: 'user',
+      content: trimmed,
+    };
+    setMessages((prev) => [...prev, userMsg]);
+
+    const detectedLang: 'en' | 'ar' = /[\u0600-\u06FF]/.test(trimmed) ? 'ar' : language;
+
+    try {
+      const res = await apiFetch<{
+        ok: boolean;
+        reply: string;
+        provider: string;
+        providerConfigured?: boolean;
+        actions?: EcoToolAction[];
+      }>('/api/v1/assistant/chat', {
+        method: 'POST',
+        signal: controller.signal,
+        body: JSON.stringify({
+          message: trimmed,
+          language: detectedLang,
+          history: messages.slice(-6).map((m) => ({ role: m.role, content: m.content })),
+        }),
+      });
+
+      const assistantMsg: EcoMessage = {
+        id: `a-${Date.now()}`,
+        role: 'assistant',
+        content: res.reply,
+        actions: res.actions ?? [],
+        providerLabel:
+          res.provider === 'openai' || res.provider === 'gemini'
+            ? res.provider.toUpperCase()
+            : detectedLang === 'ar'
+              ? 'أدوات محلية موثقة'
+              : 'Verified Local Tools',
+      };
+      setMessages((prev) => [...prev, assistantMsg]);
+      setEcoState('standby');
+      if (!muted && !audioMuted) speakBrowserFallback(res.reply);
+    } catch (err) {
+      if ((err as Error)?.name === 'AbortError') return;
+      // Transparent local verified tool mode (never fabricates cloud AI responses)
+      const local = runLocalVerifiedEcoQuery(trimmed, detectedLang);
+      const assistantMsg: EcoMessage = {
+        id: `a-${Date.now()}`,
+        role: 'assistant',
+        content: local.reply,
+        actions: local.actions,
+        providerLabel: detectedLang === 'ar' ? 'أدوات محلية موثقة' : 'Verified Local Tools',
+      };
+      setMessages((prev) => [...prev, assistantMsg]);
+      setEcoState('standby');
+      if (!muted && !audioMuted) speakBrowserFallback(local.reply);
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null;
+    }
+  };
+
+  const toggleMic = async () => {
+    if (ecoState === 'listening') {
+      stopMic();
+      setEcoState('standby');
+      return;
+    }
+
+    // Interrupt any active speech immediately when user starts speaking
+    stopSpeech();
+    setErrorNote(null);
+
+    const SpeechRecognition =
+      (window as unknown as { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any })
+        .SpeechRecognition ||
+      (window as unknown as { webkitSpeechRecognition?: new () => any }).webkitSpeechRecognition;
+
+    if (!navigator.mediaDevices?.getUserMedia && !SpeechRecognition) {
+      setErrorNote(
+        isAr
+          ? 'المتصفح لا يدعم التقاط الصوت المباشر — يمكنك الكتابة في الحقل أدناه.'
+          : 'Live microphone recognition is unavailable in this browser. Please type below.',
+      );
+      setEcoState('error');
+      return;
+    }
+
+    try {
+      if (navigator.mediaDevices?.getUserMedia) {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        micStreamRef.current = stream;
+        const Ctx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (Ctx) {
+          const ctx = new Ctx();
+          micCtxRef.current = ctx;
+          const src = ctx.createMediaStreamSource(stream);
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 64;
+          src.connect(analyser);
+          const data = new Uint8Array(analyser.frequencyBinCount);
+
+          const pump = () => {
+            if (!micCtxRef.current) return;
+            analyser.getByteFrequencyData(data);
+            let sum = 0;
+            for (let i = 0; i < data.length; i++) sum += data[i];
+            setAudioLevel(Math.min(1, sum / (data.length * 145)));
+            micRafRef.current = requestAnimationFrame(pump);
+          };
+          micRafRef.current = requestAnimationFrame(pump);
+        }
+      }
+
+      setEcoState('listening');
+
+      if (SpeechRecognition) {
+        const rec = new SpeechRecognition();
+        recognitionRef.current = rec;
+        rec.lang = voiceProfile.startsWith('ar') ? 'ar-EG' : 'en-US';
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+        rec.onresult = (e: any) => {
+          const result = e.results?.[e.results.length - 1];
+          const text = result?.[0]?.transcript || '';
+          setLiveTranscript(text);
+          if (result?.isFinal && text.trim()) {
+            stopMic();
+            handleSend(text);
+          }
+        };
+        rec.onerror = () => {
+          stopMic();
+          setEcoState('standby');
+        };
+        rec.onend = () => {
+          stopMic();
+          setEcoState((s) => (s === 'listening' ? 'standby' : s));
+        };
+        rec.start();
+      }
+    } catch {
+      stopMic();
+      setErrorNote(
+        isAr
+          ? 'تم رفض إذن الميكروفون. اسمح بالوصول من إعدادات المتصفح أو اكتب رسالتك.'
+          : 'Microphone access denied. Enable mic permission in browser settings or type below.',
+      );
+      setEcoState('error');
+    }
+  };
+
+  const resetConversation = () => {
+    stopEverything();
+    setErrorNote(null);
+    setMessages([
+      {
+        id: 'welcome',
+        role: 'assistant',
+        content: isAr ? config.welcomeAr : config.welcomeEn,
+        providerLabel: config.providerConfigured
+          ? config.activeProvider.toUpperCase()
+          : isAr
+            ? 'أدوات محلية موثقة'
+            : 'Verified Local Tools',
+      },
+    ]);
+  };
+
+  const statusText: Record<EcoVisualState, string> = {
+    standby: isAr ? 'جاهز' : 'STANDBY',
+    listening: isAr ? 'جاري الاستماع...' : 'LISTENING',
+    processing: isAr ? 'جاري المعالجة...' : 'PROCESSING',
+    speaking: isAr ? 'يتحدث الآن' : 'SPEAKING',
+    interrupted: isAr ? 'تمت المقاطعة' : 'INTERRUPTED',
+    disconnected: isAr ? 'غير متصل' : 'DISCONNECTED',
+    error: isAr ? 'تنبيه' : 'ERROR',
+  };
+
+  const renderActionLabel = (a: EcoToolAction): string => {
+    switch (a.type) {
+      case 'suggest_pc_build':
+        return isAr ? `تطبيق تجميعة: ${a.titleAr}` : `Apply Build: ${a.titleEn}`;
+      case 'compare_pc_builds':
+        return isAr ? 'مقارنة التجميعات في المختبر' : 'Compare Builds in Lab';
+      case 'navigate_to':
+        return isAr ? a.labelAr || `فتح ${a.target}` : a.labelEn || `Open ${a.target}`;
+      case 'open_contact_form':
+        return isAr ? 'فتح نموذج التواصل' : 'Open Contact Form';
+      case 'set_theme':
+        return isAr ? (a.theme === 'light' ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن') : `Switch to ${a.theme} mode`;
+      case 'set_language':
+        return a.language === 'ar' ? 'التبديل للعربية' : 'Switch to English';
+      case 'toggle_music':
+        return isAr ? (a.enabled ? 'تشغيل الموسيقى' : 'إيقاف الموسيقى') : a.enabled ? 'Start Music' : 'Pause Music';
+      case 'reset_3d_camera':
+        return isAr ? 'إعادة ضبط كاميرا 3D' : 'Reset 3D Camera';
+      default:
+        return isAr ? 'تنفيذ الإجراء' : 'Run Action';
+    }
+  };
+
+  return (
+    <div className="fixed bottom-4 right-4 z-40 sm:bottom-5 sm:right-5">
+      {!open ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={`Open ${config.assistantName} Cognitive Operator`}
+          className="group flex items-center gap-2 rounded-full border border-[#38BDF8]/40 bg-[#0A0F1A]/95 p-2.5 text-sm font-semibold text-white shadow-xl shadow-[#377DFF]/20 backdrop-blur-md transition hover:border-[#38BDF8] hover:bg-[#0F172A] sm:px-4 sm:py-2.5"
+        >
+          <span className="relative flex h-3 w-3 items-center justify-center">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#38BDF8]" />
+          </span>
+          <span className="hidden font-mono-tech text-xs tracking-wider sm:inline">
+            {config.assistantName}
+          </span>
+        </button>
+      ) : (
+        <div
+          role="dialog"
+          aria-label={`${config.assistantName} — ${isAr ? config.subtitleAr : config.subtitleEn}`}
+          className={`flex flex-col overflow-hidden rounded-2xl border border-[#38BDF8]/25 bg-[#090D16]/95 text-[#F5F7FA] shadow-2xl shadow-black/60 backdrop-blur-xl transition-all duration-300 ${
+            expanded
+              ? 'fixed inset-3 h-auto w-auto sm:inset-8'
+              : 'h-[520px] max-h-[calc(100vh-92px)] w-[min(calc(100vw-24px),390px)]'
+          }`}
+        >
+          {/* Header */}
+          <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="font-mono-tech text-xs font-bold tracking-wider text-white">
+                  {config.assistantName}
+                </span>
+                <span
+                  className={`rounded-full px-2 py-0.5 font-mono-tech text-[9px] font-semibold ${
+                    ecoState === 'error'
+                      ? 'bg-[#EF4444]/20 text-[#FCA5A5]'
+                      : ecoState === 'interrupted'
+                        ? 'bg-[#F59E0B]/20 text-[#FCD34D]'
+                        : 'bg-[#38BDF8]/15 text-[#38BDF8]'
+                  }`}
+                >
+                  {statusText[ecoState]}
+                </span>
+              </div>
+              <p className="truncate text-[10px] text-[#94A3B8]">
+                {isAr ? config.subtitleAr : config.subtitleEn}
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-0.5">
+              <button
+                type="button"
+                onClick={() => setMuted(!muted)}
+                aria-label={muted ? 'Unmute voice' : 'Mute voice'}
+                className="rounded-lg p-1.5 text-[#94A3B8] hover:text-white"
+              >
+                {muted ? <VolumeX className="h-3.5 w-3.5 text-[#EF4444]" /> : <Volume2 className="h-3.5 w-3.5" />}
+              </button>
+              <button
+                type="button"
+                onClick={resetConversation}
+                aria-label="Reset conversation"
+                title="Reset conversation"
+                className="rounded-lg p-1.5 text-[#94A3B8] hover:text-white"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setExpanded((v) => !v)}
+                aria-label={expanded ? 'Compact mode' : 'Expand immersive mode'}
+                className="hidden rounded-lg p-1.5 text-[#94A3B8] hover:text-white sm:inline-flex"
+              >
+                {expanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  stopEverything();
+                  setOpen(false);
+                }}
+                aria-label={`Close ${config.assistantName}`}
+                className="rounded-lg p-1.5 text-[#94A3B8] hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Honest Provider Status Bar */}
+          {!config.providerConfigured && (
+            <div className="border-b border-white/10 bg-[#111827]/90 px-3.5 py-2 text-[10px]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[#FCD34D]">
+                  <AlertCircle className="h-3 w-3 shrink-0" />
+                  {isAr
+                    ? 'مزود الذكاء السحابي غير مُفعّل — وضع الأدوات الموثقة'
+                    : 'Cloud AI unconfigured — Verified Local Tools'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowSetup((v) => !v)}
+                  className="shrink-0 font-mono-tech text-[#38BDF8] hover:underline"
+                >
+                  {showSetup ? (isAr ? 'إخفاء' : 'Hide') : isAr ? 'التفاصيل' : 'Setup'}
+                </button>
+              </div>
+              {showSetup && (
+                <ul className="mt-1.5 list-disc space-y-0.5 ps-4 text-[#94A3B8]">
+                  {config.setupRequirements.map((req, i) => (
+                    <li key={i}>{req}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          {/* Central Energy Core + Voice Controls */}
+          <div className="flex items-center gap-3 border-b border-white/10 bg-[#060910] px-4 py-2.5">
+            <EcoCoreCanvas state={ecoState} audioLevel={audioLevel} size={expanded ? 116 : 74} />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <p className="text-[11px] leading-snug text-[#CBD5E1]">
+                {ecoState === 'listening' && liveTranscript
+                  ? liveTranscript
+                  : isAr
+                    ? 'تحكم بالصوت أو النص · استشارة الهاردوير · التنقل الآمن'
+                    : 'Voice or text · PC compatibility advisor · Safe site controls'}
+              </p>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <select
+                  aria-label="Assistant voice profile"
+                  value={voiceProfile}
+                  onChange={(e) => setVoiceProfile(e.target.value as EcoVoiceProfile)}
+                  className="rounded-md border border-white/15 bg-[#0F172A] px-2 py-1 text-[10px] text-[#E2E8F0] focus:border-[#38BDF8] focus:outline-none"
+                >
+                  {VOICE_OPTIONS.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {isAr ? v.labelAr : v.labelEn}
+                    </option>
+                  ))}
+                </select>
+                {!config.providerConfigured && (
+                  <span className="font-mono-tech text-[9px] text-[#64748B]">
+                    {isAr ? 'صوت المتصفح الاحتياطي' : 'Browser fallback TTS'}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Conversation Log */}
+          <div className="flex-1 space-y-3 overflow-y-auto px-3.5 py-3 text-xs" aria-live="polite">
+            {messages.map((m) => (
+              <div key={m.id} className={m.role === 'user' ? 'flex justify-end' : 'flex justify-start'}>
+                <div
+                  className={`max-w-[90%] space-y-2 rounded-2xl px-3.5 py-2.5 leading-relaxed ${
+                    m.role === 'user'
+                      ? 'bg-[#377DFF] text-white'
+                      : 'border border-white/10 bg-[#111827] text-[#E2E8F0]'
+                  }`}
+                >
+                  <p className="whitespace-pre-line">{m.content}</p>
+                  {m.providerLabel && (
+                    <p className="font-mono-tech text-[9px] text-[#64748B]">{m.providerLabel}</p>
+                  )}
+                  {m.actions && m.actions.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {m.actions.map((action, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => {
+                            executeValidatedEcoAction(action, navigate);
+                            if (expanded) setExpanded(false);
+                          }}
+                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-semibold transition ${
+                            action.type === 'suggest_pc_build'
+                              ? 'border-[#38BDF8] bg-[#38BDF8]/15 text-[#38BDF8] hover:bg-[#38BDF8] hover:text-[#08090C]'
+                              : 'border-white/20 bg-white/5 text-white hover:border-[#38BDF8]'
+                          }`}
+                        >
+                          {action.type === 'suggest_pc_build' && <Cpu className="h-3 w-3" />}
+                          <span>{renderActionLabel(action)}</span>
+                          <ArrowUpRight className="h-3 w-3" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+            {errorNote && (
+              <div className="rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-3 py-2 text-[11px] text-[#FCA5A5]">
+                {errorNote}
+              </div>
+            )}
+            <div ref={listEndRef} />
+          </div>
+
+          {/* Input Bar */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSend(input);
+            }}
+            className="flex items-center gap-2 border-t border-white/10 bg-[#060910] p-2.5"
+          >
+            {ecoState === 'speaking' || ecoState === 'processing' ? (
+              <button
+                type="button"
+                onClick={stopEverything}
+                aria-label="Interrupt assistant"
+                title={isAr ? 'إيقاف / مقاطعة' : 'Interrupt'}
+                className="shrink-0 rounded-full border border-[#F59E0B]/60 bg-[#F59E0B]/15 p-2 text-[#F59E0B]"
+              >
+                <Square className="h-4 w-4 fill-current" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={toggleMic}
+                aria-label={ecoState === 'listening' ? 'Stop microphone' : 'Start microphone'}
+                aria-pressed={ecoState === 'listening'}
+                className={`shrink-0 rounded-full border p-2 transition ${
+                  ecoState === 'listening'
+                    ? 'border-[#22D3EE] bg-[#22D3EE]/20 text-[#22D3EE]'
+                    : 'border-white/15 text-[#CBD5E1] hover:border-[#38BDF8] hover:text-[#38BDF8]'
+                }`}
+              >
+                {ecoState === 'listening' ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+              </button>
+            )}
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={
+                isAr ? 'اسأل عن تجميعة، مشروع، أو تحكم بالموقع...' : 'Ask for a PC build, project, or action...'
+              }
+              className="min-w-0 flex-1 rounded-full border border-white/15 bg-[#0F172A] px-3.5 py-2 text-xs text-white placeholder:text-[#64748B] focus:border-[#38BDF8] focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={!input.trim()}
+              aria-label="Send message"
+              className="shrink-0 rounded-full bg-[#377DFF] p-2 text-white transition hover:bg-[#5390FF] disabled:opacity-40"
+            >
+              <Send className="h-4 w-4" />
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -50,8 +50,13 @@ describe('EmadCoder Portfolio API v1', () => {
       path.resolve(import.meta.dirname, '../migrations/0002_v2_extensions.sql'),
       'utf8',
     );
+    const migrationV3 = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../migrations/0003_v5_eco_assistant.sql'),
+      'utf8',
+    );
     sqlite.exec(migrationSql);
     sqlite.exec(migrationV2);
+    sqlite.exec(migrationV3);
     env = {
       DB: createD1Adapter(sqlite),
       ENVIRONMENT: 'test',
@@ -251,5 +256,69 @@ describe('EmadCoder Portfolio API v1', () => {
       env,
     );
     expect(withCsrf.status).toBe(201);
+  });
+
+  it('serves honest E.C.O config, SSE stream, 503 realtime-session, and admin settings CRUD', async () => {
+    const cfgRes = await app.request('/api/v1/assistant/config', {}, env);
+    expect(cfgRes.status).toBe(200);
+    const cfgJson = (await cfgRes.json()) as { config: { assistantName: string; providerConfigured: boolean; realtimeSupported: boolean } };
+    expect(cfgJson.config.assistantName).toBe('E.C.O');
+    expect(cfgJson.config.providerConfigured).toBe(false);
+    expect(cfgJson.config.realtimeSupported).toBe(false);
+
+    const rtRes = await app.request('/api/v1/assistant/realtime-session', { method: 'POST' }, env);
+    expect(rtRes.status).toBe(503);
+
+    const streamRes = await app.request(
+      '/api/v1/assistant/stream',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: 'Recommend a 1440p gaming PC', language: 'en' }),
+      },
+      env,
+    );
+    expect(streamRes.status).toBe(200);
+    const streamText = await streamRes.text();
+    expect(streamText).toContain('event: meta');
+    expect(streamText).toContain('suggest_pc_build');
+    expect(streamText).toContain('event: done');
+
+    const loginRes = await app.request(
+      '/api/v1/admin/login',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'emad.abdelhalim.dev@gmail.com',
+          password: 'TestStrongPassword!2026',
+        }),
+      },
+      env,
+    );
+    const cookie = loginRes.headers.get('set-cookie')?.split(';')[0] ?? '';
+    const loginData = (await loginRes.json()) as { csrfToken: string };
+
+    const updateRes = await app.request(
+      '/api/v1/admin/assistant/settings',
+      {
+        method: 'PUT',
+        headers: { Cookie: cookie, 'X-CSRF-Token': loginData.csrfToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          assistantName: 'NOVA',
+          subtitleEn: 'Custom Assistant',
+          subtitleAr: 'مساعد مخصص',
+          defaultVoice: 'ar-eg-male',
+          welcomeEn: 'Welcome from custom assistant.',
+          welcomeAr: 'مرحباً بك من المساعد المخصص.',
+        }),
+      },
+      env,
+    );
+    expect(updateRes.status).toBe(200);
+
+    const cfgAfter = await app.request('/api/v1/assistant/config', {}, env);
+    const cfgAfterJson = (await cfgAfter.json()) as { config: { assistantName: string } };
+    expect(cfgAfterJson.config.assistantName).toBe('NOVA');
   });
 });

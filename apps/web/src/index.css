@@ -52,6 +52,11 @@ body {
   font-family: 'JetBrains Mono', monospace;
 }
 
+[dir="rtl"] .font-mono-tech {
+  font-family: 'IBM Plex Sans Arabic', 'JetBrains Mono', monospace;
+  letter-spacing: 0;
+}
+
 *:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

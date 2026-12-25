@@ -1,4 +1,10 @@
-import { AdminLoginSchema, ProfileUpdateSchema, ProjectUpsertSchema } from '@emadcoder/shared';
+import {
+  AdminLoginSchema,
+  EcoKnowledgeEntrySchema,
+  EcoSettingsSchema,
+  ProfileUpdateSchema,
+  ProjectUpsertSchema,
+} from '@emadcoder/shared';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import {
@@ -564,4 +570,78 @@ adminRoutes.get('/backup/export', requireAdmin, async (c) => {
       settings: settings.results ?? [],
     },
   });
+});
+
+// ============================================================
+// V5 — E.C.O Assistant Settings & Knowledge Base CRUD (Admin)
+// ============================================================
+adminRoutes.get('/assistant/settings', requireAdmin, async (c) => {
+  const row = await c.env.DB.prepare('SELECT * FROM assistant_settings WHERE id = ?')
+    .bind('default')
+    .first();
+  return c.json({ ok: true, settings: row });
+});
+
+adminRoutes.put('/assistant/settings', requireAdmin, async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = EcoSettingsSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
+  }
+  const d = parsed.data;
+  await c.env.DB.prepare(
+    `INSERT INTO assistant_settings (id, assistant_name, subtitle_en, subtitle_ar, default_voice, welcome_en, welcome_ar, updated_at)
+     VALUES ('default', ?, ?, ?, ?, ?, ?, datetime('now'))
+     ON CONFLICT(id) DO UPDATE SET
+       assistant_name = excluded.assistant_name,
+       subtitle_en = excluded.subtitle_en,
+       subtitle_ar = excluded.subtitle_ar,
+       default_voice = excluded.default_voice,
+       welcome_en = excluded.welcome_en,
+       welcome_ar = excluded.welcome_ar,
+       updated_at = datetime('now')`,
+  )
+    .bind(d.assistantName, d.subtitleEn, d.subtitleAr, d.defaultVoice, d.welcomeEn, d.welcomeAr)
+    .run();
+
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'update_assistant_settings', 'assistant', 'default', {
+    assistantName: d.assistantName,
+  });
+  return c.json({ ok: true, settings: d });
+});
+
+adminRoutes.get('/assistant/knowledge', requireAdmin, async (c) => {
+  const rows = await c.env.DB.prepare('SELECT * FROM ai_knowledge_base ORDER BY topic ASC').all();
+  return c.json({ ok: true, entries: rows.results ?? [] });
+});
+
+adminRoutes.post('/assistant/knowledge', requireAdmin, async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = EcoKnowledgeEntrySchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
+  }
+  const d = parsed.data;
+  const id = `kb-${d.topic.toLowerCase()}`;
+  await c.env.DB.prepare(
+    `INSERT INTO ai_knowledge_base (id, topic, language, content_en, content_ar, is_active)
+     VALUES (?, ?, 'both', ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET
+       topic = excluded.topic,
+       content_en = excluded.content_en,
+       content_ar = excluded.content_ar,
+       is_active = excluded.is_active`,
+  )
+    .bind(id, d.topic, d.contentEn, d.contentAr, d.isActive ? 1 : 0)
+    .run();
+
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'upsert_knowledge', 'assistant_kb', id, { topic: d.topic });
+  return c.json({ ok: true, id }, 201);
+});
+
+adminRoutes.delete('/assistant/knowledge/:id', requireAdmin, async (c) => {
+  const id = c.req.param('id');
+  await c.env.DB.prepare('DELETE FROM ai_knowledge_base WHERE id = ?').bind(id).run();
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'delete_knowledge', 'assistant_kb', id);
+  return c.json({ ok: true });
 });

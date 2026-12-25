@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, Gamepad2, Maximize2, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { pointerEngine } from '../lib/pointerEngine.js';
 import { playTick } from '../lib/sound.js';
 import { useAppStore } from '../store/useAppStore.js';
 
@@ -32,10 +33,21 @@ export function GamingShowcase({
   onSelectSlug,
   activeSlug,
 }: GamingShowcaseProps) {
-  const { language, soundEnabled } = useAppStore();
+  const { language, soundEnabled, reducedMotion } = useAppStore();
   const isAr = language === 'ar';
   const [internalIdx, setInternalIdx] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
+  const activeCardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    return pointerEngine.subscribe((snap) => {
+      if (!activeCardRef.current) return;
+      const rx = snap.insideViewport ? -snap.sy * 5.5 : 0;
+      const ry = snap.insideViewport ? snap.sx * 6.5 : 0;
+      activeCardRef.current.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+    });
+  }, [reducedMotion]);
 
   const controlledIdx = activeSlug ? games.findIndex((g) => g.slug === activeSlug) : -1;
   const activeIdx = controlledIdx >= 0 ? controlledIdx : internalIdx;
@@ -169,7 +181,11 @@ export function GamingShowcase({
           className="relative flex min-h-[340px] items-center justify-center lg:col-span-7"
           style={{ perspective: '1200px' }}
         >
-          <div className="relative flex h-[320px] w-full max-w-xl items-center justify-center">
+          <div
+            ref={activeCardRef}
+            className="relative flex h-[320px] w-full max-w-xl items-center justify-center transition-transform duration-150 ease-out will-change-transform"
+            style={{ transformStyle: 'preserve-3d' }}
+          >
             {games.map((game, idx) => {
               let offset = idx - activeIdx;
               if (offset > games.length / 2) offset -= games.length;

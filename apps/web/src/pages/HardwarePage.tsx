@@ -111,10 +111,11 @@ const CAMERA_BUTTONS: Array<{ id: Exclude<CameraPresetId, 'closeup'>; labelEn: s
 ];
 
 export function HardwarePage() {
-  const { language, theme } = useAppStore();
+  const { language, theme, pendingPcSelection, setPendingPcSelection } = useAppStore();
   const isAr = language === 'ar';
   const isLight = theme === 'light';
   const baseUrl = import.meta.env.BASE_URL;
+  const [ecoBanner, setEcoBanner] = useState<string | null>(null);
 
   const [activePresetId, setActivePresetId] = useState<string>('gaming-1440p');
   const [exploded, setExploded] = useState(false);
@@ -164,6 +165,31 @@ export function HardwarePage() {
       return next;
     });
   }, [components]);
+
+  useEffect(() => {
+    if (!pendingPcSelection) return;
+    setActivePresetId(pendingPcSelection.presetId);
+    setSelection((prev) => ({
+      ...prev,
+      ...(pendingPcSelection.selection as Partial<Record<PCComponentSpec['category'], string>>),
+    }));
+    const preset = PC_BUILD_CATEGORIES.find((p) => p.id === pendingPcSelection.presetId);
+    if (preset) {
+      const rgb = RGB_PRESETS.find((r) => r.id === preset.defaultRgbPreset);
+      if (rgb) {
+        setRgbPresetId(rgb.id);
+        setRgbColor(rgb.color);
+        setRgbMode(rgb.mode);
+        setRgbBrightness(rgb.brightness);
+      }
+    }
+    setEcoBanner(
+      isAr
+        ? `تم تحميل تجميعة E.C.O: ${pendingPcSelection.titleAr}`
+        : `Loaded E.C.O suggested build: ${pendingPcSelection.titleEn}`,
+    );
+    setPendingPcSelection(null);
+  }, [pendingPcSelection, setPendingPcSelection, isAr]);
 
   const byId = useMemo(() => {
     const map = new Map<string, PCComponentSpec>();
@@ -289,6 +315,21 @@ export function HardwarePage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-20 px-4 py-10 sm:px-6 lg:py-12">
+      {ecoBanner && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-4 py-2.5 text-xs font-medium text-[#38BDF8]"
+        >
+          <span>{ecoBanner}</span>
+          <button
+            type="button"
+            onClick={() => setEcoBanner(null)}
+            className="font-mono-tech text-[10px] underline"
+          >
+            {isAr ? 'إخفاء' : 'Dismiss'}
+          </button>
+        </div>
+      )}
       {/* =================================================================
           1. STUDIO HARDWARE SHOWROOM (Real CC-BY-4.0 GLB Assembly)
          ================================================================= */}

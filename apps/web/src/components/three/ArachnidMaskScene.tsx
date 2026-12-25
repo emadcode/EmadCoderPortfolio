@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { pointerEngine } from '../../lib/pointerEngine.js';
 import { useAppStore } from '../../store/useAppStore.js';
 
 interface ArachnidMaskSceneProps {
@@ -34,8 +35,6 @@ function ArachnidBustInner({ scrollProgress, onPulse }: ArachnidMaskSceneProps) 
   const parentDeltaTmp = useMemo(() => new THREE.Quaternion(), []);
   const targetLocalTmp = useMemo(() => new THREE.Quaternion(), []);
 
-  const viewportPointer = useRef({ x: 0, y: 0 });
-  const pointerInside = useRef(true);
   const clickImpulse = useRef(0);
   const [clickCount, setClickCount] = useState(0);
 
@@ -141,41 +140,8 @@ function ArachnidBustInner({ scrollProgress, onPulse }: ArachnidMaskSceneProps) 
     camera.lookAt(0, 0.02, 0);
   }, [camera, size.width, size.height]);
 
-  useEffect(() => {
-    const updateFromClient = (clientX: number, clientY: number) => {
-      const w = Math.max(window.innerWidth, 1);
-      const h = Math.max(window.innerHeight, 1);
-      const nx = (clientX / w) * 2 - 1;
-      const ny = -(clientY / h) * 2 + 1;
-      viewportPointer.current.x = THREE.MathUtils.clamp(nx, -1, 1);
-      viewportPointer.current.y = THREE.MathUtils.clamp(ny, -1, 1);
-      pointerInside.current = true;
-    };
-
-    const onPointerMove = (e: PointerEvent) => {
-      updateFromClient(e.clientX, e.clientY);
-    };
-    const onTouchMove = (e: TouchEvent) => {
-      const t = e.touches[0];
-      if (t) updateFromClient(t.clientX, t.clientY);
-    };
-    const onLeave = () => {
-      pointerInside.current = false;
-      viewportPointer.current.x = 0;
-      viewportPointer.current.y = 0;
-    };
-
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('touchmove', onTouchMove, { passive: true });
-    document.addEventListener('pointerleave', onLeave);
-    window.addEventListener('blur', onLeave);
-    return () => {
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('touchmove', onTouchMove);
-      document.removeEventListener('pointerleave', onLeave);
-      window.removeEventListener('blur', onLeave);
-    };
-  }, []);
+  // Register with the unified global pointer engine (single rAF loop)
+  useEffect(() => pointerEngine.subscribe(() => {}), []);
 
   const handleClick = () => {
     clickImpulse.current = 1;
@@ -202,8 +168,10 @@ function ArachnidBustInner({ scrollProgress, onPulse }: ArachnidMaskSceneProps) 
     const delta = Math.min(rawDelta, 0.05);
     const t = state.clock.getElapsedTime();
     const sens = mouseSensitivity || 1;
-    const px = pointerInside.current && !reducedMotion ? viewportPointer.current.x : 0;
-    const py = pointerInside.current && !reducedMotion ? viewportPointer.current.y : 0;
+    const snap = pointerEngine.getSnapshot();
+    const px = snap.insideViewport && !reducedMotion ? snap.sx : 0;
+    const py = snap.insideViewport && !reducedMotion ? snap.sy : 0;
+    const proximity = snap.insideViewport && !reducedMotion ? Math.max(0, 1 - Math.hypot(px - 0.35, py) * 0.7) : 0;
 
     if (clickImpulse.current > 0) {
       clickImpulse.current = Math.max(0, clickImpulse.current - delta * 2.4);
@@ -219,6 +187,7 @@ function ArachnidBustInner({ scrollProgress, onPulse }: ArachnidMaskSceneProps) 
     if (rootRef.current) {
       const idleY = reducedMotion ? 0 : Math.sin(t * 1.15) * 0.012;
       rootRef.current.position.y = THREE.MathUtils.damp(rootRef.current.position.y, idleY, 6, delta);
+      rootRef.current.position.z = THREE.MathUtils.damp(rootRef.current.position.z, proximity * 0.045, 5, delta);
       const subtleTurn = yaw * 0.08 + scrollProgress * 0.14;
       rootRef.current.rotation.y = THREE.MathUtils.damp(rootRef.current.rotation.y, subtleTurn, 5, delta);
     }

@@ -291,6 +291,20 @@ export async function ensureSeeded(db: D1Database, env?: EnvBindings): Promise<v
       .run();
   }
 
+  // Ensure E.C.O default assistant settings exist (non-destructive V5 migration)
+  try {
+    await db
+      .prepare(
+        `INSERT OR IGNORE INTO assistant_settings (id, assistant_name, subtitle_en, subtitle_ar, default_voice, welcome_en, welcome_ar)
+         VALUES ('default', 'E.C.O', 'Emad Cognitive Operator', 'المشغل المعرفي لعماد', 'en-male',
+          'E.C.O online. Ask about Emad''s hardware experience, software projects, or PC configurations.',
+          'أهلاً بك، أنا E.C.O. اسألني عن خبرة عماد في الهاردوير، المشاريع، أو استشارة تجميعة كمبيوتر.')`,
+      )
+      .run();
+  } catch {
+    // Migration 0003 not applied yet in older environments
+  }
+
   // Ensure bootstrap admin exists if configured
   const bootstrapEmail = env?.ADMIN_BOOTSTRAP_EMAIL || VERIFIED_PROFILE.email;
   const bootstrapPassword = env?.ADMIN_BOOTSTRAP_PASSWORD;

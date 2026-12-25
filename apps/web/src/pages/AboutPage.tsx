@@ -71,7 +71,7 @@ export function AboutPage() {
           </div>
 
           {!show3DPlaceholder ? (
-            <InteractivePortrait size="lg" />
+            <InteractivePortrait size="editorial" />
           ) : (
             <div className="space-y-3">
               <div className="flex gap-1.5">

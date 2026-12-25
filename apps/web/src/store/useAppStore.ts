@@ -4,6 +4,13 @@ import { persist } from 'zustand/middleware';
 export type ThemeMode = 'dark' | 'light' | 'system';
 export type QualityPreset = 'auto' | 'high' | 'low';
 
+export interface PendingPcSelection {
+  presetId: string;
+  titleEn: string;
+  titleAr: string;
+  selection: Record<string, string>;
+}
+
 interface AppState {
   language: 'en' | 'ar';
   theme: ThemeMode;
@@ -12,10 +19,17 @@ interface AppState {
   qualityPreset: QualityPreset;
   soundEnabled: boolean;
   musicEnabled: boolean;
+  masterVolume: number;
+  musicVolume: number;
+  uiVolume: number;
+  voiceVolume: number;
+  audioMuted: boolean;
   cursorEnabled: boolean;
   mouseSensitivity: number;
   terminalOpen: boolean;
   bootDismissed: boolean;
+  pendingPcSelection: PendingPcSelection | null;
+  hardwareCameraResetTick: number;
   setLanguage: (lang: 'en' | 'ar') => void;
   setTheme: (theme: ThemeMode) => void;
   setReducedMotion: (v: boolean) => void;
@@ -23,10 +37,17 @@ interface AppState {
   setQualityPreset: (q: QualityPreset) => void;
   setSoundEnabled: (v: boolean) => void;
   setMusicEnabled: (v: boolean) => void;
+  setMasterVolume: (v: number) => void;
+  setMusicVolume: (v: number) => void;
+  setUiVolume: (v: number) => void;
+  setVoiceVolume: (v: number) => void;
+  setAudioMuted: (v: boolean) => void;
   setCursorEnabled: (v: boolean) => void;
   setMouseSensitivity: (v: number) => void;
   setTerminalOpen: (v: boolean) => void;
   dismissBoot: () => void;
+  setPendingPcSelection: (v: PendingPcSelection | null) => void;
+  triggerHardwareCameraReset: () => void;
 }
 
 export const useAppStore = create<AppState>()(
@@ -39,10 +60,17 @@ export const useAppStore = create<AppState>()(
       qualityPreset: 'auto',
       soundEnabled: false,
       musicEnabled: false,
+      masterVolume: 0.72,
+      musicVolume: 0.42,
+      uiVolume: 0.48,
+      voiceVolume: 0.9,
+      audioMuted: false,
       cursorEnabled: true,
       mouseSensitivity: 1,
       terminalOpen: false,
       bootDismissed: false,
+      pendingPcSelection: null,
+      hardwareCameraResetTick: 0,
       setLanguage: (language) => set({ language }),
       setTheme: (theme) => set({ theme }),
       setReducedMotion: (reducedMotion) => set({ reducedMotion }),
@@ -50,10 +78,18 @@ export const useAppStore = create<AppState>()(
       setQualityPreset: (qualityPreset) => set({ qualityPreset }),
       setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
       setMusicEnabled: (musicEnabled) => set({ musicEnabled }),
+      setMasterVolume: (masterVolume) => set({ masterVolume: Math.max(0, Math.min(1, masterVolume)) }),
+      setMusicVolume: (musicVolume) => set({ musicVolume: Math.max(0, Math.min(1, musicVolume)) }),
+      setUiVolume: (uiVolume) => set({ uiVolume: Math.max(0, Math.min(1, uiVolume)) }),
+      setVoiceVolume: (voiceVolume) => set({ voiceVolume: Math.max(0, Math.min(1, voiceVolume)) }),
+      setAudioMuted: (audioMuted) => set({ audioMuted }),
       setCursorEnabled: (cursorEnabled) => set({ cursorEnabled }),
       setMouseSensitivity: (mouseSensitivity) => set({ mouseSensitivity }),
       setTerminalOpen: (terminalOpen) => set({ terminalOpen }),
       dismissBoot: () => set({ bootDismissed: true }),
+      setPendingPcSelection: (pendingPcSelection) => set({ pendingPcSelection }),
+      triggerHardwareCameraReset: () =>
+        set((s) => ({ hardwareCameraResetTick: s.hardwareCameraResetTick + 1 })),
     }),
     {
       name: 'emadcoder-preferences',
@@ -64,6 +100,11 @@ export const useAppStore = create<AppState>()(
         classicMode: state.classicMode,
         qualityPreset: state.qualityPreset,
         soundEnabled: state.soundEnabled,
+        masterVolume: state.masterVolume,
+        musicVolume: state.musicVolume,
+        uiVolume: state.uiVolume,
+        voiceVolume: state.voiceVolume,
+        audioMuted: state.audioMuted,
         cursorEnabled: state.cursorEnabled,
         mouseSensitivity: state.mouseSensitivity,
       }),

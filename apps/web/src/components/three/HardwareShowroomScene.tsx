@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { useAppStore } from '../../store/useAppStore.js';
+import { pointerEngine } from '../../lib/pointerEngine.js';
 import { HARDWARE_MODELS, NormalizedGLBPart } from './hardwareLoader.js';
 
 export type RigComponentId =
@@ -84,6 +85,7 @@ function HardwareShowroomInner({
   const { camera } = useThree();
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const rgbLightRef = useRef<THREE.PointLight>(null);
+  const studioAccentRef = useRef<THREE.PointLight>(null);
 
   const glassRef = useRef<THREE.Group>(null);
   const moboRef = useRef<THREE.Group>(null);
@@ -99,10 +101,19 @@ function HardwareShowroomInner({
   const goalTarget = useRef(new THREE.Vector3(...CAMERA_PRESETS.hero.target));
   const transitioningCam = useRef(true);
 
-  const { theme, reducedMotion } = useAppStore();
+  const { theme, reducedMotion, hardwareCameraResetTick } = useAppStore();
   const isLight = theme === 'light';
   const chassisTint =
     chassisTone === 'white' ? '#CBD5E1' : chassisTone === 'graphite' ? '#64748B' : undefined;
+
+  useEffect(() => pointerEngine.subscribe(() => {}), []);
+
+  useEffect(() => {
+    if (hardwareCameraResetTick === 0) return;
+    goalPos.current.set(...CAMERA_PRESETS.hero.pos);
+    goalTarget.current.set(...CAMERA_PRESETS.hero.target);
+    transitioningCam.current = true;
+  }, [hardwareCameraResetTick]);
 
   useEffect(() => {
     const view =
@@ -172,6 +183,11 @@ function HardwareShowroomInner({
       rgbLightRef.current.color.set(rgbColor);
       rgbLightRef.current.intensity = 8.5 * pulse * rgbBrightness;
     }
+    if (studioAccentRef.current && !reducedMotion) {
+      const snap = pointerEngine.getSnapshot();
+      studioAccentRef.current.position.x = THREE.MathUtils.damp(studioAccentRef.current.position.x, 2.8 + snap.sx * 1.4, 4, delta);
+      studioAccentRef.current.position.y = THREE.MathUtils.damp(studioAccentRef.current.position.y, 0.8 + snap.sy * 1.0, 4, delta);
+    }
   });
 
   const handleSelect = (id: RigComponentId) => (e: any) => {
@@ -208,7 +224,7 @@ function HardwareShowroomInner({
         shadow-mapSize={[1024, 1024]}
       />
       <spotLight position={[-4.5, 4.2, -3.5]} intensity={2.8} angle={0.55} penumbra={0.85} color="#93C5FD" />
-      <pointLight position={[3.2, 0.8, 2.5]} intensity={2.0} color="#F8FAFC" distance={9} />
+      <pointLight ref={studioAccentRef} position={[3.2, 0.8, 2.5]} intensity={2.0} color="#F8FAFC" distance={9} />
       <pointLight ref={rgbLightRef} position={[0.18, 0.35, 0.08]} intensity={3.2} color={rgbColor} distance={4.8} />
 
       {/* Subtle Non-Reflective Ground Shadows (zero glaring white slab!) */}

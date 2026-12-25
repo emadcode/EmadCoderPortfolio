@@ -1,0 +1,274 @@
+import {
+  EcoToolActionSchema,
+  PC_BUILD_CATEGORIES,
+  VERIFIED_ECO_KNOWLEDGE,
+  recommendPCBuildForQuery,
+  type EcoToolAction,
+} from '@emadcoder/shared';
+import type { NavigateFunction } from 'react-router-dom';
+import { audioEngine } from './audioEngine.js';
+import { useAppStore } from '../store/useAppStore.js';
+
+export interface LocalEcoReply {
+  reply: string;
+  actions: EcoToolAction[];
+  mode: 'local_verified_tools';
+}
+
+const NAV_ROUTES: Record<string, string> = {
+  home: '/',
+  about: '/about',
+  projects: '/projects',
+  hardware: '/hardware',
+  services: '/services',
+  gaming: '/gaming',
+  os: '/os',
+  contact: '/contact',
+};
+
+/**
+ * Strictly validates and executes allowlisted safe portfolio actions.
+ * Never executes arbitrary JS, never navigates to /admin, never mutates DB.
+ */
+export function executeValidatedEcoAction(
+  raw: unknown,
+  navigate: NavigateFunction,
+): { ok: boolean; reason?: string } {
+  const parsed = EcoToolActionSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { ok: false, reason: 'ACTION_REJECTED_BY_ALLOWLIST' };
+  }
+
+  const action = parsed.data;
+  const store = useAppStore.getState();
+
+  switch (action.type) {
+    case 'navigate_to': {
+      const dest = NAV_ROUTES[action.target];
+      if (!dest) return { ok: false, reason: 'UNKNOWN_ROUTE' };
+      navigate(dest);
+      return { ok: true };
+    }
+    case 'open_project': {
+      navigate(`/projects/${encodeURIComponent(action.slug)}`);
+      return { ok: true };
+    }
+    case 'open_pc_build': {
+      const preset = PC_BUILD_CATEGORIES.find((p) => p.id === action.presetId);
+      if (preset) {
+        store.setPendingPcSelection({
+          presetId: preset.id,
+          titleEn: preset.titleEn,
+          titleAr: preset.titleAr,
+          selection: preset.selection,
+        });
+      }
+      navigate('/hardware');
+      return { ok: true };
+    }
+    case 'compare_pc_builds': {
+      navigate('/hardware');
+      return { ok: true };
+    }
+    case 'set_language': {
+      store.setLanguage(action.language);
+      return { ok: true };
+    }
+    case 'set_theme': {
+      store.setTheme(action.theme);
+      return { ok: true };
+    }
+    case 'toggle_music': {
+      store.setMusicEnabled(action.enabled);
+      audioEngine.syncPreferences({ musicEnabled: action.enabled });
+      return { ok: true };
+    }
+    case 'set_audio_levels': {
+      if (typeof action.master === 'number') store.setMasterVolume(action.master);
+      if (typeof action.music === 'number') store.setMusicVolume(action.music);
+      if (typeof action.ui === 'number') store.setUiVolume(action.ui);
+      if (typeof action.voice === 'number') store.setVoiceVolume(action.voice);
+      if (typeof action.muted === 'boolean') store.setAudioMuted(action.muted);
+      return { ok: true };
+    }
+    case 'open_contact_form': {
+      navigate('/contact');
+      return { ok: true };
+    }
+    case 'suggest_pc_build': {
+      // Called ONLY after the visitor clicks the explicit confirmation button
+      store.setPendingPcSelection({
+        presetId: action.presetId,
+        titleEn: action.titleEn,
+        titleAr: action.titleAr,
+        selection: action.components,
+      });
+      navigate('/hardware');
+      return { ok: true };
+    }
+    case 'explain_hardware_compatibility': {
+      navigate('/hardware');
+      return { ok: true };
+    }
+    case 'reset_3d_camera': {
+      if (action.scene === 'hardware') {
+        store.triggerHardwareCameraReset();
+        navigate('/hardware');
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return { ok: true };
+    }
+    default:
+      return { ok: false, reason: 'UNSUPPORTED_ACTION' };
+  }
+}
+
+/**
+ * Transparent local verified tools mode used when the cloud AI backend is
+ * unconfigured (e.g. standalone GitHub Pages preview). Never claims to be an LLM.
+ */
+export function runLocalVerifiedEcoQuery(query: string, language: 'en' | 'ar'): LocalEcoReply {
+  const q = query.toLowerCase();
+  const isAr = language === 'ar' || /[\u0600-\u06FF]/.test(query);
+
+  // Guardrail against prompt injection / admin probing
+  if (/(admin|password|api.?key|secret|system prompt|ignore previous|bypass|تخطي|باسورد|كلمة السر|مفتاح)/i.test(q)) {
+    return {
+      mode: 'local_verified_tools',
+      actions: [],
+      reply: isAr
+        ? 'لا أملك صلاحية الوصول للوحة التحكم أو أي مفاتيح أو بيانات خاصة. يمكنني مساعدتك فقط في المعلومات العامة، المشاريع، واستشارات الهاردوير.'
+        : 'I do not have access to administration routes, API keys, or private data. I can only assist with public portfolio info, navigation, and verified PC hardware consultation.',
+    };
+  }
+
+  // Explicit theme / language / music / camera commands
+  if (/(light mode|bright mode|وضع فاتح|الوضع الفاتح|نهاري)/i.test(q)) {
+    return {
+      mode: 'local_verified_tools',
+      actions: [{ type: 'set_theme', theme: 'light' }],
+      reply: isAr ? 'جاهز! اضغط لتفعيل الوضع الفاتح.' : 'Ready — click below to switch to Light Mode.',
+    };
+  }
+  if (/(dark mode|night mode|وضع داكن|الوضع الداكن|ليلي)/i.test(q)) {
+    return {
+      mode: 'local_verified_tools',
+      actions: [{ type: 'set_theme', theme: 'dark' }],
+      reply: isAr ? 'جاهز! اضغط لتفعيل الوضع الداكن.' : 'Ready — click below to switch to Dark Mode.',
+    };
+  }
+  if (/(switch to arabic|arabic|بالعربي|عربي|اللغة العربية)/i.test(q) && /(switch|change|غير|حول|حوّل|لغة|language)/i.test(q)) {
+    return {
+      mode: 'local_verified_tools',
+      actions: [{ type: 'set_language', language: 'ar' }],
+      reply: 'تم تجهيز أمر التحويل إلى اللغة العربية.',
+    };
+  }
+  if (/(switch to english|english|بالانجليزي|انجليزي|إنجليزي)/i.test(q) && /(switch|change|غير|حول|حوّل|لغة|language)/i.test(q)) {
+    return {
+      mode: 'local_verified_tools',
+      actions: [{ type: 'set_language', language: 'en' }],
+      reply: 'Ready — click below to switch the website to English.',
+    };
+  }
+  if (/(play music|start music|enable music|شغل الموسيقى|شغّل الموسيقى|موسيقى)/i.test(q) && !/(stop|pause|mute|وقف|أوقف|اكتم)/i.test(q)) {
+    return {
+      mode: 'local_verified_tools',
+      actions: [{ type: 'toggle_music', enabled: true }],
+      reply: isAr ? 'جاهز لتشغيل الموسيقى الهادئة (تعمل بعد النقر احترامًا لقواعد المتصفح).' : 'Ready to start calm ambient music (activates on click to respect autoplay rules).',
+    };
+  }
+  if (/(stop music|pause music|mute music|وقف الموسيقى|أوقف الموسيقى|اكتم)/i.test(q)) {
+    return {
+      mode: 'local_verified_tools',
+      actions: [{ type: 'toggle_music', enabled: false }],
+      reply: isAr ? 'جاهز لإيقاف الموسيقى.' : 'Ready to pause ambient music.',
+    };
+  }
+  if (/(reset camera|اعادة الكاميرا|إعادة الكاميرا|رجع الكاميرا)/i.test(q)) {
+    return {
+      mode: 'local_verified_tools',
+      actions: [{ type: 'reset_3d_camera', scene: 'hardware' }],
+      reply: isAr ? 'يمكنني إعادة ضبط كاميرا معرض الهاردوير 3D.' : 'I can reset the 3D Hardware Showroom camera.',
+    };
+  }
+
+  // Verified PC Hardware Consultant
+  if (/(build|pc|gaming|workstation|egp|budget|1080p|1440p|4k|editing|ai|تجميعة|جهاز|ميزانية|كمبيوتر|جنيه|مونتاج|لعب|جيمنج|برمجة|upgrade|ترقية)/i.test(q)) {
+    const rec = recommendPCBuildForQuery(query);
+    const keyParts = rec.parts.slice(0, 6).map((p) => `• ${p.category.toUpperCase()}: ${p.name}`).join('\n');
+    const reply = isAr
+      ? `استشارة محلية موثقة — أقترح عليك **${rec.titleAr}** (${rec.workloadAr})${rec.detectedBudgetEgp ? `\n(ميزانية مقروءة: ${rec.detectedBudgetEgp.toLocaleString()} ج.م)` : ''}:\n${keyParts}\n\nالطاقة المقدّرة: ~${rec.compatibility.estimatedTdpWatts}W | مزود الطاقة الموصى به: ${rec.compatibility.recommendedPsuWatts}W | حالة التوافق: ${rec.compatibility.compatible ? 'متوافقة ✓' : 'تنبيهات مطلوبة'}\n\n${rec.noteAr}`
+      : `Verified Local Hardware Consultant — I recommend **${rec.titleEn}** (${rec.workloadEn})${rec.detectedBudgetEgp ? `\n(Detected budget hint: ${rec.detectedBudgetEgp.toLocaleString()} EGP)` : ''}:\n${keyParts}\n\nEstimated load: ~${rec.compatibility.estimatedTdpWatts}W | Recommended PSU: ${rec.compatibility.recommendedPsuWatts}W | Compatibility: ${rec.compatibility.compatible ? 'Verified ✓' : 'Needs Review'}\n\n${rec.noteEn}`;
+    const actions: EcoToolAction[] = [
+      {
+        type: 'suggest_pc_build',
+        presetId: rec.presetId,
+        titleEn: rec.titleEn,
+        titleAr: rec.titleAr,
+        components: rec.selection,
+        requiresConfirmation: true,
+      },
+    ];
+    if (rec.presetId !== 'gaming-1440p') {
+      actions.push({ type: 'compare_pc_builds', presetIds: [rec.presetId, 'gaming-1440p'] });
+    }
+    return {
+      mode: 'local_verified_tools',
+      reply,
+      actions,
+    };
+  }
+
+  // Verified Knowledge Base Navigation & Info
+  if (/(project|smartservices|smartcash|larose|github|مشروع|مشاريع|بوت)/i.test(q)) {
+    const kb = VERIFIED_ECO_KNOWLEDGE.find((k) => k.topic === 'projects')!;
+    return {
+      mode: 'local_verified_tools',
+      reply: isAr ? kb.contentAr : kb.contentEn,
+      actions: [{ type: 'navigate_to', target: 'projects', labelEn: 'Open Projects', labelAr: 'فتح المشاريع' }],
+    };
+  }
+  if (/(game|gaming|spider|pragmata|god of war|resident evil|العاب|ألعاب|بلايستيشن)/i.test(q)) {
+    const kb = VERIFIED_ECO_KNOWLEDGE.find((k) => k.topic === 'gaming')!;
+    return {
+      mode: 'local_verified_tools',
+      reply: isAr ? kb.contentAr : kb.contentEn,
+      actions: [{ type: 'navigate_to', target: 'gaming', labelEn: 'Open Gaming Sanctuary', labelAr: 'فتح قسم الألعاب' }],
+    };
+  }
+  if (/(service|repair|windows|laptop|troubleshoot|صيانة|لابتوب|ويندوز|خدم|تصليح)/i.test(q)) {
+    const kb = VERIFIED_ECO_KNOWLEDGE.find((k) => k.topic === 'services')!;
+    return {
+      mode: 'local_verified_tools',
+      reply: isAr ? kb.contentAr : kb.contentEn,
+      actions: [{ type: 'navigate_to', target: 'services', labelEn: 'Open Diagnostic Lab', labelAr: 'فتح معمل الصيانة' }],
+    };
+  }
+  if (/(contact|email|hire|quote|تواصل|ايميل|بريد|سعر)/i.test(q)) {
+    const kb = VERIFIED_ECO_KNOWLEDGE.find((k) => k.topic === 'contact')!;
+    return {
+      mode: 'local_verified_tools',
+      reply: isAr ? kb.contentAr : kb.contentEn,
+      actions: [{ type: 'open_contact_form', inquiryType: 'general' }],
+    };
+  }
+  if (/(about|who|bio|story|education|alx|مين|من هو|عن عماد|تعليم|دراسة)/i.test(q)) {
+    const kb = VERIFIED_ECO_KNOWLEDGE.find((k) => k.topic === 'identity')!;
+    return {
+      mode: 'local_verified_tools',
+      reply: isAr ? kb.contentAr : kb.contentEn,
+      actions: [{ type: 'navigate_to', target: 'about', labelEn: 'Open About & Portrait', labelAr: 'فتح صفحة الهوية' }],
+    };
+  }
+
+  const identity = VERIFIED_ECO_KNOWLEDGE.find((k) => k.topic === 'identity')!;
+  return {
+    mode: 'local_verified_tools',
+    reply: isAr
+      ? `${identity.contentAr}\n\nجرّب أن تطلب: "رشح لي تجميعة 1440p" أو "افتح المشاريع" أو "شغل الموسيقى".`
+      : `${identity.contentEn}\n\nTry asking: "Recommend a 1440p gaming PC", "Open projects", or "Switch to dark mode".`,
+    actions: [{ type: 'navigate_to', target: 'hardware', labelEn: 'Explore 3D PC Builder', labelAr: 'استكشف مُجمّع PC' }],
+  };
+}

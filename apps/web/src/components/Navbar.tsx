@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { translations } from '../lib/i18n.js';
 import { playBootChime, playTick, setAmbientMusic } from '../lib/sound.js';
 import { useAppStore } from '../store/useAppStore.js';
+import { AudioMixerPopover } from './AudioMixerPopover.js';
 
 export function Navbar() {
   const { pathname } = useLocation();
@@ -127,6 +128,8 @@ export function Navbar() {
           >
             {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
           </button>
+
+          <AudioMixerPopover />
 
           <button
             type="button"

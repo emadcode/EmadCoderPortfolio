@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { apiFetch } from '../lib/api.js';
 import { useAppStore } from '../store/useAppStore.js';
 
-type AdminTab = 'overview' | 'profile' | 'projects' | 'hardware' | 'gaming' | 'media' | 'inbox' | 'appearance' | 'preview' | 'system';
+type AdminTab = 'overview' | 'profile' | 'projects' | 'hardware' | 'gaming' | 'eco' | 'media' | 'inbox' | 'appearance' | 'preview' | 'system';
 
 export function AdminPage() {
   const {
@@ -35,8 +35,21 @@ export function AdminPage() {
     serviceRequests: [],
     pcBuilds: [],
   });
+  // Audit & feedback state
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [feedback, setFeedback] = useState<string | null>(null);
+
+  // E.C.O AI settings & knowledge state
+  const [ecoSettings, setEcoSettings] = useState({
+    assistantName: 'E.C.O',
+    subtitleEn: 'Emad Cognitive Operator',
+    subtitleAr: 'المشغل المعرفي لعماد',
+    defaultVoice: 'en-male',
+    welcomeEn: "E.C.O online. Ask about Emad's hardware experience, software projects, or PC configurations.",
+    welcomeAr: 'أهلاً بك، أنا E.C.O. اسألني عن خبرة عماد في الهاردوير، المشاريع، أو استشارة تجميعة كمبيوتر.',
+  });
+  const [ecoKnowledge, setEcoKnowledge] = useState<any[]>([]);
+  const [kbDraft, setKbDraft] = useState({ topic: '', contentEn: '', contentAr: '' });
 
   // Project form
   const [projForm, setProjForm] = useState({
@@ -248,6 +261,7 @@ export function AdminPage() {
             ['media', isAr ? 'الوسائط و 3D' : 'Media & 3D'],
             ['inbox', isAr ? 'الرسائل والطلبات' : 'Inbox & Requests'],
             ['appearance', isAr ? 'المظهر و 3D' : 'Appearance & 3D'],
+            ['eco', isAr ? 'مساعد E.C.O' : 'E.C.O AI'],
             ['preview', isAr ? 'معاينة حية' : 'Live Preview'],
             ['system', isAr ? 'النظام والنسخ الاحتياطي' : 'System & Backup'],
           ] as Array<[AdminTab, string]>
@@ -820,6 +834,162 @@ export function AdminPage() {
               {isAr ? 'حفظ إعدادات المعرض' : 'Save Hardware Settings'}
             </button>
           </div>
+        </div>
+      )}
+
+      {tab === 'eco' && (
+        <div className="space-y-6">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await apiFetch('/api/v1/admin/assistant/settings', {
+                method: 'PUT',
+                headers: { 'X-CSRF-Token': csrfToken },
+                body: JSON.stringify(ecoSettings),
+              });
+              setFeedback('E.C.O assistant settings saved.');
+            }}
+            className="surface-panel grid gap-4 rounded-xl p-6 md:grid-cols-2"
+          >
+            <div className="md:col-span-2">
+              <h2 className="font-display text-lg font-bold">E.C.O Identity &amp; Voice Defaults</h2>
+              <p className="text-xs text-[var(--text-muted)]">
+                API keys (OPENAI_API_KEY / GEMINI_API_KEY) remain strictly server-side in Cloudflare Worker secrets.
+              </p>
+            </div>
+            <input
+              type="text"
+              placeholder="Assistant Name"
+              value={ecoSettings.assistantName}
+              onChange={(e) => setEcoSettings({ ...ecoSettings, assistantName: e.target.value })}
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
+            />
+            <select
+              value={ecoSettings.defaultVoice}
+              onChange={(e) => setEcoSettings({ ...ecoSettings, defaultVoice: e.target.value })}
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
+            >
+              <option value="ar-eg-male">Egyptian Arabic (Male)</option>
+              <option value="ar-eg-female">Egyptian Arabic (Female)</option>
+              <option value="en-male">English (Male)</option>
+              <option value="en-female">English (Female)</option>
+            </select>
+            <input
+              type="text"
+              placeholder="Subtitle EN"
+              value={ecoSettings.subtitleEn}
+              onChange={(e) => setEcoSettings({ ...ecoSettings, subtitleEn: e.target.value })}
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
+            />
+            <input
+              type="text"
+              placeholder="Subtitle AR"
+              value={ecoSettings.subtitleAr}
+              onChange={(e) => setEcoSettings({ ...ecoSettings, subtitleAr: e.target.value })}
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
+            />
+            <textarea
+              placeholder="Welcome EN"
+              value={ecoSettings.welcomeEn}
+              onChange={(e) => setEcoSettings({ ...ecoSettings, welcomeEn: e.target.value })}
+              rows={2}
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
+            />
+            <textarea
+              placeholder="Welcome AR"
+              value={ecoSettings.welcomeAr}
+              onChange={(e) => setEcoSettings({ ...ecoSettings, welcomeAr: e.target.value })}
+              rows={2}
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
+            />
+            <div className="md:col-span-2 flex gap-2">
+              <button type="submit" className="rounded-lg bg-[#377DFF] px-5 py-2 text-xs font-semibold text-white">
+                Save E.C.O Settings
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await apiFetch<{ ok: boolean; entries: any[] }>('/api/v1/admin/assistant/knowledge');
+                  setEcoKnowledge(res.entries || []);
+                }}
+                className="rounded-lg border border-[var(--border-subtle)] px-4 py-2 text-xs font-semibold"
+              >
+                Load Knowledge Base
+              </button>
+            </div>
+          </form>
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await apiFetch('/api/v1/admin/assistant/knowledge', {
+                method: 'POST',
+                headers: { 'X-CSRF-Token': csrfToken },
+                body: JSON.stringify({ ...kbDraft, isActive: true }),
+              });
+              setKbDraft({ topic: '', contentEn: '', contentAr: '' });
+              setFeedback('Knowledge entry saved.');
+              const res = await apiFetch<{ ok: boolean; entries: any[] }>('/api/v1/admin/assistant/knowledge');
+              setEcoKnowledge(res.entries || []);
+            }}
+            className="surface-panel space-y-3 rounded-xl p-6"
+          >
+            <h3 className="font-display text-base font-bold">Add / Update Verified Knowledge</h3>
+            <input
+              type="text"
+              required
+              placeholder="topic-slug (e.g. hardware-pricing)"
+              value={kbDraft.topic}
+              onChange={(e) => setKbDraft({ ...kbDraft, topic: e.target.value })}
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
+            />
+            <div className="grid gap-3 md:grid-cols-2">
+              <textarea
+                required
+                placeholder="Verified English fact"
+                value={kbDraft.contentEn}
+                onChange={(e) => setKbDraft({ ...kbDraft, contentEn: e.target.value })}
+                rows={3}
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
+              />
+              <textarea
+                required
+                placeholder="Verified Arabic fact"
+                value={kbDraft.contentAr}
+                onChange={(e) => setKbDraft({ ...kbDraft, contentAr: e.target.value })}
+                rows={3}
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
+              />
+            </div>
+            <button type="submit" className="rounded-lg bg-[#377DFF] px-5 py-2 text-xs font-semibold text-white">
+              Save Knowledge Entry
+            </button>
+            {ecoKnowledge.length > 0 && (
+              <div className="mt-4 divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)] pt-3">
+                {ecoKnowledge.map((entry) => (
+                  <div key={entry.id} className="flex items-start justify-between gap-3 py-2 text-xs">
+                    <div>
+                      <p className="font-mono-tech font-bold text-[#377DFF]">{entry.topic}</p>
+                      <p className="text-[var(--text-secondary)]">{entry.content_en}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await apiFetch(`/api/v1/admin/assistant/knowledge/${encodeURIComponent(entry.id)}`, {
+                          method: 'DELETE',
+                          headers: { 'X-CSRF-Token': csrfToken },
+                        });
+                        setEcoKnowledge((prev) => prev.filter((x) => x.id !== entry.id));
+                      }}
+                      className="text-[#EF4444] hover:underline"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </form>
         </div>
       )}
 

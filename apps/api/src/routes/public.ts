@@ -11,7 +11,7 @@ import {
 } from '@emadcoder/shared';
 import { Hono } from 'hono';
 import { checkRateLimit, getClientIp, hashIp, randomTokenHex, verifyTurnstile } from '../security.js';
-import { generateAssistantReply } from '../services/assistant.js';
+import { generateAssistantReply, getAssistantPublicConfig } from '../services/assistant.js';
 import { sendOwnerNotificationEmail } from '../services/email.js';
 import { getGitHubMonitorData } from '../services/github.js';
 import type { AppVariables, EnvBindings } from '../types.js';
@@ -412,6 +412,11 @@ publicRoutes.get('/pc-configurations/:shareCode', async (c) => {
   });
 });
 
+publicRoutes.get('/assistant/config', async (c) => {
+  const config = await getAssistantPublicConfig(c.env.DB, c.env);
+  return c.json({ ok: true, config });
+});
+
 publicRoutes.post('/assistant/chat', async (c) => {
   const ip = getClientIp(c);
   const ipHash = await hashIp(ip);
@@ -447,6 +452,90 @@ publicRoutes.post('/assistant/chat', async (c) => {
     .run();
 
   return c.json({ ok: true, ...result });
+});
+
+publicRoutes.post('/assistant/stream', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:ai:${ipHash}`, 20, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Assistant rate limit reached.' }, 429);
+  }
+
+  const body = await c.req.json().catch(() => null);
+  const parsed = AIChatRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
+  }
+
+  const result = await generateAssistantReply(c.env.DB, c.env, parsed.data);
+  const encoder = new TextEncoder();
+  const tokens = result.reply.match(/\S+\s*/g) ?? [result.reply];
+
+  const stream = new ReadableStream({
+    async start(controller) {
+      controller.enqueue(
+        encoder.encode(
+          `event: meta\ndata: ${JSON.stringify({
+            provider: result.provider,
+            providerConfigured: result.providerConfigured,
+            disclaimer: result.disclaimer,
+            actions: result.actions,
+          })}\n\n`,
+        ),
+      );
+      for (const tok of tokens) {
+        controller.enqueue(encoder.encode(`event: chunk\ndata: ${JSON.stringify({ delta: tok })}\n\n`));
+      }
+      controller.enqueue(encoder.encode(`event: done\ndata: ${JSON.stringify({ ok: true })}\n\n`));
+      controller.close();
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+    },
+  });
+});
+
+publicRoutes.post('/assistant/realtime-session', async (c) => {
+  const apiKey = c.env.OPENAI_API_KEY || (c.env.AI_PROVIDER === 'openai' ? c.env.AI_API_KEY : undefined);
+  if (!apiKey) {
+    return c.json(
+      {
+        ok: false,
+        error: 'PROVIDER_NOT_CONFIGURED',
+        message:
+          'Realtime speech-to-speech voice requires a server-side OPENAI_API_KEY secret. Configure it in Cloudflare Workers to enable low-latency WebRTC voice.',
+      },
+      503,
+    );
+  }
+
+  const body = (await c.req.json().catch(() => ({}))) as { voice?: string };
+  const model = c.env.OPENAI_REALTIME_MODEL || 'gpt-4o-realtime-preview';
+  const voice = body.voice === 'ar-eg-female' || body.voice === 'en-female' ? 'shimmer' : 'ash';
+
+  try {
+    const res = await fetch('https://api.openai.com/v1/realtime/sessions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ model, voice }),
+    });
+    if (!res.ok) {
+      return c.json({ ok: false, error: 'UPSTREAM_ERROR', message: 'Failed to create realtime session.' }, 502);
+    }
+    const data = await res.json();
+    return c.json({ ok: true, session: data });
+  } catch {
+    return c.json({ ok: false, error: 'UPSTREAM_UNREACHABLE', message: 'Could not reach realtime voice provider.' }, 502);
+  }
 });
 
 publicRoutes.post('/analytics/event', async (c) => {
