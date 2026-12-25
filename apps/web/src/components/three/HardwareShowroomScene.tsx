@@ -56,10 +56,10 @@ const PART_CAMERA_TARGETS: Record<RigComponentId, { pos: [number, number, number
 
 // Local coordinates inside upright Meshify C (+Z = REAR I/O & PSU bay, -Z = FRONT mesh, +X = glass side)
 const HOTSPOT_LABELS: Array<{ id: RigComponentId; label: string; pos: [number, number, number] }> = [
-  { id: 'cooling', label: 'Cooling', pos: [0.06, 1.0, 0.14] },
-  { id: 'cpu', label: 'CPU', pos: [-0.08, 0.58, 0.34] },
-  { id: 'ram', label: 'RAM', pos: [0.08, 0.48, -0.28] },
-  { id: 'motherboard', label: 'Motherboard', pos: [-0.22, 0.22, 0.62] },
+  { id: 'cooling', label: 'Cooling', pos: [0.06, 0.96, 0.14] },
+  { id: 'cpu', label: 'CPU', pos: [-0.12, 0.66, 0.38] },
+  { id: 'ram', label: 'RAM', pos: [0.12, 0.42, -0.34] },
+  { id: 'motherboard', label: 'Motherboard', pos: [-0.24, 0.22, 0.64] },
   { id: 'storage', label: 'NVMe', pos: [0.1, 0.04, 0.1] },
   { id: 'gpu', label: 'GPU', pos: [0.38, -0.22, 0.18] },
   { id: 'psu', label: 'PSU', pos: [0.04, -0.84, 0.58] },
@@ -156,7 +156,7 @@ function HardwareShowroomInner({
     }
     if (coolerRef.current) {
       coolerRef.current.position.x = THREE.MathUtils.damp(coolerRef.current.position.x, 0.0 + e * (coolerVariant === 'aio' ? 0.45 : 1.25), k, delta);
-      coolerRef.current.position.y = THREE.MathUtils.damp(coolerRef.current.position.y, (coolerVariant === 'aio' ? 0.86 : 0.46) + e * (coolerVariant === 'aio' ? 0.68 : 0.18), k, delta);
+      coolerRef.current.position.y = THREE.MathUtils.damp(coolerRef.current.position.y, (coolerVariant === 'aio' ? 0.86 : 0.46) + e * (coolerVariant === 'aio' ? 0.36 : 0.18), k, delta);
     }
     if (psuRef.current) {
       psuRef.current.position.z = THREE.MathUtils.damp(psuRef.current.position.z, 0.56 + e * 1.15, k, delta);
@@ -288,20 +288,16 @@ function HardwareShowroomInner({
           />
         </group>
 
-        {/* 6. Real Graphics Card — rotated 90° around X so length lies horizontally along Z (PCIe slot) */}
-        <group ref={gpuRef} position={[0.04, -0.16, 0.18]} rotation={[Math.PI / 2, 0, 0]}>
-          <group rotation={[0, 0, Math.PI / 2]}>
-            <group rotation={[Math.PI / 2, 0, 0]}>
-              <NormalizedGLBPart
-                url={gpuVariant === 'trio' ? HARDWARE_MODELS.gpuTrio : HARDWARE_MODELS.gpuFe}
-                targetMaxSize={1.3}
-                rotation={gpuVariant === 'trio' ? [Math.PI, -Math.PI / 2, 0] : [0, -Math.PI / 2, 0]}
-                selected={selectedPart === 'gpu'}
-                envIntensity={1.75}
-                onClick={handleSelect('gpu')}
-              />
-            </group>
-          </group>
+        {/* 6. Real Graphics Card — exact horizontal PCIe mount (fans -Y, backplate +Y, length Z, logo +X) */}
+        <group ref={gpuRef} position={[-0.04, -0.18, 0.22]}>
+          <NormalizedGLBPart
+            url={gpuVariant === 'trio' ? HARDWARE_MODELS.gpuTrio : HARDWARE_MODELS.gpuFe}
+            targetMaxSize={1.3}
+            rotation={gpuVariant === 'trio' ? [Math.PI, 0, 0] : [0, -Math.PI / 2, 0]}
+            selected={selectedPart === 'gpu'}
+            envIntensity={1.75}
+            onClick={handleSelect('gpu')}
+          />
         </group>
 
         {/* 7. Real CPU Cooling — Liquid AIO tucked inside top roof or Air Cooler over CPU */}
