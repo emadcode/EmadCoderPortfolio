@@ -69,6 +69,8 @@ export async function fetchProfileWithFallback() {
         hardware_years: VERIFIED_PROFILE.hardwareYears,
         programming_years: VERIFIED_PROFILE.programmingYears,
         age: VERIFIED_PROFILE.age,
+        birth_date: VERIFIED_PROFILE.birthDate,
+        cv_url: VERIFIED_PROFILE.cvUrl,
       },
       socialLinks: VERIFIED_SOCIAL_LINKS,
     };
@@ -153,6 +155,8 @@ export async function fetchTimelineWithFallback() {
         title_ar: e.titleAr,
         description_en: e.descriptionEn,
         description_ar: e.descriptionAr,
+        highlights_json: JSON.stringify({ en: e.highlightsEn, ar: e.highlightsAr }),
+        related_tech_json: JSON.stringify(e.relatedTech),
         object_type: e.objectType,
       })),
     };

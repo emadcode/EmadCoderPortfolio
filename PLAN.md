@@ -29,6 +29,7 @@ Present Emad Abdelhalim Ahmed authentically as a hardware specialist and softwar
   - Owned-Parts support (`I Already Own This` / per-slot `Owned` pill) excluding owned price while keeping compatibility & wattage validation active, plus PC Builder Undo/Redo history.
   - Click-to-load `HardwareReviewsPanel` backed by optional official YouTube Data API v3 (`GET /api/v1/hardware/videos`) and curated reviewer search links (`Gamers Nexus`, `Hardware Unboxed`, `Jarrod'sTech`, `ArabHardware`, `Sankara`) with zero fabricated video IDs.
   - Unified reactive E.C.O website control (`set_pc_component`, `toggle_owned_component`, `update_3d_view`, `set_market`, `open_review_videos`).
+- **P1 — About Section Redesign:** Natural first-person storytelling bio (EN/AR), interactive 7-stage scroll-linked journey timeline (zero invented dates), original `SiliconIdentityGraphic` SVG, 10-domain verified Technical Skills ledger with inline brand `<TechLogo />` marks (zero percentage bars), dynamic optional `computeVerifiedAge()`, honest social links + CV availability check, `focus_about_section` E.C.O tool, `0006_about_cms.sql` migration, full About CMS CRUD in `/admin`, and automatic E.C.O public knowledge sync.
 
 ### In Progress
 - GitHub Pages preview verification of the final upgrade batch (`redesign/v3-visual-overhaul`).

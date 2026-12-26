@@ -161,6 +161,11 @@ export function executeValidatedEcoAction(
       navigate('/hardware');
       return { ok: true };
     }
+    case 'focus_about_section': {
+      store.setPendingAboutFocus({ section: action.section, stageSlug: action.stageSlug });
+      navigate('/about');
+      return { ok: true };
+    }
     default:
       return { ok: false, reason: 'UNSUPPORTED_ACTION' };
   }
@@ -562,12 +567,40 @@ export function runLocalVerifiedEcoQuery(query: string, language: 'en' | 'ar'): 
       actions: [{ type: 'open_contact_form', inquiryType: 'general' }],
     };
   }
-  if (/(about|who|bio|story|education|alx|مين|من هو|عن عماد|تعليم|دراسة)/i.test(q)) {
-    const kb = VERIFIED_ECO_KNOWLEDGE.find((k) => k.topic === 'identity')!;
+  // About section: education, skills, background/story, journey
+  if (/(education|degree|university|college|b\.?sc|alx|تعليم|جامعة|بكالوريوس|شهادة|دراسة)/i.test(q)) {
+    const kb = VERIFIED_ECO_KNOWLEDGE.find((k) => k.topic === 'education')!;
     return {
       mode: 'local_verified_tools',
       reply: isAr ? kb.contentAr : kb.contentEn,
-      actions: [{ type: 'navigate_to', target: 'about', labelEn: 'Open About & Portrait', labelAr: 'فتح صفحة الهوية' }],
+      actions: [{ type: 'focus_about_section', section: 'education' }],
+    };
+  }
+  if (/(skills?|stack|tech|technologies|languages|مهارات|تقنيات|لغات البرمجة|أدوات|ادوات)/i.test(q)) {
+    const kb = VERIFIED_ECO_KNOWLEDGE.find((k) => k.topic === 'skills')!;
+    return {
+      mode: 'local_verified_tools',
+      reply: isAr ? kb.contentAr : kb.contentEn,
+      actions: [{ type: 'focus_about_section', section: 'skills' }],
+    };
+  }
+  if (/(about|who|bio|story|background|journey|timeline|programming experience|hardware experience|مين|من هو|عن عماد|خلفية|قصة|رحلة|مسار|خبرة)/i.test(q)) {
+    const kb = VERIFIED_ECO_KNOWLEDGE.find((k) => k.topic === 'identity')!;
+    const stageSlug = /(hardware|pc build|هاردوير|تجميع)/i.test(q)
+      ? 'pc-building-diagnostics'
+      : /(programming|code|web|برمجة|ويب)/i.test(q)
+        ? 'programming-web'
+        : undefined;
+    return {
+      mode: 'local_verified_tools',
+      reply: isAr ? kb.contentAr : kb.contentEn,
+      actions: [
+        {
+          type: 'focus_about_section',
+          section: stageSlug ? 'journey' : 'story',
+          ...(stageSlug ? { stageSlug } : {}),
+        },
+      ],
     };
   }
 

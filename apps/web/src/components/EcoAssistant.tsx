@@ -100,6 +100,8 @@ export function EcoAssistant({ defaultOpen = false }: { defaultOpen?: boolean } 
     voiceVolume,
     audioMuted,
     activePcSelection,
+    ecoOpenRequest,
+    clearEcoOpenRequest,
     setEcoVisualState,
     setPortraitColorPreset,
     setPortraitDefaultMode,
@@ -211,6 +213,20 @@ export function EcoAssistant({ defaultOpen = false }: { defaultOpen?: boolean } 
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  // Allow page CTAs (e.g., AboutPage "Ask E.C.O") to open drawer & optionally send a verified prompt
+  useEffect(() => {
+    if (!ecoOpenRequest) return;
+    setOpen(true);
+    if (ecoOpenRequest.prompt) {
+      const prompt = ecoOpenRequest.prompt;
+      window.setTimeout(() => {
+        handleSend(prompt);
+      }, 120);
+    }
+    clearEcoOpenRequest();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ecoOpenRequest, clearEcoOpenRequest]);
 
   useEffect(() => {
     listEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -673,6 +689,23 @@ export function EcoAssistant({ defaultOpen = false }: { defaultOpen?: boolean } 
           : a.market === 'eu' ? 'Switch to Europe (EUR)' : 'Switch to Egypt (EGP)';
       case 'open_review_videos':
         return preferAr ? `مراجعات فيديو: ${a.query}` : `Review Videos: ${a.query}`;
+      case 'focus_about_section': {
+        const secEn: Record<string, string> = {
+          story: 'Open My Story',
+          journey: a.stageSlug ? `View Journey Stage` : 'Open Career Journey',
+          skills: 'View Technical Skills',
+          education: 'View Education',
+          social: 'View Social Links & CV',
+        };
+        const secAr: Record<string, string> = {
+          story: 'عرض القصة الشخصية',
+          journey: a.stageSlug ? 'عرض المرحلة في الرحلة' : 'عرض المسار المهني',
+          skills: 'عرض المهارات التقنية',
+          education: 'عرض التعليم والشهادات',
+          social: 'عرض الروابط والسيرة الذاتية',
+        };
+        return preferAr ? secAr[a.section] ?? a.section : secEn[a.section] ?? a.section;
+      }
       default:
         return preferAr ? 'تنفيذ الإجراء' : 'Run Action';
     }

@@ -1,4 +1,4 @@
-import { PC_BUILD_CATEGORIES, RGB_PRESETS } from '@emadcoder/shared';
+import { PC_BUILD_CATEGORIES, RGB_PRESETS, SKILL_CATEGORY_META, VERIFIED_PROFILE } from '@emadcoder/shared';
 import { Database, Download, Gamepad2, LogOut, RefreshCw, Shield, Sliders, Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -152,25 +152,61 @@ export function AdminPage() {
     taglinePrimaryAr: 'أُصلِح. أبني. أُبرمج.',
     taglineSecondaryEn: 'From Hardware to Digital Worlds.',
     taglineSecondaryAr: 'من عالم الهاردوير إلى العوالم الرقمية.',
-    headlineEn: 'Hardware Specialist & AI-Assisted Developer',
-    headlineAr: 'متخصص هاردوير ومطور برمجيات مدعوم بالذكاء الاصطناعي',
-    bioEn:
-      'Emad has been passionate about computers and technology since childhood. He developed practical experience in computer hardware, custom PC builds, operating systems, and technical troubleshooting before expanding into programming, web development, automation, and AI-assisted software development.',
-    bioAr:
-      'شغوف بالكمبيوتر والتكنولوجيا منذ الطفولة. طوّر عماد خبرة عملية قوية في صيانة الهاردوير، تجميع أجهزة الكمبيوتر الاحترافية، أنظمة التشغيل، وحل المشكلات التقنية قبل التوسع في البرمجة وتطوير الويب والأتمتة وتطوير البرمجيات بمساعدة الذكاء الاصطناعي.',
-    locationEn: 'Cairo, Egypt',
-    locationAr: 'القاهرة، مصر',
-    email: 'emad.abdelhalim.dev@gmail.com',
-    hardwareYears: 10,
-    programmingYears: 3,
-    age: 24,
+    headlineEn: VERIFIED_PROFILE.headlineEn,
+    headlineAr: VERIFIED_PROFILE.headlineAr,
+    bioEn: VERIFIED_PROFILE.bioEn,
+    bioAr: VERIFIED_PROFILE.bioAr,
+    locationEn: VERIFIED_PROFILE.locationEn,
+    locationAr: VERIFIED_PROFILE.locationAr,
+    email: VERIFIED_PROFILE.email,
+    hardwareYears: VERIFIED_PROFILE.hardwareYears,
+    programmingYears: VERIFIED_PROFILE.programmingYears,
+    age: VERIFIED_PROFILE.age,
+    birthDate: '',
     avatarUrl: '',
     cvUrl: '',
+  });
+  const [cmsSkills, setCmsSkills] = useState<any[]>([]);
+  const [cmsTimeline, setCmsTimeline] = useState<any[]>([]);
+  const [cmsEducation, setCmsEducation] = useState<any[]>([]);
+  const [cmsSocials, setCmsSocials] = useState<any[]>([]);
+  const [skillDraft, setSkillDraft] = useState({
+    slug: '',
+    nameEn: '',
+    nameAr: '',
+    categorySlug: 'frontend',
+    tier: 'project' as 'core' | 'project' | 'learning',
+  });
+  const [timelineDraft, setTimelineDraft] = useState({
+    slug: '',
+    stageLabel: '',
+    titleEn: '',
+    titleAr: '',
+    descriptionEn: '',
+    descriptionAr: '',
+    relatedTech: '',
+    displayOrder: 10,
+  });
+  const [eduDraft, setEduDraft] = useState({
+    id: '',
+    institutionEn: '',
+    institutionAr: '',
+    degreeEn: '',
+    degreeAr: '',
+    verificationStatus: 'completed' as 'completed' | 'in_verification' | 'confirmed' | 'in_progress',
+    descriptionEn: '',
+    descriptionAr: '',
+  });
+  const [socialDraft, setSocialDraft] = useState({
+    id: '',
+    platform: '',
+    url: '',
+    handle: '',
   });
 
   const loadDashboard = async () => {
     try {
-      const [ov, pr, ib, lg, hw, syncOv] = await Promise.all([
+      const [ov, pr, ib, lg, hw, syncOv, profCms] = await Promise.all([
         apiFetch<{ ok: boolean; metrics: any }>('/api/v1/admin/overview'),
         apiFetch<{ ok: boolean; projects: any[] }>('/api/v1/admin/projects'),
         apiFetch<{ ok: boolean; contactMessages: any[]; serviceRequests: any[]; pcBuilds: any[] }>(
@@ -185,6 +221,14 @@ export function AdminPage() {
           ok: true,
           overview: null,
         })),
+        apiFetch<{
+          ok: boolean;
+          profile: any;
+          skills: any[];
+          timeline: any[];
+          education: any[];
+          socialLinks: any[];
+        }>('/api/v1/admin/profile').catch(() => null),
       ]);
       setOverview(ov.metrics);
       setProjects(pr.projects);
@@ -192,6 +236,36 @@ export function AdminPage() {
       setAuditLogs(lg.logs);
       setHardwareCatalog(hw.components ?? []);
       setHwSyncOverview(syncOv.overview ?? null);
+      if (profCms?.profile) {
+        const p = profCms.profile;
+        setProfileForm((prev) => ({
+          ...prev,
+          brandName: p.brand_name ?? prev.brandName,
+          fullNameEn: p.full_name_en ?? prev.fullNameEn,
+          fullNameAr: p.full_name_ar ?? prev.fullNameAr,
+          taglinePrimaryEn: p.tagline_primary_en ?? prev.taglinePrimaryEn,
+          taglinePrimaryAr: p.tagline_primary_ar ?? prev.taglinePrimaryAr,
+          taglineSecondaryEn: p.tagline_secondary_en ?? prev.taglineSecondaryEn,
+          taglineSecondaryAr: p.tagline_secondary_ar ?? prev.taglineSecondaryAr,
+          headlineEn: p.headline_en ?? prev.headlineEn,
+          headlineAr: p.headline_ar ?? prev.headlineAr,
+          bioEn: p.bio_en ?? prev.bioEn,
+          bioAr: p.bio_ar ?? prev.bioAr,
+          locationEn: p.location_en ?? prev.locationEn,
+          locationAr: p.location_ar ?? prev.locationAr,
+          email: p.email ?? prev.email,
+          hardwareYears: Number(p.hardware_years ?? prev.hardwareYears),
+          programmingYears: Number(p.programming_years ?? prev.programmingYears),
+          age: Number(p.age ?? prev.age),
+          birthDate: p.birth_date ?? '',
+          avatarUrl: p.avatar_url ?? '',
+          cvUrl: p.cv_url ?? '',
+        }));
+        setCmsSkills(profCms.skills ?? []);
+        setCmsTimeline(profCms.timeline ?? []);
+        setCmsEducation(profCms.education ?? []);
+        setCmsSocials(profCms.socialLinks ?? []);
+      }
     } catch {
       // Ignore if session expired
     }
@@ -400,6 +474,7 @@ export function AdminPage() {
       )}
 
       {tab === 'profile' && (
+        <div className="space-y-6">
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -408,7 +483,7 @@ export function AdminPage() {
               headers: { 'X-CSRF-Token': csrfToken },
               body: JSON.stringify(profileForm),
             });
-            setFeedback('Profile updated in database.');
+            setFeedback('Profile updated & synchronized with E.C.O knowledge base.');
           }}
           className="surface-panel grid gap-4 rounded-xl p-6 md:grid-cols-2"
         >
@@ -441,19 +516,75 @@ export function AdminPage() {
             className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
           />
           <textarea
-            rows={3}
+            rows={4}
             value={profileForm.bioEn}
             onChange={(e) => setProfileForm({ ...profileForm, bioEn: e.target.value })}
-            placeholder="Bio (EN)"
+            placeholder="First-Person Bio (EN)"
             className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
           />
           <textarea
-            rows={3}
+            rows={4}
             value={profileForm.bioAr}
             onChange={(e) => setProfileForm({ ...profileForm, bioAr: e.target.value })}
-            placeholder="Bio (AR)"
+            placeholder="First-Person Bio (AR)"
             className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
           />
+          <div className="grid grid-cols-3 gap-2">
+            <label className="space-y-1 text-[10px] text-[var(--text-muted)]">
+              <span>Hardware (yrs)</span>
+              <input
+                type="number"
+                min={0}
+                max={80}
+                value={profileForm.hardwareYears}
+                onChange={(e) => setProfileForm({ ...profileForm, hardwareYears: Number(e.target.value) || 0 })}
+                className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-1.5 text-xs text-[var(--text-primary)]"
+              />
+            </label>
+            <label className="space-y-1 text-[10px] text-[var(--text-muted)]">
+              <span>Coding (yrs)</span>
+              <input
+                type="number"
+                min={0}
+                max={80}
+                value={profileForm.programmingYears}
+                onChange={(e) => setProfileForm({ ...profileForm, programmingYears: Number(e.target.value) || 0 })}
+                className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-1.5 text-xs text-[var(--text-primary)]"
+              />
+            </label>
+            <label className="space-y-1 text-[10px] text-[var(--text-muted)]">
+              <span>Age (static)</span>
+              <input
+                type="number"
+                min={15}
+                max={100}
+                value={profileForm.age}
+                onChange={(e) => setProfileForm({ ...profileForm, age: Number(e.target.value) || 24 })}
+                className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-1.5 text-xs text-[var(--text-primary)]"
+              />
+            </label>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <label className="space-y-1 text-[10px] text-[var(--text-muted)]">
+              <span>Birth Date (optional dynamic age)</span>
+              <input
+                type="date"
+                value={profileForm.birthDate}
+                onChange={(e) => setProfileForm({ ...profileForm, birthDate: e.target.value })}
+                className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-1.5 text-xs text-[var(--text-primary)]"
+              />
+            </label>
+            <label className="space-y-1 text-[10px] text-[var(--text-muted)]">
+              <span>Approved CV URL (https:// or /api/...)</span>
+              <input
+                type="text"
+                value={profileForm.cvUrl}
+                onChange={(e) => setProfileForm({ ...profileForm, cvUrl: e.target.value })}
+                placeholder="Leave blank if no public CV"
+                className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-1.5 text-xs text-[var(--text-primary)]"
+              />
+            </label>
+          </div>
           <button
             type="button"
             onClick={() => {
@@ -471,7 +602,7 @@ export function AdminPage() {
             type="submit"
             className="w-fit rounded-lg bg-[#377DFF] px-5 py-2 text-xs font-semibold text-white"
           >
-            Save Profile
+            Save Profile &amp; Sync E.C.O
           </button>
 
           <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4 md:col-span-2">
@@ -513,6 +644,153 @@ export function AdminPage() {
             ))}
           </div>
         </form>
+
+        {/* About CMS — Skills, Career Milestones, Education & Social Links */}
+        <div className="grid gap-6 lg:grid-cols-2">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await apiFetch('/api/v1/admin/skills', {
+                method: 'POST',
+                headers: { 'X-CSRF-Token': csrfToken },
+                body: JSON.stringify(skillDraft),
+              });
+              setFeedback('Skill saved & E.C.O synchronized.');
+              setSkillDraft({ slug: '', nameEn: '', nameAr: '', categorySlug: 'frontend', tier: 'project' });
+              loadDashboard();
+            }}
+            className="surface-panel space-y-3 rounded-xl p-5"
+          >
+            <h3 className="font-display text-base font-bold">Technical Skills ({cmsSkills.length})</h3>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <input required placeholder="slug (e.g. react)" value={skillDraft.slug} onChange={(e) => setSkillDraft({ ...skillDraft, slug: e.target.value })} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
+              <select value={skillDraft.categorySlug} onChange={(e) => setSkillDraft({ ...skillDraft, categorySlug: e.target.value })} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs">
+                {SKILL_CATEGORY_META.map((c) => <option key={c.slug} value={c.slug}>{c.nameEn}</option>)}
+              </select>
+              <input required placeholder="Name (EN)" value={skillDraft.nameEn} onChange={(e) => setSkillDraft({ ...skillDraft, nameEn: e.target.value })} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
+              <input required placeholder="Name (AR)" value={skillDraft.nameAr} onChange={(e) => setSkillDraft({ ...skillDraft, nameAr: e.target.value })} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
+            </div>
+            <button type="submit" className="rounded-lg bg-[#377DFF] px-4 py-1.5 text-xs font-semibold text-white">Add / Update Skill</button>
+            <div className="max-h-40 divide-y divide-[var(--border-subtle)] overflow-y-auto pt-2 text-xs">
+              {cmsSkills.map((sk) => (
+                <div key={sk.slug} className="flex items-center justify-between py-1.5">
+                  <span>{sk.name_en} <span className="text-[var(--text-muted)]">({sk.category_slug})</span></span>
+                  <button type="button" onClick={async () => { await apiFetch(`/api/v1/admin/skills/${sk.slug}`, { method: 'DELETE', headers: { 'X-CSRF-Token': csrfToken } }); loadDashboard(); }} className="text-red-400 hover:underline">Delete</button>
+                </div>
+              ))}
+            </div>
+          </form>
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await apiFetch('/api/v1/admin/timeline', {
+                method: 'POST',
+                headers: { 'X-CSRF-Token': csrfToken },
+                body: JSON.stringify({
+                  ...timelineDraft,
+                  relatedTech: timelineDraft.relatedTech.split(',').map((s) => s.trim()).filter(Boolean),
+                }),
+              });
+              setFeedback('Career milestone saved & E.C.O synchronized.');
+              setTimelineDraft({ slug: '', stageLabel: '', titleEn: '', titleAr: '', descriptionEn: '', descriptionAr: '', relatedTech: '', displayOrder: 10 });
+              loadDashboard();
+            }}
+            className="surface-panel space-y-3 rounded-xl p-5"
+          >
+            <h3 className="font-display text-base font-bold">Career Milestones ({cmsTimeline.length})</h3>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <input required placeholder="slug" value={timelineDraft.slug} onChange={(e) => setTimelineDraft({ ...timelineDraft, slug: e.target.value })} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
+              <input required placeholder="Label (e.g. Hardware)" value={timelineDraft.stageLabel} onChange={(e) => setTimelineDraft({ ...timelineDraft, stageLabel: e.target.value })} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
+              <input required placeholder="Title (EN)" value={timelineDraft.titleEn} onChange={(e) => setTimelineDraft({ ...timelineDraft, titleEn: e.target.value })} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
+              <input required placeholder="Title (AR)" value={timelineDraft.titleAr} onChange={(e) => setTimelineDraft({ ...timelineDraft, titleAr: e.target.value })} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
+            </div>
+            <textarea required rows={2} placeholder="Description (EN)" value={timelineDraft.descriptionEn} onChange={(e) => setTimelineDraft({ ...timelineDraft, descriptionEn: e.target.value })} className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
+            <textarea required rows={2} placeholder="Description (AR)" value={timelineDraft.descriptionAr} onChange={(e) => setTimelineDraft({ ...timelineDraft, descriptionAr: e.target.value })} className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
+            <input placeholder="Related tech (comma-separated)" value={timelineDraft.relatedTech} onChange={(e) => setTimelineDraft({ ...timelineDraft, relatedTech: e.target.value })} className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
+            <button type="submit" className="rounded-lg bg-[#377DFF] px-4 py-1.5 text-xs font-semibold text-white">Save Milestone</button>
+            <div className="max-h-32 divide-y divide-[var(--border-subtle)] overflow-y-auto pt-2 text-xs">
+              {cmsTimeline.map((tl) => (
+                <div key={tl.slug} className="flex items-center justify-between py-1.5">
+                  <span>{tl.stage_label} — {tl.title_en}</span>
+                  <button type="button" onClick={async () => { await apiFetch(`/api/v1/admin/timeline/${tl.slug}`, { method: 'DELETE', headers: { 'X-CSRF-Token': csrfToken } }); loadDashboard(); }} className="text-red-400 hover:underline">Delete</button>
+                </div>
+              ))}
+            </div>
+          </form>
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await apiFetch('/api/v1/admin/education', {
+                method: 'POST',
+                headers: { 'X-CSRF-Token': csrfToken },
+                body: JSON.stringify(eduDraft),
+              });
+              setFeedback('Education record saved & E.C.O synchronized.');
+              setEduDraft({ id: '', institutionEn: '', institutionAr: '', degreeEn: '', degreeAr: '', verificationStatus: 'completed', descriptionEn: '', descriptionAr: '' });
+              loadDashboard();
+            }}
+            className="surface-panel space-y-3 rounded-xl p-5"
+          >
+            <h3 className="font-display text-base font-bold">Education ({cmsEducation.length})</h3>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <input required placeholder="id (e.g. edu-alx)" value={eduDraft.id} onChange={(e) => setEduDraft({ ...eduDraft, id: e.target.value })} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
+              <select value={eduDraft.verificationStatus} onChange={(e) => setEduDraft({ ...eduDraft, verificationStatus: e.target.value as any })} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs">
+                <option value="completed">Completed</option>
+                <option value="in_verification">Pending Verification</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="in_progress">In Progress</option>
+              </select>
+              <input required placeholder="Institution (EN)" value={eduDraft.institutionEn} onChange={(e) => setEduDraft({ ...eduDraft, institutionEn: e.target.value })} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
+              <input required placeholder="Institution (AR)" value={eduDraft.institutionAr} onChange={(e) => setEduDraft({ ...eduDraft, institutionAr: e.target.value })} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
+              <input required placeholder="Degree (EN)" value={eduDraft.degreeEn} onChange={(e) => setEduDraft({ ...eduDraft, degreeEn: e.target.value })} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
+              <input required placeholder="Degree (AR)" value={eduDraft.degreeAr} onChange={(e) => setEduDraft({ ...eduDraft, degreeAr: e.target.value })} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
+            </div>
+            <button type="submit" className="rounded-lg bg-[#377DFF] px-4 py-1.5 text-xs font-semibold text-white">Save Education</button>
+            <div className="divide-y divide-[var(--border-subtle)] pt-2 text-xs">
+              {cmsEducation.map((ed) => (
+                <div key={ed.id} className="flex items-center justify-between py-1.5">
+                  <span>{ed.degree_en}</span>
+                  <button type="button" onClick={async () => { await apiFetch(`/api/v1/admin/education/${ed.id}`, { method: 'DELETE', headers: { 'X-CSRF-Token': csrfToken } }); loadDashboard(); }} className="text-red-400 hover:underline">Delete</button>
+                </div>
+              ))}
+            </div>
+          </form>
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await apiFetch('/api/v1/admin/social-links', {
+                method: 'POST',
+                headers: { 'X-CSRF-Token': csrfToken },
+                body: JSON.stringify(socialDraft),
+              });
+              setFeedback('Social link saved.');
+              setSocialDraft({ id: '', platform: '', url: '', handle: '' });
+              loadDashboard();
+            }}
+            className="surface-panel space-y-3 rounded-xl p-5"
+          >
+            <h3 className="font-display text-base font-bold">Social Links ({cmsSocials.length})</h3>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <input required placeholder="id (e.g. soc-1)" value={socialDraft.id} onChange={(e) => setSocialDraft({ ...socialDraft, id: e.target.value })} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
+              <input required placeholder="Platform (e.g. GitHub)" value={socialDraft.platform} onChange={(e) => setSocialDraft({ ...socialDraft, platform: e.target.value })} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
+              <input required type="url" placeholder="https://..." value={socialDraft.url} onChange={(e) => setSocialDraft({ ...socialDraft, url: e.target.value })} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
+              <input placeholder="Handle (@...)" value={socialDraft.handle} onChange={(e) => setSocialDraft({ ...socialDraft, handle: e.target.value })} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
+            </div>
+            <button type="submit" className="rounded-lg bg-[#377DFF] px-4 py-1.5 text-xs font-semibold text-white">Save Social Link</button>
+            <div className="divide-y divide-[var(--border-subtle)] pt-2 text-xs">
+              {cmsSocials.map((s) => (
+                <div key={s.id} className="flex items-center justify-between py-1.5">
+                  <span>{s.platform} — {s.handle}</span>
+                  <button type="button" onClick={async () => { await apiFetch(`/api/v1/admin/social-links/${s.id}`, { method: 'DELETE', headers: { 'X-CSRF-Token': csrfToken } }); loadDashboard(); }} className="text-red-400 hover:underline">Delete</button>
+                </div>
+              ))}
+            </div>
+          </form>
+        </div>
+        </div>
       )}
 
       {tab === 'projects' && (

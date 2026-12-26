@@ -2,6 +2,15 @@
 
 All notable changes are documented in this file following [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning](https://semver.org/).
 
+## [1.3.0-about-redesign] — 2026-12-26 (Branch `redesign/v3-visual-overhaul`)
+
+### Changed & Added
+- **First-Person Editorial About Redesign (`/about`):** Rewrote biography in natural first-person voice (EN/AR), paired with an original interactive processor-die/PCB SVG schematic (`SiliconIdentityGraphic`) synced to journey progression — keeping the single personal photo rule intact (portrait stays in Hero only).
+- **Interactive 7-Stage Career Journey (`InteractiveJourneyTimeline`):** Replaced static stack panel with a scroll-linked rail, clickable progression arc (`Hardware → PC Building → OS → Info Systems → Web → Bots → AI`), and expandable verified stages with zero invented dates.
+- **10-Domain Technical Skills with Brand Logos (`TechLogo`):** Organized verified skills only across Hardware, Operating Systems, Programming Languages, Frontend, Backend, Databases, Cloud, Automation, AI, and Development Tools — with domain filter pills, brand SVG logos, and zero fabricated percentage bars.
+- **Honest Social Presence, Age & CV Handling:** Added brand-icon social links (GitHub, LinkedIn, X, Instagram, WhatsApp), optional `computeVerifiedAge()` (dynamic only when `birth_date` is set), and `Download CV` button shown only when an approved `cv_url` exists.
+- **About CMS Admin CRUD & E.C.O Sync (`0006_about_cms.sql`):** Added `GET /api/v1/admin/profile`, full CRUD routes for skills, timeline milestones, education, and HTTPS-validated social links, automatic public-only `ai_knowledge_base` sync, and `focus_about_section` E.C.O navigation tool.
+
 ## [1.2.0-v5-preview] — 2026-12-26 (Branch `redesign/v3-visual-overhaul`)
 
 ### Added

@@ -55,6 +55,17 @@ export interface ReviewVideoQueryState {
   ts: number;
 }
 
+export interface PendingAboutFocus {
+  section: 'story' | 'journey' | 'skills' | 'education' | 'social';
+  stageSlug?: string;
+  ts: number;
+}
+
+export interface EcoOpenRequest {
+  prompt?: string;
+  ts: number;
+}
+
 interface AppState {
   language: 'en' | 'ar';
   theme: ThemeMode;
@@ -81,6 +92,8 @@ interface AppState {
   highlighted3DPart: string | null;
   hardware3DCommand: Hardware3DCommand | null;
   reviewVideoQuery: ReviewVideoQueryState | null;
+  pendingAboutFocus: PendingAboutFocus | null;
+  ecoOpenRequest: EcoOpenRequest | null;
   hardwareCameraResetTick: number;
   ecoVisualState: EcoSyncVisualState;
   portraitColorPreset: PortraitColorPresetId;
@@ -112,6 +125,9 @@ interface AppState {
   dispatchHardware3DCommand: (cmd: Omit<Hardware3DCommand, 'ts'>) => void;
   clearHardware3DCommand: () => void;
   setReviewVideoQuery: (q: Omit<ReviewVideoQueryState, 'ts'> | null) => void;
+  setPendingAboutFocus: (f: Omit<PendingAboutFocus, 'ts'> | null) => void;
+  requestOpenEco: (prompt?: string) => void;
+  clearEcoOpenRequest: () => void;
   triggerHardwareCameraReset: () => void;
   setEcoVisualState: (s: EcoSyncVisualState) => void;
   setPortraitColorPreset: (p: PortraitColorPresetId) => void;
@@ -146,6 +162,8 @@ export const useAppStore = create<AppState>()(
       highlighted3DPart: null,
       hardware3DCommand: null,
       reviewVideoQuery: null,
+      pendingAboutFocus: null,
+      ecoOpenRequest: null,
       hardwareCameraResetTick: 0,
       ecoVisualState: 'standby',
       portraitColorPreset: 'electric-blue',
@@ -192,6 +210,11 @@ export const useAppStore = create<AppState>()(
       clearHardware3DCommand: () => set({ hardware3DCommand: null }),
       setReviewVideoQuery: (q) =>
         set({ reviewVideoQuery: q ? { ...q, ts: Date.now() } : null }),
+      setPendingAboutFocus: (f) =>
+        set({ pendingAboutFocus: f ? { ...f, ts: Date.now() } : null }),
+      requestOpenEco: (prompt) =>
+        set({ ecoOpenRequest: { prompt, ts: Date.now() } }),
+      clearEcoOpenRequest: () => set({ ecoOpenRequest: null }),
       triggerHardwareCameraReset: () =>
         set((s) => ({ hardwareCameraResetTick: s.hardwareCameraResetTick + 1 })),
       setEcoVisualState: (ecoVisualState) => set({ ecoVisualState }),
