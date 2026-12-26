@@ -25,7 +25,7 @@ import { TerminalPane } from '../components/TerminalWidget.js';
 import type { CoreStratumId } from '../components/three/SiliconCoreScene.js';
 import { fetchGamingWithFallback, fetchProfileWithFallback, fetchProjectsWithFallback } from '../lib/api.js';
 import { translations } from '../lib/i18n.js';
-import { EMAD_DURATION, EMAD_STAGGER, gsap, registerMotion } from '../lib/motion.js';
+import { EMAD_DURATION, EMAD_STAGGER, gsap, registerMotion, ScrollTrigger } from '../lib/motion.js';
 import { isWeakDevice, isWebGLAvailable } from '../lib/webgl.js';
 import { useAppStore } from '../store/useAppStore.js';
 
@@ -141,7 +141,7 @@ export function HomePage() {
   const [exploded, setExploded] = useState(false);
   const [selectedStratum, setSelectedStratum] = useState<CoreStratumId | null>('gpu');
   const [activeLabTab, setActiveLabTab] = useState<'pc' | 'laptop' | 'os'>('pc');
-  const [activeProjIdx, setActiveProjIdx] = useState(0);
+  const [fixedTickets, setFixedTickets] = useState<Record<string, boolean>>({});
   const [copiedEmail, setCopiedEmail] = useState(false);
 
   const { data: profileData } = useQuery({ queryKey: ['profile'], queryFn: fetchProfileWithFallback });
@@ -150,7 +150,9 @@ export function HomePage() {
 
   const profile = profileData?.profile;
   const projects = projectsData?.projects ?? [];
-  const activeProj = projects[activeProjIdx] ?? projects[0];
+  const featuredTicketSlugs = new Set(['smartservicesbot', 'smart-cash-gateway', 'larose-js']);
+  const primaryTickets = projects.filter((p) => featuredTicketSlugs.has(String(p.slug)));
+  const secondaryTickets = projects.filter((p) => !featuredTicketSlugs.has(String(p.slug)));
   const lab = LAB_TABS.find((x) => x.id === activeLabTab) ?? LAB_TABS[0];
 
   const showcaseGames: ShowcaseGame[] = (
@@ -193,15 +195,41 @@ export function HomePage() {
     };
   }, []);
 
-  // Authored GSAP choreography: subtle hero exit parallax + staggered bus-trace rows
+  // Authored GSAP choreography: subtle hero exit parallax, bus-trace fill, and staggered rows
   useEffect(() => {
     registerMotion();
-    if (reducedMotion || !containerRef.current) return;
+    const root = containerRef.current;
+    if (!root) return;
+
+    const prefersReduced =
+      reducedMotion ||
+      (typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    const fillLine = root.querySelector<HTMLElement>('[data-timeline-fill]');
+    if (prefersReduced) {
+      if (fillLine) fillLine.style.transform = 'scaleY(1)';
+      return;
+    }
 
     const mm = gsap.matchMedia();
     mm.add('(prefers-reduced-motion: no-preference)', () => {
-      const root = containerRef.current;
-      if (!root) return;
+      if (fillLine) {
+        gsap.fromTo(
+          fillLine,
+          { scaleY: 0 },
+          {
+            scaleY: 1,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: fillLine.parentElement ?? fillLine,
+              start: 'top 78%',
+              end: 'bottom 62%',
+              scrub: true,
+            },
+          },
+        );
+      }
 
       const traceRows = root.querySelectorAll<HTMLElement>('[data-trace-row]');
       if (traceRows.length > 0) {
@@ -237,6 +265,44 @@ export function HomePage() {
 
     return () => mm.revert();
   }, [isAr, reducedMotion]);
+
+  // Repair ticket Open -> Fixed scroll transition (respects reduced motion)
+  useEffect(() => {
+    if (projects.length === 0) return;
+    const prefersReduced =
+      reducedMotion ||
+      (typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    if (prefersReduced) {
+      const allFixed: Record<string, boolean> = {};
+      for (const p of projects) allFixed[String(p.slug)] = true;
+      setFixedTickets(allFixed);
+      return;
+    }
+
+    registerMotion();
+    const root = containerRef.current;
+    if (!root) return;
+    const triggers: ScrollTrigger[] = [];
+    const cards = root.querySelectorAll<HTMLElement>('[data-repair-ticket]');
+    cards.forEach((card) => {
+      const slug = card.dataset.repairTicket;
+      if (!slug) return;
+      const st = ScrollTrigger.create({
+        trigger: card,
+        start: 'top 80%',
+        once: true,
+        onEnter: () => {
+          setFixedTickets((prev) => (prev[slug] ? prev : { ...prev, [slug]: true }));
+        },
+      });
+      triggers.push(st);
+    });
+    return () => {
+      triggers.forEach((st) => st.kill());
+    };
+  }, [projects, reducedMotion]);
 
   const copyEmail = () => {
     navigator.clipboard?.writeText('emad.abdelhalim.dev@gmail.com').catch(() => {});
@@ -491,8 +557,18 @@ export function HomePage() {
                 {isAr ? String(profile?.bio_ar || '') : String(profile?.bio_en || '')}
               </p>
 
-              {/* Hardware-to-Code System Bus Trace */}
-              <div className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+              {/* Hardware-to-Code System Bus Trace with Scroll-Filling Rail */}
+              <div className="relative divide-y divide-[var(--hairline)] border-y border-[var(--hairline)] ps-5">
+                <div
+                  aria-hidden="true"
+                  className="absolute bottom-3 start-0 top-3 w-[2px] overflow-hidden rounded-full bg-[var(--hairline-strong)]"
+                >
+                  <div
+                    data-timeline-fill
+                    className="h-full w-full origin-top rounded-full bg-[var(--accent)]"
+                    style={{ transform: reducedMotion ? 'scaleY(1)' : 'scaleY(0)' }}
+                  />
+                </div>
                 {BUS_TRACE.map((row) => (
                   <div
                     key={row.idx}
@@ -603,16 +679,23 @@ export function HomePage() {
       </section>
 
       {/* ============================================================
-          SELECTED SYSTEMS — Real Screenshots + Editorial Tab Rail
+          SELECTED SYSTEMS — Repair Tickets (Symptom / Fix / Result)
          ============================================================ */}
       <section id="ch-systems" className="relative mx-auto max-w-7xl border-t border-[var(--hairline)] px-4 py-24 sm:px-6">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
-          <SplitHeading
-            as="h2"
-            className="font-display text-3xl font-bold tracking-[-0.03em] sm:text-5xl"
-          >
-            {isAr ? 'مشاريع حقيقية بلقطات حية' : 'Real Platforms. Real Screenshots.'}
-          </SplitHeading>
+          <div className="space-y-2">
+            <SplitHeading
+              as="h2"
+              className="font-display text-3xl font-bold tracking-[-0.03em] sm:text-5xl"
+            >
+              {isAr ? 'تذاكر المشاريع والأنظمة' : 'Project Repair Tickets'}
+            </SplitHeading>
+            <p className="max-w-2xl text-sm text-[var(--text-secondary)]">
+              {isAr
+                ? 'كل مشروع موثّق بنموذج صيانة عملي: المشكلة، الحل، والنتيجة الفعلية من بيانات المشروع.'
+                : 'Each project documented like a workshop repair ticket: symptom, fix, and verified result.'}
+            </p>
+          </div>
           <Link
             to="/projects"
             className="inline-flex min-h-10 items-center gap-1.5 font-mono-tech text-xs font-semibold text-[var(--accent-text)] hover:underline"
@@ -622,134 +705,246 @@ export function HomePage() {
           </Link>
         </div>
 
-        {/* Clean Underline Project Selector Rail */}
-        <div
-          role="tablist"
-          aria-label={isAr ? 'اختر مشروعاً للعرض' : 'Select project'}
-          className="mb-10 flex flex-wrap gap-x-6 gap-y-1 border-b border-[var(--hairline)]"
-        >
-          {projects.map((p, idx) => {
-            const active = idx === activeProjIdx;
+        {/* Featured Repair Tickets */}
+        <div className="space-y-8">
+          {primaryTickets.map((proj, idx) => {
+            const slug = String(proj.slug);
+            const isPrivate = proj.visibility === 'private_showcase';
+            const isFixed = Boolean(fixedTickets[slug]);
+            const techs = Array.isArray(proj.technologies) ? proj.technologies : [];
             return (
-              <button
-                key={String(p.slug)}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setActiveProjIdx(idx)}
-                className={`inline-flex min-h-11 items-center gap-2 border-b-2 font-mono-tech text-xs font-medium transition-colors ${
-                  active
-                    ? 'border-[var(--accent)] text-[var(--text-primary)]'
-                    : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                }`}
+              <article
+                key={slug}
+                data-repair-ticket={slug}
+                className="overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] transition-transform duration-200 hover:-translate-y-0.5"
               >
-                <span className={`num ${active ? 'text-[var(--accent-text)]' : ''}`}>
-                  {String(idx + 1).padStart(2, '0')}
-                </span>
-                <span>{String(p.title_en).split(' — ')[0]}</span>
-              </button>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] bg-[var(--bg-elevated)] px-5 py-3">
+                  <div className="flex flex-wrap items-center gap-2.5 font-mono-tech text-xs">
+                    <span className="num font-semibold text-[var(--text-muted)]">
+                      {`TICKET #${String(idx + 1).padStart(2, '0')}`}
+                    </span>
+                    <span className="text-[var(--hairline-strong)]">·</span>
+                    <span className="font-semibold text-[var(--text-primary)]">
+                      {isAr ? String(proj.title_ar) : String(proj.title_en)}
+                    </span>
+                    {isPrivate && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-2 py-0.5 text-[10px] font-medium text-[#F59E0B]">
+                        <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                        {isAr ? 'خاص — بدون روابط خارجية' : 'Private — No External Links'}
+                      </span>
+                    )}
+                  </div>
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono-tech text-[11px] font-semibold transition-all duration-200 ${
+                      isFixed
+                        ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-500 scale-100 opacity-100'
+                        : 'border-[#F59E0B]/45 bg-[#F59E0B]/12 text-[#F59E0B] scale-95 opacity-90'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`h-1.5 w-1.5 rounded-full ${isFixed ? 'bg-emerald-500' : 'bg-[#F59E0B]'}`}
+                    />
+                    {isFixed ? (isAr ? 'تم الإصلاح' : 'Fixed') : (isAr ? 'مفتوحة' : 'Open')}
+                  </span>
+                </div>
+
+                <div className="grid items-stretch gap-6 p-5 sm:p-6 lg:grid-cols-12">
+                  <div className="lg:col-span-5">
+                    {slug === 'smart-cash-gateway' ? (
+                      <SmartCashArchitectureVisual />
+                    ) : slug === 'larose-js' ? (
+                      <LaRoseLibraryVisual />
+                    ) : proj.previewImage ? (
+                      <div className="overflow-hidden rounded-xl border border-[var(--hairline)] bg-[#06080C]">
+                        <img
+                          src={`${baseUrl}${String(proj.previewImage).replace(/^\//, '')}`}
+                          alt={String(proj.title_en)}
+                          loading="lazy"
+                          className="aspect-[16/10] w-full object-cover object-top"
+                        />
+                      </div>
+                    ) : (
+                      <SmartCashArchitectureVisual />
+                    )}
+                  </div>
+
+                  <div className="flex flex-col justify-between gap-5 lg:col-span-7">
+                    <dl className="grid gap-4 sm:grid-cols-3">
+                      <div className="space-y-1.5 rounded-xl border border-[var(--hairline)] bg-[var(--bg-primary)]/50 p-3.5">
+                        <dt className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[#F59E0B]">
+                          {isAr ? 'المشكلة (Symptom)' : 'Symptom'}
+                        </dt>
+                        <dd className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                          {isAr ? String(proj.problem_ar || proj.summary_ar) : String(proj.problem_en || proj.summary_en)}
+                        </dd>
+                      </div>
+                      <div className="space-y-1.5 rounded-xl border border-[var(--hairline)] bg-[var(--bg-primary)]/50 p-3.5">
+                        <dt className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--accent-text)]">
+                          {isAr ? 'الحل (Fix)' : 'Fix'}
+                        </dt>
+                        <dd className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                          {isAr ? String(proj.solution_ar || '') : String(proj.solution_en || '')}
+                        </dd>
+                      </div>
+                      <div className="space-y-1.5 rounded-xl border border-[var(--hairline)] bg-[var(--bg-primary)]/50 p-3.5">
+                        <dt className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-emerald-500">
+                          {isAr ? 'النتيجة (Result)' : 'Result'}
+                        </dt>
+                        <dd className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                          {isAr ? String(proj.results_ar || proj.summary_ar) : String(proj.results_en || proj.summary_en)}
+                        </dd>
+                      </div>
+                    </dl>
+
+                    <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--hairline)] pt-4">
+                      <p className="font-mono-tech text-[11px] text-[var(--text-muted)]">
+                        {techs.join(' · ')}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-4">
+                        <Link
+                          to={`/projects/${slug}`}
+                          className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)] underline-offset-4 hover:text-[var(--accent-text)] hover:underline"
+                        >
+                          <span>{translations[language].common.viewDetails}</span>
+                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                        {!isPrivate && proj.live_url ? (
+                          <a
+                            href={String(proj.live_url)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-[var(--accent-text)] hover:underline"
+                          >
+                            <span>{translations[language].common.liveDemo}</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </a>
+                        ) : null}
+                        {!isPrivate && proj.repo_url ? (
+                          <a
+                            href={String(proj.repo_url)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--accent-text)]"
+                          >
+                            <span>GitHub</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </a>
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </article>
             );
           })}
         </div>
 
-        {activeProj && (
-          <div className="grid items-center gap-10 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              {activeProj.slug === 'smart-cash-gateway' ? (
-                <SmartCashArchitectureVisual />
-              ) : activeProj.slug === 'larose-js' ? (
-                <LaRoseLibraryVisual />
-              ) : !activeProj.previewImage ? (
-                <SmartCashArchitectureVisual />
-              ) : (
-                <BezelPanel coreClassName="overflow-hidden p-0">
-                  <div className="group bg-[#0A0E17]">
-                    <div className="flex items-center justify-between border-b border-white/10 bg-[#111520] px-4 py-2.5">
-                      <div className="flex gap-1.5" aria-hidden="true">
-                        <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-                        <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-                        <span className="h-2.5 w-2.5 rounded-full bg-[#377DFF]" />
-                      </div>
-                      <span className="truncate px-3 font-mono-tech text-[11px] text-[#8B93A1]">
-                        {String(activeProj.live_url || activeProj.repo_url || activeProj.slug)}
+        {/* Secondary Compact Tickets */}
+        {secondaryTickets.length > 0 && (
+          <div className="mt-6 grid gap-6 md:grid-cols-2">
+            {secondaryTickets.map((proj, idx) => {
+              const slug = String(proj.slug);
+              const isPrivate = proj.visibility === 'private_showcase';
+              const isFixed = Boolean(fixedTickets[slug]);
+              const techs = Array.isArray(proj.technologies) ? proj.technologies : [];
+              return (
+                <article
+                  key={slug}
+                  data-repair-ticket={slug}
+                  className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-5 transition-transform duration-200 hover:-translate-y-0.5"
+                >
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="num font-mono-tech text-xs font-semibold text-[var(--text-muted)]">
+                        {`TICKET #${String(primaryTickets.length + idx + 1).padStart(2, '0')}`}
                       </span>
-                      <span className="shrink-0 font-mono-tech text-[10px] text-[#10B981]">LIVE</span>
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono-tech text-[10px] font-semibold transition-all duration-200 ${
+                          isFixed
+                            ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-500'
+                            : 'border-[#F59E0B]/45 bg-[#F59E0B]/12 text-[#F59E0B]'
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`h-1.5 w-1.5 rounded-full ${isFixed ? 'bg-emerald-500' : 'bg-[#F59E0B]'}`}
+                        />
+                        {isFixed ? (isAr ? 'تم الإصلاح' : 'Fixed') : (isAr ? 'مفتوحة' : 'Open')}
+                      </span>
                     </div>
-                    <div className="overflow-hidden bg-[#06080C]">
-                      <img
-                        src={`${baseUrl}${String(activeProj.previewImage).replace(/^\//, '')}`}
-                        alt={String(activeProj.title_en)}
-                        className="aspect-[16/10] w-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
-                      />
+
+                    {proj.previewImage ? (
+                      <div className="overflow-hidden rounded-xl border border-[var(--hairline)] bg-[#06080C]">
+                        <img
+                          src={`${baseUrl}${String(proj.previewImage).replace(/^\//, '')}`}
+                          alt={String(proj.title_en)}
+                          loading="lazy"
+                          className="aspect-[16/9] w-full object-cover object-top"
+                        />
+                      </div>
+                    ) : null}
+
+                    <h3 className="font-display text-xl font-bold text-[var(--text-primary)]">
+                      {isAr ? String(proj.title_ar) : String(proj.title_en)}
+                    </h3>
+
+                    <dl className="space-y-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                      <div>
+                        <dt className="inline font-mono-tech text-[10px] font-semibold uppercase text-[#F59E0B]">
+                          {isAr ? 'المشكلة: ' : 'Symptom: '}
+                        </dt>
+                        <dd className="inline">
+                          {isAr ? String(proj.problem_ar || proj.summary_ar) : String(proj.problem_en || proj.summary_en)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="inline font-mono-tech text-[10px] font-semibold uppercase text-[var(--accent-text)]">
+                          {isAr ? 'الحل: ' : 'Fix: '}
+                        </dt>
+                        <dd className="inline">
+                          {isAr ? String(proj.solution_ar || '') : String(proj.solution_en || '')}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="inline font-mono-tech text-[10px] font-semibold uppercase text-emerald-500">
+                          {isAr ? 'النتيجة: ' : 'Result: '}
+                        </dt>
+                        <dd className="inline">
+                          {isAr ? String(proj.results_ar || proj.summary_ar) : String(proj.results_en || proj.summary_en)}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-3">
+                    <p className="font-mono-tech text-[10px] text-[var(--text-muted)]">
+                      {techs.slice(0, 4).join(' · ')}
+                    </p>
+                    <div className="flex items-center gap-3">
+                      <Link
+                        to={`/projects/${slug}`}
+                        className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--accent-text)]"
+                      >
+                        <span>{translations[language].common.viewDetails}</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                      {!isPrivate && proj.repo_url ? (
+                        <a
+                          href={String(proj.repo_url)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--accent-text)]"
+                        >
+                          <span>GitHub</span>
+                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </a>
+                      ) : null}
                     </div>
                   </div>
-                </BezelPanel>
-              )}
-            </div>
-
-            <div className="space-y-5 lg:col-span-5">
-              <div className="flex flex-wrap items-center gap-2 font-mono-tech text-xs">
-                <span className="num text-[var(--accent-text)]">
-                  {String(activeProjIdx + 1).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}
-                </span>
-                <span className="text-[var(--text-muted)]">·</span>
-                <span className="uppercase text-[var(--text-muted)]">{String(activeProj.project_status || 'active')}</span>
-                {activeProj.visibility === 'private_showcase' && (
-                  <span className="inline-flex items-center gap-1 text-[var(--accent-secondary)]">
-                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                    Private Overview
-                  </span>
-                )}
-              </div>
-
-              <h3 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
-                {isAr ? String(activeProj.title_ar) : String(activeProj.title_en)}
-              </h3>
-
-              <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-                {isAr ? String(activeProj.summary_ar) : String(activeProj.summary_en)}
-              </p>
-
-              <p className="border-s-2 border-[var(--accent)] ps-4 text-xs leading-relaxed text-[var(--text-muted)]">
-                {isAr ? String(activeProj.solution_ar) : String(activeProj.solution_en)}
-              </p>
-
-              <p className="font-mono-tech text-xs text-[var(--text-muted)]">
-                {(Array.isArray(activeProj.technologies) ? activeProj.technologies : []).join(' · ')}
-              </p>
-
-              <div className="flex flex-wrap items-center gap-4 pt-2">
-                <Link
-                  to={`/projects/${String(activeProj.slug)}`}
-                  className="group inline-flex min-h-11 items-center gap-2 border-b-2 border-[var(--accent)] text-sm font-semibold text-[var(--text-primary)] transition hover:text-[var(--accent-text)]"
-                >
-                  <span>{translations[language].common.viewDetails}</span>
-                  <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
-                </Link>
-                {activeProj.live_url ? (
-                  <a
-                    href={String(activeProj.live_url)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--accent-text)]"
-                  >
-                    <span>Live Demo</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </a>
-                ) : null}
-                {activeProj.repo_url ? (
-                  <a
-                    href={String(activeProj.repo_url)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--accent-text)]"
-                  >
-                    <span>GitHub</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </a>
-                ) : null}
-              </div>
-            </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </section>

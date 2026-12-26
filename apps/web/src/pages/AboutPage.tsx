@@ -12,16 +12,50 @@ import {
   fetchTimelineWithFallback,
   hasLiveBackend,
 } from '../lib/api.js';
+import { gsap, registerMotion } from '../lib/motion.js';
 import { useAppStore } from '../store/useAppStore.js';
 
 export function AboutPage() {
-  const { language } = useAppStore();
+  const { language, reducedMotion } = useAppStore();
   const isAr = language === 'ar';
   const timelineRef = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
-    void timelineRef.current;
-  }, []);
+    const list = timelineRef.current;
+    if (!list) return;
+    const fill = list.querySelector<HTMLElement>('[data-timeline-fill]');
+    if (!fill) return;
+
+    const prefersReduced =
+      reducedMotion ||
+      (typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    if (prefersReduced) {
+      fill.style.transform = 'scaleY(1)';
+      return;
+    }
+
+    registerMotion();
+    const tween = gsap.fromTo(
+      fill,
+      { scaleY: 0 },
+      {
+        scaleY: 1,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: list,
+          start: 'top 76%',
+          end: 'bottom 60%',
+          scrub: true,
+        },
+      },
+    );
+    return () => {
+      tween.scrollTrigger?.kill();
+      tween.kill();
+    };
+  }, [reducedMotion]);
 
   const { data: profileData } = useQuery({ queryKey: ['profile'], queryFn: fetchProfileWithFallback });
   const { data: skillsData } = useQuery({ queryKey: ['skills'], queryFn: fetchSkillsWithFallback });
@@ -204,6 +238,16 @@ export function AboutPage() {
         </SplitHeading>
 
         <ol ref={timelineRef} className="relative space-y-0 border-s border-[var(--hairline-strong)] ps-6 sm:ps-8">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -start-[1px] bottom-0 top-0 w-[2px] overflow-hidden"
+          >
+            <div
+              data-timeline-fill
+              className="h-full w-full origin-top bg-[var(--accent)]"
+              style={{ transform: reducedMotion ? 'scaleY(1)' : 'scaleY(0)' }}
+            />
+          </div>
           {events.map((ev) => (
             <li
               key={String(ev.slug)}
