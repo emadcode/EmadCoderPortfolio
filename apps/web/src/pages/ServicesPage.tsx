@@ -221,31 +221,31 @@ export function ServicesPage() {
             <dl className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
               <div>
                 <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'المعالج' : 'CPU'}</dt>
-                <dd className="text-[var(--text-primary)]">{activeLaptop.specs.cpu}</dd>
+                <dd dir="ltr" className="text-start text-[var(--text-primary)]">{activeLaptop.specs.cpu}</dd>
               </div>
               <div>
                 <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'كرت الشاشة' : 'GPU'}</dt>
-                <dd className="text-[var(--text-primary)]">{activeLaptop.specs.gpu}</dd>
+                <dd dir="ltr" className="text-start text-[var(--text-primary)]">{activeLaptop.specs.gpu}</dd>
               </div>
               <div>
                 <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'الذاكرة' : 'RAM'}</dt>
-                <dd className="text-[var(--text-primary)]">{activeLaptop.specs.ram}</dd>
+                <dd dir="ltr" className="text-start text-[var(--text-primary)]">{activeLaptop.specs.ram}</dd>
               </div>
               <div>
                 <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'التخزين' : 'Storage'}</dt>
-                <dd className="text-[var(--text-primary)]">{activeLaptop.specs.storage}</dd>
+                <dd dir="ltr" className="text-start text-[var(--text-primary)]">{activeLaptop.specs.storage}</dd>
               </div>
               <div>
                 <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'الشاشة' : 'Display'}</dt>
-                <dd className="text-[var(--text-primary)]">{`${activeLaptop.specs.display} · ${activeLaptop.specs.refreshRate}`}</dd>
+                <dd dir="ltr" className="text-start text-[var(--text-primary)]">{`${activeLaptop.specs.display} · ${activeLaptop.specs.refreshRate}`}</dd>
               </div>
               <div>
                 <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'البطارية والوزن' : 'Battery & Weight'}</dt>
-                <dd className="text-[var(--text-primary)]">{`${activeLaptop.specs.battery} · ${activeLaptop.specs.weight}`}</dd>
+                <dd dir="ltr" className="text-start text-[var(--text-primary)]">{`${activeLaptop.specs.battery} · ${activeLaptop.specs.weight}`}</dd>
               </div>
               <div className="sm:col-span-2">
                 <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'المنافذ والتبريد' : 'Ports & Cooling'}</dt>
-                <dd className="text-[var(--text-secondary)]">{`${activeLaptop.specs.ports} — ${activeLaptop.specs.cooling}`}</dd>
+                <dd dir="ltr" className="text-start text-[var(--text-secondary)]">{`${activeLaptop.specs.ports} — ${activeLaptop.specs.cooling}`}</dd>
               </div>
             </dl>
 

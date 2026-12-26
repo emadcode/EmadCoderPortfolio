@@ -33,13 +33,13 @@ const LAPTOP_CAMERA_VIEWS: Record<
 };
 
 const LAPTOP_HOTSPOTS: Array<{ id: LaptopPartId; label: string; pos: [number, number, number] }> = [
-  { id: 'display', label: 'Display', pos: [0, 1.42, -0.48] },
-  { id: 'keyboard', label: 'Keyboard', pos: [-0.1, 0.36, 0.45] },
-  { id: 'ports', label: 'I/O Ports', pos: [1.26, 0.2, 0.12] },
-  { id: 'cooling', label: 'Thermals', pos: [-0.95, 0.44, -0.62] },
-  { id: 'ram', label: 'SO-DIMM RAM', pos: [-0.45, 0.32, 0.02] },
-  { id: 'ssd', label: 'M.2 NVMe', pos: [0.65, 0.32, 0.22] },
-  { id: 'battery', label: 'Battery', pos: [0.02, 0.28, 0.96] },
+  { id: 'display', label: 'Display', pos: [0, 1.48, -0.5] },
+  { id: 'keyboard', label: 'Keyboard', pos: [0.1, 0.34, 0.42] },
+  { id: 'ports', label: 'I/O Ports', pos: [1.18, 0.24, 0.05] },
+  { id: 'cooling', label: 'Thermals', pos: [-0.95, 0.46, -0.58] },
+  { id: 'ram', label: 'SO-DIMM RAM', pos: [-0.52, 0.36, -0.02] },
+  { id: 'ssd', label: 'M.2 NVMe', pos: [0.68, 0.36, 0.2] },
+  { id: 'battery', label: 'Battery', pos: [0, 0.26, 0.92] },
 ];
 
 function SoftLaptopFloorShadow() {
@@ -78,30 +78,20 @@ function LaptopInternalLayout({
   visible: boolean;
   onSelectPart?: (id: LaptopPartId) => void;
 }) {
-  const groupRef = useRef<THREE.Group>(null);
-  const { reducedMotion } = useAppStore();
-
-  useFrame((_, rawDelta) => {
-    if (!groupRef.current) return;
-    const delta = Math.min(rawDelta, 0.05);
-    const targetY = visible ? 0.22 : -0.05;
-    groupRef.current.position.y = THREE.MathUtils.damp(
-      groupRef.current.position.y,
-      targetY,
-      reducedMotion ? 1 : 8,
-      delta,
-    );
-  });
-
   if (!visible) return null;
 
   return (
-    <group ref={groupRef} position={[0, 0.22, 0.1]}>
-      {/* PCB Outline Tray */}
-      <mesh position={[0, 0.02, -0.06]}>
-        <boxGeometry args={[1.68, 0.025, 0.96]} />
-        <meshStandardMaterial color="#0F172A" roughness={0.55} metalness={0.35} transparent opacity={0.92} />
+    <group position={[0, 0.18, 0]}>
+      {/* Mainboard Chassis Frame (Cutaway Reference Schematic) */}
+      <mesh position={[0, 0, 0]} receiveShadow>
+        <boxGeometry args={[2.3, 0.06, 1.56]} />
+        <meshStandardMaterial color="#1E293B" roughness={0.62} metalness={0.45} />
       </mesh>
+      <mesh position={[0, 0.04, -0.14]}>
+        <boxGeometry args={[2.02, 0.03, 0.98]} />
+        <meshStandardMaterial color="#0F172A" roughness={0.5} metalness={0.35} />
+      </mesh>
+
       {/* Dual Cooling Fans + Copper Heatpipes */}
       <group
         onClick={(e) => {
@@ -109,19 +99,33 @@ function LaptopInternalLayout({
           onSelectPart?.('cooling');
         }}
       >
-        <mesh position={[-0.56, 0.05, -0.34]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.17, 0.17, 0.04, 24]} />
-          <meshStandardMaterial color="#334155" metalness={0.75} roughness={0.3} />
+        <mesh position={[-0.64, 0.09, -0.36]}>
+          <cylinderGeometry args={[0.24, 0.24, 0.07, 28]} />
+          <meshStandardMaterial color="#334155" metalness={0.8} roughness={0.28} />
         </mesh>
-        <mesh position={[0.56, 0.05, -0.34]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.17, 0.17, 0.04, 24]} />
-          <meshStandardMaterial color="#334155" metalness={0.75} roughness={0.3} />
+        <mesh position={[0.64, 0.09, -0.36]}>
+          <cylinderGeometry args={[0.24, 0.24, 0.07, 28]} />
+          <meshStandardMaterial color="#334155" metalness={0.8} roughness={0.28} />
         </mesh>
-        <mesh position={[0, 0.055, -0.26]}>
-          <boxGeometry args={[1.06, 0.02, 0.045]} />
-          <meshStandardMaterial color="#C26D3A" metalness={0.88} roughness={0.22} />
+        <mesh position={[0, 0.08, -0.32]}>
+          <boxGeometry args={[1.18, 0.03, 0.07]} />
+          <meshStandardMaterial color="#C26D3A" metalness={0.9} roughness={0.2} />
+        </mesh>
+        <mesh position={[0, 0.08, -0.22]}>
+          <boxGeometry args={[0.92, 0.025, 0.055]} />
+          <meshStandardMaterial color="#B45A28" metalness={0.9} roughness={0.24} />
+        </mesh>
+        {/* CPU / GPU Dies */}
+        <mesh position={[-0.18, 0.095, -0.27]}>
+          <boxGeometry args={[0.24, 0.03, 0.24]} />
+          <meshStandardMaterial color="#94A3B8" metalness={0.92} roughness={0.18} />
+        </mesh>
+        <mesh position={[0.22, 0.095, -0.27]}>
+          <boxGeometry args={[0.22, 0.03, 0.22]} />
+          <meshStandardMaterial color="#94A3B8" metalness={0.92} roughness={0.18} />
         </mesh>
       </group>
+
       {/* Dual SO-DIMM RAM Modules */}
       <group
         onClick={(e) => {
@@ -129,36 +133,38 @@ function LaptopInternalLayout({
           onSelectPart?.('ram');
         }}
       >
-        <mesh position={[-0.22, 0.05, 0.02]}>
-          <boxGeometry args={[0.42, 0.024, 0.13]} />
-          <meshStandardMaterial color="#10B981" metalness={0.35} roughness={0.4} emissive="#10B981" emissiveIntensity={0.25} />
+        <mesh position={[-0.38, 0.08, 0.06]}>
+          <boxGeometry args={[0.56, 0.035, 0.14]} />
+          <meshStandardMaterial color="#10B981" metalness={0.35} roughness={0.4} />
         </mesh>
-        <mesh position={[-0.22, 0.05, 0.19]}>
-          <boxGeometry args={[0.42, 0.024, 0.13]} />
-          <meshStandardMaterial color="#10B981" metalness={0.35} roughness={0.4} emissive="#10B981" emissiveIntensity={0.25} />
+        <mesh position={[-0.38, 0.08, 0.24]}>
+          <boxGeometry args={[0.56, 0.035, 0.14]} />
+          <meshStandardMaterial color="#10B981" metalness={0.35} roughness={0.4} />
         </mesh>
       </group>
-      {/* M.2 NVMe SSD Bay */}
+
+      {/* M.2 2280 NVMe SSD Bay */}
       <mesh
-        position={[0.44, 0.05, 0.08]}
+        position={[0.48, 0.08, 0.14]}
         onClick={(e) => {
           e.stopPropagation();
           onSelectPart?.('ssd');
         }}
       >
-        <boxGeometry args={[0.48, 0.025, 0.14]} />
-        <meshStandardMaterial color="#377DFF" metalness={0.55} roughness={0.3} emissive="#377DFF" emissiveIntensity={0.35} />
+        <boxGeometry args={[0.62, 0.035, 0.18]} />
+        <meshStandardMaterial color="#377DFF" metalness={0.55} roughness={0.3} />
       </mesh>
+
       {/* Lithium-Polymer Battery Pack */}
       <mesh
-        position={[0, 0.045, 0.56]}
+        position={[0, 0.085, 0.56]}
         onClick={(e) => {
           e.stopPropagation();
           onSelectPart?.('battery');
         }}
       >
-        <boxGeometry args={[1.42, 0.045, 0.36]} />
-        <meshStandardMaterial color="#F59E0B" metalness={0.25} roughness={0.5} emissive="#F59E0B" emissiveIntensity={0.18} />
+        <boxGeometry args={[1.82, 0.075, 0.34]} />
+        <meshStandardMaterial color="#D97706" metalness={0.22} roughness={0.5} />
       </mesh>
     </group>
   );
@@ -170,11 +176,9 @@ function LaptopInner({
   onSelectPart,
   showHotspots = false,
   openInternals = false,
-  lidClosed = false,
 }: LaptopDiagnosticSceneProps) {
   const { camera } = useThree();
   const controlsRef = useRef<OrbitControlsImpl>(null);
-  const chassisRef = useRef<THREE.Group>(null);
   const userDragging = useRef(false);
   const goalPos = useRef(new THREE.Vector3(...LAPTOP_CAMERA_VIEWS.overview.pos));
   const goalTarget = useRef(new THREE.Vector3(...LAPTOP_CAMERA_VIEWS.overview.target));
@@ -184,7 +188,7 @@ function LaptopInner({
   const isLight = theme === 'light';
 
   useEffect(() => {
-    const viewKey = openInternals && !selectedPart ? 'internals' : selectedPart ?? 'overview';
+    const viewKey = openInternals ? 'internals' : selectedPart ?? 'overview';
     const v = LAPTOP_CAMERA_VIEWS[viewKey];
     goalPos.current.set(...v.pos);
     goalTarget.current.set(...v.target);
@@ -204,24 +208,11 @@ function LaptopInner({
         transitioning.current = false;
       }
     }
-    if (chassisRef.current) {
-      // Simulate closed-lid transport profile gently without distorting GLB mesh vertices
-      const targetScaleY = lidClosed ? 0.3 : 1.0;
-      const targetPosY = lidClosed ? 0.0 : 0.0;
-      chassisRef.current.scale.y = THREE.MathUtils.damp(
-        chassisRef.current.scale.y,
-        targetScaleY,
-        reducedMotion ? 1 : 6,
-        delta,
-      );
-      chassisRef.current.position.y = THREE.MathUtils.damp(
-        chassisRef.current.position.y,
-        targetPosY,
-        reducedMotion ? 1 : 6,
-        delta,
-      );
-    }
   });
+
+  const activeHotspots = openInternals
+    ? LAPTOP_HOTSPOTS.filter((h) => ['cooling', 'ram', 'ssd', 'battery'].includes(h.id))
+    : LAPTOP_HOTSPOTS.filter((h) => ['display', 'keyboard', 'ports', 'cooling'].includes(h.id));
 
   return (
     <>
@@ -259,7 +250,7 @@ function LaptopInner({
         <SoftLaptopFloorShadow />
       )}
 
-      <group ref={chassisRef}>
+      {!openInternals ? (
         <NormalizedGLBPart
           url={modelVariant === 'gaming' ? HARDWARE_MODELS.laptopGaming : HARDWARE_MODELS.laptopPro}
           targetMaxSize={2.7}
@@ -267,13 +258,12 @@ function LaptopInner({
           rotation={modelVariant === 'gaming' ? [0, -Math.PI * 0.25, 0] : [0, 0, 0]}
           envIntensity={1.65}
         />
-      </group>
-
-      <LaptopInternalLayout visible={openInternals && !lidClosed} onSelectPart={onSelectPart} />
+      ) : (
+        <LaptopInternalLayout visible onSelectPart={onSelectPart} />
+      )}
 
       {showHotspots &&
-        !lidClosed &&
-        LAPTOP_HOTSPOTS.map((h) => {
+        activeHotspots.map((h) => {
           const active = selectedPart === h.id;
           return (
             <Html key={h.id} position={h.pos} center style={{ pointerEvents: 'auto' }}>

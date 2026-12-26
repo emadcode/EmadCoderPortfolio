@@ -1,4 +1,4 @@
-import { Eye, Layers, Laptop, MapPin } from 'lucide-react';
+import { Eye, Layers, MapPin } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { LaptopDiagnosticScene, type LaptopPartId } from './LaptopDiagnosticScene.js';
 import { SceneContainer } from './SceneContainer.js';
@@ -27,7 +27,6 @@ export default function Laptop3DShowroom({
   isAr = false,
 }: Laptop3DShowroomProps) {
   const [openInternals, setOpenInternals] = useState(false);
-  const [lidClosed, setLidClosed] = useState(false);
   const [showHotspots, setShowHotspots] = useState(true);
 
   return (
@@ -60,10 +59,7 @@ export default function Laptop3DShowroom({
           <button
             type="button"
             aria-pressed={openInternals}
-            onClick={() => {
-              setLidClosed(false);
-              setOpenInternals((v) => !v);
-            }}
+            onClick={() => setOpenInternals((v) => !v)}
             className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 font-mono-tech text-[10px] font-medium transition ${
               openInternals
                 ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
@@ -71,23 +67,7 @@ export default function Laptop3DShowroom({
             }`}
           >
             <Layers className="h-3 w-3" aria-hidden="true" />
-            <span>{openInternals ? (isAr ? 'إغلاق الداخل' : 'Hide Internals') : (isAr ? 'المكونات الداخلية' : 'Internals')}</span>
-          </button>
-          <button
-            type="button"
-            aria-pressed={lidClosed}
-            onClick={() => {
-              setOpenInternals(false);
-              setLidClosed((v) => !v);
-            }}
-            className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 font-mono-tech text-[10px] font-medium transition ${
-              lidClosed
-                ? 'border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] text-[var(--accent-secondary)]'
-                : 'border-[var(--hairline-strong)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
-            }`}
-          >
-            <Laptop className="h-3 w-3" aria-hidden="true" />
-            <span>{lidClosed ? (isAr ? 'فتح الغطاء' : 'Open Lid') : (isAr ? 'إغلاق الغطاء' : 'Close Lid')}</span>
+            <span>{openInternals ? (isAr ? 'العودة للهيكل الخارجي' : 'Exterior View') : (isAr ? 'المخطط الداخلي' : 'Internals Cutaway')}</span>
           </button>
           <button
             type="button"
@@ -119,7 +99,6 @@ export default function Laptop3DShowroom({
           onSelectPart={(p) => onSelectPart(p)}
           showHotspots={showHotspots}
           openInternals={openInternals}
-          lidClosed={lidClosed}
         />
       </SceneContainer>
     </div>

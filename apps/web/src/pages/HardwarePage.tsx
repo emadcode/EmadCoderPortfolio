@@ -852,7 +852,7 @@ export function HardwarePage() {
                     {slot.key === 'hdd' ||
                     slot.key === 'fans' ||
                     slot.key === 'accessory' ||
-                    (slot.key === 'cooling' && comp?.specs.coolerType === 'air') ? (
+                    slot.key === 'cooling' ? (
                       <div className="flex h-12 w-16 shrink-0 items-center justify-center rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-elevated)] text-[var(--accent-text)]">
                         {slot.key === 'hdd' ? (
                           <HardDrive className="h-5 w-5" aria-hidden="true" />
