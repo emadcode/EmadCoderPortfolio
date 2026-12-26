@@ -1,10 +1,10 @@
 import { ContactShadows, Environment, Html, OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Suspense, useEffect, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import { useAppStore } from '../../store/useAppStore.js';
 import { pointerEngine } from '../../lib/pointerEngine.js';
+import { useAppStore } from '../../store/useAppStore.js';
 import { HARDWARE_MODELS, NormalizedGLBPart } from './hardwareLoader.js';
 
 export type RigComponentId =
@@ -27,7 +27,14 @@ export interface HardwareShowroomProps {
   onSelectPart?: (id: RigComponentId) => void;
   cameraPreset?: CameraPresetId;
   gpuVariant?: 'fe' | 'trio';
+  gpuLengthMm?: number;
   coolerVariant?: 'air' | 'aio';
+  radiatorMm?: number;
+  ramModules?: number;
+  hasHdd?: boolean;
+  fanCount?: number;
+  isCompactCase?: boolean;
+  swapKey?: string;
   chassisTone?: 'dark' | 'white' | 'graphite';
   rgbColor?: string;
   rgbMode?: 'static' | 'breathing' | 'off';
@@ -35,7 +42,6 @@ export interface HardwareShowroomProps {
   compactMode?: boolean;
 }
 
-// Standing upright tower centered vertically at y = 0 (floor at y = -1.32)
 const CAMERA_PRESETS: Record<Exclude<CameraPresetId, 'closeup'>, { pos: [number, number, number]; target: [number, number, number] }> = {
   hero: { pos: [3.9, 1.35, -4.4], target: [0.0, 0.0, 0.0] },
   front: { pos: [0.0, 0.25, -5.2], target: [0, 0.02, 0] },
@@ -55,7 +61,6 @@ const PART_CAMERA_TARGETS: Record<RigComponentId, { pos: [number, number, number
   psu: { pos: [2.75, -0.68, 0.85], target: [-0.08, -0.82, 0.52] },
 };
 
-// Local coordinates inside upright Meshify C (+Z = REAR I/O & PSU bay, -Z = FRONT mesh, +X = glass side)
 const HOTSPOT_LABELS: Array<{ id: RigComponentId; label: string; pos: [number, number, number] }> = [
   { id: 'cooling', label: 'Cooling', pos: [0.06, 0.96, 0.14] },
   { id: 'cpu', label: 'CPU', pos: [-0.12, 0.66, 0.38] },
@@ -67,6 +72,151 @@ const HOTSPOT_LABELS: Array<{ id: RigComponentId; label: string; pos: [number, n
   { id: 'case', label: 'Case', pos: [-0.08, 0.12, -1.04] },
 ];
 
+function SpinningCaseFan({
+  position,
+  rotation,
+  rgbColor,
+  rgbMode,
+  rgbBrightness,
+  paused,
+}: {
+  position: [number, number, number];
+  rotation: [number, number, number];
+  rgbColor: string;
+  rgbMode: 'static' | 'breathing' | 'off';
+  rgbBrightness: number;
+  paused: boolean;
+}) {
+  const rotorRef = useRef<THREE.Group>(null);
+  const ringMatRef = useRef<THREE.MeshStandardMaterial>(null);
+
+  useFrame((state, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
+    if (rotorRef.current && !paused) {
+      rotorRef.current.rotation.z += delta * 7.2;
+    }
+    if (ringMatRef.current) {
+      const pulse =
+        rgbMode === 'off'
+          ? 0
+          : rgbMode === 'breathing' && !paused
+            ? 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(state.clock.getElapsedTime() * 2.2))
+            : 1;
+      ringMatRef.current.emissive.set(rgbColor);
+      ringMatRef.current.emissiveIntensity = pulse * rgbBrightness * 1.45;
+    }
+  });
+
+  return (
+    <group position={position} rotation={rotation}>
+      {/* Frame housing */}
+      <mesh castShadow>
+        <torusGeometry args={[0.19, 0.025, 10, 28]} />
+        <meshStandardMaterial color="#181C25" roughness={0.5} metalness={0.4} />
+      </mesh>
+      {/* RGB diffuser rim */}
+      <mesh position={[0, 0, 0.015]}>
+        <torusGeometry args={[0.175, 0.01, 8, 28]} />
+        <meshStandardMaterial
+          ref={ringMatRef}
+          color={rgbMode === 'off' ? '#252A36' : rgbColor}
+          emissive={rgbColor}
+          emissiveIntensity={rgbMode === 'off' ? 0 : rgbBrightness}
+          roughness={0.25}
+        />
+      </mesh>
+      {/* Rotating impeller */}
+      <group ref={rotorRef}>
+        <mesh>
+          <cylinderGeometry args={[0.048, 0.048, 0.036, 16]} />
+          <meshStandardMaterial color="#202530" roughness={0.4} metalness={0.55} />
+        </mesh>
+        {Array.from({ length: 7 }).map((_, idx) => {
+          const angle = (idx / 7) * Math.PI * 2;
+          return (
+            <group key={idx} rotation={[0, 0, angle]}>
+              <mesh position={[0.1, 0, 0]} rotation={[0.42, 0, 0]}>
+                <boxGeometry args={[0.12, 0.032, 0.008]} />
+                <meshStandardMaterial color="#2D3545" roughness={0.45} metalness={0.35} />
+              </mesh>
+            </group>
+          );
+        })}
+      </group>
+    </group>
+  );
+}
+
+function BraidedCables({ visible }: { visible: boolean }) {
+  const tubes = useMemo(() => {
+    const curves = [
+      // 24-pin ATX motherboard cable
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.22, -0.7, 0.25),
+        new THREE.Vector3(-0.34, -0.45, -0.32),
+        new THREE.Vector3(-0.3, 0.14, -0.34),
+        new THREE.Vector3(-0.24, 0.22, -0.18),
+      ]),
+      // 8-pin EPS CPU cable
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.32, -0.58, 0.55),
+        new THREE.Vector3(-0.38, 0.25, 0.62),
+        new THREE.Vector3(-0.34, 0.68, 0.54),
+        new THREE.Vector3(-0.26, 0.6, 0.42),
+      ]),
+      // GPU PCIe / 12VHPWR braided power lead
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.04, -0.74, 0.28),
+        new THREE.Vector3(0.08, -0.62, -0.14),
+        new THREE.Vector3(0.24, -0.36, -0.18),
+        new THREE.Vector3(0.2, -0.18, -0.05),
+      ]),
+    ];
+    return curves.map((curve, i) => ({
+      id: i,
+      geo: new THREE.TubeGeometry(curve, 24, i === 0 ? 0.028 : 0.017, 10, false),
+    }));
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      tubes.forEach((t) => t.geo.dispose());
+    };
+  }, [tubes]);
+
+  if (!visible) return null;
+
+  return (
+    <group>
+      {tubes.map((t) => (
+        <mesh key={t.id} geometry={t.geo} castShadow>
+          <meshStandardMaterial color="#151820" roughness={0.82} metalness={0.18} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function SecondaryHddDrive({ position }: { position: [number, number, number] }) {
+  return (
+    <group position={position}>
+      <mesh castShadow receiveShadow>
+        <boxGeometry args={[0.38, 0.11, 0.52]} />
+        <meshStandardMaterial color="#1D222B" roughness={0.45} metalness={0.75} />
+      </mesh>
+      <mesh position={[0, 0.058, 0]}>
+        <boxGeometry args={[0.32, 0.01, 0.42]} />
+        <meshStandardMaterial color="#334155" roughness={0.35} metalness={0.85} />
+      </mesh>
+      {/* Label strip */}
+      <mesh position={[0, 0.064, -0.04]}>
+        <planeGeometry args={[0.26, 0.2]} />
+        <meshStandardMaterial color="#CBD5E1" roughness={0.65} />
+      </mesh>
+    </group>
+  );
+}
+
 function HardwareShowroomInner({
   exploded,
   glassRemoved = false,
@@ -75,7 +225,13 @@ function HardwareShowroomInner({
   onSelectPart,
   cameraPreset = 'hero',
   gpuVariant = 'trio',
+  gpuLengthMm = 300,
   coolerVariant = 'aio',
+  radiatorMm = 240,
+  hasHdd = false,
+  fanCount = 3,
+  isCompactCase = false,
+  swapKey = '',
   chassisTone = 'dark',
   rgbColor = '#377DFF',
   rgbMode = 'static',
@@ -93,8 +249,12 @@ function HardwareShowroomInner({
   const gpuRef = useRef<THREE.Group>(null);
   const ramRef = useRef<THREE.Group>(null);
   const ssdRef = useRef<THREE.Group>(null);
+  const hddRef = useRef<THREE.Group>(null);
   const coolerRef = useRef<THREE.Group>(null);
   const psuRef = useRef<THREE.Group>(null);
+
+  const swapPulseRef = useRef(0);
+  const prevSwapKeyRef = useRef(swapKey);
 
   const userDragging = useRef(false);
   const goalPos = useRef(new THREE.Vector3(...CAMERA_PRESETS.hero.pos));
@@ -106,7 +266,21 @@ function HardwareShowroomInner({
   const chassisTint =
     chassisTone === 'white' ? '#CBD5E1' : chassisTone === 'graphite' ? '#64748B' : undefined;
 
+  const gpuTargetSize = Math.max(1.02, Math.min(1.52, (gpuLengthMm / 300) * 1.28));
+  const coolerTargetSize =
+    coolerVariant === 'aio' ? (radiatorMm >= 360 ? 1.28 : 1.02) : 0.56;
+  const towerScale = (compactMode ? 0.94 : 1.0) * (isCompactCase ? 0.9 : 1.0);
+
   useEffect(() => pointerEngine.subscribe(() => {}), []);
+
+  useEffect(() => {
+    if (prevSwapKeyRef.current !== swapKey) {
+      prevSwapKeyRef.current = swapKey;
+      if (!reducedMotion) {
+        swapPulseRef.current = 1.0;
+      }
+    }
+  }, [swapKey, reducedMotion]);
 
   useEffect(() => {
     if (hardwareCameraResetTick === 0) return;
@@ -130,6 +304,12 @@ function HardwareShowroomInner({
     const t = state.clock.getElapsedTime();
     const k = reducedMotion ? 1 : 6.5;
 
+    if (swapPulseRef.current > 0.001) {
+      swapPulseRef.current = THREE.MathUtils.damp(swapPulseRef.current, 0, 5.5, delta);
+    } else {
+      swapPulseRef.current = 0;
+    }
+
     if (transitioningCam.current && !userDragging.current && controlsRef.current) {
       camera.position.lerp(goalPos.current, reducedMotion ? 1 : 1 - Math.exp(-4.8 * delta));
       controlsRef.current.target.lerp(goalTarget.current, reducedMotion ? 1 : 1 - Math.exp(-5.5 * delta));
@@ -142,9 +322,9 @@ function HardwareShowroomInner({
       }
     }
 
-    // Mechanical assembly slide axes in upright tower frame (+X out glass side, +Y up, -Z rear)
     const e = exploded ? 1 : 0;
     const gOut = glassRemoved || exploded ? 1 : 0;
+    const swapOffset = swapPulseRef.current * 0.24;
 
     if (glassRef.current) {
       glassRef.current.position.x = THREE.MathUtils.damp(glassRef.current.position.x, 0.56 + gOut * (e ? 2.15 : 1.15), k, delta);
@@ -154,7 +334,7 @@ function HardwareShowroomInner({
       moboRef.current.position.x = THREE.MathUtils.damp(moboRef.current.position.x, -0.34 + e * 0.45, k, delta);
     }
     if (cpuRef.current) {
-      cpuRef.current.position.x = THREE.MathUtils.damp(cpuRef.current.position.x, -0.24 + e * 0.92, k, delta);
+      cpuRef.current.position.x = THREE.MathUtils.damp(cpuRef.current.position.x, -0.24 + e * 0.92 + swapOffset * 0.5, k, delta);
     }
     if (ramRef.current) {
       ramRef.current.position.x = THREE.MathUtils.damp(ramRef.current.position.x, -0.18 + e * 1.18, k, delta);
@@ -162,12 +342,20 @@ function HardwareShowroomInner({
     if (ssdRef.current) {
       ssdRef.current.position.x = THREE.MathUtils.damp(ssdRef.current.position.x, -0.24 + e * 1.05, k, delta);
     }
+    if (hddRef.current) {
+      hddRef.current.position.z = THREE.MathUtils.damp(hddRef.current.position.z, -0.32 - e * 0.72, k, delta);
+    }
     if (gpuRef.current) {
-      gpuRef.current.position.x = THREE.MathUtils.damp(gpuRef.current.position.x, 0.06 + e * 1.55, k, delta);
+      gpuRef.current.position.x = THREE.MathUtils.damp(gpuRef.current.position.x, 0.06 + e * 1.55 + swapOffset, k, delta);
     }
     if (coolerRef.current) {
       coolerRef.current.position.x = THREE.MathUtils.damp(coolerRef.current.position.x, 0.0 + e * (coolerVariant === 'aio' ? 0.45 : 1.25), k, delta);
-      coolerRef.current.position.y = THREE.MathUtils.damp(coolerRef.current.position.y, (coolerVariant === 'aio' ? 0.86 : 0.46) + e * (coolerVariant === 'aio' ? 0.36 : 0.18), k, delta);
+      coolerRef.current.position.y = THREE.MathUtils.damp(
+        coolerRef.current.position.y,
+        (coolerVariant === 'aio' ? 0.86 : 0.46) + e * (coolerVariant === 'aio' ? 0.36 : 0.18) + swapOffset * 0.45,
+        k,
+        delta,
+      );
     }
     if (psuRef.current) {
       psuRef.current.position.z = THREE.MathUtils.damp(psuRef.current.position.z, 0.56 + e * 1.15, k, delta);
@@ -195,6 +383,16 @@ function HardwareShowroomInner({
     onSelectPart?.(id);
   };
 
+  const fanPositions: Array<{ pos: [number, number, number]; rot: [number, number, number] }> = [
+    { pos: [0, 0.35, -0.84], rot: [0, 0, 0] },
+    { pos: [0, -0.05, -0.84], rot: [0, 0, 0] },
+    { pos: [0, -0.45, -0.84], rot: [0, 0, 0] },
+    { pos: [0, 0.48, 0.82], rot: [0, Math.PI, 0] },
+    { pos: [0, 0.94, 0.36], rot: [Math.PI / 2, 0, 0] },
+    { pos: [0, 0.94, -0.14], rot: [Math.PI / 2, 0, 0] },
+  ];
+  const visibleFans = fanCount > 0 ? fanPositions.slice(0, Math.min(6, fanCount)) : [];
+
   return (
     <>
       <OrbitControls
@@ -213,7 +411,6 @@ function HardwareShowroomInner({
         }}
       />
 
-      {/* Balanced Studio Lighting + HDRI */}
       <Environment preset="studio" environmentIntensity={isLight ? 1.1 : 0.92} />
       <hemisphereLight args={[isLight ? '#FFFFFF' : '#E2E8F0', isLight ? '#CBD5E1' : '#1E293B', isLight ? 1.3 : 1.0]} />
       <directionalLight
@@ -227,7 +424,6 @@ function HardwareShowroomInner({
       <pointLight ref={studioAccentRef} position={[3.2, 0.8, 2.5]} intensity={2.0} color="#F8FAFC" distance={9} />
       <pointLight ref={rgbLightRef} position={[0.18, 0.35, 0.08]} intensity={3.2} color={rgbColor} distance={4.8} />
 
-      {/* Subtle Non-Reflective Ground Shadows (zero glaring white slab!) */}
       <ContactShadows
         position={[0, -1.28, 0]}
         opacity={isLight ? 0.38 : 0.72}
@@ -237,13 +433,8 @@ function HardwareShowroomInner({
         color={isLight ? '#334155' : '#000000'}
       />
 
-      {/* =================================================================
-          UPRIGHT REAL CC-BY-4.0 PC HARDWARE ASSEMBLY
-          case-meshify.glb has: top=-X, bottom=+X, open glass=+Y, front=+Z/-Z
-          Rotating [0, 0, -Math.PI/2] stands it 100% upright facing +X open!
-         ================================================================= */}
-      <group position={[0, 0, 0]} scale={compactMode ? 0.94 : 1.0}>
-        {/* 1. Real Fractal Design Meshify C Chassis — stood upright! */}
+      <group position={[0, 0, 0]} scale={towerScale}>
+        {/* 1. Chassis */}
         <NormalizedGLBPart
           url={HARDWARE_MODELS.caseMeshify}
           targetMaxSize={2.55}
@@ -254,7 +445,7 @@ function HardwareShowroomInner({
           onClick={handleSelect('case')}
         />
 
-        {/* 2. Real Asus Strix B550-F Gaming Motherboard — flush against rear I/O cutout (+Z) */}
+        {/* 2. Motherboard */}
         <group ref={moboRef} position={[-0.34, 0.22, 0.22]}>
           <NormalizedGLBPart
             url={HARDWARE_MODELS.motherboardStrix}
@@ -266,7 +457,7 @@ function HardwareShowroomInner({
           />
         </group>
 
-        {/* 3. Real PC CPU Processor — seated upright on socket */}
+        {/* 3. CPU */}
         <group ref={cpuRef} position={[-0.24, 0.44, 0.2]}>
           <NormalizedGLBPart
             url={HARDWARE_MODELS.cpuProcessor}
@@ -278,7 +469,7 @@ function HardwareShowroomInner({
           />
         </group>
 
-        {/* 4. Real Corsair Vengeance RGB Pro RAM — standing vertically in DIMM slots */}
+        {/* 4. RAM */}
         <group ref={ramRef} position={[-0.18, 0.44, -0.06]} rotation={[Math.PI / 2, 0, 0]}>
           <NormalizedGLBPart
             url={HARDWARE_MODELS.ramVengeance}
@@ -292,7 +483,7 @@ function HardwareShowroomInner({
           />
         </group>
 
-        {/* 5. Real Samsung 990 Pro M.2 NVMe SSD — mounted horizontally on board */}
+        {/* 5. Primary NVMe SSD */}
         <group ref={ssdRef} position={[-0.24, 0.08, 0.1]}>
           <NormalizedGLBPart
             url={HARDWARE_MODELS.ssd990Pro}
@@ -304,11 +495,18 @@ function HardwareShowroomInner({
           />
         </group>
 
-        {/* 6. Real Graphics Card — exact horizontal PCIe mount (fans -Y, backplate +Y, length Z, logo +X) */}
+        {/* 6. Secondary 3.5" SATA HDD (when selected) */}
+        {hasHdd && (
+          <group ref={hddRef} position={[-0.12, -0.84, -0.32]}>
+            <SecondaryHddDrive position={[0, 0, 0]} />
+          </group>
+        )}
+
+        {/* 7. Graphics Card (length-scaled to real mm!) */}
         <group ref={gpuRef} position={[-0.04, -0.18, 0.22]}>
           <NormalizedGLBPart
             url={gpuVariant === 'trio' ? HARDWARE_MODELS.gpuTrio : HARDWARE_MODELS.gpuFe}
-            targetMaxSize={1.3}
+            targetMaxSize={gpuTargetSize}
             rotation={gpuVariant === 'trio' ? [Math.PI, 0, 0] : [0, -Math.PI / 2, 0]}
             selected={selectedPart === 'gpu'}
             envIntensity={1.75}
@@ -316,11 +514,11 @@ function HardwareShowroomInner({
           />
         </group>
 
-        {/* 7. Real CPU Cooling — Liquid AIO tucked inside top roof or Air Cooler over CPU */}
+        {/* 8. CPU Cooling (Air or AIO 240/360) */}
         <group ref={coolerRef} position={[0.0, coolerVariant === 'aio' ? 0.86 : 0.46, 0.1]}>
           <NormalizedGLBPart
             url={coolerVariant === 'aio' ? HARDWARE_MODELS.coolerAio : HARDWARE_MODELS.coolerAir}
-            targetMaxSize={coolerVariant === 'aio' ? 1.08 : 0.56}
+            targetMaxSize={coolerTargetSize}
             rotation={coolerVariant === 'aio' ? [0, Math.PI / 2, 0] : [0, 0, -Math.PI / 2]}
             selected={selectedPart === 'cooling'}
             envIntensity={1.7}
@@ -328,7 +526,7 @@ function HardwareShowroomInner({
           />
         </group>
 
-        {/* 8. Real Modular ATX PSU — tucked cleanly inside rear bottom bay (+Z) */}
+        {/* 9. Modular ATX PSU */}
         <group ref={psuRef} position={[-0.08, -0.82, 0.56]}>
           <NormalizedGLBPart
             url={HARDWARE_MODELS.psuAtx}
@@ -340,7 +538,23 @@ function HardwareShowroomInner({
           />
         </group>
 
-        {/* 9. Physical Tempered Glass Side Panel (upright along +X) */}
+        {/* 10. Spinning 120mm RGB Case Fans */}
+        {visibleFans.map((fan, idx) => (
+          <SpinningCaseFan
+            key={idx}
+            position={fan.pos}
+            rotation={fan.rot}
+            rgbColor={rgbColor}
+            rgbMode={rgbMode}
+            rgbBrightness={rgbBrightness}
+            paused={reducedMotion}
+          />
+        ))}
+
+        {/* 11. Internal Braided Power Cables */}
+        <BraidedCables visible={!exploded} />
+
+        {/* 12. Tempered Glass Side Panel */}
         <group ref={glassRef} position={[0.56, 0.04, 0]}>
           <mesh onClick={handleSelect('case')} visible={!glassRemoved || exploded}>
             <boxGeometry args={[0.024, 2.18, 2.04]} />
@@ -361,7 +575,6 @@ function HardwareShowroomInner({
           </lineSegments>
         </group>
 
-        {/* Clean tiny fixed-size hotspots (NO distanceFactor!) */}
         {showHotspots && !compactMode &&
           HOTSPOT_LABELS.map((h) => {
             const active = selectedPart === h.id;
