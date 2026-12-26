@@ -1,14 +1,27 @@
 import { z } from 'zod';
+import type {
+  ComponentComparisonRow,
+  EgyptianLaptopProduct,
+  PCCompatibilityResult,
+  PCComponentSpec,
+  PCWorkloadId,
+} from './pcCompatibility.js';
 import {
   comparePCComponents,
   recommendBuildByBudgetAndWorkload,
   validatePCCompatibility,
-  type ComponentComparisonRow,
-  type PCCompatibilityResult,
-  type PCComponentSpec,
-  type PCWorkloadId,
 } from './pcCompatibility.js';
-import { PC_BUILD_CATEGORIES, VERIFIED_PC_COMPONENTS, VERIFIED_PROFILE } from './seedData.js';
+import { EGYPTIAN_MARKET_LAPTOPS, PC_BUILD_CATEGORIES, VERIFIED_PC_COMPONENTS, VERIFIED_PROFILE } from './seedData.js';
+
+export type EcoVoiceProviderId = 'gemini_live' | 'elevenlabs' | 'browser_fallback';
+
+export const GEMINI_LIVE_VOICES = [
+  { id: 'Charon', name: 'Charon', gender: 'male', noteEn: 'Informative, calm baritone suitable for technical guides', noteAr: 'صوت رجالي هادئ ومناسب للشرح التقني' },
+  { id: 'Puck', name: 'Puck', gender: 'male', noteEn: 'Upbeat, conversational natural pacing', noteAr: 'نبرة محادثة حيوية وطبيعية' },
+  { id: 'Fenrir', name: 'Fenrir', gender: 'male', noteEn: 'Clear, expressive voice for demos', noteAr: 'صوت واضح ومعبّر للعروض التفاعلية' },
+  { id: 'Kore', name: 'Kore', gender: 'female', noteEn: 'Firm, balanced assistant delivery', noteAr: 'صوت نسائي متزن وواضح' },
+  { id: 'Aoede', name: 'Aoede', gender: 'female', noteEn: 'Warm, relaxed conversational cadence', noteAr: 'نبرة دافئة وهادئة للمحادثات' },
+] as const;
 
 export const EcoVoiceProfileSchema = z.enum([
   'ar-eg-male',
@@ -236,6 +249,10 @@ export const EcoToolActionSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('reset_3d_camera'),
     scene: z.enum(['hardware', 'hero']),
+  }),
+  z.object({
+    type: z.literal('highlight_3d_part'),
+    part: z.enum(['cpu', 'gpu', 'motherboard', 'ram', 'storage', 'psu', 'case', 'cooling']),
   }),
 ]);
 export type EcoToolAction = z.infer<typeof EcoToolActionSchema>;
@@ -533,5 +550,59 @@ export function suggestUpgradeQuery(
       'Upgrade checklist: (1) Move OS to a PCIe NVMe SSD first, (2) upgrade RAM to 32GB dual-channel if multitasking, (3) verify PSU wattage & case GPU length before swapping graphics cards, and (4) confirm socket + BIOS revision before CPU upgrades. Share your current CPU, GPU, PSU, and RAM for exact checks.',
     noteAr:
       'أولوية الترقية الآمنة: (1) نقل النظام لقرص NVMe SSD، (2) رفع الرام إلى 32GB، (3) التأكد من قدرة الباور سبلاي وطول الكيس قبل تغيير كرت الشاشة، (4) مراجعة المقبس وBIOS قبل ترقية المعالج. ابعتلي قطع جهازك الحالية لفحص دقيق.',
+  };
+}
+
+export function compareLaptopsQuery(
+  query: string,
+  laptops: EgyptianLaptopProduct[] = EGYPTIAN_MARKET_LAPTOPS,
+): {
+  found: boolean;
+  laptopA?: EgyptianLaptopProduct;
+  laptopB?: EgyptianLaptopProduct;
+  rows: ComponentComparisonRow[];
+  noteEn: string;
+  noteAr: string;
+} {
+  const q = query.toLowerCase();
+  const matched: EgyptianLaptopProduct[] = [];
+  for (const lap of laptops) {
+    const tokens = [
+      lap.modelNumber.toLowerCase(),
+      ...lap.name
+        .toLowerCase()
+        .replace(/[()"']/g, ' ')
+        .split(/\s+/)
+        .filter((t) => t.length >= 3 && !['lenovo', 'dell', 'asus', 'msi', 'apple', 'gen', 'gaming', 'rtx', 'core', 'refurbished', 'workstation'].includes(t)),
+    ];
+    if (tokens.some((t) => q.includes(t))) {
+      if (!matched.some((m) => m.id === lap.id)) matched.push(lap);
+    }
+  }
+  if (matched.length < 2) {
+    return {
+      found: false,
+      rows: [],
+      noteEn: 'Name two laptops from the catalog (e.g. "Compare LOQ vs TUF" or "Compare Latitude vs ThinkPad E14").',
+      noteAr: 'اذكر موديلين من القائمة للمقارنة (مثال: "قارن LOQ و TUF").',
+    };
+  }
+  const [a, b] = matched;
+  const rows: ComponentComparisonRow[] = [
+    { labelEn: 'CPU', labelAr: 'المعالج', valueA: a.specs.cpu, valueB: b.specs.cpu },
+    { labelEn: 'GPU', labelAr: 'كرت الشاشة', valueA: a.specs.gpu, valueB: b.specs.gpu },
+    { labelEn: 'RAM', labelAr: 'الذاكرة', valueA: a.specs.ram, valueB: b.specs.ram },
+    { labelEn: 'Storage', labelAr: 'التخزين', valueA: a.specs.storage, valueB: b.specs.storage },
+    { labelEn: 'Display', labelAr: 'الشاشة', valueA: `${a.specs.display} (${a.specs.refreshRate})`, valueB: `${b.specs.display} (${b.specs.refreshRate})` },
+    { labelEn: 'Battery', labelAr: 'البطارية', valueA: a.specs.battery, valueB: b.specs.battery },
+    { labelEn: 'Weight', labelAr: 'الوزن', valueA: a.specs.weight, valueB: b.specs.weight },
+  ];
+  return {
+    found: true,
+    laptopA: a,
+    laptopB: b,
+    rows,
+    noteEn: 'Verified manufacturer specs only — live Egypt prices shown when synced from authorized feeds.',
+    noteAr: 'مقارنة مواصفات رسمية مؤكدة فقط — الأسعار المباشرة تُعرض عند توفر مزود معتمد.',
   };
 }

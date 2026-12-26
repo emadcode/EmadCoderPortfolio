@@ -3,6 +3,7 @@ import {
   AnalyticsEventSchema,
   ContactRequestSchema,
   EGYPTIAN_HARDWARE_RETAILERS,
+  GEMINI_LIVE_VOICES,
   PC_BUILD_CATEGORIES,
   PCBuildRequestSchema,
   ServiceRequestSchema,
@@ -26,6 +27,11 @@ import {
   getEnrichedLaptopCatalog,
   getHardwareSyncOverview,
 } from '../services/amazonPricing.js';
+import {
+  createGeminiLiveEphemeralSession,
+  DEFAULT_GEMINI_LIVE_MODEL,
+  isGeminiLiveConfigured,
+} from '../services/geminiLive.js';
 import { getGitHubMonitorData } from '../services/github.js';
 import type { AppVariables, EnvBindings } from '../types.js';
 
@@ -473,7 +479,15 @@ publicRoutes.get('/assistant/config', async (c) => {
     ok: true,
     config: {
       ...config,
-      voiceProvider: isElevenLabsConfigured(c.env) ? 'elevenlabs' : 'browser_fallback',
+      voiceProvider: isGeminiLiveConfigured(c.env)
+        ? 'gemini_live'
+        : isElevenLabsConfigured(c.env)
+          ? 'elevenlabs'
+          : 'browser_fallback',
+      availableVoiceProviders: ['gemini_live', 'elevenlabs', 'browser_fallback'],
+      geminiLiveConfigured: isGeminiLiveConfigured(c.env),
+      geminiLiveModel: c.env.GEMINI_LIVE_MODEL || DEFAULT_GEMINI_LIVE_MODEL,
+      geminiVoices: GEMINI_LIVE_VOICES,
       elevenlabsConfigured: isElevenLabsConfigured(c.env),
       elevenlabsAgentConfigured: isElevenLabsAgentConfigured(c.env),
       studio: {
@@ -520,6 +534,26 @@ publicRoutes.post('/assistant/speak', async (c) => {
     voiceId: body.voiceId,
     modelId: body.modelId,
   });
+});
+
+publicRoutes.post('/assistant/gemini-live-session', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:gem_sess:${ipHash}`, 10, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Too many Gemini Live session requests.' }, 429);
+  }
+  const setting = await c.env.DB.prepare("SELECT value_json FROM site_settings WHERE key = 'assistant_enabled'")
+    .first<{ value_json: string }>();
+  if (setting && JSON.parse(setting.value_json) === false) {
+    return c.json({ ok: false, error: 'ASSISTANT_DISABLED', message: 'AI Assistant is currently disabled.' }, 503);
+  }
+  const body = (await c.req.json().catch(() => ({}))) as { voiceName?: string; language?: string };
+  const res = await createGeminiLiveEphemeralSession(c.env, body);
+  if (!res.ok) {
+    return c.json({ ok: false, error: res.error, message: res.message }, res.status);
+  }
+  return c.json(res);
 });
 
 publicRoutes.post('/assistant/elevenlabs-session', async (c) => {

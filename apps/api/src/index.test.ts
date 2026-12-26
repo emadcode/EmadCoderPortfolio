@@ -594,5 +594,25 @@ describe('EmadCoder Portfolio API v1', () => {
     const lapJson = (await lapRes.json()) as { laptops: unknown[]; retailers: unknown[] };
     expect(lapJson.laptops.length).toBe(10);
     expect(lapJson.retailers.length).toBe(7);
+
+    // 6. Gemini Live API honest unconfigured state & admin test route
+    const gemCfg = await app.request('/api/v1/assistant/config', {}, env);
+    const gemCfgJson = (await gemCfg.json()) as {
+      config: { geminiLiveConfigured: boolean; availableVoiceProviders: string[] };
+    };
+    expect(gemCfgJson.config.geminiLiveConfigured).toBe(false);
+    expect(gemCfgJson.config.availableVoiceProviders).toContain('gemini_live');
+
+    const gemSess = await app.request('/api/v1/assistant/gemini-live-session', { method: 'POST' }, env);
+    expect(gemSess.status).toBe(503);
+    const gemSessJson = (await gemSess.json()) as { error: string };
+    expect(gemSessJson.error).toBe('GEMINI_NOT_CONFIGURED');
+
+    const gemAdmin = await app.request(
+      '/api/v1/admin/eco/test-gemini',
+      { method: 'POST', headers: { Cookie: cookie, 'X-CSRF-Token': loginData.csrfToken } },
+      env,
+    );
+    expect(gemAdmin.status).toBe(503);
   });
 });

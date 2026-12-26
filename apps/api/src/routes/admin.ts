@@ -18,6 +18,7 @@ import {
   streamElevenLabsTTS,
   testElevenLabsConnection,
 } from '../services/elevenlabs.js';
+import { testGeminiLiveConnection } from '../services/geminiLive.js';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import {
@@ -933,6 +934,11 @@ adminRoutes.get('/eco/voices', requireAdmin, async (c) => {
 
 adminRoutes.post('/eco/test-connection', requireAdmin, async (c) => {
   const res = await testElevenLabsConnection(c.env);
+  return c.json(res, res.ok ? 200 : res.configured ? 502 : 503);
+});
+
+adminRoutes.post('/eco/test-gemini', requireAdmin, async (c) => {
+  const res = await testGeminiLiveConnection(c.env);
   return c.json(res, res.ok ? 200 : res.configured ? 502 : 503);
 });
 
