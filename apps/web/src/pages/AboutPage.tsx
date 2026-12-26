@@ -157,14 +157,12 @@ export function AboutPage() {
                 ].map((item, idx) => (
                   <li
                     key={idx}
-                    className={`flex items-center gap-3 transition-colors duration-300 ${
-                      stageStep >= idx ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)] opacity-50'
-                    }`}
+                    className={`flex items-center gap-3 transition-colors duration-300 ${stageStep >= idx ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)] opacity-50'
+                      }`}
                   >
                     <span
-                      className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-300 ${
-                        stageStep >= idx ? 'bg-[var(--accent)]' : 'bg-[var(--hairline-strong)]'
-                      }`}
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-300 ${stageStep >= idx ? 'bg-[var(--accent)]' : 'bg-[var(--hairline-strong)]'
+                        }`}
                     />
                     <span>{isAr ? item.ar : item.en}</span>
                   </li>
@@ -293,7 +291,11 @@ export function AboutPage() {
                   {isAr ? String(ed.institution_ar) : String(ed.institution_en)}
                 </p>
                 <span className="inline-block rounded-full border border-[var(--hairline-strong)] px-2.5 py-0.5 font-mono-tech text-[10px] text-[var(--text-muted)]">
-                  {String(ed.verification_status)}
+                  {String(ed.verification_status) === 'completed'
+                    ? isAr ? 'مكتمل' : 'Completed'
+                    : String(ed.verification_status) === 'in_verification'
+                      ? isAr ? 'قيد التحقق' : 'Pending Verification'
+                      : String(ed.verification_status).replace(/_/g, ' ')}
                 </span>
               </div>
               <div className="max-w-2xl space-y-2 md:col-span-8">

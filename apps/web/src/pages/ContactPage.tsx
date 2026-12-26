@@ -18,7 +18,7 @@ export function ContactPage() {
     inquiryType: 'general',
     subject: '',
     message: '',
-    consent: true,
+    consent: false,
   });
   const [status, setStatus] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -285,7 +285,7 @@ export function ContactPage() {
             <div className="flex flex-wrap items-center gap-4">
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || !form.consent}
                 className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--accent)] px-7 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)] disabled:opacity-50"
               >
                 <span>

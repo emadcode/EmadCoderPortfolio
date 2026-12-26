@@ -23,7 +23,7 @@ export function HeroStageLoader({ enabled }: HeroStageLoaderProps) {
       setTimedOut(false);
       return;
     }
-    const timer = window.setTimeout(() => setTimedOut(true), 12000);
+    const timer = window.setTimeout(() => setTimedOut(true), 30000);
     return () => window.clearTimeout(timer);
   }, [enabled, active, progress]);
 

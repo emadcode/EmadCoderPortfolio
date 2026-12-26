@@ -618,8 +618,8 @@ export function EcoAssistant() {
         open
           ? expanded
             ? 'fixed inset-3 z-40 sm:inset-8'
-            : 'fixed inset-x-3 bottom-3 z-40 sm:inset-x-auto sm:bottom-5 sm:right-5'
-          : 'fixed bottom-4 right-4 z-40 sm:bottom-5 sm:right-5'
+            : 'fixed inset-x-3 bottom-3 z-40 sm:inset-x-auto sm:bottom-5 sm:end-5'
+          : 'fixed bottom-4 end-4 z-40 sm:bottom-5 sm:end-5'
       }
     >
       {!open ? (
