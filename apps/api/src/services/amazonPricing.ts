@@ -1,4 +1,12 @@
-import { VERIFIED_PC_COMPONENTS, type PCComponentSpec } from '@emadcoder/shared';
+import {
+  EGYPTIAN_HARDWARE_RETAILERS,
+  EGYPTIAN_MARKET_LAPTOPS,
+  VERIFIED_PC_COMPONENTS,
+  type EgyptianLaptopProduct,
+  type EgyptianRetailerId,
+  type PCComponentSpec,
+  type RetailerOffer,
+} from '@emadcoder/shared';
 import { randomTokenHex, validateRetailerUrl } from '../security.js';
 import type { EnvBindings } from '../types.js';
 
@@ -17,6 +25,33 @@ export function buildAmazonEgUrl(name: string, asin?: string): string {
     return `https://www.amazon.eg/dp/${asin.toUpperCase()}`;
   }
   return `https://www.amazon.eg/s?k=${encodeURIComponent(name)}`;
+}
+
+export function buildRetailerSearchUrl(retailer: EgyptianRetailerId, query: string): string {
+  const meta = EGYPTIAN_HARDWARE_RETAILERS.find((r) => r.id === retailer);
+  if (!meta) return buildAmazonEgUrl(query);
+  return meta.searchUrlTemplate.replace('{QUERY}', encodeURIComponent(query));
+}
+
+export async function fetchWithRetry(
+  url: string,
+  init: RequestInit = {},
+  maxRetries = 2,
+): Promise<Response> {
+  let lastErr: unknown;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const res = await fetch(url, init);
+      if (res.status < 500 || attempt === maxRetries) return res;
+      lastErr = new Error(`Upstream HTTP ${res.status}`);
+    } catch (err) {
+      lastErr = err;
+      if (attempt === maxRetries) throw err;
+    }
+    const delayMs = 200 * Math.pow(2, attempt);
+    await new Promise((r) => setTimeout(r, delayMs));
+  }
+  throw lastErr ?? new Error('fetchWithRetry failed');
 }
 
 export interface HardwareSyncOverview {
@@ -132,50 +167,107 @@ export async function getEnrichedHardwareCatalog(db: D1Database): Promise<PCComp
   try {
     const snaps = await db
       .prepare(
-        `SELECT component_id, asin, price_egp, availability, seller, product_url, price_source, fetched_at
+        `SELECT component_id, retailer, asin, price_egp, availability, seller, product_url, price_source, fetched_at
          FROM hardware_price_snapshots
-         WHERE retailer = 'amazon_eg'
          ORDER BY fetched_at DESC, rowid DESC
-         LIMIT 500`,
+         LIMIT 1000`,
       )
       .all<Record<string, unknown>>();
 
-    const grouped = new Map<string, Array<Record<string, unknown>>>();
+    // Group by component_id -> retailer -> ordered snapshot list (exact variant matching)
+    const byCompAndRetailer = new Map<string, Map<string, Array<Record<string, unknown>>>>();
     for (const s of snaps.results ?? []) {
       const id = String(s.component_id);
-      const list = grouped.get(id) ?? [];
+      const retailer = String(s.retailer || 'amazon_eg');
+      let rMap = byCompAndRetailer.get(id);
+      if (!rMap) {
+        rMap = new Map();
+        byCompAndRetailer.set(id, rMap);
+      }
+      const list = rMap.get(retailer) ?? [];
       if (list.length < 10) list.push(s);
-      grouped.set(id, list);
+      rMap.set(retailer, list);
     }
 
     const now = Date.now();
-    for (const [id, list] of grouped.entries()) {
+    for (const [id, rMap] of byCompAndRetailer.entries()) {
       const comp = map.get(id);
-      if (!comp || list.length === 0) continue;
-      const latest = list[0];
-      const prev = list[1];
-      const fetchedAt = String(latest.fetched_at);
-      const parsedTime = Date.parse(fetchedAt.includes('T') ? fetchedAt : `${fetchedAt.replace(' ', 'T')}Z`);
+      if (!comp) continue;
+
+      const retailerOffers: RetailerOffer[] = [];
+      let lowestPrice: number | null = null;
+      let lowestRetailer: string | null = null;
+
+      for (const meta of EGYPTIAN_HARDWARE_RETAILERS) {
+        const list = rMap.get(meta.id);
+        if (!list || list.length === 0) continue;
+        const latest = list[0];
+        const prev = list[1];
+        const fetchedAt = String(latest.fetched_at);
+        const parsedTime = Date.parse(fetchedAt.includes('T') ? fetchedAt : `${fetchedAt.replace(' ', 'T')}Z`);
+        const isStale = Number.isFinite(parsedTime) ? now - parsedTime > STALE_AFTER_MS : false;
+        const priceEgp = Number(latest.price_egp);
+        const prevPrice = prev ? Number(prev.price_egp) : null;
+        const avail: RetailerOffer['availability'] =
+          latest.availability === 'in_stock' || latest.availability === 'out_of_stock'
+            ? latest.availability
+            : 'unavailable';
+        const validPrice = Number.isFinite(priceEgp) && priceEgp > 0 ? priceEgp : null;
+
+        retailerOffers.push({
+          retailer: meta.id,
+          retailerName: meta.shortName,
+          priceEgp: validPrice,
+          availability: avail,
+          seller: String(latest.seller || meta.name),
+          productUrl: String(latest.product_url || '') || buildRetailerSearchUrl(meta.id, comp.name),
+          fetchedAt,
+          isStale,
+          priceDeltaEgp:
+            validPrice !== null && prevPrice !== null && Number.isFinite(prevPrice) ? validPrice - prevPrice : null,
+          priceSource: String(latest.price_source || 'admin_verified'),
+        });
+
+        if (validPrice !== null && avail !== 'out_of_stock' && (lowestPrice === null || validPrice < lowestPrice)) {
+          lowestPrice = validPrice;
+          lowestRetailer = meta.shortName;
+        }
+      }
+
+      const amzList = rMap.get('amazon_eg');
+      const primaryList = amzList ?? rMap.values().next().value;
+      const latest = primaryList?.[0];
+      const prev = primaryList?.[1];
+      const fetchedAt = latest ? String(latest.fetched_at) : null;
+      const parsedTime = fetchedAt
+        ? Date.parse(fetchedAt.includes('T') ? fetchedAt : `${fetchedAt.replace(' ', 'T')}Z`)
+        : NaN;
       const isStale = Number.isFinite(parsedTime) ? now - parsedTime > STALE_AFTER_MS : false;
-      const priceEgp = Number(latest.price_egp);
+      const priceEgp = latest ? Number(latest.price_egp) : NaN;
       const prevPrice = prev ? Number(prev.price_egp) : null;
-      const asin = String(latest.asin || comp.amazonEgAsin || '');
+      const asin = latest ? String(latest.asin || comp.amazonEgAsin || '') : comp.amazonEgAsin || '';
 
       map.set(id, {
         ...comp,
         amazonEgAsin: asin || comp.amazonEgAsin,
-        amazonEgUrl: String(latest.product_url || '') || buildAmazonEgUrl(comp.name, asin || undefined),
-        livePriceEgp: Number.isFinite(priceEgp) && priceEgp > 0 ? priceEgp : null,
+        amazonEgUrl:
+          (amzList?.[0] && String(amzList[0].product_url || '')) ||
+          buildAmazonEgUrl(comp.name, asin || undefined),
+        livePriceEgp: Number.isFinite(priceEgp) && priceEgp > 0 ? priceEgp : lowestPrice,
         priceType: 'live_egp',
         priceStatus: isStale ? 'stale' : 'live',
         availability:
-          latest.availability === 'in_stock' || latest.availability === 'out_of_stock'
+          latest && (latest.availability === 'in_stock' || latest.availability === 'out_of_stock')
             ? latest.availability
             : 'unavailable',
-        seller: String(latest.seller || 'Amazon.eg'),
+        seller: latest ? String(latest.seller || 'Amazon.eg') : comp.seller,
         lastPriceUpdatedAt: fetchedAt,
-        priceDeltaEgp: prevPrice !== null && Number.isFinite(prevPrice) ? priceEgp - prevPrice : null,
-        priceHistory: list
+        priceDeltaEgp:
+          Number.isFinite(priceEgp) && prevPrice !== null && Number.isFinite(prevPrice) ? priceEgp - prevPrice : null,
+        retailerOffers,
+        lowestVerifiedPriceEgp: lowestPrice,
+        lowestVerifiedRetailer: lowestRetailer,
+        priceHistory: (primaryList ?? [])
           .map((item) => ({
             priceEgp: Number(item.price_egp),
             fetchedAt: String(item.fetched_at),
@@ -191,10 +283,103 @@ export async function getEnrichedHardwareCatalog(db: D1Database): Promise<PCComp
   return Array.from(map.values());
 }
 
+export async function getEnrichedLaptopCatalog(db: D1Database): Promise<EgyptianLaptopProduct[]> {
+  const byId = new Map<string, Map<string, Array<Record<string, unknown>>>>();
+  try {
+    const snaps = await db
+      .prepare(
+        `SELECT component_id, retailer, price_egp, availability, seller, product_url, price_source, fetched_at
+         FROM hardware_price_snapshots
+         WHERE component_id LIKE 'lap-%'
+         ORDER BY fetched_at DESC, rowid DESC
+         LIMIT 400`,
+      )
+      .all<Record<string, unknown>>();
+    for (const s of snaps.results ?? []) {
+      const id = String(s.component_id);
+      const r = String(s.retailer || 'amazon_eg');
+      let rMap = byId.get(id);
+      if (!rMap) {
+        rMap = new Map();
+        byId.set(id, rMap);
+      }
+      const list = rMap.get(r) ?? [];
+      if (list.length < 2) list.push(s);
+      rMap.set(r, list);
+    }
+  } catch {
+    // Ignore if table unavailable
+  }
+
+  const now = Date.now();
+  return EGYPTIAN_MARKET_LAPTOPS.map((lap) => {
+    const rMap = byId.get(lap.id);
+    const offers: RetailerOffer[] = [];
+    let lowestPrice: number | null = null;
+    let lowestRetailer: string | null = null;
+
+    for (const meta of EGYPTIAN_HARDWARE_RETAILERS) {
+      const list = rMap?.get(meta.id);
+      const latest = list?.[0];
+      const prev = list?.[1];
+      if (!latest) {
+        offers.push({
+          retailer: meta.id,
+          retailerName: meta.shortName,
+          priceEgp: null,
+          availability: 'unavailable',
+          seller: meta.name,
+          productUrl: buildRetailerSearchUrl(meta.id, `${lap.name} ${lap.modelNumber}`),
+          fetchedAt: null,
+          isStale: false,
+          priceDeltaEgp: null,
+          priceSource: 'direct_link',
+        });
+        continue;
+      }
+      const fetchedAt = String(latest.fetched_at);
+      const parsedTime = Date.parse(fetchedAt.includes('T') ? fetchedAt : `${fetchedAt.replace(' ', 'T')}Z`);
+      const isStale = Number.isFinite(parsedTime) ? now - parsedTime > STALE_AFTER_MS : false;
+      const priceEgp = Number(latest.price_egp);
+      const prevPrice = prev ? Number(prev.price_egp) : null;
+      const validPrice = Number.isFinite(priceEgp) && priceEgp > 0 ? priceEgp : null;
+      const avail: RetailerOffer['availability'] =
+        latest.availability === 'in_stock' || latest.availability === 'out_of_stock'
+          ? latest.availability
+          : 'unavailable';
+      offers.push({
+        retailer: meta.id,
+        retailerName: meta.shortName,
+        priceEgp: validPrice,
+        availability: avail,
+        seller: String(latest.seller || meta.name),
+        productUrl: String(latest.product_url || '') || buildRetailerSearchUrl(meta.id, `${lap.name} ${lap.modelNumber}`),
+        fetchedAt,
+        isStale,
+        priceDeltaEgp:
+          validPrice !== null && prevPrice !== null && Number.isFinite(prevPrice) ? validPrice - prevPrice : null,
+        priceSource: String(latest.price_source || 'admin_verified'),
+      });
+      if (validPrice !== null && avail !== 'out_of_stock' && (lowestPrice === null || validPrice < lowestPrice)) {
+        lowestPrice = validPrice;
+        lowestRetailer = meta.shortName;
+      }
+    }
+
+    return {
+      ...lap,
+      retailerOffers: offers,
+      lowestVerifiedPriceEgp: lowestPrice,
+      lowestVerifiedRetailer: lowestRetailer,
+    };
+  });
+}
+
 export async function recordVerifiedAmazonPrice(
   db: D1Database,
   input: {
     componentId: string;
+    retailer?: EgyptianRetailerId;
     asin?: string;
     priceEgp: number;
     availability: 'in_stock' | 'out_of_stock';
@@ -205,10 +390,17 @@ export async function recordVerifiedAmazonPrice(
 ) {
   const id = `snap-${randomTokenHex(8)}`;
   const fetchedAt = new Date().toISOString();
+  const retailer: EgyptianRetailerId =
+    input.retailer && EGYPTIAN_HARDWARE_RETAILERS.some((r) => r.id === input.retailer)
+      ? input.retailer
+      : 'amazon_eg';
+  const retailerMeta = EGYPTIAN_HARDWARE_RETAILERS.find((r) => r.id === retailer);
   const asin = (input.asin || '').trim().toUpperCase();
   const rawProductUrl =
     input.productUrl?.trim() ||
-    (asin && /^[A-Z0-9]{10}$/.test(asin) ? `https://www.amazon.eg/dp/${asin}` : '');
+    (retailer === 'amazon_eg' && asin && /^[A-Z0-9]{10}$/.test(asin)
+      ? `https://www.amazon.eg/dp/${asin}`
+      : '');
   let productUrl = '';
   if (rawProductUrl) {
     const check = validateRetailerUrl(rawProductUrl);
@@ -222,22 +414,23 @@ export async function recordVerifiedAmazonPrice(
     .prepare(
       `INSERT INTO hardware_price_snapshots
        (id, component_id, retailer, asin, price_egp, currency, availability, seller, product_url, price_source, fetched_at)
-       VALUES (?, ?, 'amazon_eg', ?, ?, 'EGP', ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, 'EGP', ?, ?, ?, ?, ?)`,
     )
     .bind(
       id,
       input.componentId,
+      retailer,
       asin,
       Math.round(input.priceEgp * 100) / 100,
       input.availability,
-      (input.seller || 'Amazon.eg').trim().slice(0, 120),
+      (input.seller || retailerMeta?.name || 'Amazon.eg').trim().slice(0, 120),
       productUrl.slice(0, 300),
       input.priceSource || 'admin_verified',
       fetchedAt,
     )
     .run();
 
-  return { id, fetchedAt, productUrl, asin };
+  return { id, retailer, fetchedAt, productUrl, asin };
 }
 
 export async function getHardwareSyncOverview(

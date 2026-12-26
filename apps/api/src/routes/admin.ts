@@ -471,6 +471,7 @@ adminRoutes.post('/hardware/sync', requireAdmin, async (c) => {
 adminRoutes.post('/hardware/:id/price', requireAdmin, async (c) => {
   const id = c.req.param('id');
   const body = (await c.req.json().catch(() => ({}))) as {
+    retailer?: 'amazon_eg' | '2b_eg' | 'btech_eg' | 'sigma_eg' | 'elbadr_eg' | 'maximum_eg' | 'compumarts_eg';
     asin?: string;
     priceEgp?: number;
     availability?: 'in_stock' | 'out_of_stock';
@@ -489,6 +490,7 @@ adminRoutes.post('/hardware/:id/price', requireAdmin, async (c) => {
   }
   const snap = await recordVerifiedAmazonPrice(c.env.DB, {
     componentId: id,
+    retailer: body.retailer,
     asin: body.asin,
     priceEgp: body.priceEgp,
     availability: body.availability === 'out_of_stock' ? 'out_of_stock' : 'in_stock',
@@ -496,7 +498,8 @@ adminRoutes.post('/hardware/:id/price', requireAdmin, async (c) => {
     productUrl: body.productUrl,
     priceSource: 'admin_verified',
   });
-  await logAudit(c.env.DB, c.get('adminUser')!.email, 'record_amazon_price', 'pc_component', id, {
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'record_retailer_price', 'pc_component', id, {
+    retailer: snap.retailer,
     asin: snap.asin,
     priceEgp: body.priceEgp,
   });

@@ -2,6 +2,7 @@ import {
   AIChatRequestSchema,
   AnalyticsEventSchema,
   ContactRequestSchema,
+  EGYPTIAN_HARDWARE_RETAILERS,
   PC_BUILD_CATEGORIES,
   PCBuildRequestSchema,
   ServiceRequestSchema,
@@ -22,6 +23,7 @@ import {
 } from '../services/elevenlabs.js';
 import {
   getEnrichedHardwareCatalog,
+  getEnrichedLaptopCatalog,
   getHardwareSyncOverview,
 } from '../services/amazonPricing.js';
 import { getGitHubMonitorData } from '../services/github.js';
@@ -142,6 +144,22 @@ publicRoutes.get('/gaming', async (c) => {
 });
 
 import { sendOwnerNotificationEmail } from '../services/email.js';
+
+publicRoutes.get('/market/laptops', async (c) => {
+  const cacheKey = 'market:laptops:v1';
+  if (c.env.CACHE_KV) {
+    const cached = await c.env.CACHE_KV.get(cacheKey);
+    if (cached) {
+      return c.json(JSON.parse(cached));
+    }
+  }
+  const laptops = await getEnrichedLaptopCatalog(c.env.DB);
+  const payload = { ok: true, laptops, retailers: EGYPTIAN_HARDWARE_RETAILERS };
+  if (c.env.CACHE_KV) {
+    await c.env.CACHE_KV.put(cacheKey, JSON.stringify(payload), { expirationTtl: 300 });
+  }
+  return c.json(payload);
+});
 
 publicRoutes.get('/hardware/sync-status', async (c) => {
   const overview = await getHardwareSyncOverview(c.env.DB, c.env);

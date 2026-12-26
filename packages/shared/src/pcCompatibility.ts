@@ -22,6 +22,72 @@ export type PCWorkloadId =
 
 export type PCModelFidelity = 'exact_licensed' | 'dimension_approximation';
 
+export type EgyptianRetailerId =
+  | 'amazon_eg'
+  | '2b_eg'
+  | 'btech_eg'
+  | 'sigma_eg'
+  | 'elbadr_eg'
+  | 'maximum_eg'
+  | 'compumarts_eg';
+
+export interface EgyptianRetailerMeta {
+  id: EgyptianRetailerId;
+  name: string;
+  shortName: string;
+  domain: string;
+  searchUrlTemplate: string;
+  integrationStatus: 'authorized_api_ready' | 'manual_or_feed_verified';
+  noteEn: string;
+  noteAr: string;
+}
+
+export interface RetailerOffer {
+  retailer: EgyptianRetailerId;
+  retailerName: string;
+  priceEgp: number | null;
+  availability: 'in_stock' | 'out_of_stock' | 'unavailable';
+  seller: string;
+  productUrl: string;
+  fetchedAt: string | null;
+  isStale: boolean;
+  priceDeltaEgp: number | null;
+  priceSource: string;
+}
+
+export interface EgyptianLaptopProduct {
+  id: string;
+  modelNumber: string;
+  brand: string;
+  name: string;
+  category: 'business' | 'gaming' | 'thin_light' | 'workstation' | 'budget' | 'refurbished';
+  condition: 'new' | 'refurbished';
+  modelVariant: 'gaming' | 'pro';
+  modelFidelity: 'chassis_approximation';
+  image: string;
+  manufacturerUrl: string;
+  accentColor: string;
+  specs: {
+    cpu: string;
+    gpu: string;
+    ram: string;
+    storage: string;
+    display: string;
+    refreshRate: string;
+    battery: string;
+    ports: string;
+    cooling: string;
+    weight: string;
+  };
+  upgradeabilityEn: string;
+  upgradeabilityAr: string;
+  warrantyNoteEn: string;
+  warrantyNoteAr: string;
+  retailerOffers?: RetailerOffer[];
+  lowestVerifiedPriceEgp?: number | null;
+  lowestVerifiedRetailer?: string | null;
+}
+
 export interface PCComponentPriceHistoryPoint {
   priceEgp: number;
   fetchedAt: string;
@@ -47,8 +113,12 @@ export interface PCComponentSpec {
     width?: number;
     height?: number;
   };
-  /** Live synced Amazon.eg price or admin-verified snapshot. Null when unavailable. */
+  /** Live synced price or admin-verified snapshot. Null when unavailable. */
   livePriceEgp?: number | null;
+  /** Multi-retailer verified Egyptian offers (empty when no authorized feed/snapshot exists). */
+  retailerOffers?: RetailerOffer[];
+  lowestVerifiedPriceEgp?: number | null;
+  lowestVerifiedRetailer?: string | null;
   /** Optional explicit price override used by tests/custom quotes only. */
   estimatedPriceEgp?: number;
   priceType?: 'estimated_egp' | 'live_egp';

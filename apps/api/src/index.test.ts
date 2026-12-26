@@ -556,5 +556,43 @@ describe('EmadCoder Portfolio API v1', () => {
     expect(ssrfRes.status).toBe(400);
     const ssrfJson = (await ssrfRes.json()) as { error: string };
     expect(ssrfJson.error).toBe('INVALID_RETAILER_URL');
+
+    // 5. Multi-retailer Egyptian price comparison & laptop market endpoint
+    const sigmaRes = await app.request(
+      '/api/v1/admin/hardware/gpu-rtx-4070-super/price',
+      {
+        method: 'POST',
+        headers: { Cookie: cookie, 'X-CSRF-Token': loginData.csrfToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          retailer: 'sigma_eg',
+          priceEgp: 34200,
+          availability: 'in_stock',
+          seller: 'Sigma Computer',
+          productUrl: 'https://www.sigma-computer.com/item?id=rtx4070s',
+        }),
+      },
+      env,
+    );
+    expect(sigmaRes.status).toBe(201);
+
+    const pcAfter = await app.request('/api/v1/pc-components', {}, env);
+    const pcAfterJson = (await pcAfter.json()) as {
+      components: Array<{
+        id: string;
+        lowestVerifiedPriceEgp?: number | null;
+        lowestVerifiedRetailer?: string | null;
+        retailerOffers?: Array<{ retailer: string }>;
+      }>;
+    };
+    const rtx = pcAfterJson.components.find((c) => c.id === 'gpu-rtx-4070-super');
+    expect(rtx?.lowestVerifiedPriceEgp).toBe(34200);
+    expect(rtx?.lowestVerifiedRetailer).toBe('Sigma');
+    expect((rtx?.retailerOffers ?? []).some((o) => o.retailer === 'sigma_eg')).toBe(true);
+
+    const lapRes = await app.request('/api/v1/market/laptops', {}, env);
+    expect(lapRes.status).toBe(200);
+    const lapJson = (await lapRes.json()) as { laptops: unknown[]; retailers: unknown[] };
+    expect(lapJson.laptops.length).toBe(10);
+    expect(lapJson.retailers.length).toBe(7);
   });
 });
