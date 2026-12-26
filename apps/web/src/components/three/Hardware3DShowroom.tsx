@@ -206,6 +206,8 @@ export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
           ))}
           {props.onChangeRgbColor && (
             <input
+              id="hw-rgb-color"
+              name="rgbColor"
               type="color"
               aria-label="Custom RGB color"
               value={props.rgbColor}
@@ -218,6 +220,8 @@ export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
           )}
           {props.onChangeRgbMode && (
             <select
+              id="hw-rgb-mode"
+              name="rgbMode"
               aria-label="RGB lighting mode"
               value={props.rgbMode}
               onChange={(e) => props.onChangeRgbMode?.(e.target.value as 'static' | 'breathing' | 'off')}
@@ -230,6 +234,8 @@ export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
           )}
           {props.onChangeRgbBrightness && (
             <input
+              id="hw-rgb-brightness"
+              name="rgbBrightness"
               type="range"
               aria-label="RGB brightness"
               min={0.1}

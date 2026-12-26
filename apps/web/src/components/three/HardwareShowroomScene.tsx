@@ -64,13 +64,46 @@ const PART_CAMERA_TARGETS: Record<RigComponentId, { pos: [number, number, number
 const HOTSPOT_LABELS: Array<{ id: RigComponentId; label: string; pos: [number, number, number] }> = [
   { id: 'cooling', label: 'Cooling', pos: [0.06, 0.96, 0.14] },
   { id: 'cpu', label: 'CPU', pos: [-0.12, 0.66, 0.38] },
-  { id: 'ram', label: 'RAM', pos: [0.16, 0.46, -0.44] },
-  { id: 'motherboard', label: 'Motherboard', pos: [-0.36, 0.28, 0.72] },
+  { id: 'ram', label: 'RAM', pos: [-0.08, 0.46, -0.52] },
+  { id: 'motherboard', label: 'Motherboard', pos: [-0.25, 0.22, 0.96] },
   { id: 'storage', label: 'NVMe', pos: [0.1, 0.04, 0.1] },
   { id: 'gpu', label: 'GPU', pos: [0.38, -0.22, 0.18] },
   { id: 'psu', label: 'PSU', pos: [0.04, -0.84, 0.58] },
   { id: 'case', label: 'Case', pos: [-0.08, 0.12, -1.04] },
 ];
+
+function SoftFloorShadow() {
+  const texture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      const grad = ctx.createRadialGradient(64, 64, 6, 64, 64, 62);
+      grad.addColorStop(0, 'rgba(0,0,0,0.55)');
+      grad.addColorStop(0.55, 'rgba(0,0,0,0.22)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 128, 128);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.needsUpdate = true;
+    return tex;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      texture.dispose();
+    };
+  }, [texture]);
+
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.28, 0]}>
+      <planeGeometry args={[4.4, 4.4]} />
+      <meshBasicMaterial map={texture} transparent depthWrite={false} />
+    </mesh>
+  );
+}
 
 function SpinningCaseFan({
   position,
@@ -424,14 +457,18 @@ function HardwareShowroomInner({
       <pointLight ref={studioAccentRef} position={[3.2, 0.8, 2.5]} intensity={2.0} color="#F8FAFC" distance={9} />
       <pointLight ref={rgbLightRef} position={[0.18, 0.35, 0.08]} intensity={3.2} color={rgbColor} distance={4.8} />
 
-      <ContactShadows
-        position={[0, -1.28, 0]}
-        opacity={isLight ? 0.34 : 0.42}
-        scale={5.2}
-        blur={3.2}
-        far={3.8}
-        color={isLight ? '#334155' : '#050811'}
-      />
+      {isLight ? (
+        <ContactShadows
+          position={[0, -1.28, 0]}
+          opacity={0.32}
+          scale={5.2}
+          blur={2.8}
+          far={3.8}
+          color="#334155"
+        />
+      ) : (
+        <SoftFloorShadow />
+      )}
 
       <group position={[0, 0, 0]} scale={towerScale}>
         {/* 1. Chassis */}
