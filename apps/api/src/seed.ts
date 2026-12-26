@@ -1,4 +1,6 @@
 import {
+  DRAFT_PRIVATE_PROJECTS,
+  SKILL_CATEGORY_META,
   VERIFIED_EDUCATION,
   VERIFIED_GAMING_LIBRARY,
   VERIFIED_PC_COMPONENTS,
@@ -63,15 +65,8 @@ export async function ensureSeeded(db: D1Database, env?: EnvBindings): Promise<v
         .run();
     }
 
-    const categories = [
-      { slug: 'core', nameEn: 'Core Competencies', nameAr: 'المهارات الأساسية' },
-      { slug: 'hardware', nameEn: 'Hardware & Systems', nameAr: 'الهاردوير والأنظمة' },
-      { slug: 'software', nameEn: 'Software & Web', nameAr: 'البرمجة وتطوير الويب' },
-      { slug: 'cloud', nameEn: 'Cloud & Infrastructure', nameAr: 'السحابة والبنية التحتية' },
-      { slug: 'tools', nameEn: 'Developer Tools', nameAr: 'أدوات التطوير' },
-    ];
-    for (let i = 0; i < categories.length; i++) {
-      const cat = categories[i];
+    for (let i = 0; i < SKILL_CATEGORY_META.length; i++) {
+      const cat = SKILL_CATEGORY_META[i];
       await db
         .prepare(
           'INSERT OR IGNORE INTO skill_categories (id, slug, name_en, name_ar, display_order) VALUES (?, ?, ?, ?, ?)',
@@ -128,6 +123,44 @@ export async function ensureSeeded(db: D1Database, env?: EnvBindings): Promise<v
         .run();
     }
 
+    for (const p of DRAFT_PRIVATE_PROJECTS) {
+      await db
+        .prepare(
+          `INSERT OR IGNORE INTO projects (
+            id, slug, title_en, title_ar, summary_en, summary_ar,
+            problem_en, problem_ar, solution_en, solution_ar,
+            challenges_en, challenges_ar, results_en, results_ar,
+            technologies_json, architecture_mermaid, project_status, visibility,
+            repo_url, live_url, featured, status, display_order
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?)`,
+        )
+        .bind(
+          `proj-${p.slug}`,
+          p.slug,
+          p.titleEn,
+          p.titleAr,
+          p.summaryEn,
+          p.summaryAr,
+          p.problemEn,
+          p.problemAr,
+          p.solutionEn,
+          p.solutionAr,
+          p.challengesEn,
+          p.challengesAr,
+          p.resultsEn,
+          p.resultsAr,
+          JSON.stringify(p.technologies),
+          p.architectureMermaid,
+          p.projectStatus,
+          p.visibility,
+          p.repoUrl,
+          p.liveUrl,
+          0,
+          p.displayOrder,
+        )
+        .run();
+    }
+
     for (let i = 0; i < VERIFIED_SERVICES.length; i++) {
       const sv = VERIFIED_SERVICES[i];
       await db
@@ -160,22 +193,43 @@ export async function ensureSeeded(db: D1Database, env?: EnvBindings): Promise<v
 
     for (let i = 0; i < VERIFIED_TIMELINE.length; i++) {
       const tl = VERIFIED_TIMELINE[i];
-      await db
-        .prepare(
-          'INSERT OR IGNORE INTO timeline_events (id, slug, stage_label, title_en, title_ar, description_en, description_ar, object_type, display_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        )
-        .bind(
-          `tl-${tl.slug}`,
-          tl.slug,
-          tl.stageLabel,
-          tl.titleEn,
-          tl.titleAr,
-          tl.descriptionEn,
-          tl.descriptionAr,
-          tl.objectType,
-          i + 1,
-        )
-        .run();
+      try {
+        await db
+          .prepare(
+            'INSERT OR IGNORE INTO timeline_events (id, slug, stage_label, title_en, title_ar, description_en, description_ar, object_type, highlights_json, related_tech_json, display_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          )
+          .bind(
+            `tl-${tl.slug}`,
+            tl.slug,
+            tl.stageLabel,
+            tl.titleEn,
+            tl.titleAr,
+            tl.descriptionEn,
+            tl.descriptionAr,
+            tl.objectType,
+            JSON.stringify({ en: tl.highlightsEn, ar: tl.highlightsAr }),
+            JSON.stringify(tl.relatedTech),
+            i + 1,
+          )
+          .run();
+      } catch {
+        await db
+          .prepare(
+            'INSERT OR IGNORE INTO timeline_events (id, slug, stage_label, title_en, title_ar, description_en, description_ar, object_type, display_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          )
+          .bind(
+            `tl-${tl.slug}`,
+            tl.slug,
+            tl.stageLabel,
+            tl.titleEn,
+            tl.titleAr,
+            tl.descriptionEn,
+            tl.descriptionAr,
+            tl.objectType,
+            i + 1,
+          )
+          .run();
+      }
     }
 
     for (let i = 0; i < VERIFIED_GAMING_LIBRARY.length; i++) {
@@ -250,6 +304,20 @@ export async function ensureSeeded(db: D1Database, env?: EnvBindings): Promise<v
           'أبرز المشاريع: SmartServicesBot (منصة خدمات رقمية ببوت تيليجرام وواجهة ويب ولوحة تحكم)، SmartCashGateway (نظام خاص بأندرويد والسحابة لمراقبة المدفوعات)، مكتبة LaRose.js، نور القرآن، وDeepVision.')`,
       )
       .run();
+  }
+
+  // Ensure E.C.O default assistant settings exist (non-destructive V5 migration)
+  try {
+    await db
+      .prepare(
+        `INSERT OR IGNORE INTO assistant_settings (id, assistant_name, subtitle_en, subtitle_ar, default_voice, welcome_en, welcome_ar)
+         VALUES ('default', 'E.C.O', 'Emad Cognitive Operator', 'المشغل المعرفي لعماد', 'en-male',
+          'E.C.O online. Ask about Emad''s hardware experience, software projects, or PC configurations.',
+          'أهلاً بك، أنا E.C.O. اسألني عن خبرة عماد في الهاردوير، المشاريع، أو استشارة تجميعة كمبيوتر.')`,
+      )
+      .run();
+  } catch {
+    // Migration 0003 not applied yet in older environments
   }
 
   // Ensure bootstrap admin exists if configured

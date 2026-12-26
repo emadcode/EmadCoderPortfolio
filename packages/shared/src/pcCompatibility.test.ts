@@ -1,33 +1,172 @@
 import { describe, expect, it } from 'vitest';
-import { VERIFIED_PC_COMPONENTS, validatePCCompatibility } from './index.js';
+import {
+  CURATED_HARDWARE_REVIEW_CHANNELS,
+  EUROPEAN_HARDWARE_RETAILERS,
+  PC_BUILD_CATEGORIES,
+  VERIFIED_PC_COMPONENTS,
+  calculateBuildTotalEgp,
+  decodeBuildFromQuery,
+  encodeBuildToQuery,
+  recommendBuildByBudgetAndWorkload,
+  searchHardwareCatalog,
+  validatePCCompatibility,
+} from './index.js';
 
 describe('validatePCCompatibility', () => {
   const byId = (id: string) => VERIFIED_PC_COMPONENTS.find((c) => c.id === id);
 
-  it('passes for compatible AM5 DDR5 ATX build', () => {
+  it('passes for compatible AM5 DDR5 ATX build and honestly reports unavailable live Amazon.eg prices', () => {
     const result = validatePCCompatibility({
       cpu: byId('cpu-r7-7800x3d'),
       motherboard: byId('mb-b650-tomahawk'),
       gpu: byId('gpu-rtx-4070-super'),
       ram: byId('ram-32gb-ddr5'),
       storage: byId('ssd-2tb-nvme'),
+      hdd: byId('hdd-2tb-sata'),
       psu: byId('psu-850w-gold'),
       case: byId('case-airflow-atx'),
       cooling: byId('cool-240-aio'),
+      fans: byId('fans-3pack-120-pwm'),
     });
     expect(result.compatible).toBe(true);
-    expect(result.issues).toHaveLength(0);
+    expect(result.issues.filter((i) => i.severity === 'error')).toHaveLength(0);
+    expect(result.unverifiedChecks).toHaveLength(0);
+    expect(result.pricingAvailable).toBe(false);
+    expect(result.priceType).toBe('unavailable');
+    expect(result.estimatedTotalEgp).toBe(0);
   });
 
-  it('detects socket, RAM, and ATX-in-mATX-case mismatches', () => {
+  it('detects socket, RAM, GPU length, and radiator clearance errors without emitting mismatched BIOS advisories', () => {
     const result = validatePCCompatibility({
       cpu: byId('cpu-r7-7800x3d'), // AM5
       motherboard: byId('mb-b550m-pro'), // AM4, DDR4
+      gpu: byId('gpu-rtx-4090'), // 356mm
       ram: byId('ram-32gb-ddr5'), // DDR5
-      case: byId('case-compact-matx'),
+      case: byId('case-compact-matx'), // max 310mm GPU, max 240mm rad
+      cooling: byId('cool-360-aio'), // 360mm
+      psu: byId('psu-650w-bronze'),
     });
     expect(result.compatible).toBe(false);
-    expect(result.issues.map((i) => i.code)).toContain('SOCKET_MISMATCH');
-    expect(result.issues.map((i) => i.code)).toContain('RAM_TYPE_MISMATCH');
+    const codes = result.issues.map((i) => i.code);
+    expect(codes).toContain('SOCKET_MISMATCH');
+    expect(codes).toContain('RAM_TYPE_MISMATCH');
+    expect(codes).toContain('GPU_CLEARANCE');
+    expect(codes).toContain('RADIATOR_CLEARANCE');
+    expect(codes).toContain('PSU_HEADROOM');
+    expect(codes).not.toContain('BIOS_ADVISORY');
+  });
+
+  it('reports incomplete verification when critical specs are missing', () => {
+    const incompleteResult = validatePCCompatibility({
+      cpu: {
+        id: 'custom-cpu',
+        category: 'cpu',
+        name: 'Unknown CPU',
+        brand: 'Unknown',
+        descriptionEn: '',
+        descriptionAr: '',
+        specs: {},
+      },
+      motherboard: byId('mb-b650-tomahawk'),
+    });
+    expect(incompleteResult.verificationStatus).toBe('incomplete');
+    expect(incompleteResult.unverifiedChecks.some((c) => c.code === 'SOCKET_UNVERIFIED')).toBe(true);
+  });
+
+  it('encodes and decodes shareable build query strings safely', () => {
+    const encoded = encodeBuildToQuery({
+      cpu: 'cpu-r7-7800x3d',
+      gpu: 'gpu-rtx-4070-super',
+      hdd: 'hdd-2tb-sata',
+    });
+    const decoded = decodeBuildFromQuery(`${encoded}&badkey=evil&cpu2=drop`);
+    expect(decoded).toEqual({
+      cpu: 'cpu-r7-7800x3d',
+      gpu: 'gpu-rtx-4070-super',
+      hdd: 'hdd-2tb-sata',
+    });
+  });
+
+  it('sums real live prices when supplied and respects unavailable prices honestly', () => {
+    const liveCpu = { ...byId('cpu-r5-5600')!, livePriceEgp: 6850, priceStatus: 'live' as const };
+    const staleGpu = { ...byId('gpu-rtx-4060')!, livePriceEgp: 17500, priceStatus: 'stale' as const };
+    const pricing = calculateBuildTotalEgp({
+      cpu: liveCpu,
+      gpu: staleGpu,
+      hdd: byId('hdd-none'),
+    });
+    expect(pricing.totalEgp).toBe(24350);
+    expect(pricing.allPriced).toBe(true);
+    expect(pricing.hasStalePrices).toBe(true);
+    expect(pricing.priceType).toBe('mixed');
+
+    const rec = recommendBuildByBudgetAndWorkload(
+      70000,
+      'gaming',
+      VERIFIED_PC_COMPONENTS,
+      PC_BUILD_CATEGORIES,
+      true,
+    );
+    expect(rec.compatibility.compatible).toBe(true);
+    expect(rec.pricingAvailable).toBe(false);
+    expect(rec.withinBudget).toBeNull();
+  });
+
+  it('validates all 9 PC build category presets are mutually compatible', () => {
+    expect(PC_BUILD_CATEGORIES).toHaveLength(9);
+    for (const preset of PC_BUILD_CATEGORIES) {
+      const result = validatePCCompatibility({
+        cpu: byId(preset.selection.cpu),
+        motherboard: byId(preset.selection.motherboard),
+        gpu: byId(preset.selection.gpu),
+        ram: byId(preset.selection.ram),
+        storage: byId(preset.selection.storage),
+        hdd: preset.selection.hdd ? byId(preset.selection.hdd) : undefined,
+        psu: byId(preset.selection.psu),
+        case: byId(preset.selection.case),
+        cooling: byId(preset.selection.cooling),
+        fans: preset.selection.fans ? byId(preset.selection.fans) : undefined,
+      });
+      expect(result.compatible, `Preset ${preset.id} should be compatible`).toBe(true);
+    }
+  });
+
+  it('excludes owned components from purchase total while still validating compatibility and wattage', () => {
+    const ownedGpu = { ...byId('gpu-rtx-4090')!, livePriceEgp: 95000, priceStatus: 'live' as const };
+    const cpu = { ...byId('cpu-r7-7800x3d')!, livePriceEgp: 22000, priceStatus: 'live' as const };
+    const result = validatePCCompatibility(
+      {
+        cpu,
+        motherboard: byId('mb-b650-tomahawk'),
+        gpu: ownedGpu,
+        case: byId('case-compact-matx'), // 310mm max vs 356mm RTX 4090
+        psu: byId('psu-650w-bronze'),
+      },
+      { ownedCategories: ['gpu'] },
+    );
+    expect(result.ownedCount).toBe(1);
+    expect(result.estimatedTotalEgp).toBe(22000);
+    expect(result.compatible).toBe(false);
+    expect(result.issues.map((i) => i.code)).toContain('GPU_CLEARANCE');
+    expect(result.issues.map((i) => i.code)).toContain('PSU_HEADROOM');
+  });
+
+  it('supports fuzzy EN and Arabic-alias hardware search plus EU retailers and review channels', () => {
+    expect(EUROPEAN_HARDWARE_RETAILERS.length).toBe(5);
+    expect(CURATED_HARDWARE_REVIEW_CHANNELS.length).toBeGreaterThanOrEqual(5);
+
+    const rtxHits = searchHardwareCatalog('rtx4070');
+    expect(rtxHits.some((h) => h.id === 'gpu-rtx-4070-super')).toBe(true);
+
+    const cpuHits = searchHardwareCatalog('7800x3d');
+    expect(cpuHits.some((h) => h.id === 'cpu-r7-7800x3d')).toBe(true);
+
+    const arGpuHits = searchHardwareCatalog('كرت شاشة');
+    expect(arGpuHits.length).toBeGreaterThan(0);
+    expect(arGpuHits.every((h) => h.category === 'gpu')).toBe(true);
+
+    const arLapHits = searchHardwareCatalog('لابتوب');
+    expect(arLapHits.length).toBeGreaterThan(0);
+    expect(arLapHits.every((h) => h.kind === 'laptop')).toBe(true);
   });
 });

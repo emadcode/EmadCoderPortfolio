@@ -16,6 +16,23 @@ export interface EnvBindings {
   AI_PROVIDER?: string;
   AI_API_KEY?: string;
   AI_MODEL?: string;
+  OPENAI_API_KEY?: string;
+  OPENAI_MODEL?: string;
+  OPENAI_REALTIME_MODEL?: string;
+  GEMINI_API_KEY?: string;
+  GEMINI_LIVE_MODEL?: string;
+  YOUTUBE_API_KEY?: string;
+  // ElevenLabs secrets (strictly server-side via `npx wrangler secret put`)
+  ELEVENLABS_API_KEY?: string;
+  ELEVENLABS_AGENT_ID?: string;
+  ELEVENLABS_VOICE_ID?: string;
+  ELEVENLABS_MODEL_ID?: string;
+  // Authorized Amazon Egypt pricing API secrets (strictly server-side)
+  AMAZON_EG_PROVIDER?: string;
+  AMAZON_EG_API_KEY?: string;
+  AMAZON_EG_PARTNER_TAG?: string;
+  AMAZON_EG_ACCESS_KEY?: string;
+  AMAZON_EG_SECRET_KEY?: string;
 }
 
 export interface AppVariables {

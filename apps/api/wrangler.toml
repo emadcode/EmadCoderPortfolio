@@ -27,6 +27,9 @@ bucket_name = "emadcoder-media"
 binding = "CACHE_KV"
 id = "00000000000000000000000000000000"
 
+[triggers]
+crons = ["0 */6 * * *"]
+
 [env.staging]
 name = "emadcoder-portfolio-api-staging"
 [env.staging.vars]

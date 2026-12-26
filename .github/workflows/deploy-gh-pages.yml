@@ -2,7 +2,7 @@ name: Deploy GitHub Pages Preview
 
 on:
   push:
-    branches: [main]
+    branches: [main, redesign/v3-visual-overhaul]
   workflow_dispatch:
 
 permissions:
@@ -18,20 +18,71 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout main (existing preserved site)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: _main
+
+      - name: Checkout v3 redesign preview branch
+        uses: actions/checkout@v4
+        with:
+          ref: redesign/v3-visual-overhaul
+          path: _preview
+
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
-      - run: npm ci
-      - run: npm run build --workspace=packages/shared
-      - run: npm run build --workspace=apps/web
-        env:
-          VITE_BASE_PATH: /EmadCoderPortfolio/
-      - run: cp apps/web/dist/index.html apps/web/dist/404.html
+
+      - name: Build existing main site for /EmadCoderPortfolio/
+        working-directory: _main
+        run: |
+          npm ci
+          npm run build --workspace=packages/shared
+          VITE_BASE_PATH=/EmadCoderPortfolio/ npm run build --workspace=apps/web
+          cp apps/web/dist/index.html apps/web/dist/404.html
+
+      - name: Build v3 overhaul preview for /EmadCoderPortfolio/preview/
+        working-directory: _preview
+        run: |
+          npm ci
+          npm run build --workspace=packages/shared
+          VITE_BASE_PATH=/EmadCoderPortfolio/preview/ npm run build --workspace=apps/web
+          cp apps/web/dist/index.html apps/web/dist/404.html
+
+      - name: Combine into _site (main at /, v3 preview at /preview/) with smart 404 router
+        run: |
+          rm -rf _site
+          mkdir -p _site/preview
+          cp -r _main/apps/web/dist/. _site/
+          cp -r _preview/apps/web/dist/. _site/preview/
+          mkdir -p _site/preview/services
+          cp _site/preview/index.html _site/preview/services/index.html
+          cat <<'EOF' > _site/404.html
+          <!doctype html>
+          <html>
+            <head>
+              <meta charset="utf-8" />
+              <script>
+                (function () {
+                  var p = window.location.pathname;
+                  if (p.indexOf('/EmadCoderPortfolio/preview/') === 0) {
+                    var rest = p.slice('/EmadCoderPortfolio/preview'.length) + window.location.search + window.location.hash;
+                    window.location.replace('/EmadCoderPortfolio/preview/?p=' + encodeURIComponent(rest));
+                  } else if (p.indexOf('/EmadCoderPortfolio/') === 0) {
+                    var mainRest = p.slice('/EmadCoderPortfolio'.length) + window.location.search + window.location.hash;
+                    window.location.replace('/EmadCoderPortfolio/?p=' + encodeURIComponent(mainRest));
+                  }
+                })();
+              </script>
+            </head>
+            <body>Redirecting...</body>
+          </html>
+          EOF
+
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: apps/web/dist
+          path: _site
 
   deploy:
     environment:

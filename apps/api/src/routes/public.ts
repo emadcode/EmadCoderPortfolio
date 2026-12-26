@@ -2,16 +2,40 @@ import {
   AIChatRequestSchema,
   AnalyticsEventSchema,
   ContactRequestSchema,
+  EGYPTIAN_HARDWARE_RETAILERS,
+  GEMINI_LIVE_VOICES,
+  PC_BUILD_CATEGORIES,
   PCBuildRequestSchema,
   ServiceRequestSchema,
+  VERIFIED_PC_COMPONENTS,
+  searchHardwareCatalog,
   validatePCCompatibility,
+  type PCComponentCategory,
   type PCComponentSpec,
 } from '@emadcoder/shared';
 import { Hono } from 'hono';
-import { checkRateLimit, getClientIp, hashIp, randomTokenHex, verifyTurnstile } from '../security.js';
-import { generateAssistantReply } from '../services/assistant.js';
-import { sendOwnerNotificationEmail } from '../services/email.js';
+import { checkRateLimit, escapeHtml, getClientIp, hashIp, randomTokenHex, verifyTurnstile } from '../security.js';
+import { generateAssistantReply, getAssistantPublicConfig } from '../services/assistant.js';
+import {
+  getDailyUsage,
+  getElevenLabsSignedUrl,
+  getVoiceStudioConfig,
+  isElevenLabsAgentConfigured,
+  isElevenLabsConfigured,
+  streamElevenLabsTTS,
+} from '../services/elevenlabs.js';
+import {
+  getEnrichedHardwareCatalog,
+  getEnrichedLaptopCatalog,
+  getHardwareSyncOverview,
+} from '../services/amazonPricing.js';
+import {
+  createGeminiLiveEphemeralSession,
+  DEFAULT_GEMINI_LIVE_MODEL,
+  isGeminiLiveConfigured,
+} from '../services/geminiLive.js';
 import { getGitHubMonitorData } from '../services/github.js';
+import { fetchHardwareReviewVideos, getEurToEgpReferenceRate } from '../services/providers.js';
 import type { AppVariables, EnvBindings } from '../types.js';
 
 export const publicRoutes = new Hono<{ Bindings: EnvBindings; Variables: AppVariables }>();
@@ -128,20 +152,149 @@ publicRoutes.get('/gaming', async (c) => {
   return c.json({ ok: true, games: rows.results ?? [] });
 });
 
+import { sendOwnerNotificationEmail } from '../services/email.js';
+
+publicRoutes.get('/market/laptops', async (c) => {
+  const cacheKey = 'market:laptops:v1';
+  if (c.env.CACHE_KV) {
+    const cached = await c.env.CACHE_KV.get(cacheKey);
+    if (cached) {
+      return c.json(JSON.parse(cached));
+    }
+  }
+  const laptops = await getEnrichedLaptopCatalog(c.env.DB);
+  const payload = { ok: true, laptops, retailers: EGYPTIAN_HARDWARE_RETAILERS };
+  if (c.env.CACHE_KV) {
+    await c.env.CACHE_KV.put(cacheKey, JSON.stringify(payload), { expirationTtl: 300 });
+  }
+  return c.json(payload);
+});
+
+publicRoutes.get('/hardware/search', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:hwsearch:${ipHash}`, 90, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Too many search requests.' }, 429);
+  }
+  const q = (c.req.query('q') ?? '').slice(0, 100);
+  const rawCategory = c.req.query('category') ?? 'all';
+  const allowedCats = new Set([
+    'all',
+    'laptop',
+    'cpu',
+    'motherboard',
+    'gpu',
+    'ram',
+    'storage',
+    'hdd',
+    'psu',
+    'case',
+    'cooling',
+    'fans',
+    'accessory',
+  ]);
+  const category = (allowedCats.has(rawCategory) ? rawCategory : 'all') as PCComponentCategory | 'laptop' | 'all';
+  const [components, laptops] = await Promise.all([
+    getEnrichedHardwareCatalog(c.env.DB),
+    getEnrichedLaptopCatalog(c.env.DB),
+  ]);
+  const results = searchHardwareCatalog(q, { category, components, laptops, limit: 30 });
+  return c.json({ ok: true, query: q, category, results });
+});
+
+publicRoutes.get('/hardware/videos', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:hwvideos:${ipHash}`, 40, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Too many video lookup requests.' }, 429);
+  }
+  const query = (c.req.query('q') ?? '').trim();
+  if (query.length < 2) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', message: 'q query parameter (min 2 chars) is required.' }, 400);
+  }
+  const rawLang = c.req.query('lang') ?? 'all';
+  const lang = rawLang === 'en' || rawLang === 'ar' ? rawLang : 'all';
+  const data = await fetchHardwareReviewVideos(c.env, query, lang);
+  return c.json(data);
+});
+
+publicRoutes.get('/market/fx', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:fx:${ipHash}`, 60, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Too many FX requests.' }, 429);
+  }
+  const fx = await getEurToEgpReferenceRate(c.env.CACHE_KV);
+  return c.json(fx);
+});
+
+publicRoutes.get('/hardware/sync-status', async (c) => {
+  const overview = await getHardwareSyncOverview(c.env.DB, c.env);
+  return c.json({ ok: true, overview });
+});
+
 publicRoutes.get('/pc-components', async (c) => {
-  const rows = await c.env.DB.prepare(
-    "SELECT * FROM pc_components WHERE status = 'published' ORDER BY display_order ASC",
-  ).all<Record<string, unknown>>();
-  const components = (rows.results ?? []).map((row) => ({
-    id: String(row.id),
-    category: String(row.category),
-    name: String(row.name),
-    brand: String(row.brand),
-    descriptionEn: String(row.description_en),
-    descriptionAr: String(row.description_ar),
-    specs: JSON.parse(String(row.specs_json || '{}')),
-  }));
-  return c.json({ ok: true, components });
+  const [components, syncOverview] = await Promise.all([
+    getEnrichedHardwareCatalog(c.env.DB),
+    getHardwareSyncOverview(c.env.DB, c.env),
+  ]);
+  return c.json({ ok: true, components, syncOverview });
+});
+
+publicRoutes.get('/pc-build-categories', async (c) => {
+  return c.json({ ok: true, categories: PC_BUILD_CATEGORIES, isExampleOnly: true });
+});
+
+publicRoutes.post('/pc-builder/validate', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:pcval:${ipHash}`, 60, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Too many validation requests.' }, 429);
+  }
+  const body = (await c.req.json().catch(() => null)) as { components?: Record<string, string> } | null;
+  if (!body?.components) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', message: 'components map is required.' }, 400);
+  }
+  const rows = await c.env.DB.prepare("SELECT * FROM pc_components WHERE status = 'published'").all<
+    Record<string, unknown>
+  >();
+  const map = new Map<string, PCComponentSpec>();
+  for (const fallback of VERIFIED_PC_COMPONENTS) map.set(fallback.id, fallback);
+  for (const row of rows.results ?? []) {
+    map.set(String(row.id), {
+      id: String(row.id),
+      category: String(row.category) as PCComponentSpec['category'],
+      name: String(row.name),
+      brand: String(row.brand),
+      descriptionEn: String(row.description_en),
+      descriptionAr: String(row.description_ar),
+      specs: JSON.parse(String(row.specs_json || '{}')),
+    });
+  }
+
+  const comp = body.components;
+  const compatibility = validatePCCompatibility({
+    cpu: map.get(comp.cpuId),
+    motherboard: map.get(comp.motherboardId),
+    gpu: map.get(comp.gpuId),
+    ram: map.get(comp.ramId),
+    storage: map.get(comp.storageId),
+    hdd: comp.hddId ? map.get(comp.hddId) : undefined,
+    psu: map.get(comp.psuId),
+    case: map.get(comp.caseId),
+    cooling: map.get(comp.coolingId),
+    fans: comp.fansId ? map.get(comp.fansId) : undefined,
+    accessory: map.get(comp.accessoryId),
+  });
+  const hasError = compatibility.issues.some((i) => i.severity === 'error');
+  const hasWarning = compatibility.issues.some((i) => i.severity === 'warning');
+  const hasKnownParts = Object.values(comp).some((id) => map.has(id));
+  const status = !hasKnownParts ? 'unknown' : hasError ? 'incompatible' : hasWarning ? 'warning' : 'compatible';
+  return c.json({ ok: true, status, compatibility });
 });
 
 publicRoutes.get('/github', async (c) => {
@@ -184,14 +337,14 @@ publicRoutes.post('/contact', async (c) => {
   }
 
   const emailRes = await sendOwnerNotificationEmail(c.env, {
-    subject: `[Portfolio Contact] ${parsed.data.inquiryType}: ${parsed.data.subject}`,
+    subject: `[Portfolio Contact] ${escapeHtml(parsed.data.inquiryType)}: ${escapeHtml(parsed.data.subject)}`,
     replyTo: parsed.data.email,
     html: `<h2>New Portfolio Contact</h2>
-      <p><strong>Name:</strong> ${parsed.data.name}</p>
-      <p><strong>Email:</strong> ${parsed.data.email}</p>
-      <p><strong>Phone:</strong> ${parsed.data.phone || 'N/A'}</p>
-      <p><strong>Type:</strong> ${parsed.data.inquiryType}</p>
-      <p><strong>Message:</strong></p><p>${parsed.data.message.replace(/</g, '&lt;')}</p>`,
+      <p><strong>Name:</strong> ${escapeHtml(parsed.data.name)}</p>
+      <p><strong>Email:</strong> ${escapeHtml(parsed.data.email)}</p>
+      <p><strong>Phone:</strong> ${escapeHtml(parsed.data.phone || 'N/A')}</p>
+      <p><strong>Type:</strong> ${escapeHtml(parsed.data.inquiryType)}</p>
+      <p><strong>Message:</strong></p><p>${escapeHtml(parsed.data.message)}</p>`,
   });
 
   const id = `msg-${randomTokenHex(8)}`;
@@ -244,16 +397,16 @@ publicRoutes.post('/service-requests', async (c) => {
   }
 
   const emailRes = await sendOwnerNotificationEmail(c.env, {
-    subject: `[Diagnostic Lab] ${parsed.data.serviceSlug} - ${parsed.data.deviceType}`,
+    subject: `[Diagnostic Lab] ${escapeHtml(parsed.data.serviceSlug)} - ${escapeHtml(parsed.data.deviceType)}`,
     replyTo: parsed.data.email,
     html: `<h2>New Service Request</h2>
-      <p><strong>Name:</strong> ${parsed.data.name}</p>
-      <p><strong>Email:</strong> ${parsed.data.email}</p>
-      <p><strong>Phone:</strong> ${parsed.data.phone || 'N/A'}</p>
-      <p><strong>Service:</strong> ${parsed.data.serviceSlug}</p>
-      <p><strong>Device:</strong> ${parsed.data.deviceType}</p>
-      <p><strong>Preferred Contact:</strong> ${parsed.data.preferredContact}</p>
-      <p><strong>Issue:</strong></p><p>${parsed.data.issueSummary.replace(/</g, '&lt;')}</p>`,
+      <p><strong>Name:</strong> ${escapeHtml(parsed.data.name)}</p>
+      <p><strong>Email:</strong> ${escapeHtml(parsed.data.email)}</p>
+      <p><strong>Phone:</strong> ${escapeHtml(parsed.data.phone || 'N/A')}</p>
+      <p><strong>Service:</strong> ${escapeHtml(parsed.data.serviceSlug)}</p>
+      <p><strong>Device:</strong> ${escapeHtml(parsed.data.deviceType)}</p>
+      <p><strong>Preferred Contact:</strong> ${escapeHtml(parsed.data.preferredContact)}</p>
+      <p><strong>Issue:</strong></p><p>${escapeHtml(parsed.data.issueSummary)}</p>`,
   });
 
   const id = `srvreq-${randomTokenHex(8)}`;
@@ -278,6 +431,12 @@ publicRoutes.post('/service-requests', async (c) => {
 });
 
 publicRoutes.post('/pc-configurations', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:pccfg:${ipHash}`, 15, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Too many build saves. Please wait.' }, 429);
+  }
   const body = await c.req.json().catch(() => null);
   const parsed = PCBuildRequestSchema.safeParse(body);
   if (!parsed.success) {
@@ -288,7 +447,10 @@ publicRoutes.post('/pc-configurations', async (c) => {
     Record<string, unknown>
   >();
   const map = new Map<string, PCComponentSpec>();
+  for (const fallback of VERIFIED_PC_COMPONENTS) map.set(fallback.id, fallback);
   for (const row of rows.results ?? []) {
+    const rawSpecs = JSON.parse(String(row.specs_json || '{}')) as Record<string, unknown>;
+    const { estimatedPriceEgp, priceType, priceUpdatedNote, image, ...specFields } = rawSpecs;
     map.set(String(row.id), {
       id: String(row.id),
       category: String(row.category) as PCComponentSpec['category'],
@@ -296,7 +458,11 @@ publicRoutes.post('/pc-configurations', async (c) => {
       brand: String(row.brand),
       descriptionEn: String(row.description_en),
       descriptionAr: String(row.description_ar),
-      specs: JSON.parse(String(row.specs_json || '{}')),
+      image: typeof image === 'string' ? image : undefined,
+      estimatedPriceEgp: typeof estimatedPriceEgp === 'number' ? estimatedPriceEgp : undefined,
+      priceType: priceType === 'live_egp' || priceType === 'estimated_egp' ? priceType : undefined,
+      priceUpdatedNote: typeof priceUpdatedNote === 'string' ? priceUpdatedNote : undefined,
+      specs: specFields as PCComponentSpec['specs'],
     });
   }
 
@@ -307,9 +473,11 @@ publicRoutes.post('/pc-configurations', async (c) => {
     gpu: map.get(comp.gpuId),
     ram: map.get(comp.ramId),
     storage: map.get(comp.storageId),
+    hdd: comp.hddId ? map.get(comp.hddId) : undefined,
     psu: map.get(comp.psuId),
     case: map.get(comp.caseId),
     cooling: map.get(comp.coolingId),
+    fans: comp.fansId ? map.get(comp.fansId) : undefined,
   });
 
   const id = `pc-${randomTokenHex(8)}`;
@@ -333,13 +501,13 @@ publicRoutes.post('/pc-configurations', async (c) => {
 
   if (parsed.data.requestBuildQuote && parsed.data.email) {
     await sendOwnerNotificationEmail(c.env, {
-      subject: `[PC Builder Request] ${shareCode}`,
+      subject: `[PC Builder Request] ${escapeHtml(shareCode)}`,
       replyTo: parsed.data.email,
-      html: `<h2>Custom PC Build Request (${shareCode})</h2>
-        <p><strong>Name:</strong> ${parsed.data.name || 'N/A'}</p>
-        <p><strong>Email:</strong> ${parsed.data.email}</p>
-        <p><strong>Notes:</strong> ${parsed.data.notes || 'None'}</p>
-        <pre>${JSON.stringify(comp, null, 2)}</pre>`,
+      html: `<h2>Custom PC Build Request (${escapeHtml(shareCode)})</h2>
+        <p><strong>Name:</strong> ${escapeHtml(parsed.data.name || 'N/A')}</p>
+        <p><strong>Email:</strong> ${escapeHtml(parsed.data.email)}</p>
+        <p><strong>Notes:</strong> ${escapeHtml(parsed.data.notes || 'None')}</p>
+        <pre>${escapeHtml(JSON.stringify(comp, null, 2))}</pre>`,
     });
   }
 
@@ -363,6 +531,112 @@ publicRoutes.get('/pc-configurations/:shareCode', async (c) => {
       createdAt: row.created_at,
     },
   });
+});
+
+publicRoutes.get('/assistant/config', async (c) => {
+  const [config, studio] = await Promise.all([
+    getAssistantPublicConfig(c.env.DB, c.env),
+    getVoiceStudioConfig(c.env.DB, c.env),
+  ]);
+  const dailyUsage = await getDailyUsage(c.env.DB, studio.dailyCharLimit);
+  return c.json({
+    ok: true,
+    config: {
+      ...config,
+      voiceProvider: isGeminiLiveConfigured(c.env)
+        ? 'gemini_live'
+        : isElevenLabsConfigured(c.env)
+          ? 'elevenlabs'
+          : 'browser_fallback',
+      availableVoiceProviders: ['gemini_live', 'elevenlabs', 'browser_fallback'],
+      geminiLiveConfigured: isGeminiLiveConfigured(c.env),
+      geminiLiveModel: c.env.GEMINI_LIVE_MODEL || DEFAULT_GEMINI_LIVE_MODEL,
+      geminiVoices: GEMINI_LIVE_VOICES,
+      elevenlabsConfigured: isElevenLabsConfigured(c.env),
+      elevenlabsAgentConfigured: isElevenLabsAgentConfigured(c.env),
+      studio: {
+        assistantName: studio.assistantName,
+        voiceId: studio.voiceId,
+        modelId: studio.modelId,
+        defaultLanguage: studio.defaultLanguage,
+        welcomeEn: studio.welcomeEn,
+        welcomeAr: studio.welcomeAr,
+        idleTimeoutSec: studio.idleTimeoutSec,
+        enabled: studio.enabled,
+      },
+      dailyUsage,
+      portrait: {
+        colorPreset: studio.portraitColorPreset,
+        defaultMode: studio.portraitDefaultMode,
+      },
+    },
+  });
+});
+
+publicRoutes.post('/assistant/speak', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:speak:${ipHash}`, 25, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Voice synthesis rate limit reached.' }, 429);
+  }
+  const setting = await c.env.DB.prepare("SELECT value_json FROM site_settings WHERE key = 'assistant_enabled'")
+    .first<{ value_json: string }>();
+  if (setting && JSON.parse(setting.value_json) === false) {
+    return c.json({ ok: false, error: 'ASSISTANT_DISABLED', message: 'AI Assistant is currently disabled.' }, 503);
+  }
+  const body = (await c.req.json().catch(() => null)) as {
+    text?: string;
+    voiceId?: string;
+    modelId?: 'eleven_flash_v2_5' | 'eleven_multilingual_v2';
+  } | null;
+  if (!body?.text) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', message: 'text is required.' }, 400);
+  }
+  return streamElevenLabsTTS(c.env.DB, c.env, {
+    text: body.text,
+    voiceId: body.voiceId,
+    modelId: body.modelId,
+  });
+});
+
+publicRoutes.post('/assistant/gemini-live-session', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:gem_sess:${ipHash}`, 10, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Too many Gemini Live session requests.' }, 429);
+  }
+  const setting = await c.env.DB.prepare("SELECT value_json FROM site_settings WHERE key = 'assistant_enabled'")
+    .first<{ value_json: string }>();
+  if (setting && JSON.parse(setting.value_json) === false) {
+    return c.json({ ok: false, error: 'ASSISTANT_DISABLED', message: 'AI Assistant is currently disabled.' }, 503);
+  }
+  const body = (await c.req.json().catch(() => ({}))) as { voiceName?: string; language?: string };
+  const res = await createGeminiLiveEphemeralSession(c.env, body);
+  if (!res.ok) {
+    return c.json({ ok: false, error: res.error, message: res.message }, res.status);
+  }
+  return c.json(res);
+});
+
+publicRoutes.post('/assistant/elevenlabs-session', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:el_sess:${ipHash}`, 10, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Too many voice session requests.' }, 429);
+  }
+  const setting = await c.env.DB.prepare("SELECT value_json FROM site_settings WHERE key = 'assistant_enabled'")
+    .first<{ value_json: string }>();
+  if (setting && JSON.parse(setting.value_json) === false) {
+    return c.json({ ok: false, error: 'ASSISTANT_DISABLED', message: 'AI Assistant is currently disabled.' }, 503);
+  }
+  const res = await getElevenLabsSignedUrl(c.env);
+  if (!res.ok) {
+    return c.json({ ok: false, error: res.error, message: res.message }, res.status);
+  }
+  return c.json({ ok: true, signedUrl: res.signedUrl });
 });
 
 publicRoutes.post('/assistant/chat', async (c) => {
@@ -402,7 +676,108 @@ publicRoutes.post('/assistant/chat', async (c) => {
   return c.json({ ok: true, ...result });
 });
 
+publicRoutes.post('/assistant/stream', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:ai:${ipHash}`, 20, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Assistant rate limit reached.' }, 429);
+  }
+  const setting = await c.env.DB.prepare("SELECT value_json FROM site_settings WHERE key = 'assistant_enabled'")
+    .first<{ value_json: string }>();
+  if (setting && JSON.parse(setting.value_json) === false) {
+    return c.json({ ok: false, error: 'ASSISTANT_DISABLED', message: 'AI Assistant is currently disabled.' }, 503);
+  }
+
+  const body = await c.req.json().catch(() => null);
+  const parsed = AIChatRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
+  }
+
+  const result = await generateAssistantReply(c.env.DB, c.env, parsed.data);
+  const encoder = new TextEncoder();
+  const tokens = result.reply.match(/\S+\s*/g) ?? [result.reply];
+
+  const stream = new ReadableStream({
+    async start(controller) {
+      controller.enqueue(
+        encoder.encode(
+          `event: meta\ndata: ${JSON.stringify({
+            provider: result.provider,
+            providerConfigured: result.providerConfigured,
+            disclaimer: result.disclaimer,
+            actions: result.actions,
+          })}\n\n`,
+        ),
+      );
+      for (const tok of tokens) {
+        controller.enqueue(encoder.encode(`event: chunk\ndata: ${JSON.stringify({ delta: tok })}\n\n`));
+      }
+      controller.enqueue(encoder.encode(`event: done\ndata: ${JSON.stringify({ ok: true })}\n\n`));
+      controller.close();
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+    },
+  });
+});
+
+publicRoutes.post('/assistant/realtime-session', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:rt:${ipHash}`, 10, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Too many realtime session requests.' }, 429);
+  }
+  const apiKey = c.env.OPENAI_API_KEY || (c.env.AI_PROVIDER === 'openai' ? c.env.AI_API_KEY : undefined);
+  if (!apiKey) {
+    return c.json(
+      {
+        ok: false,
+        error: 'PROVIDER_NOT_CONFIGURED',
+        message:
+          'Realtime speech-to-speech voice requires a server-side OPENAI_API_KEY secret. Configure it in Cloudflare Workers to enable low-latency WebRTC voice.',
+      },
+      503,
+    );
+  }
+
+  const body = (await c.req.json().catch(() => ({}))) as { voice?: string };
+  const model = c.env.OPENAI_REALTIME_MODEL || 'gpt-4o-realtime-preview';
+  const voice = body.voice === 'ar-eg-female' || body.voice === 'en-female' ? 'shimmer' : 'ash';
+
+  try {
+    const res = await fetch('https://api.openai.com/v1/realtime/sessions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ model, voice }),
+    });
+    if (!res.ok) {
+      return c.json({ ok: false, error: 'UPSTREAM_ERROR', message: 'Failed to create realtime session.' }, 502);
+    }
+    const data = await res.json();
+    return c.json({ ok: true, session: data });
+  } catch {
+    return c.json({ ok: false, error: 'UPSTREAM_UNREACHABLE', message: 'Could not reach realtime voice provider.' }, 502);
+  }
+});
+
 publicRoutes.post('/analytics/event', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:ev:${ipHash}`, 120, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED' }, 429);
+  }
   const body = await c.req.json().catch(() => null);
   const parsed = AnalyticsEventSchema.safeParse(body);
   if (!parsed.success) {

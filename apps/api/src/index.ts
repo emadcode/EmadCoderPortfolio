@@ -4,6 +4,7 @@ import { adminRoutes } from './routes/admin.js';
 import { publicRoutes } from './routes/public.js';
 import { randomTokenHex } from './security.js';
 import { ensureSeeded } from './seed.js';
+import { runAmazonEgyptPriceSync } from './services/amazonPricing.js';
 import type { AppVariables, EnvBindings } from './types.js';
 
 export function createApp() {
@@ -16,20 +17,46 @@ export function createApp() {
     c.header('X-Frame-Options', 'DENY');
     c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
     c.header('Permissions-Policy', 'camera=(), geolocation=(), payment=()');
+    c.header('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+    c.header('Cross-Origin-Resource-Policy', 'same-site');
+    if (c.env.ENVIRONMENT === 'production' || c.env.ENVIRONMENT === 'staging') {
+      c.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
   });
 
   app.use('/api/*', async (c, next) => {
+    const isUpload = c.req.path === '/api/v1/admin/media/upload';
+    const maxBytes = isUpload ? 16 * 1024 * 1024 : 64 * 1024;
+    const contentLength = Number(c.req.header('Content-Length') || '0');
+    if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+      return c.json(
+        { ok: false, error: 'PAYLOAD_TOO_LARGE', message: `Request body exceeds ${maxBytes} bytes.` },
+        413,
+      );
+    }
+
     const allowed = (c.env.ALLOWED_ORIGINS || 'http://localhost:5173')
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
     const corsMw = cors({
-      origin: (origin) => (!origin || allowed.includes(origin) ? origin || '*' : allowed[0]),
+      origin: (origin) => (origin && allowed.includes(origin) ? origin : ''),
       credentials: true,
       allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowHeaders: ['Content-Type', 'X-CSRF-Token'],
     });
     return corsMw(c, next);
+  });
+
+  app.use('/api/v1/admin/*', async (c, next) => {
+    await next();
+    c.header('Cache-Control', 'no-store, no-cache, must-revalidate');
+    c.header('Pragma', 'no-cache');
+  });
+
+  app.use('/api/v1/assistant/*', async (c, next) => {
+    await next();
+    c.header('Cache-Control', 'no-store, no-cache, must-revalidate');
   });
 
   app.use('/api/v1/*', async (c, next) => {
@@ -49,4 +76,10 @@ export function createApp() {
 }
 
 const app = createApp();
-export default app;
+
+export default {
+  fetch: app.fetch,
+  async scheduled(_event: ScheduledEvent, env: EnvBindings, ctx: ExecutionContext) {
+    ctx.waitUntil(runAmazonEgyptPriceSync(env.DB, env, 'cron'));
+  },
+};

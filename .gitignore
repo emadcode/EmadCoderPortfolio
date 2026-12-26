@@ -25,3 +25,7 @@ Thumbs.db
 coverage/
 playwright-report/
 test-results/
+
+# Local offline ML model caches
+scripts/.cache/
+__pycache__/

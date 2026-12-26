@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://emadcoder.com/</loc><priority>1.0</priority></url>
-  <url><loc>https://emadcoder.com/about</loc><priority>0.9</priority></url>
-  <url><loc>https://emadcoder.com/projects</loc><priority>0.9</priority></url>
-  <url><loc>https://emadcoder.com/hardware</loc><priority>0.9</priority></url>
-  <url><loc>https://emadcoder.com/services</loc><priority>0.9</priority></url>
-  <url><loc>https://emadcoder.com/gaming</loc><priority>0.8</priority></url>
-  <url><loc>https://emadcoder.com/os</loc><priority>0.8</priority></url>
-  <url><loc>https://emadcoder.com/contact</loc><priority>0.8</priority></url>
+  <url><loc>https://emadcode.github.io/EmadCoderPortfolio/</loc><priority>1.0</priority></url>
+  <url><loc>https://emadcode.github.io/EmadCoderPortfolio/about</loc><priority>0.9</priority></url>
+  <url><loc>https://emadcode.github.io/EmadCoderPortfolio/projects</loc><priority>0.9</priority></url>
+  <url><loc>https://emadcode.github.io/EmadCoderPortfolio/hardware</loc><priority>0.9</priority></url>
+  <url><loc>https://emadcode.github.io/EmadCoderPortfolio/services</loc><priority>0.9</priority></url>
+  <url><loc>https://emadcode.github.io/EmadCoderPortfolio/gaming</loc><priority>0.8</priority></url>
+  <url><loc>https://emadcode.github.io/EmadCoderPortfolio/os</loc><priority>0.8</priority></url>
+  <url><loc>https://emadcode.github.io/EmadCoderPortfolio/contact</loc><priority>0.8</priority></url>
 </urlset>

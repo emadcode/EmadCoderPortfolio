@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="260" viewBox="0 0 1200 260" role="img" aria-label="EMAD CODER — I Fix. I Build. I Code.">
+  <defs>
+    <radialGradient id="topGlow" cx="50%" cy="0%" r="70%">
+      <stop offset="0%" stop-color="#377DFF" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#07090D" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="260" rx="16" fill="#07090D" />
+  <rect width="1200" height="260" rx="16" fill="url(#topGlow)" />
+  <rect x="0.75" y="0.75" width="1198.5" height="258.5" rx="15.25" fill="none" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1.5" />
+
+  <!-- Minimal EC Emblem -->
+  <g transform="translate(76, 86)">
+    <rect width="64" height="64" rx="16" fill="#0E121B" stroke="#377DFF" stroke-width="2" />
+    <path d="M17 21H29M17 32H26M17 43H29M17 21V43" stroke="#F5F7FA" stroke-width="4" stroke-linecap="round" />
+    <path d="M47 24C45 22 42.7 21 40 21C35 21 32.5 25.3 32.5 32C32.5 38.7 35 43 40 43C42.9 43 45.2 42 47 39.8" stroke="#377DFF" stroke-width="4" stroke-linecap="round" fill="none" />
+    <circle cx="48.5" cy="17" r="3.4" fill="#F59E0B" />
+  </g>
+
+  <text x="168" y="122" font-family="'Space Grotesk', 'Segoe UI', system-ui, sans-serif" font-size="52" font-weight="700" fill="#F5F7FA" letter-spacing="-1.5">Emad <tspan fill="#377DFF">Coder</tspan></text>
+  <text x="170" y="158" font-family="'Inter', 'Segoe UI', system-ui, sans-serif" font-size="20" font-weight="500" fill="#C8CDD4">I Fix. I Build. I Code.  ·  From Hardware to Digital Worlds</text>
+  <text x="170" y="196" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="13" fill="#8E97A6">Cairo, Egypt  ·  10 yrs Hardware  ·  3 yrs Software  ·  B.Sc. Information Systems</text>
+</svg>

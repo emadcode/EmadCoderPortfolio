@@ -163,3 +163,65 @@ export function getClientIp(c: Context<{ Bindings: EnvBindings; Variables: AppVa
     '127.0.0.1'
   );
 }
+
+export function escapeHtml(value: string | undefined | null): string {
+  if (!value) return '';
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+export const ALLOWED_EGYPT_RETAILER_HOSTS = new Set([
+  'amazon.eg',
+  'www.amazon.eg',
+  '2b.com.eg',
+  'www.2b.com.eg',
+  'btech.com',
+  'www.btech.com',
+  'sigma-computer.com',
+  'www.sigma-computer.com',
+  'elbadrgroupeg.store',
+  'www.elbadrgroupeg.store',
+  'maximumhardware.store',
+  'www.maximumhardware.store',
+  'compumarts.com',
+  'www.compumarts.com',
+]);
+
+export function validateRetailerUrl(rawUrl: string): { ok: boolean; normalized?: string; error?: string } {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return { ok: false, error: 'URL is empty.' };
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return { ok: false, error: 'Malformed URL.' };
+  }
+  if (parsed.protocol !== 'https:') {
+    return { ok: false, error: 'Only HTTPS retailer URLs are permitted.' };
+  }
+  if (parsed.username || parsed.password) {
+    return { ok: false, error: 'Credentials inside URLs are forbidden.' };
+  }
+  const host = parsed.hostname.toLowerCase();
+  // Reject raw IPv4/IPv6 literals to prevent SSRF tricks
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(':')) {
+    return { ok: false, error: 'IP literal hosts are forbidden.' };
+  }
+  if (!ALLOWED_EGYPT_RETAILER_HOSTS.has(host)) {
+    return { ok: false, error: `Retailer host "${host}" is not in the authorized Egyptian retailer allowlist.` };
+  }
+  return { ok: true, normalized: parsed.toString() };
+}

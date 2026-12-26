@@ -11,8 +11,19 @@ import {
 } from '@emadcoder/shared';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+export const IS_STATIC_GH_PAGES =
+  !API_BASE &&
+  typeof window !== 'undefined' &&
+  window.location.hostname.endsWith('.github.io');
+
+export function hasLiveBackend(): boolean {
+  return !IS_STATIC_GH_PAGES;
+}
 
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  if (IS_STATIC_GH_PAGES) {
+    throw new Error('STATIC_PREVIEW_MODE');
+  }
   const res = await fetch(`${API_BASE}${path}`, {
     credentials: 'include',
     ...init,
@@ -58,6 +69,8 @@ export async function fetchProfileWithFallback() {
         hardware_years: VERIFIED_PROFILE.hardwareYears,
         programming_years: VERIFIED_PROFILE.programmingYears,
         age: VERIFIED_PROFILE.age,
+        birth_date: VERIFIED_PROFILE.birthDate,
+        cv_url: VERIFIED_PROFILE.cvUrl,
       },
       socialLinks: VERIFIED_SOCIAL_LINKS,
     };
@@ -88,6 +101,7 @@ export async function fetchProjectsWithFallback() {
         live_url: p.liveUrl,
         project_status: p.projectStatus,
         architecture_mermaid: p.architectureMermaid,
+        previewImage: p.previewImage,
       })),
     };
   }
@@ -141,6 +155,8 @@ export async function fetchTimelineWithFallback() {
         title_ar: e.titleAr,
         description_en: e.descriptionEn,
         description_ar: e.descriptionAr,
+        highlights_json: JSON.stringify({ en: e.highlightsEn, ar: e.highlightsAr }),
+        related_tech_json: JSON.stringify(e.relatedTech),
         object_type: e.objectType,
       })),
     };
@@ -183,9 +199,14 @@ export async function fetchGamingWithFallback() {
         title: g.title,
         platform: g.platform,
         genre: g.genre,
+        releaseYear: g.releaseYear,
+        taglineEn: g.taglineEn,
+        taglineAr: g.taglineAr,
         description_en: g.descriptionEn,
         description_ar: g.descriptionAr,
         accent_color: g.accentColor,
+        coverImage: g.coverImage,
+        heroImage: g.heroImage,
       })),
     };
   }

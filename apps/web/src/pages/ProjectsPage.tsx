@@ -1,106 +1,117 @@
 import { useQuery } from '@tanstack/react-query';
-import { ArrowUpRight, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { SplitHeading } from '../components/SplitHeading.js';
 import { fetchProjectsWithFallback } from '../lib/api.js';
 import { translations } from '../lib/i18n.js';
 import { useAppStore } from '../store/useAppStore.js';
+
+type FilterId = 'all' | 'live' | 'systems';
 
 export function ProjectsPage() {
   const { language } = useAppStore();
   const isAr = language === 'ar';
   const t = translations[language].common;
+  const [filter, setFilter] = useState<FilterId>('all');
+
   const { data } = useQuery({ queryKey: ['projects'], queryFn: fetchProjectsWithFallback });
-  const projects = data?.projects ?? [];
+  const allProjects = data?.projects ?? [];
+
+  const projects = allProjects.filter((p) => {
+    if (filter === 'all') return true;
+    if (filter === 'live') return Boolean(p.live_url);
+    return !p.live_url || p.visibility === 'private_showcase';
+  });
+
+  const filters: Array<{ id: FilterId; en: string; ar: string }> = [
+    { id: 'all', en: 'All', ar: 'الكل' },
+    { id: 'live', en: 'Live Web', ar: 'منشورة' },
+    { id: 'systems', en: 'Repositories', ar: 'مستودعات' },
+  ];
 
   return (
-    <div className="mx-auto max-w-7xl space-y-12 px-4 py-12 sm:px-6">
-      <header className="max-w-3xl space-y-3">
-        <p className="font-mono-tech text-xs uppercase tracking-widest text-[#377DFF]">
-          SOFTWARE LIBRARY // CASE STUDIES
-        </p>
-        <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">
-          {isAr ? 'المشاريع ودراسات الحالة' : 'Engineered Systems & Case Studies'}
-        </h1>
-        <p className="text-base text-[var(--text-secondary)]">
-          {isAr
-            ? 'مشاريع حقيقية من مستودعات GitHub العامة مع نظرة عامة معتمدة للأنظمة الخاصة.'
-            : 'Real public platforms, Telegram bots, UI libraries, and approved overviews of private architecture.'}
-        </p>
+    <div className="mx-auto max-w-5xl space-y-12 px-4 py-12 sm:px-6 lg:py-16">
+      <header className="flex flex-wrap items-end justify-between gap-6 border-b border-[var(--hairline)] pb-8">
+        <div className="space-y-2">
+          <SplitHeading
+            as="h1"
+            trigger="mount"
+            className="font-display text-4xl font-bold tracking-[-0.03em] sm:text-5xl"
+          >
+            {isAr ? 'المشاريع' : 'Projects'}
+          </SplitHeading>
+        </div>
+
+        <div role="group" aria-label={isAr ? 'تصفية المشاريع' : 'Filter projects'} className="flex items-center gap-5">
+          {filters.map((f) => {
+            const active = filter === f.id;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setFilter(f.id)}
+                className={`min-h-11 border-b-2 font-mono-tech text-xs font-medium transition-colors ${
+                  active
+                    ? 'border-[var(--accent)] text-[var(--text-primary)]'
+                    : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {isAr ? f.ar : f.en}
+              </button>
+            );
+          })}
+        </div>
       </header>
 
-      <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
-        {projects.map((p, idx) => {
-          const techs = Array.isArray(p.technologies) ? p.technologies : [];
+      <ul className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+        {projects.map((p) => {
+          const slug = String(p.slug);
+          const isPrivate = p.visibility === 'private_showcase';
           return (
-            <article
-              key={String(p.slug)}
-              className="grid items-start gap-6 py-8 transition hover:bg-[var(--bg-surface)]/60 md:grid-cols-12 md:px-4"
+            <li
+              key={slug}
+              className="flex flex-col gap-3 py-6 sm:flex-row sm:items-center sm:justify-between"
             >
-              <div className="flex items-center gap-3 md:col-span-2">
-                <span className="font-mono-tech text-2xl font-bold text-[#377DFF]">
-                  {String(idx + 1).padStart(2, '0')}
-                </span>
-                <span className="font-mono-tech text-[11px] uppercase text-[var(--text-muted)]">
-                  {String(p.project_status || 'active')}
-                </span>
-              </div>
-
-              <div className="space-y-2 md:col-span-4">
-                <h2 className="font-display text-2xl font-bold">
-                  {isAr ? String(p.title_ar) : String(p.title_en)}
-                </h2>
-                {p.visibility === 'private_showcase' && (
-                  <span className="inline-flex items-center gap-1 font-mono-tech text-[11px] text-[#F59E0B]">
-                    <ShieldCheck className="h-3.5 w-3.5" />
-                    {t.privateShowcase}
-                  </span>
-                )}
-              </div>
-
-              <div className="space-y-3 md:col-span-4">
-                <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-                  {isAr ? String(p.summary_ar) : String(p.summary_en)}
-                </p>
-                <div className="flex flex-wrap gap-2 font-mono-tech text-[11px] text-[var(--text-muted)]">
-                  {techs.map((tech: string) => (
-                    <span key={tech}>#{tech}</span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-4 md:col-span-2 md:justify-end">
+              <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+                {isAr ? String(p.title_ar) : String(p.title_en)}
+              </h2>
+              <div className="flex flex-wrap items-center gap-5 font-mono-tech text-xs">
                 <Link
-                  to={`/projects/${String(p.slug)}`}
-                  className="inline-flex items-center gap-1 font-mono-tech text-xs font-semibold text-[#377DFF] hover:underline"
+                  to={`/projects/${slug}`}
+                  className="inline-flex min-h-10 items-center gap-1 font-semibold text-[var(--text-primary)] underline-offset-4 hover:text-[var(--accent-text)] hover:underline"
                 >
                   <span>{t.viewDetails}</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" />
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
-                {p.repo_url ? (
-                  <a
-                    href={String(p.repo_url)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-mono-tech text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                  >
-                    GitHub ↗
-                  </a>
-                ) : null}
-                {p.live_url ? (
+                {!isPrivate && p.live_url ? (
                   <a
                     href={String(p.live_url)}
                     target="_blank"
                     rel="noreferrer"
-                    className="font-mono-tech text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    className="inline-flex min-h-10 items-center gap-1 font-medium text-[var(--accent-text)] hover:underline"
                   >
-                    Live ↗
+                    <span>{t.liveDemo}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                ) : null}
+                {!isPrivate && p.repo_url ? (
+                  <a
+                    href={String(p.repo_url)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-10 items-center gap-1 font-medium text-[var(--text-secondary)] hover:text-[var(--accent-text)]"
+                  >
+                    <span>GitHub</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </a>
                 ) : null}
               </div>
-            </article>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </div>
   );
 }

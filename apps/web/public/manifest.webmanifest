@@ -1,0 +1,17 @@
+{
+  "name": "EMAD CODER — Hardware & Software Portfolio",
+  "short_name": "Emad Coder",
+  "description": "I Fix. I Build. I Code. Interactive PC configurator, Egyptian laptop market guide, and software portfolio.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#07090d",
+  "theme_color": "#07090d",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%2308090C'/%3E%3Crect x='36' y='36' width='120' height='120' rx='18' fill='none' stroke='%23377DFF' stroke-width='10'/%3E%3Ctext x='96' y='114' text-anchor='middle' font-family='monospace' font-weight='bold' font-size='56' fill='%23F5F7FA'%3EEC%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
