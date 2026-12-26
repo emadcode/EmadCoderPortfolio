@@ -753,6 +753,7 @@ export function HardwarePage() {
       {banner && (
         <div
           role="status"
+          dir="auto"
           className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-4 py-2.5 text-xs font-medium text-[var(--text-primary)]"
         >
           <span>{banner}</span>
@@ -1117,14 +1118,18 @@ export function HardwarePage() {
                             {summarizeSpecs(comp) || comp.brand}
                           </span>
                         )}
-                        {comp?.amazonEgUrl && (
+                        {comp && !comp.specs.isNoneOption && (
                           <a
-                            href={comp.amazonEgUrl}
+                            href={
+                              market === 'eu'
+                                ? `https://www.amazon.de/s?k=${encodeURIComponent(comp.name)}`
+                                : comp.amazonEgUrl || `https://www.amazon.eg/s?k=${encodeURIComponent(comp.name)}`
+                            }
                             target="_blank"
                             rel="noreferrer"
                             className="inline-flex items-center gap-0.5 font-mono-tech font-medium text-[#F59E0B] hover:underline"
                           >
-                            <span>Amazon.eg</span>
+                            <span>{market === 'eu' ? 'Amazon.de' : 'Amazon.eg'}</span>
                             <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
                           </a>
                         )}
@@ -1318,9 +1323,13 @@ export function HardwarePage() {
                 ? isAr
                   ? `تم تسعير ${compatibility.pricedCount} قطعة (${compatibility.missingPriceCount} بدون سعر مباشر). ${compatibility.hasStalePrices ? 'توجد أسعار قديمة (>48 ساعة).' : ''}`
                   : `${compatibility.pricedCount} part(s) priced (${compatibility.missingPriceCount} unavailable). ${compatibility.hasStalePrices ? 'Contains stale prices (>48h).' : ''}`
-                : isAr
-                  ? 'لا يتم اختلاق أسعار مباشرة أو توافر مخزون. فعّل واجهة تسعير Amazon Egypt المصرح بها عبر Cloudflare Secrets أو اضغط روابط Amazon.eg لكل قطعة.'
-                  : 'No live prices or stock status are fabricated. Configure an authorized Amazon.eg API feed in Cloudflare Secrets, or click Amazon.eg links per part.'}
+                : market === 'eu'
+                  ? isAr
+                    ? 'لا يتم اختلاق أسعار أوروبية مباشرة. استخدم روابط المتاجر الأوروبية (Amazon.de، Mindfactory، Alternate، Caseking، LDLC) للتحقق من الأسعار الحالية باليورو.'
+                    : 'No live EU prices are fabricated. Use the European retailer links (Amazon.de, Mindfactory, Alternate, Caseking, LDLC) above or per-part Amazon.de links to check current EUR prices.'
+                  : isAr
+                    ? 'لا يتم اختلاق أسعار مباشرة أو توافر مخزون. فعّل واجهة تسعير Amazon Egypt المصرح بها عبر Cloudflare Secrets أو اضغط روابط Amazon.eg لكل قطعة.'
+                    : 'No live prices or stock status are fabricated. Configure an authorized Amazon.eg API feed in Cloudflare Secrets, or click Amazon.eg links per part.'}
             </p>
 
             <dl className="grid grid-cols-2 gap-3 border-y border-[var(--hairline)] py-3.5 font-mono-tech text-xs">
@@ -1494,9 +1503,16 @@ export function HardwarePage() {
               {isAr ? 'مستكشف المعالجات وكروت الشاشة + البحث الذكي' : 'GPU & CPU Explorer'}
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
-              {isAr
-                ? 'مواصفات معمارية مؤكدة من الشركات المصنّعة مع بحث مرن (مثال: rtx4070، 7800x3d، كرت شاشة، معالج).'
-                : 'Verified manufacturer architecture specs with fuzzy EN/AR search (try "rtx4070", "7800x3d", or "كرت شاشة").'}
+              {isAr ? (
+                'مواصفات معمارية مؤكدة من الشركات المصنّعة مع بحث مرن (مثال: rtx4070، 7800x3d، كرت شاشة، معالج).'
+              ) : (
+                <>
+                  Verified manufacturer architecture specs with fuzzy EN/AR search (try{' '}
+                  <code className="font-mono-tech">rtx4070</code>,{' '}
+                  <code className="font-mono-tech">7800x3d</code>, or{' '}
+                  <span dir="rtl">كرت شاشة</span>).
+                </>
+              )}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

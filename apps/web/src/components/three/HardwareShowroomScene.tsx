@@ -1,4 +1,4 @@
-import { ContactShadows, Environment, Html, OrbitControls } from '@react-three/drei';
+import { Environment, Html, OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
@@ -457,18 +457,7 @@ function HardwareShowroomInner({
       <pointLight ref={studioAccentRef} position={[3.2, 0.8, 2.5]} intensity={2.0} color="#F8FAFC" distance={9} />
       <pointLight ref={rgbLightRef} position={[0.18, 0.35, 0.08]} intensity={3.2} color={rgbColor} distance={4.8} />
 
-      {isLight ? (
-        <ContactShadows
-          position={[0, -1.28, 0]}
-          opacity={0.32}
-          scale={5.2}
-          blur={2.8}
-          far={3.8}
-          color="#334155"
-        />
-      ) : (
-        <SoftFloorShadow />
-      )}
+      <SoftFloorShadow />
 
       <group position={[0, 0, 0]} scale={towerScale}>
         {/* 1. Chassis */}

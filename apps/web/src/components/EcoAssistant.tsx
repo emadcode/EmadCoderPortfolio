@@ -782,9 +782,9 @@ export function EcoAssistant({ defaultOpen = false }: { defaultOpen?: boolean } 
 
           {/* Honest Provider Status Bar */}
           {!config.providerConfigured && hasLiveBackend() && (
-            <div className="border-b border-white/10 bg-[#111827]/90 px-3.5 py-2 text-[10px]">
+            <div className={`border-b px-3.5 py-2 text-[10px] ${isLight ? 'border-[var(--hairline)] bg-[var(--bg-elevated)]' : 'border-white/10 bg-[#111827]/90'}`}>
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[#FCD34D]">
+                <span className={`inline-flex items-center gap-1.5 ${isLight ? 'text-[#B45309]' : 'text-[#FCD34D]'}`}>
                   <AlertCircle className="h-3 w-3 shrink-0" />
                   {isAr
                     ? 'ElevenLabs غير مُهيأ بعد — وضع الأدوات الموثقة'
@@ -793,13 +793,13 @@ export function EcoAssistant({ defaultOpen = false }: { defaultOpen?: boolean } 
                 <button
                   type="button"
                   onClick={() => setShowSetup((v) => !v)}
-                  className="shrink-0 font-mono-tech text-[#38BDF8] hover:underline"
+                  className={`shrink-0 font-mono-tech hover:underline ${isLight ? 'text-[var(--accent-text)]' : 'text-[#38BDF8]'}`}
                 >
                   {showSetup ? (isAr ? 'إخفاء' : 'Hide') : isAr ? 'التفاصيل' : 'Setup'}
                 </button>
               </div>
               {showSetup && (
-                <ul className="mt-1.5 list-disc space-y-0.5 ps-4 text-[#94A3B8]">
+                <ul className={`mt-1.5 list-disc space-y-0.5 ps-4 ${isLight ? 'text-[var(--text-secondary)]' : 'text-[#94A3B8]'}`}>
                   {config.setupRequirements.map((req, i) => (
                     <li key={i}>{req}</li>
                   ))}
