@@ -1,8 +1,11 @@
-import { LAPTOP_CATEGORIES, type LaptopCategorySpec } from '@emadcoder/shared';
+import {
+  EGYPTIAN_HARDWARE_RETAILERS,
+  EGYPTIAN_MARKET_LAPTOPS,
+  type EgyptianLaptopProduct,
+} from '@emadcoder/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Info, Laptop, Wrench } from 'lucide-react';
-import { lazy, Suspense, useState } from 'react';
-import { BezelPanel } from '../components/BezelPanel.js';
+import { ExternalLink, HardDrive, Info, ShieldCheck, Wrench } from 'lucide-react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { SplitHeading } from '../components/SplitHeading.js';
 import type { LaptopPartId } from '../components/three/LaptopDiagnosticScene.js';
 import { apiFetch, fetchServicesWithFallback, hasLiveBackend } from '../lib/api.js';
@@ -13,16 +16,16 @@ const LazyLaptop3DShowroom = lazy(() => import('../components/three/Laptop3DShow
 
 const LAPTOP_NOTES: Record<LaptopPartId, { en: string; ar: string }> = {
   display: {
-    en: 'Display & GPU Driver Diagnostics — panel resolution, refresh rate, backlight, and graphics driver stability.',
-    ar: 'فحص الشاشة وتعريفات كرت الشاشة ودقة العرض واستقرار الصورة.',
+    en: 'Display & GPU Driver Diagnostics — panel resolution, refresh rate, backlight, dead pixels, and graphics driver stability.',
+    ar: 'فحص الشاشة وتعريفات كرت الشاشة ودقة العرض والبكسلات الميتة واستقرار الصورة.',
   },
   keyboard: {
     en: 'Keyboard, Trackpad & Input Checks — key response, firmware drivers, and palm-rejection tuning.',
     ar: 'فحص الكيبورد ولوحة اللمس وتعريفات الإدخال.',
   },
   ports: {
-    en: 'I/O Ports & Charging Diagnostics — USB-C/Thunderbolt, HDMI output, audio jack, and charger detection.',
-    ar: 'فحص المنافذ والشحن وUSB-C وHDMI والصوت.',
+    en: 'I/O Ports & Charging Diagnostics — USB-C/Thunderbolt, HDMI output, audio jack, RJ-45, and charger detection.',
+    ar: 'فحص المنافذ والشحن وUSB-C وHDMI والصوت والشبكة.',
   },
   ssd: {
     en: 'NVMe / SATA Storage — SMART health check, Windows clean install, cloning, and safe partitioning.',
@@ -33,14 +36,26 @@ const LAPTOP_NOTES: Record<LaptopPartId, { en: string; ar: string }> = {
     ar: 'فحص استقرار الذاكرة وترقيتها للأجهزة التي تدعم الترقية.',
   },
   cooling: {
-    en: 'Thermal Diagnostics — fan inspection, dust clearing, and thermal throttling analysis under load.',
-    ar: 'فحص التبريد وتنظيف المراوح ومعالجة ارتفاع الحرارة وهبوط الأداء.',
+    en: 'Thermal Diagnostics — fan inspection, dust clearing, repaste, and thermal throttling analysis under load.',
+    ar: 'فحص التبريد وتنظيف المراوح وتجديد المعجون الحراري ومعالجة هبوط الأداء.',
   },
   battery: {
     en: 'Power & Battery Health — wear-level inspection, cycle reports, and power-plan tuning.',
-    ar: 'فحص كفاءة البطارية وضبط خطط الطاقة.',
+    ar: 'فحص كفاءة البطارية ودورات الشحن وضبط خطط الطاقة.',
   },
 };
+
+type CategoryFilter = 'all' | EgyptianLaptopProduct['category'];
+
+const CATEGORY_TABS: Array<{ id: CategoryFilter; en: string; ar: string }> = [
+  { id: 'all', en: 'All Models', ar: 'الكل' },
+  { id: 'business', en: 'Business', ar: 'أعمال' },
+  { id: 'gaming', en: 'Gaming', ar: 'ألعاب' },
+  { id: 'thin_light', en: 'Thin & Light', ar: 'نحيف وخفيف' },
+  { id: 'workstation', en: 'Workstation', ar: 'محطة عمل' },
+  { id: 'budget', en: 'Budget', ar: 'اقتصادي' },
+  { id: 'refurbished', en: 'Refurbished', ar: 'مجدد/استيراد' },
+];
 
 export function ServicesPage() {
   const { language, theme, classicMode } = useAppStore();
@@ -50,12 +65,40 @@ export function ServicesPage() {
   const isStaticMode = !hasLiveBackend();
   const [canUse3D] = useState(() => isWebGLAvailable() && !isWeakDevice());
 
-  const [selectedLaptopId, setSelectedLaptopId] = useState<LaptopCategorySpec['id']>('gaming');
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
+  const [selectedLaptopId, setSelectedLaptopId] = useState<string>(EGYPTIAN_MARKET_LAPTOPS[2].id); // LOQ 15IRX9
   const [selectedPart, setSelectedPart] = useState<LaptopPartId | null>(null);
+
   const { data } = useQuery({ queryKey: ['services'], queryFn: fetchServicesWithFallback });
   const services = data?.services ?? [];
 
-  const activeLaptop = LAPTOP_CATEGORIES.find((l) => l.id === selectedLaptopId) ?? LAPTOP_CATEGORIES[1];
+  const { data: marketData } = useQuery({
+    queryKey: ['market-laptops'],
+    queryFn: async () => {
+      if (!hasLiveBackend()) {
+        return { laptops: EGYPTIAN_MARKET_LAPTOPS, retailers: EGYPTIAN_HARDWARE_RETAILERS };
+      }
+      try {
+        return await apiFetch<{
+          ok: boolean;
+          laptops: EgyptianLaptopProduct[];
+          retailers: typeof EGYPTIAN_HARDWARE_RETAILERS;
+        }>('/api/v1/market/laptops');
+      } catch {
+        return { laptops: EGYPTIAN_MARKET_LAPTOPS, retailers: EGYPTIAN_HARDWARE_RETAILERS };
+      }
+    },
+  });
+
+  const allLaptops = marketData?.laptops ?? EGYPTIAN_MARKET_LAPTOPS;
+  const retailers = marketData?.retailers ?? EGYPTIAN_HARDWARE_RETAILERS;
+
+  const filteredLaptops = useMemo(
+    () => (categoryFilter === 'all' ? allLaptops : allLaptops.filter((l) => l.category === categoryFilter)),
+    [allLaptops, categoryFilter],
+  );
+
+  const activeLaptop = allLaptops.find((l) => l.id === selectedLaptopId) ?? allLaptops[0];
 
   const [form, setForm] = useState({
     name: '',
@@ -69,6 +112,11 @@ export function ServicesPage() {
   });
   const [statusMsg, setStatusMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const prefillForLaptop = (lap: EgyptianLaptopProduct) => {
+    setForm((f) => ({ ...f, deviceType: `${lap.name} (${lap.modelNumber})` }));
+    document.getElementById('service-request')?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   const submitRequest = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -135,7 +183,7 @@ export function ServicesPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-20 px-4 py-10 sm:px-6 lg:py-14">
-      {/* 1. Real 3D Laptop Diagnostic Showroom */}
+      {/* 1. Interactive 3D Laptop Inspection + Exact Model Specs */}
       <section className="grid items-start gap-10 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-5">
           <div className="space-y-3">
@@ -144,171 +192,293 @@ export function ServicesPage() {
               trigger="mount"
               className="font-display text-4xl font-bold leading-tight tracking-[-0.03em] sm:text-5xl"
             >
-              {isAr ? 'صيانة الكمبيوتر واللابتوب' : 'Laptop & PC support'}
+              {isAr ? 'دليل اللابتوب والصيانة — سوق مصر' : 'Laptop & PC Support'}
             </SplitHeading>
-            <p className="max-w-md text-base leading-relaxed text-[var(--text-secondary)]">
+            <p className="max-w-md text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
               {isAr
-                ? 'لو جهازك بطيء، ويندوز مش بيقلع، أو محتاج تعرف ينفع تزود الرام أو التخزين، ابعتلي موديل الجهاز ووصف المشكلة.'
-                : 'If your PC is slow, Windows won’t start, or you’re planning a memory or storage upgrade, send me the model and what you’re seeing.'}
+                ? 'استكشف موديلات حقيقية متوفرة في مصر بمواصفاتها الفعلية، إمكانية الترقية، ومقارنة روابط المتاجر المصرية المعتمدة بدون أسعار وهمية.'
+                : 'Inspect verified laptop models sold in Egypt with exact model numbers, upgradeability notes, direct Egyptian retailer links, and interactive 3D hardware inspection.'}
             </p>
-            <a
-              href="#service-request"
-              className="inline-flex min-h-11 items-center rounded-full bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)]"
-            >
-              {isAr ? 'اطلب مساعدة' : 'Request help'}
-            </a>
           </div>
 
-          <BezelPanel coreClassName="space-y-3 p-5">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 font-mono-tech text-[11px] font-semibold uppercase text-[var(--accent-text)]">
-                <Laptop className="h-3.5 w-3.5" aria-hidden="true" />
-                {isAr ? activeLaptop.titleAr : activeLaptop.titleEn}
-              </span>
-              <button
-                type="button"
-                onClick={() => setSelectedPart(null)}
-                className="font-mono-tech text-[11px] text-[var(--text-muted)] transition hover:text-[var(--accent-text)]"
-              >
-                {isAr ? 'إعادة ضبط' : 'Reset View'}
-              </button>
+          <div className="space-y-4 rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-5">
+            <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--hairline)] pb-3">
+              <div className="space-y-0.5">
+                <p className="font-mono-tech text-[11px] font-medium text-[var(--accent-text)]">
+                  {`${activeLaptop.brand} · ${activeLaptop.modelNumber}`}
+                </p>
+                <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
+                  {activeLaptop.name}
+                </h2>
+              </div>
+              {activeLaptop.condition === 'refurbished' && (
+                <span className="rounded border border-[var(--accent-secondary)]/40 bg-[var(--accent-secondary-soft)] px-2 py-0.5 font-mono-tech text-[10px] font-semibold text-[var(--accent-secondary)]">
+                  {isAr ? 'مجدد / استيراد' : 'Refurbished'}
+                </span>
+              )}
             </div>
-            <dl className="grid grid-cols-2 gap-3 font-mono-tech text-[11px]">
+
+            <dl className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
               <div>
-                <dt className="text-[var(--text-muted)]">{isAr ? 'الشاشة' : 'Display'}</dt>
-                <dd className="text-[var(--text-primary)]">{activeLaptop.specs.display}</dd>
+                <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'المعالج' : 'CPU'}</dt>
+                <dd className="text-[var(--text-primary)]">{activeLaptop.specs.cpu}</dd>
               </div>
               <div>
-                <dt className="text-[var(--text-muted)]">{isAr ? 'المعالج' : 'CPU Class'}</dt>
-                <dd className="text-[var(--text-primary)]">{activeLaptop.specs.cpuClass}</dd>
+                <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'كرت الشاشة' : 'GPU'}</dt>
+                <dd className="text-[var(--text-primary)]">{activeLaptop.specs.gpu}</dd>
               </div>
               <div>
-                <dt className="text-[var(--text-muted)]">{isAr ? 'الذاكرة' : 'RAM'}</dt>
+                <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'الذاكرة' : 'RAM'}</dt>
                 <dd className="text-[var(--text-primary)]">{activeLaptop.specs.ram}</dd>
               </div>
               <div>
-                <dt className="text-[var(--text-muted)]">{isAr ? 'التخزين' : 'Storage'}</dt>
+                <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'التخزين' : 'Storage'}</dt>
                 <dd className="text-[var(--text-primary)]">{activeLaptop.specs.storage}</dd>
               </div>
+              <div>
+                <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'الشاشة' : 'Display'}</dt>
+                <dd className="text-[var(--text-primary)]">{`${activeLaptop.specs.display} · ${activeLaptop.specs.refreshRate}`}</dd>
+              </div>
+              <div>
+                <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'البطارية والوزن' : 'Battery & Weight'}</dt>
+                <dd className="text-[var(--text-primary)]">{`${activeLaptop.specs.battery} · ${activeLaptop.specs.weight}`}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'المنافذ والتبريد' : 'Ports & Cooling'}</dt>
+                <dd className="text-[var(--text-secondary)]">{`${activeLaptop.specs.ports} — ${activeLaptop.specs.cooling}`}</dd>
+              </div>
             </dl>
-            <div className="flex items-start gap-2 border-t border-[var(--hairline)] pt-3 text-xs text-[var(--text-secondary)]">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-secondary)]" aria-hidden="true" />
-              <p>{isAr ? activeLaptop.upgradeabilityNoteAr : activeLaptop.upgradeabilityNoteEn}</p>
-            </div>
-          </BezelPanel>
 
-          <div className="flex flex-wrap gap-2">
-            {(['display', 'keyboard', 'ports', 'cooling', 'ssd', 'ram', 'battery'] as LaptopPartId[]).map((p) => (
+            <div className="space-y-2 border-t border-[var(--hairline)] pt-3 text-xs leading-relaxed text-[var(--text-secondary)]">
+              <p className="flex items-start gap-2">
+                <HardDrive className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-text)]" aria-hidden="true" />
+                <span>{isAr ? activeLaptop.upgradeabilityAr : activeLaptop.upgradeabilityEn}</span>
+              </p>
+              <p className="flex items-start gap-2">
+                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-secondary)]" aria-hidden="true" />
+                <span>{isAr ? activeLaptop.warrantyNoteAr : activeLaptop.warrantyNoteEn}</span>
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
-                key={p}
                 type="button"
-                aria-pressed={selectedPart === p}
-                onClick={() => setSelectedPart(p)}
-                className={`min-h-9 rounded-full px-3.5 py-1.5 font-mono-tech text-[11px] uppercase transition ${selectedPart === p
-                  ? 'bg-[var(--accent)] font-bold text-white'
-                  : 'border border-[var(--hairline-strong)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
-                  }`}
+                onClick={() => prefillForLaptop(activeLaptop)}
+                className="inline-flex min-h-10 items-center rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--accent-hover)]"
               >
-                {p}
+                {isAr ? 'طلب صيانة أو ترقية لهذا الموديل' : 'Request Support / Upgrade'}
               </button>
-            ))}
+              <a
+                href={activeLaptop.manufacturerUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-10 items-center gap-1 text-xs font-medium text-[var(--text-secondary)] underline-offset-4 hover:text-[var(--accent-text)] hover:underline"
+              >
+                <span>{isAr ? 'المواصفات الرسمية' : 'Manufacturer Specs'}</span>
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </a>
+            </div>
           </div>
 
           {selectedPart && (
-            <div className="border-s-2 border-[var(--accent)] ps-4 text-sm leading-relaxed text-[var(--text-secondary)]">
-              {isAr ? LAPTOP_NOTES[selectedPart].ar : LAPTOP_NOTES[selectedPart].en}
+            <div className="rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-elevated)] px-4 py-3 text-xs leading-relaxed text-[var(--text-secondary)]">
+              <div className="flex items-start gap-2">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-text)]" aria-hidden="true" />
+                <p>{isAr ? LAPTOP_NOTES[selectedPart].ar : LAPTOP_NOTES[selectedPart].en}</p>
+              </div>
             </div>
           )}
         </div>
 
-        <div className="lg:col-span-7">
-          <BezelPanel coreClassName="overflow-hidden p-0">
-            <div
-              style={{
-                background: isLight
-                  ? 'radial-gradient(circle at 50% 42%, #FFFFFF 0%, #E2E8F0 70%, #CBD5E1 100%)'
-                  : 'radial-gradient(circle at 50% 40%, #1F2636 0%, #111622 60%, #090C12 100%)',
-              }}
-            >
-              {!classicMode && canUse3D ? (
-                <Suspense
+        <div className="space-y-4 lg:col-span-7">
+          <div
+            className="overflow-hidden rounded-xl border border-[var(--hairline-strong)]"
+            style={{
+              background: isLight
+                ? 'radial-gradient(circle at 50% 42%, #FFFFFF 0%, #E7E9EE 72%, #D7DCE5 100%)'
+                : 'radial-gradient(circle at 50% 40%, #1B212E 0%, #0E121B 64%, #080A0F 100%)',
+            }}
+          >
+            {!classicMode && canUse3D ? (
+              <Suspense
+                fallback={
+                  <img
+                    src={`${baseUrl}${activeLaptop.image}`}
+                    alt={activeLaptop.name}
+                    className="h-[360px] w-full object-cover sm:h-[440px]"
+                  />
+                }
+              >
+                <LazyLaptop3DShowroom
+                  isAr={isAr}
+                  modelVariant={activeLaptop.modelVariant}
+                  selectedPart={selectedPart}
+                  onSelectPart={setSelectedPart}
                   fallback={
                     <img
                       src={`${baseUrl}${activeLaptop.image}`}
-                      alt={activeLaptop.titleEn}
-                      className="h-[380px] w-full object-cover sm:h-[460px]"
+                      alt={activeLaptop.name}
+                      className="h-full w-full object-cover"
                     />
                   }
-                >
-                  <LazyLaptop3DShowroom
-                    modelVariant={activeLaptop.modelVariant}
-                    selectedPart={selectedPart}
-                    onSelectPart={setSelectedPart}
-                    fallback={
-                      <img
-                        src={`${baseUrl}${activeLaptop.image}`}
-                        alt={activeLaptop.titleEn}
-                        className="h-full w-full object-cover"
-                      />
-                    }
-                  />
-                </Suspense>
-              ) : (
-                <img
-                  src={`${baseUrl}${activeLaptop.image}`}
-                  alt={activeLaptop.titleEn}
-                  className="h-[380px] w-full object-cover sm:h-[460px]"
                 />
+              </Suspense>
+            ) : (
+              <img
+                src={`${baseUrl}${activeLaptop.image}`}
+                alt={activeLaptop.name}
+                className="h-[360px] w-full object-cover sm:h-[440px]"
+              />
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-[var(--bg-surface)] px-4 py-2 font-mono-tech text-[10px] text-[var(--text-muted)]">
+              <span>
+                {isAr
+                  ? 'تقريب 3D للهيكل · راجع المواصفات الدقيقة للموديل بجانب العرض'
+                  : 'Chassis 3D Approximation (CC-BY-4.0) · Exact model specs listed beside viewer'}
+              </span>
+              {!classicMode && canUse3D && (
+                <span>{isAr ? 'اسحب للدوران 360°' : 'Drag to orbit 360°'}</span>
               )}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#0A0D14]/75 px-4 py-2 font-mono-tech text-[10px] text-[#94A3B8]">
-                <span>{isAr ? 'اسحب للدوران · انقر على النقاط للفحص' : 'Drag to orbit · Click hotspots to focus'}</span>
-                <bdi dir="ltr">Models: Blue Lantern / Vivien Deroche &amp; jackbaeten (CC-BY-4.0)</bdi>
-              </div>
             </div>
-          </BezelPanel>
+          </div>
+
+          {/* Egyptian Market Multi-Retailer Availability & Links */}
+          <div className="rounded-xl border border-[var(--hairline)] bg-[var(--bg-surface)] p-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <p className="font-mono-tech text-[11px] font-semibold text-[var(--text-primary)]">
+                {isAr ? 'روابط متاجر السوق المصري الموثوقة' : 'Egyptian Market Retailers'}
+              </p>
+              <span className="text-[11px] text-[var(--text-muted)]">
+                {activeLaptop.lowestVerifiedPriceEgp
+                  ? `${isAr ? 'أقل سعر موثق' : 'Lowest verified'}: ${activeLaptop.lowestVerifiedPriceEgp.toLocaleString('en-US')} EGP (${activeLaptop.lowestVerifiedRetailer})`
+                  : isAr
+                    ? 'السعر المباشر غير متاح — تحقق من المتجر'
+                    : 'Live price unavailable — check retailer directly'}
+              </span>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {retailers.map((r) => {
+                const offer = activeLaptop.retailerOffers?.find((o) => o.retailer === r.id);
+                const href =
+                  offer?.productUrl ||
+                  r.searchUrlTemplate.replace(
+                    '{QUERY}',
+                    encodeURIComponent(`${activeLaptop.name} ${activeLaptop.modelNumber}`),
+                  );
+                return (
+                  <a
+                    key={r.id}
+                    href={href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex flex-col justify-between gap-1 rounded-lg border border-[var(--hairline)] bg-[var(--bg-primary)] px-3 py-2 text-xs transition hover:border-[var(--accent)]"
+                  >
+                    <div className="flex items-center justify-between gap-1 font-medium text-[var(--text-primary)]">
+                      <span className="truncate">{r.shortName}</span>
+                      <ExternalLink className="h-3 w-3 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+                    </div>
+                    <span className="font-mono-tech text-[10px] text-[var(--text-muted)]">
+                      {offer?.priceEgp
+                        ? `${offer.priceEgp.toLocaleString('en-US')} EGP${offer.isStale ? ' (stale)' : ''}`
+                        : isAr
+                          ? 'تحقق من المتجر'
+                          : 'Check price'}
+                    </span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* 2. 4 Distinct Laptop Categories with Real Studio Renders */}
-      <section className="space-y-8 border-t border-[var(--hairline)] pt-14">
-        <SplitHeading as="h2" className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-          {isAr ? 'فئات أجهزة اللابتوب المدعومة' : 'Supported Laptop Categories'}
-        </SplitHeading>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {LAPTOP_CATEGORIES.map((lap) => {
-            const active = lap.id === selectedLaptopId;
-            return (
-              <button
-                key={lap.id}
-                type="button"
-                onClick={() => {
-                  setSelectedLaptopId(lap.id);
-                  setSelectedPart(null);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className={`group overflow-hidden rounded-2xl border bg-[var(--bg-surface)] text-start transition hover:-translate-y-0.5 ${active
-                  ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/40'
-                  : 'border-[var(--hairline)] hover:border-[var(--hairline-strong)]'
+      {/* 2. Verified Egyptian Market Laptop Catalog */}
+      <section className="space-y-6 border-t border-[var(--hairline)] pt-14">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <SplitHeading as="h2" className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+            {isAr ? 'موديلات لابتوب متداولة في مصر' : 'Egyptian Market Laptop Catalog'}
+          </SplitHeading>
+          <div role="tablist" aria-label={isAr ? 'فئة اللابتوب' : 'Laptop category'} className="flex flex-wrap gap-1.5">
+            {CATEGORY_TABS.map((tab) => {
+              const active = categoryFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setCategoryFilter(tab.id)}
+                  className={`min-h-9 rounded-lg border px-3 text-xs font-medium transition ${
+                    active
+                      ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                      : 'border-[var(--hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--hairline-strong)]'
                   }`}
+                >
+                  {isAr ? tab.ar : tab.en}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+          {filteredLaptops.map((lap) => {
+            const active = lap.id === activeLaptop.id;
+            return (
+              <div
+                key={lap.id}
+                className={`flex flex-col gap-4 py-4 transition sm:flex-row sm:items-center sm:justify-between ${
+                  active ? 'bg-[var(--accent-soft)]/50 px-3 -mx-3 rounded-lg' : ''
+                }`}
               >
-                <div className="aspect-[16/10] w-full overflow-hidden bg-[#0E1320]">
+                <div className="flex min-w-0 items-center gap-4">
                   <img
                     src={`${baseUrl}${lap.image}`}
-                    alt={lap.titleEn}
+                    alt={lap.name}
                     loading="lazy"
-                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    className="h-14 w-20 shrink-0 rounded-lg border border-[var(--hairline)] object-cover"
                   />
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
+                        {lap.name}
+                      </h3>
+                      <span className="font-mono-tech text-[10px] text-[var(--text-muted)]">
+                        {lap.modelNumber}
+                      </span>
+                      {lap.condition === 'refurbished' && (
+                        <span className="font-mono-tech text-[10px] text-[var(--accent-secondary)]">
+                          {isAr ? 'مجدد' : 'Refurbished'}
+                        </span>
+                      )}
+                    </div>
+                    <p className="truncate text-xs text-[var(--text-secondary)]">
+                      {`${lap.specs.cpu} · ${lap.specs.gpu} · ${lap.specs.ram}`}
+                    </p>
+                  </div>
                 </div>
-                <div className="space-y-1.5 p-4">
-                  <span className="inline-block h-1 w-8 rounded-full" style={{ backgroundColor: lap.accentColor }} />
-                  <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
-                    {isAr ? lap.titleAr : lap.titleEn}
-                  </h3>
-                  <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                    {isAr ? lap.summaryAr : lap.summaryEn}
-                  </p>
+
+                <div className="flex shrink-0 items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedLaptopId(lap.id);
+                      setSelectedPart(null);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="min-h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+                  >
+                    {active ? (isAr ? 'معروض الآن' : 'Viewing') : (isAr ? 'معاينة المواصفات' : 'Inspect Model')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => prefillForLaptop(lap)}
+                    className="min-h-9 text-xs font-medium text-[var(--accent-text)] hover:underline"
+                  >
+                    {isAr ? 'طلب صيانة' : 'Request help'}
+                  </button>
                 </div>
-              </button>
+              </div>
             );
           })}
         </div>
@@ -319,7 +489,7 @@ export function ServicesPage() {
         <SplitHeading as="h2" className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
           {isAr ? 'الخدمات المتاحة' : 'Verified Technical Services'}
         </SplitHeading>
-        <div className="grid gap-x-10 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)] md:grid-cols-2 md:divide-y-0">
+        <div className="grid gap-x-10 border-y border-[var(--hairline)] md:grid-cols-2">
           {services.map((sv, idx) => (
             <div
               key={String(sv.slug)}
@@ -344,7 +514,7 @@ export function ServicesPage() {
 
       {/* 4. Accessible Service Request Form */}
       <section id="service-request" className="border-t border-[var(--hairline)] pt-14">
-        <BezelPanel className="mx-auto max-w-3xl" coreClassName="p-6 sm:p-8">
+        <div className="mx-auto max-w-3xl rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-6 sm:p-8">
           <form onSubmit={submitRequest} aria-busy={submitting} className="space-y-6">
             <h2 className="font-display text-2xl font-bold tracking-tight">
               {isAr ? 'طلب خدمة صيانة أو دعم فني' : 'Request Diagnostic / Technical Service'}
@@ -352,7 +522,7 @@ export function ServicesPage() {
 
             <div className="grid gap-5 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <label htmlFor="svc-name" className="block font-mono-tech text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                <label htmlFor="svc-name" className="block text-xs font-medium text-[var(--text-secondary)]">
                   {isAr ? 'الاسم الكامل' : 'Full Name'}
                 </label>
                 <input
@@ -364,12 +534,12 @@ export function ServicesPage() {
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   placeholder={isAr ? 'اكتب اسمك' : 'Your full name'}
-                  className="w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3.5 py-2.5 text-sm text-[var(--text-primary)]"
+                  className="w-full rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3.5 py-2.5 text-sm text-[var(--text-primary)]"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="svc-email" className="block font-mono-tech text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                <label htmlFor="svc-email" className="block text-xs font-medium text-[var(--text-secondary)]">
                   {isAr ? 'البريد الإلكتروني' : 'Email Address'}
                 </label>
                 <input
@@ -381,12 +551,12 @@ export function ServicesPage() {
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   placeholder="you@example.com"
-                  className="w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3.5 py-2.5 text-sm text-[var(--text-primary)]"
+                  className="w-full rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3.5 py-2.5 text-sm text-[var(--text-primary)]"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="svc-phone" className="block font-mono-tech text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                <label htmlFor="svc-phone" className="block text-xs font-medium text-[var(--text-secondary)]">
                   {isAr ? 'الهاتف / واتساب (اختياري)' : 'Phone / WhatsApp (optional)'}
                 </label>
                 <input
@@ -397,12 +567,12 @@ export function ServicesPage() {
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
                   placeholder="+20 100 000 0000"
-                  className="w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3.5 py-2.5 text-sm text-[var(--text-primary)]"
+                  className="w-full rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3.5 py-2.5 text-sm text-[var(--text-primary)]"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="svc-type" className="block font-mono-tech text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                <label htmlFor="svc-type" className="block text-xs font-medium text-[var(--text-secondary)]">
                   {isAr ? 'نوع الخدمة' : 'Service Type'}
                 </label>
                 <select
@@ -411,7 +581,7 @@ export function ServicesPage() {
                   required
                   value={form.serviceSlug}
                   onChange={(e) => setForm({ ...form, serviceSlug: e.target.value })}
-                  className="w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3.5 py-2.5 text-sm text-[var(--text-primary)]"
+                  className="w-full rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3.5 py-2.5 text-sm text-[var(--text-primary)]"
                 >
                   <option value="">{isAr ? 'اختار الخدمة' : 'Choose a service'}</option>
                   {services.map((s) => (
@@ -424,7 +594,7 @@ export function ServicesPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="svc-device" className="block font-mono-tech text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+              <label htmlFor="svc-device" className="block text-xs font-medium text-[var(--text-secondary)]">
                 {isAr ? 'موديل الجهاز' : 'Device Model'}
               </label>
               <input
@@ -434,13 +604,13 @@ export function ServicesPage() {
                 required
                 value={form.deviceType}
                 onChange={(e) => setForm({ ...form, deviceType: e.target.value })}
-                placeholder={isAr ? 'مثال: Lenovo Legion 5 / Desktop PC' : 'e.g. Lenovo Legion 5 / Custom PC'}
-                className="w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3.5 py-2.5 text-sm text-[var(--text-primary)]"
+                placeholder={isAr ? 'مثال: Lenovo LOQ 15IRX9 / Custom PC' : 'e.g. Lenovo LOQ 15IRX9 / Custom PC'}
+                className="w-full rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3.5 py-2.5 text-sm text-[var(--text-primary)]"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="svc-issue" className="block font-mono-tech text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+              <label htmlFor="svc-issue" className="block text-xs font-medium text-[var(--text-secondary)]">
                 {isAr ? 'وصف المشكلة' : 'Issue Summary'}
               </label>
               <textarea
@@ -451,12 +621,14 @@ export function ServicesPage() {
                 value={form.issueSummary}
                 onChange={(e) => setForm({ ...form, issueSummary: e.target.value })}
                 placeholder={isAr ? 'اشرح المشكلة أو المطلوب بالتفصيل...' : 'Describe the issue or technical requirement...'}
-                className="w-full rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3.5 py-2.5 text-sm text-[var(--text-primary)]"
+                className="w-full rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3.5 py-2.5 text-sm text-[var(--text-primary)]"
               />
             </div>
 
-            <label className="flex cursor-pointer items-start gap-2.5 text-xs text-[var(--text-secondary)]">
+            <label htmlFor="svc-consent" className="flex cursor-pointer items-start gap-2.5 text-xs text-[var(--text-secondary)]">
               <input
+                id="svc-consent"
+                name="consent"
                 type="checkbox"
                 required
                 checked={form.consent}
@@ -472,7 +644,7 @@ export function ServicesPage() {
 
             <div className="space-y-3">
               {isStaticMode && (
-                <p className="rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)]/70 px-3 py-2 text-xs text-[var(--text-secondary)]">
+                <p className="rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3 py-2 text-xs text-[var(--text-secondary)]">
                   {isAr
                     ? 'الاستضافة الحالية ثابتة (GitHub Pages): يفتح زر الإرسال طلب الصيانة في البريد الإلكتروني مباشرة.'
                     : 'Static hosting mode (GitHub Pages): submitting opens a pre-filled email request directly — no backend required.'}
@@ -482,7 +654,7 @@ export function ServicesPage() {
                 <button
                   type="submit"
                   disabled={submitting || !form.consent || services.length === 0}
-                  className="min-h-11 rounded-full bg-[var(--accent)] px-7 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)] disabled:opacity-50"
+                  className="min-h-11 rounded-lg bg-[var(--accent)] px-7 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)] disabled:opacity-50"
                 >
                   {submitting
                     ? isAr ? 'جاري الإرسال...' : 'Submitting...'
@@ -493,15 +665,14 @@ export function ServicesPage() {
                 <p
                   role="status"
                   aria-live="polite"
-                  className={`text-sm ${statusMsg?.kind === 'error' ? 'text-red-400' : 'text-[var(--accent-text)]'
-                    }`}
+                  className={`text-sm ${statusMsg?.kind === 'error' ? 'text-red-500' : 'text-[var(--accent-text)]'}`}
                 >
                   {statusMsg?.text}
                 </p>
               </div>
             </div>
           </form>
-        </BezelPanel>
+        </div>
       </section>
     </div>
   );

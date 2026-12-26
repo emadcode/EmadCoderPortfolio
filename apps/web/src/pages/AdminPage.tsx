@@ -35,6 +35,7 @@ export function AdminPage() {
   const [hwSyncOverview, setHwSyncOverview] = useState<any>(null);
   const [hwCategoryFilter, setHwCategoryFilter] = useState<string>('all');
   const [amazonSnapForm, setAmazonSnapForm] = useState({
+    retailer: 'amazon_eg' as 'amazon_eg' | '2b_eg' | 'btech_eg' | 'sigma_eg' | 'elbadr_eg' | 'maximum_eg' | 'compumarts_eg',
     componentId: 'gpu-rtx-4070-super',
     asin: '',
     priceEgp: '',
@@ -945,18 +946,36 @@ export function AdminPage() {
                   method: 'POST',
                   headers: { 'X-CSRF-Token': csrfToken },
                   body: JSON.stringify({
+                    retailer: amazonSnapForm.retailer,
                     asin: amazonSnapForm.asin.trim() || undefined,
                     priceEgp: Number(amazonSnapForm.priceEgp),
                     availability: amazonSnapForm.availability,
-                    seller: amazonSnapForm.seller.trim() || 'Amazon.eg',
+                    seller: amazonSnapForm.seller.trim() || amazonSnapForm.retailer,
                   }),
                 });
-                setFeedback(`Recorded verified Amazon.eg snapshot for ${amazonSnapForm.componentId}.`);
+                setFeedback(`Recorded verified ${amazonSnapForm.retailer} snapshot for ${amazonSnapForm.componentId}.`);
                 setAmazonSnapForm((prev) => ({ ...prev, priceEgp: '' }));
                 loadDashboard();
               }}
-              className="grid gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4 sm:grid-cols-2 lg:grid-cols-5"
+              className="grid gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4 sm:grid-cols-2 lg:grid-cols-6"
             >
+              <select
+                value={amazonSnapForm.retailer}
+                onChange={(e) => {
+                  const retailer = e.target.value as typeof amazonSnapForm.retailer;
+                  setAmazonSnapForm({ ...amazonSnapForm, retailer, seller: retailer === 'amazon_eg' ? 'Amazon.eg' : retailer });
+                }}
+                aria-label="Egyptian Retailer"
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+              >
+                <option value="amazon_eg">Amazon.eg</option>
+                <option value="2b_eg">2B Egypt</option>
+                <option value="btech_eg">B.TECH</option>
+                <option value="sigma_eg">Sigma Computer</option>
+                <option value="elbadr_eg">El Badr Group</option>
+                <option value="maximum_eg">Maximum Hardware</option>
+                <option value="compumarts_eg">Compumarts</option>
+              </select>
               <input
                 required
                 placeholder="Component ID"

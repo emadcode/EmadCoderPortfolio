@@ -22,8 +22,11 @@ import {
   Download,
   ExternalLink,
   Eye,
+  Fan,
   GitCompare,
+  HardDrive,
   HelpCircle,
+  Monitor,
   RotateCcw,
   Search,
   Share2,
@@ -846,12 +849,27 @@ export function HardwarePage() {
                   className="flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-[var(--bg-elevated)]/60 sm:flex-row sm:items-center sm:justify-between sm:px-5"
                 >
                   <div className="flex min-w-0 items-center gap-3.5">
-                    <img
-                      src={`${baseUrl}${imgPath}`}
-                      alt={comp?.name ?? slot.labelEn}
-                      loading="lazy"
-                      className="h-12 w-16 shrink-0 rounded-lg border border-[var(--hairline)] object-cover"
-                    />
+                    {slot.key === 'hdd' ||
+                    slot.key === 'fans' ||
+                    slot.key === 'accessory' ||
+                    (slot.key === 'cooling' && comp?.specs.coolerType === 'air') ? (
+                      <div className="flex h-12 w-16 shrink-0 items-center justify-center rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-elevated)] text-[var(--accent-text)]">
+                        {slot.key === 'hdd' ? (
+                          <HardDrive className="h-5 w-5" aria-hidden="true" />
+                        ) : slot.key === 'accessory' ? (
+                          <Monitor className="h-5 w-5" aria-hidden="true" />
+                        ) : (
+                          <Fan className="h-5 w-5" aria-hidden="true" />
+                        )}
+                      </div>
+                    ) : (
+                      <img
+                        src={`${baseUrl}${imgPath}`}
+                        alt={comp?.name ?? slot.labelEn}
+                        loading="lazy"
+                        className="h-12 w-16 shrink-0 rounded-lg border border-[var(--hairline)] object-cover"
+                      />
+                    )}
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
@@ -895,6 +913,26 @@ export function HardwarePage() {
                             <span>{isAr ? 'الشركة' : 'Specs'}</span>
                             <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
                           </a>
+                        )}
+                        {comp?.lowestVerifiedPriceEgp && comp.lowestVerifiedRetailer && (
+                          <span className="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono-tech text-[9px] font-semibold text-emerald-500">
+                            {`${isAr ? 'الأقل' : 'Lowest'}: ${comp.lowestVerifiedPriceEgp.toLocaleString('en-US')} EGP · ${comp.lowestVerifiedRetailer}`}
+                          </span>
+                        )}
+                        {comp?.retailerOffers && comp.retailerOffers.length > 0 && (
+                          <span className="inline-flex flex-wrap items-center gap-1.5">
+                            {comp.retailerOffers.slice(0, 4).map((o) => (
+                              <a
+                                key={o.retailer}
+                                href={o.productUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="rounded border border-[var(--hairline-strong)] px-1.5 py-0.5 font-mono-tech text-[9px] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+                              >
+                                {`${o.retailerName}: ${o.priceEgp ? `${o.priceEgp.toLocaleString('en-US')} EGP` : 'N/A'}`}
+                              </a>
+                            ))}
+                          </span>
                         )}
                       </div>
                     </div>
