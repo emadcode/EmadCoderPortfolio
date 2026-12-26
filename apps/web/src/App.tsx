@@ -1,16 +1,21 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AIAssistantWidget } from './components/AIAssistantWidget.js';
 import { AtmosphericCanvas } from './components/AtmosphericCanvas.js';
 import { CustomCursor } from './components/CustomCursor.js';
 import { Footer } from './components/Footer.js';
 import { Navbar } from './components/Navbar.js';
+import { NetworkStatusBanner } from './components/NetworkStatusBanner.js';
 import { RouteProgressBar } from './components/RouteProgressBar.js';
-import { TerminalModal } from './components/TerminalWidget.js';
 import { apiFetch, hasLiveBackend } from './lib/api.js';
 import { audioEngine } from './lib/audioEngine.js';
-import { buildCanonicalUrl, DEFAULT_CANONICAL_ORIGIN, isIndexableLocation } from './lib/seo.js';
+import {
+  buildCanonicalUrl,
+  DEFAULT_CANONICAL_ORIGIN,
+  getRouteSeoMeta,
+  isIndexableLocation,
+} from './lib/seo.js';
 import { useAppStore } from './store/useAppStore.js';
 
 const HomePage = lazy(() => import('./pages/HomePage.js').then((m) => ({ default: m.HomePage })));
@@ -25,6 +30,13 @@ const GamingPage = lazy(() => import('./pages/GamingPage.js').then((m) => ({ def
 const EmadOSPage = lazy(() => import('./pages/EmadOSPage.js').then((m) => ({ default: m.EmadOSPage })));
 const ContactPage = lazy(() => import('./pages/ContactPage.js').then((m) => ({ default: m.ContactPage })));
 const AdminPage = lazy(() => import('./pages/AdminPage.js').then((m) => ({ default: m.AdminPage })));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage.js').then((m) => ({ default: m.NotFoundPage })));
+const LazyTerminalModal = lazy(() =>
+  import('./components/TerminalWidget.js').then((m) => ({ default: m.TerminalModal })),
+);
+const LazyCommandPalette = lazy(() =>
+  import('./components/CommandPalette.js').then((m) => ({ default: m.CommandPalette })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 60_000, retry: 1 } },
@@ -33,7 +45,7 @@ const queryClient = new QueryClient({
 function RouteTracker() {
   const { pathname } = useLocation();
   useEffect(() => {
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
     audioEngine.setSection(pathname);
     if (hasLiveBackend()) {
       apiFetch('/api/v1/analytics/event', {
@@ -62,7 +74,8 @@ function RouteLoader() {
 
 function AppShell() {
   const { pathname } = useLocation();
-  const { language, theme, reducedMotion, setTerminalOpen } = useAppStore();
+  const { language, theme, reducedMotion, terminalOpen, setTerminalOpen } = useAppStore();
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -80,14 +93,44 @@ function AppShell() {
     meta.content = indexable ? 'index, follow' : 'noindex, nofollow';
 
     const canonicalOrigin = import.meta.env.VITE_CANONICAL_ORIGIN || DEFAULT_CANONICAL_ORIGIN;
+    const canonicalUrl = buildCanonicalUrl(pathname, canonicalOrigin);
     let canonical = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
     if (!canonical) {
       canonical = document.createElement('link');
       canonical.rel = 'canonical';
       document.head.appendChild(canonical);
     }
-    canonical.href = buildCanonicalUrl(pathname, canonicalOrigin);
-  }, [pathname]);
+    canonical.href = canonicalUrl;
+
+    // Route-specific localized SEO metadata
+    const seo = getRouteSeoMeta(pathname, language);
+    document.title = seo.title;
+    const setMeta = (selector: string, attr: 'name' | 'property', key: string, value: string) => {
+      let el = document.querySelector(selector) as HTMLMetaElement | null;
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attr, key);
+        document.head.appendChild(el);
+      }
+      el.content = value;
+    };
+    setMeta('meta[name="description"]', 'name', 'description', seo.description);
+    setMeta('meta[property="og:title"]', 'property', 'og:title', seo.title);
+    setMeta('meta[property="og:description"]', 'property', 'og:description', seo.description);
+    setMeta('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);
+
+    // hreflang alternates (EN, AR, x-default)
+    for (const lang of ['en', 'ar', 'x-default']) {
+      let link = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`) as HTMLLinkElement | null;
+      if (!link) {
+        link = document.createElement('link');
+        link.rel = 'alternate';
+        link.hreflang = lang;
+        document.head.appendChild(link);
+      }
+      link.href = canonicalUrl;
+    }
+  }, [pathname, language]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -106,7 +149,10 @@ function AppShell() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey && e.key === '`') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      } else if (e.ctrlKey && e.key === '`') {
         e.preventDefault();
         setTerminalOpen(true);
       }
@@ -128,6 +174,7 @@ function AppShell() {
       <AtmosphericCanvas />
       <RouteProgressBar />
       <RouteTracker />
+      <NetworkStatusBanner />
       <Navbar />
 
       <main
@@ -148,13 +195,24 @@ function AppShell() {
             <Route path="/os" element={<EmadOSPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/admin" element={<AdminPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="/preview" element={<Navigate to="/" replace />} />
+            <Route path="/preview/*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>
       </main>
 
       <Footer />
-      <TerminalModal />
+      {terminalOpen && (
+        <Suspense fallback={null}>
+          <LazyTerminalModal />
+        </Suspense>
+      )}
+      {paletteOpen && (
+        <Suspense fallback={null}>
+          <LazyCommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+        </Suspense>
+      )}
       <AIAssistantWidget />
       <CustomCursor />
       <div className="emad-grain" aria-hidden="true" />

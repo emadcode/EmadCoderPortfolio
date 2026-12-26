@@ -68,6 +68,26 @@ export function ServicesPage() {
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [selectedLaptopId, setSelectedLaptopId] = useState<string>(EGYPTIAN_MARKET_LAPTOPS[2].id); // LOQ 15IRX9
   const [selectedPart, setSelectedPart] = useState<LaptopPartId | null>(null);
+  const [recentLaptopIds, setRecentLaptopIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('emadcoder_recent_laptops_v1');
+      return raw ? (JSON.parse(raw) as string[]).slice(0, 5) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const recordRecentLaptop = (id: string) => {
+    setRecentLaptopIds((prev) => {
+      const next = [id, ...prev.filter((x) => x !== id)].slice(0, 5);
+      try {
+        localStorage.setItem('emadcoder_recent_laptops_v1', JSON.stringify(next));
+      } catch {
+        // ignore storage quota
+      }
+      return next;
+    });
+  };
 
   const { data } = useQuery({ queryKey: ['services'], queryFn: fetchServicesWithFallback });
   const services = data?.services ?? [];
@@ -463,6 +483,7 @@ export function ServicesPage() {
                     type="button"
                     onClick={() => {
                       setSelectedLaptopId(lap.id);
+                      recordRecentLaptop(lap.id);
                       setSelectedPart(null);
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
@@ -483,6 +504,34 @@ export function ServicesPage() {
           })}
         </div>
       </section>
+
+      {/* Recently Viewed Models */}
+      {recentLaptopIds.length >= 2 && (
+        <section className="space-y-3 border-t border-[var(--hairline)] pt-10">
+          <p className="font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            {isAr ? 'تمت معاينتها مؤخراً' : 'Recently Viewed Models'}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {recentLaptopIds
+              .map((id) => allLaptops.find((l) => l.id === id))
+              .filter((l): l is EgyptianLaptopProduct => Boolean(l))
+              .map((lap) => (
+                <button
+                  key={lap.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedLaptopId(lap.id);
+                    setSelectedPart(null);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition hover:border-[var(--accent)]"
+                >
+                  {lap.name}
+                </button>
+              ))}
+          </div>
+        </section>
+      )}
 
       {/* 3. Verified Services — Clean Hairline Numbered Index */}
       <section className="space-y-8 border-t border-[var(--hairline)] pt-14">

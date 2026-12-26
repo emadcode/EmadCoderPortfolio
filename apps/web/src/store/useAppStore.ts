@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 export type ThemeMode = 'dark' | 'light' | 'system';
-export type QualityPreset = 'auto' | 'high' | 'low';
+export type QualityPreset = 'auto' | 'performance' | 'balanced' | 'ultra' | 'high' | 'low';
 
 export interface PendingPcSelection {
   presetId: string;

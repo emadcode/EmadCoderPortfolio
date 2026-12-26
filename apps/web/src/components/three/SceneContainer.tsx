@@ -1,6 +1,6 @@
 import { Canvas } from '@react-three/fiber';
 import { Component, type ReactNode, useEffect, useRef, useState } from 'react';
-import { detectDeviceDpr, isWeakDevice, isWebGLAvailable } from '../../lib/webgl.js';
+import { detectDeviceDpr, isWeakDevice, isWebGLAvailable, resolveQualityTier } from '../../lib/webgl.js';
 import { useAppStore } from '../../store/useAppStore.js';
 
 class WebGLErrorBoundary extends Component<
@@ -39,9 +39,14 @@ export function SceneContainer({
   const { classicMode, qualityPreset, reducedMotion, theme } = useAppStore();
   const [webglSupported] = useState(() => isWebGLAvailable());
   const [weakDevice] = useState(() => isWeakDevice());
+  const [contextLost, setContextLost] = useState(false);
   const [inView, setInView] = useState(true);
+  const [tabHidden, setTabHidden] = useState(() =>
+    typeof document !== 'undefined' ? document.hidden : false,
+  );
   const hostRef = useRef<HTMLDivElement>(null);
   const isLight = theme === 'light';
+  const tier = resolveQualityTier(qualityPreset);
 
   useEffect(() => {
     const el = hostRef.current;
@@ -54,7 +59,14 @@ export function SceneContainer({
     return () => obs.disconnect();
   }, []);
 
-  if (classicMode || !webglSupported || weakDevice) {
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const onVisibility = () => setTabHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
+  if (classicMode || !webglSupported || weakDevice || contextLost) {
     return <div className={className}>{fallback}</div>;
   }
 
@@ -71,22 +83,29 @@ export function SceneContainer({
     >
       <WebGLErrorBoundary fallback={fallback}>
         <Canvas
-          shadows={qualityPreset !== 'low' ? 'percentage' : false}
+          shadows={tier === 'ultra' ? 'percentage' : tier === 'balanced'}
           dpr={detectDeviceDpr(qualityPreset)}
-          frameloop={!inView ? 'never' : reducedMotion ? 'demand' : 'always'}
+          frameloop={tabHidden || !inView ? 'never' : reducedMotion ? 'demand' : 'always'}
           camera={{ position: cameraPosition, fov }}
           gl={{
-            antialias: qualityPreset !== 'low',
+            antialias: tier !== 'performance',
             alpha: transparent,
-            powerPreference: 'high-performance',
+            powerPreference: tier === 'performance' ? 'low-power' : 'high-performance',
             toneMapping: 4, // ACESFilmicToneMapping
             toneMappingExposure: 1.08,
+          }}
+          onCreated={({ gl }) => {
+            const onLost = (e: Event) => {
+              e.preventDefault();
+              setContextLost(true);
+            };
+            gl.domElement.addEventListener('webglcontextlost', onLost, { once: true });
           }}
         >
           {!transparent && <color attach="background" args={[isLight ? '#E8EEF8' : '#0E121B']} />}
           <hemisphereLight args={[isLight ? '#FFFFFF' : '#CBD5E1', isLight ? '#CBD5E1' : '#0F172A', isLight ? 1.15 : 0.7]} />
           <ambientLight intensity={isLight ? 0.55 : 0.35} />
-          <directionalLight position={[5, 8, 5]} intensity={1.75} color="#FFF7ED" castShadow />
+          <directionalLight position={[5, 8, 5]} intensity={1.75} color="#FFF7ED" castShadow={tier !== 'performance'} />
           <pointLight position={[-4, 3, 2]} intensity={1.4} color="#377DFF" />
           <pointLight position={[4, 2, -2]} intensity={1.0} color="#F59E0B" />
           {children}

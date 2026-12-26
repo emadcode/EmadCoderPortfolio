@@ -91,7 +91,7 @@ export function SplitHeading({
   }, [children, delay, isAr, reducedMotion, trigger]);
 
   return (
-    <Tag ref={ref} id={id} className={className} style={style}>
+    <Tag key={language} ref={ref} id={id} className={className} style={style}>
       {children}
     </Tag>
   );

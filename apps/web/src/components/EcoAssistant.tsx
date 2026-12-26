@@ -92,7 +92,7 @@ function renderFormattedText(text: string) {
   });
 }
 
-export function EcoAssistant() {
+export function EcoAssistant({ defaultOpen = false }: { defaultOpen?: boolean } = {}) {
   const navigate = useNavigate();
   const {
     language,
@@ -105,7 +105,7 @@ export function EcoAssistant() {
   } = useAppStore();
   const isAr = language === 'ar';
 
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [expanded, setExpanded] = useState(false);
   const [showSetup, setShowSetup] = useState(false);
   const [continuousVoice, setContinuousVoice] = useState(false);

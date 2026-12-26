@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { translations } from './lib/i18n.js';
-import { buildCanonicalUrl, isIndexableLocation } from './lib/seo.js';
-import { isWeakDevice } from './lib/webgl.js';
+import { buildCanonicalUrl, getRouteSeoMeta, isIndexableLocation } from './lib/seo.js';
+import { isWeakDevice, resolveQualityTier } from './lib/webgl.js';
 
 describe('Web i18n and design system', () => {
   it('provides complete English and Arabic navigation labels', () => {
@@ -33,5 +33,19 @@ describe('Web i18n and design system', () => {
 
   it('returns false for isWeakDevice in non-browser test runtime', () => {
     expect(isWeakDevice()).toBe(false);
+    expect(resolveQualityTier('performance')).toBe('performance');
+    expect(resolveQualityTier('low')).toBe('performance');
+    expect(resolveQualityTier('balanced')).toBe('balanced');
+    expect(resolveQualityTier('ultra')).toBe('ultra');
+    expect(resolveQualityTier('high')).toBe('ultra');
+  });
+
+  it('provides unique localized SEO metadata per route', () => {
+    const enHome = getRouteSeoMeta('/', 'en');
+    const arServices = getRouteSeoMeta('/services', 'ar');
+    const notFound = getRouteSeoMeta('/does-not-exist', 'en');
+    expect(enHome.title).toContain('Emad Coder');
+    expect(arServices.title).toContain('مصر');
+    expect(notFound.title).toContain('Not Found');
   });
 });

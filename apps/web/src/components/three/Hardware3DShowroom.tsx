@@ -1,6 +1,7 @@
 import { Maximize2, Minimize2, RotateCcw } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { RGB_PRESETS } from '@emadcoder/shared';
+import { useAppStore } from '../../store/useAppStore.js';
 import {
   HardwareShowroomScene,
   type CameraPresetId,
@@ -49,6 +50,7 @@ const CAMERA_BUTTONS: Array<{ id: Exclude<CameraPresetId, 'closeup'>; en: string
 ];
 
 export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
+  const { qualityPreset, setQualityPreset } = useAppStore();
   const hostRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -246,6 +248,18 @@ export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
               className="w-16 accent-[var(--accent)]"
             />
           )}
+          <select
+            id="hw-3d-quality"
+            name="qualityTier"
+            aria-label={isAr ? 'جودة الرسوميات 3D' : '3D graphics quality'}
+            value={qualityPreset === 'low' ? 'performance' : qualityPreset === 'high' ? 'ultra' : qualityPreset === 'auto' ? 'balanced' : qualityPreset}
+            onChange={(e) => setQualityPreset(e.target.value as 'performance' | 'balanced' | 'ultra')}
+            className="rounded border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-1.5 py-0.5 font-mono-tech text-[10px] text-[var(--text-primary)]"
+          >
+            <option value="performance">{isAr ? 'أداء' : 'Performance'}</option>
+            <option value="balanced">{isAr ? 'متوازن' : 'Balanced'}</option>
+            <option value="ultra">{isAr ? 'فائق' : 'Ultra'}</option>
+          </select>
         </div>
 
         <p className="font-mono-tech text-[var(--text-muted)]">

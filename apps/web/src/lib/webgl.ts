@@ -1,3 +1,6 @@
+export type QualityTierInput = 'performance' | 'balanced' | 'ultra' | 'auto' | 'high' | 'low';
+export type ResolvedQualityTier = 'performance' | 'balanced' | 'ultra';
+
 export function isWebGLAvailable(): boolean {
   if (typeof window === 'undefined') return false;
   try {
@@ -28,11 +31,23 @@ export function isWeakDevice(): boolean {
   return isMobileViewport && (lowCores || lowMemory);
 }
 
-export function detectDeviceDpr(qualityPreset: 'auto' | 'high' | 'low'): [number, number] {
-  if (qualityPreset === 'low') return [1, 1];
-  if (qualityPreset === 'high') return [1, 2];
-  if (typeof navigator !== 'undefined' && (navigator.hardwareConcurrency || 4) <= 4) {
-    return [1, 1.25];
+export function resolveQualityTier(preset: QualityTierInput): ResolvedQualityTier {
+  if (preset === 'performance' || preset === 'low') return 'performance';
+  if (preset === 'ultra' || preset === 'high') return 'ultra';
+  if (preset === 'balanced') return 'balanced';
+  // 'auto': pick suitable tier from real device hints
+  if (typeof navigator !== 'undefined') {
+    const nav = navigator as Navigator & { deviceMemory?: number };
+    const lowCores = (nav.hardwareConcurrency ?? 4) <= 4;
+    const lowMem = typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4;
+    if (lowCores || lowMem) return 'performance';
   }
-  return [1, 1.75];
+  return 'balanced';
+}
+
+export function detectDeviceDpr(qualityPreset: QualityTierInput): [number, number] {
+  const tier = resolveQualityTier(qualityPreset);
+  if (tier === 'performance') return [1, 1];
+  if (tier === 'ultra') return [1, 2];
+  return [1, 1.5];
 }
