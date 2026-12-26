@@ -1,4 +1,5 @@
 import {
+  CURATED_HARDWARE_VIDEO_TOPICS,
   EUROPEAN_HARDWARE_RETAILERS,
   PC_BUILD_CATEGORIES,
   RGB_PRESETS,
@@ -44,7 +45,7 @@ import {
   X,
 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { HardwareReviewsPanel } from '../components/HardwareReviewsPanel.js';
 import { SplitHeading } from '../components/SplitHeading.js';
 import type { CameraPresetId, RigComponentId } from '../components/three/HardwareShowroomScene.js';
@@ -247,7 +248,9 @@ export function HardwarePage() {
 
   // GPU & CPU Explorer + Fuzzy Search state
   const [explorerTab, setExplorerTab] = useState<'gpu' | 'cpu' | 'all'>('gpu');
+  const [explorerBrand, setExplorerBrand] = useState<'all' | 'NVIDIA' | 'AMD' | 'Intel'>('all');
   const [explorerQuery, setExplorerQuery] = useState('');
+  const [activeVideoTopicId, setActiveVideoTopicId] = useState<string>(CURATED_HARDWARE_VIDEO_TOPICS[0].id);
   const [openReviewId, setOpenReviewId] = useState<string | null>(null);
   const [activeReviewPanelQuery, setActiveReviewPanelQuery] = useState<string | null>(null);
   const [activePresetId, setActivePresetId] = useState<string>('gaming-1440p');
@@ -425,11 +428,19 @@ export function HardwarePage() {
       category: explorerTab === 'all' ? 'all' : explorerTab,
       components,
       laptops: [],
-      limit: 16,
+      limit: 24,
     })
       .filter((r) => r.kind === 'component' && r.component)
-      .map((r) => r.component!);
-  }, [explorerQuery, explorerTab, components]);
+      .map((r) => r.component!)
+      .filter((c) => {
+        if (explorerBrand === 'all') return true;
+        const b = c.brand.toLowerCase();
+        return b === explorerBrand.toLowerCase() || b.includes(explorerBrand.toLowerCase());
+      });
+  }, [explorerQuery, explorerTab, explorerBrand, components]);
+
+  const activeVideoTopic =
+    CURATED_HARDWARE_VIDEO_TOPICS.find((t) => t.id === activeVideoTopicId) ?? CURATED_HARDWARE_VIDEO_TOPICS[0];
 
   const activePreset = useMemo(
     () => PC_BUILD_CATEGORIES.find((p) => p.id === activePresetId) ?? PC_BUILD_CATEGORIES[3],
@@ -1144,6 +1155,14 @@ export function HardwarePage() {
                             <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
                           </a>
                         )}
+                        {comp && !comp.specs.isNoneOption && (
+                          <Link
+                            to={`/hardware/${comp.id}`}
+                            className="inline-flex items-center gap-0.5 font-mono-tech font-semibold text-[var(--accent-text)] hover:underline"
+                          >
+                            <span>{isAr ? 'التفاصيل' : 'Full Specs'}</span>
+                          </Link>
+                        )}
                         {comp?.lowestVerifiedPriceEgp && comp.lowestVerifiedRetailer && (
                           <span className="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono-tech text-[9px] font-semibold text-emerald-500">
                             {`${isAr ? 'الأقل' : 'Lowest'}: ${comp.lowestVerifiedPriceEgp.toLocaleString('en-US')} EGP · ${comp.lowestVerifiedRetailer}`}
@@ -1527,12 +1546,30 @@ export function HardwarePage() {
                   type="button"
                   role="tab"
                   aria-selected={explorerTab === t.id}
-                  onClick={() => setExplorerTab(t.id)}
+                  onClick={() => {
+                    setExplorerTab(t.id);
+                    if (t.id === 'cpu' && explorerBrand === 'NVIDIA') setExplorerBrand('all');
+                  }}
                   className={`rounded-md px-3 py-1.5 font-mono-tech text-[11px] font-semibold transition ${
                     explorerTab === t.id ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {isAr ? t.ar : t.en}
+                </button>
+              ))}
+            </div>
+            <div className="inline-flex rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-0.5" role="group" aria-label={isAr ? 'تصفية حسب الشركة' : 'Filter by manufacturer'}>
+              {(['all', 'NVIDIA', 'AMD', 'Intel'] as const).map((brand) => (
+                <button
+                  key={brand}
+                  type="button"
+                  aria-pressed={explorerBrand === brand}
+                  onClick={() => setExplorerBrand(brand)}
+                  className={`rounded-md px-2.5 py-1.5 font-mono-tech text-[10px] font-semibold transition ${
+                    explorerBrand === brand ? 'bg-[var(--bg-elevated)] text-[var(--accent-text)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {brand === 'all' ? (isAr ? 'الكل' : 'All') : brand}
                 </button>
               ))}
             </div>
@@ -1594,6 +1631,12 @@ export function HardwarePage() {
                         <div><dt className="text-[var(--text-muted)]">PCIe / TDP</dt><dd dir="ltr" className="text-start text-[var(--text-primary)]">{`${part.specs.pcieInterface ?? '—'} · ${part.specs.tdpWatts ?? '—'}W`}</dd></div>
                         {part.specs.upscalingTech && (
                           <div className="col-span-2"><dt className="text-[var(--text-muted)]">Features</dt><dd dir="ltr" className="text-start text-[var(--text-secondary)]">{`${part.specs.rayTracing ?? ''} · ${part.specs.upscalingTech}`}</dd></div>
+                        )}
+                        {part.targetResolution && (
+                          <div><dt className="text-[var(--text-muted)]">{isAr ? 'الدقة' : 'Target'}</dt><dd dir="ltr" className="text-start text-[var(--text-primary)]">{part.targetResolution}</dd></div>
+                        )}
+                        {part.specs.recommendedPsuWatts && (
+                          <div><dt className="text-[var(--text-muted)]">Rec. PSU</dt><dd dir="ltr" className="text-start text-[var(--text-primary)]">{`${part.specs.recommendedPsuWatts}W`}</dd></div>
                         )}
                       </>
                     )}
@@ -1660,12 +1703,63 @@ export function HardwarePage() {
                       <Video className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>
+                  <div className="flex items-center justify-between text-[11px]">
+                    <Link
+                      to={`/hardware/${part.id}`}
+                      className="font-mono-tech text-[10px] font-semibold text-[var(--accent-text)] hover:underline"
+                    >
+                      {isAr ? 'المواصفات الكاملة ←' : 'Full Specs →'}
+                    </Link>
+                    {part.specs.recommendedPsuWatts && part.category === 'gpu' && (
+                      <span className="font-mono-tech text-[9px] text-[var(--text-muted)]">
+                        {isAr ? `باور مقترح: ${part.specs.recommendedPsuWatts}W` : `PSU: ${part.specs.recommendedPsuWatts}W+`}
+                      </span>
+                    )}
+                  </div>
                   {reviewOpen && <HardwareReviewsPanel query={part.name} isAr={isAr} compact />}
                 </div>
               </article>
             );
           })}
         </div>
+      </section>
+
+      {/* Curated 7-Topic Hardware Video Library (Click-to-Load, Zero Auto-Load Iframes) */}
+      <section id="hw-video-library" className="space-y-5 border-t border-[var(--hairline)] pt-12">
+        <div className="space-y-1.5">
+          <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+            {isAr ? 'مكتبة فيديوهات الهاردوير' : 'Hardware Video Library'}
+          </h2>
+          <p className="text-xs text-[var(--text-secondary)]">
+            {isAr
+              ? 'روابط بحث موثقة ومشغل تحميل عند الضغط فقط عبر قنوات مراجعة هاردوير معروفة — بدون أي إطارات YouTube تلقائية.'
+              : 'Curated click-to-load video topics across trusted hardware reviewers — zero fabricated video IDs and zero auto-loading iframes.'}
+          </p>
+        </div>
+
+        <div role="tablist" aria-label={isAr ? 'أقسام فيديوهات الهاردوير' : 'Hardware video categories'} className="flex flex-wrap gap-2">
+          {CURATED_HARDWARE_VIDEO_TOPICS.map((topic) => {
+            const active = activeVideoTopic.id === topic.id;
+            return (
+              <button
+                key={topic.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveVideoTopicId(topic.id)}
+                className={`min-h-9 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                  active
+                    ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                    : 'border-[var(--hairline-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {isAr ? topic.labelAr : topic.labelEn}
+              </button>
+            );
+          })}
+        </div>
+
+        <HardwareReviewsPanel key={activeVideoTopic.id} query={activeVideoTopic.query} isAr={isAr} />
       </section>
 
       {/* Recommended Reference Builds Strip */}

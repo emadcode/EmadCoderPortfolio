@@ -104,6 +104,18 @@ export interface RetailerOffer {
   priceSource: string;
 }
 
+export type LaptopVisualAssetClass = 'exact_3d' | 'approximate_3d' | 'photography_only';
+export type LaptopPhotoType = 'exact_sku' | 'family_image' | 'category_reference';
+export type LaptopHotspotId = 'display' | 'keyboard' | 'ports' | 'cooling';
+
+export interface HardwareVideoTopic {
+  id: string;
+  labelEn: string;
+  labelAr: string;
+  query: string;
+  defaultLang: 'all' | 'en' | 'ar';
+}
+
 export interface EgyptianLaptopProduct {
   id: string;
   modelNumber: string;
@@ -113,6 +125,23 @@ export interface EgyptianLaptopProduct {
   condition: 'new' | 'refurbished';
   modelVariant: 'gaming' | 'pro';
   modelFidelity: 'chassis_approximation';
+  visualAssetClass: LaptopVisualAssetClass;
+  photoType: LaptopPhotoType;
+  photoSourceEn: string;
+  photoSourceAr: string;
+  hasVerifiedInternals: boolean;
+  verifiedHotspots: LaptopHotspotId[];
+  reviewMatchType: 'exact_sku' | 'family_series';
+  cpuBrand: 'Intel' | 'AMD' | 'Apple';
+  gpuBrand: 'NVIDIA' | 'AMD' | 'Intel' | 'Apple';
+  ramGb: number;
+  storageGb: number;
+  screenInches: number;
+  lastUpdated: string;
+  prosEn: string[];
+  prosAr: string[];
+  consEn: string[];
+  consAr: string[];
   image: string;
   manufacturerUrl: string;
   accentColor: string;
@@ -178,6 +207,16 @@ export interface PCComponentSpec {
   priceDeltaEgp?: number | null;
   priceUpdatedNote?: string;
   priceHistory?: PCComponentPriceHistoryPoint[];
+  lastUpdated?: string;
+  prosEn?: string[];
+  prosAr?: string[];
+  consEn?: string[];
+  consAr?: string[];
+  targetResolution?: string;
+  aiSuitabilityEn?: string;
+  aiSuitabilityAr?: string;
+  videoEditingEn?: string;
+  videoEditingAr?: string;
   specs: {
     socket?: string;
     chipset?: string;

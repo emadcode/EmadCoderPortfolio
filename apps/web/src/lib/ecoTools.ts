@@ -1,4 +1,5 @@
 import {
+  EGYPTIAN_MARKET_LAPTOPS,
   EcoToolActionSchema,
   PC_BUILD_CATEGORIES,
   VERIFIED_ECO_KNOWLEDGE,
@@ -6,6 +7,7 @@ import {
   compareHardwareQuery,
   compareLaptopsQuery,
   encodeBuildToQuery,
+  parseBudgetEgp,
   recommendPCBuildForQuery,
   searchHardwareCatalog,
   suggestUpgradeQuery,
@@ -164,6 +166,19 @@ export function executeValidatedEcoAction(
     case 'focus_about_section': {
       store.setPendingAboutFocus({ section: action.section, stageSlug: action.stageSlug });
       navigate('/about');
+      return { ok: true };
+    }
+    case 'control_laptop_viewer': {
+      store.dispatchLaptopViewerCommand({
+        laptopId: action.laptopId,
+        tab: action.tab,
+        hotspot: action.hotspot,
+      });
+      navigate('/services');
+      return { ok: true };
+    }
+    case 'open_hardware_detail': {
+      navigate(`/hardware/${encodeURIComponent(action.itemId)}`);
       return { ok: true };
     }
     default:
@@ -366,6 +381,137 @@ export function runLocalVerifiedEcoQuery(query: string, language: 'en' | 'ar'): 
       actions: [{ type: 'set_market', market: 'eg', currency: 'EGP' }],
       reply: isAr ? 'جاهز — التبديل إلى السوق المصري والجنيه (EGP).' : 'Ready — click below to switch market & retailers to Egypt (EGP).',
     };
+  }
+
+  // Direct Hardware Detail / Specs Lookup ("Show my RTX 4060 specifications", "Intel Arc B580", "LOQ 15IRX9 specs")
+  if (/(spec|specs|specification|detail|details|info|tell me about|show me|وريني|مواصفات|تفاصيل)/i.test(q)) {
+    const cleanTarget = q
+      .replace(/(show|me|my|the|full|specifications?|specs?|details?|info|about|open|view|for|of|وريني|مواصفات|تفاصيل|عن|افتح|اعرض|كاملة)/gi, ' ')
+      .trim();
+    if (cleanTarget.length >= 3) {
+      const hits = searchHardwareCatalog(cleanTarget, {
+        category: 'all',
+        components: VERIFIED_PC_COMPONENTS,
+        laptops: EGYPTIAN_MARKET_LAPTOPS,
+        limit: 3,
+      });
+      const top = hits[0];
+      if (top && top.score >= 50) {
+        if (top.kind === 'component' && top.component) {
+          const c = top.component;
+          const summaryBits: string[] = [];
+          if (c.specs.vramGb) summaryBits.push(`${c.specs.vramGb}GB ${c.specs.memoryType ?? ''}`.trim());
+          if (c.specs.memoryBusBit) summaryBits.push(`${c.specs.memoryBusBit}-bit`);
+          if (c.specs.architecture) summaryBits.push(c.specs.architecture);
+          if (c.specs.cores) summaryBits.push(`${c.specs.cores}C/${c.specs.threads ?? '—'}T`);
+          if (c.specs.socket) summaryBits.push(c.specs.socket);
+          if (c.specs.tdpWatts) summaryBits.push(`${c.specs.tdpWatts}W TDP`);
+          return {
+            mode: 'local_verified_tools',
+            actions: [{ type: 'open_hardware_detail', itemId: c.id }],
+            reply: isAr
+              ? `**${c.name}** — ${summaryBits.join(' · ') || c.brand}\n${c.descriptionAr}\n\n(الأسعار المباشرة تُعرض فقط عند توفر مزود معتمد — افتح صفحة المواصفات الكاملة بالأسفل.)`
+              : `**${c.name}** — ${summaryBits.join(' · ') || c.brand}\n${c.descriptionEn}\n\n(Live pricing is shown only when configured — open the full product page below.)`,
+          };
+        }
+        if (top.kind === 'laptop' && top.laptop) {
+          const l = top.laptop;
+          return {
+            mode: 'local_verified_tools',
+            actions: [
+              { type: 'control_laptop_viewer', laptopId: l.id, tab: 'gallery' },
+              { type: 'open_hardware_detail', itemId: l.id },
+            ],
+            reply: isAr
+              ? `**${l.name}** (\`${l.modelNumber}\`)\n• CPU: ${l.specs.cpu}\n• GPU: ${l.specs.gpu}\n• RAM: ${l.specs.ram} · Storage: ${l.specs.storage}`
+              : `**${l.name}** (\`${l.modelNumber}\`)\n• CPU: ${l.specs.cpu}\n• GPU: ${l.specs.gpu}\n• RAM: ${l.specs.ram} · Storage: ${l.specs.storage}`,
+          };
+        }
+      }
+    }
+  }
+
+  // Laptop Viewer Direct Controls (gallery / 3D / internals / videos / hotspots / model switch)
+  if (/(laptop|loq|tuf|victus|thinkpad|latitude|macbook|zenbook|hp 250|precision|لابتوب|لاب توب)/i.test(q)) {
+    const budgetHint = parseBudgetEgp(query);
+    if (budgetHint && /(gaming|ألعاب|جيمنج|تحت|under|budget|ميزانية)/i.test(q)) {
+      const gamingLaps = EGYPTIAN_MARKET_LAPTOPS.filter((l) => l.category === 'gaming' || l.category === 'budget');
+      const names = gamingLaps.map((l) => `• **${l.name}** (\`${l.modelNumber}\`) — ${l.specs.gpu}`).join('\n');
+      return {
+        mode: 'local_verified_tools',
+        actions: [{ type: 'control_laptop_viewer', laptopId: gamingLaps[0]?.id, tab: 'gallery' }],
+        reply: isAr
+          ? `أسعار مصر المباشرة غير متاحة حالياً للفلترة التلقائية تحت ${budgetHint.toLocaleString('en-US')} ج.م — لا نختلق أسعاراً. إليك موديلات الألعاب/الفئة الاقتصادية الموثقة لمقارنة أسعارها مباشرة في المتاجر:\n${names}`
+          : `Live Egyptian retailer prices are currently unavailable to filter strictly under ${budgetHint.toLocaleString('en-US')} EGP — no prices are fabricated. Here are verified gaming/budget models to check directly at retailers:\n${names}`,
+      };
+    }
+
+    const matchedLap = EGYPTIAN_MARKET_LAPTOPS.find(
+      (l) =>
+        q.includes(l.id.toLowerCase()) ||
+        q.includes(l.modelNumber.toLowerCase()) ||
+        l.name
+          .toLowerCase()
+          .replace(/[()"']/g, ' ')
+          .split(/\s+/)
+          .filter((t) => t.length >= 3 && !['lenovo', 'dell', 'asus', 'msi', 'apple', 'gen', 'gaming', 'rtx', 'core', 'pro'].includes(t))
+          .some((t) => q.includes(t)),
+    );
+
+    const tab: 'gallery' | '3d' | 'internals' | 'videos' | undefined =
+      /(review|video|مراجعة|فيديو)/i.test(q)
+        ? 'videos'
+        : /(internal|cutaway|inside|داخلي|من الداخل|مخطط)/i.test(q)
+          ? 'internals'
+          : /(gallery|photo|image|صور|معرض)/i.test(q)
+            ? 'gallery'
+            : /(3d|rotate|model|مجسم|ثلاثي)/i.test(q)
+              ? '3d'
+              : undefined;
+
+    const hotspot: 'display' | 'keyboard' | 'ports' | 'cooling' | undefined =
+      /(cool|fan|thermal|تبريد|مروح|حرار)/i.test(q)
+        ? 'cooling'
+        : /(port|usb|hdmi|منفذ|منافذ|شحن)/i.test(q)
+          ? 'ports'
+          : /(key|keyboard|كيبورد|لوحة مفاتيح)/i.test(q)
+            ? 'keyboard'
+            : /(display|screen|شاش)/i.test(q)
+              ? 'display'
+              : undefined;
+
+    if (matchedLap || tab || hotspot) {
+      const targetLap = matchedLap ?? EGYPTIAN_MARKET_LAPTOPS[2];
+      const safeTab =
+        tab === 'internals' && !targetLap.hasVerifiedInternals
+          ? 'gallery'
+          : tab === '3d' && targetLap.visualAssetClass === 'photography_only'
+            ? 'gallery'
+            : tab ?? (hotspot ? '3d' : 'gallery');
+      const fallbackNoteEn =
+        tab && safeTab !== tab
+          ? ` (Note: ${targetLap.name} is photography-only or has no verified internal schematic, so opening Product Gallery honestly.)`
+          : '';
+      const fallbackNoteAr =
+        tab && safeTab !== tab
+          ? ` (ملاحظة: ${targetLap.name} يعتمد على صور حقيقية فقط بدون مخطط داخلي موثق، لذلك سيتم فتح معرض الصور.)`
+          : '';
+      return {
+        mode: 'local_verified_tools',
+        actions: [
+          {
+            type: 'control_laptop_viewer',
+            laptopId: targetLap.id,
+            tab: safeTab,
+            ...(hotspot ? { hotspot } : {}),
+          },
+          { type: 'open_hardware_detail', itemId: targetLap.id },
+        ],
+        reply: isAr
+          ? `جاهز — التحكم في عارض **${targetLap.name}** (\`${targetLap.modelNumber}\`) في تبويب \`${safeTab}\`${hotspot ? ` مع التركيز على \`${hotspot}\`` : ''}.${fallbackNoteAr}`
+          : `Ready — open **${targetLap.name}** (\`${targetLap.modelNumber}\`) on the \`${safeTab}\` tab${hotspot ? ` focusing \`${hotspot}\`` : ''}.${fallbackNoteEn}`,
+      };
+    }
   }
 
   // Click-to-Load Hardware Review Videos

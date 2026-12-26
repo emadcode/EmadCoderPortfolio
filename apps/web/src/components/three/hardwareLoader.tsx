@@ -25,8 +25,12 @@ const configureMeshopt = (loader: { setMeshoptDecoder?: (decoder: unknown) => vo
   loader.setMeshoptDecoder?.(MeshoptDecoder);
 };
 
+const LOCAL_DRACO_PATH = `${import.meta.env.BASE_URL}draco/`;
+
 export function useHardwareGLTF(url: string) {
-  return useGLTF(url, true, true, configureMeshopt as never);
+  // Uses self-hosted Draco decoder in public/draco/ (zero external gstatic CDN requests)
+  // so Draco-compressed GLBs like laptop-gaming.glb render offline and under strict CSP.
+  return useGLTF(url, LOCAL_DRACO_PATH, true, configureMeshopt as never);
 }
 
 interface NormalizedGLBPartProps {

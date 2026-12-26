@@ -444,7 +444,9 @@ function HardwareShowroomInner({
         }}
       />
 
-      <Environment preset="studio" environmentIntensity={isLight ? 1.1 : 0.92} />
+      <Suspense fallback={null}>
+        <Environment preset="studio" environmentIntensity={isLight ? 1.1 : 0.92} />
+      </Suspense>
       <hemisphereLight args={[isLight ? '#FFFFFF' : '#E2E8F0', isLight ? '#CBD5E1' : '#1E293B', isLight ? 1.3 : 1.0]} />
       <directionalLight
         position={[5.5, 7.5, 5.5]}

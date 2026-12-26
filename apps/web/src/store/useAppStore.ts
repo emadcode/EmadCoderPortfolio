@@ -66,6 +66,13 @@ export interface EcoOpenRequest {
   ts: number;
 }
 
+export interface LaptopViewerCommand {
+  laptopId?: string;
+  tab?: 'gallery' | '3d' | 'internals' | 'videos';
+  hotspot?: 'display' | 'keyboard' | 'ports' | 'cooling';
+  ts: number;
+}
+
 interface AppState {
   language: 'en' | 'ar';
   theme: ThemeMode;
@@ -94,6 +101,7 @@ interface AppState {
   reviewVideoQuery: ReviewVideoQueryState | null;
   pendingAboutFocus: PendingAboutFocus | null;
   ecoOpenRequest: EcoOpenRequest | null;
+  laptopViewerCommand: LaptopViewerCommand | null;
   hardwareCameraResetTick: number;
   ecoVisualState: EcoSyncVisualState;
   portraitColorPreset: PortraitColorPresetId;
@@ -128,6 +136,8 @@ interface AppState {
   setPendingAboutFocus: (f: Omit<PendingAboutFocus, 'ts'> | null) => void;
   requestOpenEco: (prompt?: string) => void;
   clearEcoOpenRequest: () => void;
+  dispatchLaptopViewerCommand: (cmd: Omit<LaptopViewerCommand, 'ts'>) => void;
+  clearLaptopViewerCommand: () => void;
   triggerHardwareCameraReset: () => void;
   setEcoVisualState: (s: EcoSyncVisualState) => void;
   setPortraitColorPreset: (p: PortraitColorPresetId) => void;
@@ -164,6 +174,7 @@ export const useAppStore = create<AppState>()(
       reviewVideoQuery: null,
       pendingAboutFocus: null,
       ecoOpenRequest: null,
+      laptopViewerCommand: null,
       hardwareCameraResetTick: 0,
       ecoVisualState: 'standby',
       portraitColorPreset: 'electric-blue',
@@ -215,6 +226,9 @@ export const useAppStore = create<AppState>()(
       requestOpenEco: (prompt) =>
         set({ ecoOpenRequest: { prompt, ts: Date.now() } }),
       clearEcoOpenRequest: () => set({ ecoOpenRequest: null }),
+      dispatchLaptopViewerCommand: (cmd) =>
+        set({ laptopViewerCommand: { ...cmd, ts: Date.now() } }),
+      clearLaptopViewerCommand: () => set({ laptopViewerCommand: null }),
       triggerHardwareCameraReset: () =>
         set((s) => ({ hardwareCameraResetTick: s.hardwareCameraResetTick + 1 })),
       setEcoVisualState: (ecoVisualState) => set({ ecoVisualState }),

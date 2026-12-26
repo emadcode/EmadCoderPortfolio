@@ -1,0 +1,556 @@
+import {
+  EGYPTIAN_HARDWARE_RETAILERS,
+  EGYPTIAN_MARKET_LAPTOPS,
+  EUROPEAN_HARDWARE_RETAILERS,
+  VERIFIED_PC_COMPONENTS,
+  getEffectiveComponentPriceEgp,
+  type EgyptianLaptopProduct,
+  type PCComponentSpec,
+} from '@emadcoder/shared';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Box,
+  Check,
+  ExternalLink,
+  HardDrive,
+  Minus,
+  PackageCheck,
+  ShieldCheck,
+} from 'lucide-react';
+import { useEffect, useMemo } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { HardwareReviewsPanel } from '../components/HardwareReviewsPanel.js';
+import { SplitHeading } from '../components/SplitHeading.js';
+import { useAppStore } from '../store/useAppStore.js';
+
+function getComponentFallbackImage(category: PCComponentSpec['category']): string {
+  switch (category) {
+    case 'cpu':
+      return 'images/hardware/parts/cpu.jpg';
+    case 'motherboard':
+      return 'images/hardware/parts/motherboard.jpg';
+    case 'gpu':
+      return 'images/hardware/parts/gpu.jpg';
+    case 'ram':
+      return 'images/hardware/parts/ram.jpg';
+    case 'storage':
+    case 'hdd':
+      return 'images/hardware/parts/ssd.jpg';
+    case 'psu':
+      return 'images/hardware/parts/psu.jpg';
+    case 'case':
+      return 'images/hardware/parts/case.jpg';
+    case 'cooling':
+    case 'fans':
+      return 'images/hardware/parts/cooling.jpg';
+    default:
+      return 'images/hardware/builds/gaming-1440p.jpg';
+  }
+}
+
+export function HardwareDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const {
+    language,
+    market,
+    setMarket,
+    requestComponentChange,
+    setOwnedPcSlot,
+    dispatchLaptopViewerCommand,
+  } = useAppStore();
+  const isAr = language === 'ar';
+  const baseUrl = import.meta.env.BASE_URL;
+  const BackIcon = isAr ? ArrowRight : ArrowLeft;
+
+  const component = useMemo<PCComponentSpec | undefined>(
+    () => VERIFIED_PC_COMPONENTS.find((c) => c.id === id && !c.specs.isNoneOption),
+    [id],
+  );
+  const laptop = useMemo<EgyptianLaptopProduct | undefined>(
+    () => EGYPTIAN_MARKET_LAPTOPS.find((l) => l.id === id),
+    [id],
+  );
+
+  // Inject verified Product JSON-LD (no fabricated prices or ratings)
+  useEffect(() => {
+    const item = component || laptop;
+    if (!item) return;
+
+    const ld: Record<string, unknown> = {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: item.name,
+      brand: { '@type': 'Brand', name: item.brand },
+      sku: laptop ? laptop.modelNumber : component?.amazonEgAsin || item.id,
+      url: window.location.href,
+      description: component
+        ? component.descriptionEn
+        : `${laptop!.name} (${laptop!.modelNumber}) — ${laptop!.specs.cpu}, ${laptop!.specs.gpu}, ${laptop!.specs.ram}, ${laptop!.specs.storage}.`,
+    };
+
+    if (component?.manufacturerUrl || laptop?.manufacturerUrl) {
+      ld.sameAs = component?.manufacturerUrl || laptop?.manufacturerUrl;
+    }
+
+    const script = document.createElement('script');
+    script.type = 'application/ld+json';
+    script.id = 'hw-product-jsonld';
+    script.textContent = JSON.stringify(ld);
+    document.getElementById('hw-product-jsonld')?.remove();
+    document.head.appendChild(script);
+    return () => {
+      document.getElementById('hw-product-jsonld')?.remove();
+    };
+  }, [component, laptop]);
+
+  const activeRetailers = market === 'eu' ? EUROPEAN_HARDWARE_RETAILERS : EGYPTIAN_HARDWARE_RETAILERS;
+
+  if (!component && !laptop) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-6 px-4 py-20 text-center sm:px-6">
+        <h1 className="font-display text-3xl font-bold text-[var(--text-primary)]">
+          {isAr ? 'المنتج غير موجود' : 'Hardware item not found'}
+        </h1>
+        <p className="text-sm text-[var(--text-secondary)]">
+          {isAr
+            ? 'لم نجد هذا المعرّف في قاعدة بيانات القطع أو أجهزة اللابتوب الموثقة.'
+            : 'We could not find this identifier in the verified PC components or laptop catalog.'}
+        </p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link
+            to="/hardware"
+            className="rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--accent-hover)]"
+          >
+            {isAr ? 'مُجمّع الكمبيوتر' : 'Browse PC Builder'}
+          </Link>
+          <Link
+            to="/services"
+            className="rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-5 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]"
+          >
+            {isAr ? 'دليل اللابتوب' : 'Browse Laptops'}
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const itemName = component ? component.name : laptop!.name;
+  const itemBrand = component ? component.brand : laptop!.brand;
+  const itemImage = component
+    ? `${baseUrl}${component.image || getComponentFallbackImage(component.category)}`
+    : `${baseUrl}${laptop!.image}`;
+  const manufacturerUrl = component ? component.manufacturerUrl : laptop!.manufacturerUrl;
+  const lastUpdated = (component ? component.lastUpdated : laptop!.lastUpdated) ?? '2026-12-26';
+  const pros = component ? (isAr ? component.prosAr : component.prosEn) : isAr ? laptop!.prosAr : laptop!.prosEn;
+  const cons = component ? (isAr ? component.consAr : component.consEn) : isAr ? laptop!.consAr : laptop!.consEn;
+  const searchQuery = laptop ? `${laptop.name} ${laptop.modelNumber}` : component!.name;
+
+  const relatedItems = component
+    ? VERIFIED_PC_COMPONENTS.filter(
+        (c) => c.id !== component.id && c.category === component.category && !c.specs.isNoneOption,
+      ).slice(0, 3)
+    : EGYPTIAN_MARKET_LAPTOPS.filter(
+        (l) => l.id !== laptop!.id && (l.category === laptop!.category || l.brand === laptop!.brand),
+      ).slice(0, 3);
+
+  const specRows: Array<{ label: string; value: string }> = component
+    ? ([
+        component.specs.architecture && { label: isAr ? 'المعمارية' : 'Architecture', value: component.specs.architecture },
+        component.specs.releaseYear && { label: isAr ? 'سنة الإصدار' : 'Release Year', value: String(component.specs.releaseYear) },
+        component.specs.socket && { label: isAr ? 'المقبس (Socket)' : 'Socket', value: component.specs.socket },
+        component.specs.chipset && { label: isAr ? 'الشريحة (Chipset)' : 'Chipset', value: component.specs.chipset },
+        component.specs.cores && {
+          label: isAr ? 'الأنوية / المسارات' : 'Cores / Threads',
+          value: `${component.specs.cores}C / ${component.specs.threads ?? '—'}T`,
+        },
+        component.specs.l3CacheMb && { label: isAr ? 'ذاكرة L3' : 'L3 Cache', value: `${component.specs.l3CacheMb} MB` },
+        component.specs.vramGb && {
+          label: 'VRAM',
+          value: `${component.specs.vramGb}GB ${component.specs.memoryType ?? ''}`.trim(),
+        },
+        component.specs.memoryBusBit && {
+          label: isAr ? 'عرض الناقل / النطاق' : 'Memory Bus / Bandwidth',
+          value: `${component.specs.memoryBusBit}-bit${component.specs.memoryBandwidthGbps ? ` · ${component.specs.memoryBandwidthGbps} GB/s` : ''}`,
+        },
+        component.specs.boostClockMhz && {
+          label: isAr ? 'تردد التعزيز (Boost)' : 'Boost Clock',
+          value: component.category === 'cpu' ? `${(component.specs.boostClockMhz / 1000).toFixed(2)} GHz` : `${component.specs.boostClockMhz} MHz`,
+        },
+        component.specs.pcieInterface && { label: 'PCIe Interface', value: component.specs.pcieInterface },
+        component.specs.displayOutputs && { label: isAr ? 'مخارج العرض' : 'Display Outputs', value: component.specs.displayOutputs },
+        component.specs.rayTracing && { label: isAr ? 'تتبع الأشعة' : 'Ray Tracing', value: component.specs.rayTracing },
+        component.specs.upscalingTech && { label: isAr ? 'تقنية الترقية' : 'Upscaling Tech', value: component.specs.upscalingTech },
+        component.targetResolution && { label: isAr ? 'الدقة المستهدفة' : 'Target Resolution', value: component.targetResolution },
+        component.specs.integratedGraphics && { label: isAr ? 'معالج رسومي مدمج' : 'Integrated Graphics', value: component.specs.integratedGraphics },
+        component.specs.tdpWatts && { label: isAr ? 'الطاقة التصميمية (TDP)' : 'TDP / TBP', value: `${component.specs.tdpWatts}W` },
+        component.specs.recommendedPsuWatts && { label: isAr ? 'الباور سبلاي الموصى به' : 'Recommended PSU', value: `${component.specs.recommendedPsuWatts}W` },
+        component.specs.powerConnector && { label: isAr ? 'منفذ الطاقة' : 'Power Connector', value: component.specs.powerConnector },
+        component.specs.lengthMm && { label: isAr ? 'الطول' : 'Length', value: `${component.specs.lengthMm} mm` },
+        component.specs.ramType && { label: isAr ? 'نوع الذاكرة' : 'Memory Type', value: component.specs.ramType },
+        component.specs.capacityGb && { label: isAr ? 'السعة' : 'Capacity', value: `${component.specs.capacityGb} GB` },
+        component.specs.formFactor && { label: isAr ? 'الحجم القياسي' : 'Form Factor', value: component.specs.formFactor },
+        component.specs.wattage && { label: isAr ? 'القدرة الكهربائية' : 'Wattage', value: `${component.specs.wattage}W` },
+        component.specs.connectors && { label: isAr ? 'الكابلات' : 'Connectors', value: component.specs.connectors },
+        component.specs.maxGpuLengthMm && { label: isAr ? 'أقصى طول كرت شاشة' : 'Max GPU Clearance', value: `${component.specs.maxGpuLengthMm} mm` },
+      ].filter(Boolean) as Array<{ label: string; value: string }>)
+    : [
+        { label: isAr ? 'رقم الموديل (SKU)' : 'Model Number (SKU)', value: laptop!.modelNumber },
+        { label: isAr ? 'المعالج' : 'CPU', value: laptop!.specs.cpu },
+        { label: isAr ? 'كرت الشاشة' : 'GPU', value: laptop!.specs.gpu },
+        { label: isAr ? 'الذاكرة (RAM)' : 'Memory (RAM)', value: laptop!.specs.ram },
+        { label: isAr ? 'التخزين' : 'Storage', value: laptop!.specs.storage },
+        { label: isAr ? 'الشاشة' : 'Display', value: `${laptop!.specs.display} · ${laptop!.specs.refreshRate}` },
+        { label: isAr ? 'البطارية' : 'Battery', value: laptop!.specs.battery },
+        { label: isAr ? 'المنافذ' : 'Ports', value: laptop!.specs.ports },
+        { label: isAr ? 'نظام التبريد' : 'Cooling', value: laptop!.specs.cooling },
+        { label: isAr ? 'الوزن' : 'Weight', value: laptop!.specs.weight },
+      ];
+
+  const effPrice = component ? getEffectiveComponentPriceEgp(component) : null;
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-14 px-4 py-10 sm:px-6 lg:py-14">
+      {/* Breadcrumb */}
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 font-mono-tech text-[11px] text-[var(--text-muted)]">
+        <Link
+          to={component ? '/hardware' : '/services'}
+          className="inline-flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--accent-text)]"
+        >
+          <BackIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{component ? (isAr ? 'العودة لمُجمّع PC' : 'Back to PC Builder') : (isAr ? 'العودة لدليل اللابتوب' : 'Back to Laptop Catalog')}</span>
+        </Link>
+        <span>/</span>
+        <span className="text-[var(--text-primary)]">{itemName}</span>
+      </nav>
+
+      {/* Hero Product Header */}
+      <section className="grid items-start gap-10 lg:grid-cols-12">
+        <div className="overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] lg:col-span-5">
+          {component?.category === 'gpu' && component.brand !== 'NVIDIA' ? (
+            <div className="flex aspect-[16/11] w-full flex-col justify-between bg-[var(--bg-elevated)] p-6">
+              <div className="flex items-center justify-between gap-2 font-mono-tech text-[10px] uppercase tracking-wider text-[var(--accent-text)]">
+                <span>{component.brand}</span>
+                <span>{component.specs.releaseYear ?? ''}</span>
+              </div>
+              <div className="space-y-2">
+                <p className="font-display text-2xl font-bold leading-tight text-[var(--text-primary)]">
+                  {component.name}
+                </p>
+                <p dir="ltr" className="text-start font-mono-tech text-xs text-[var(--text-secondary)]">
+                  {[
+                    component.specs.architecture,
+                    component.specs.vramGb ? `${component.specs.vramGb}GB ${component.specs.memoryType ?? ''}`.trim() : null,
+                    component.specs.memoryBusBit ? `${component.specs.memoryBusBit}-bit` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+              </div>
+              <p className="font-mono-tech text-[10px] text-[var(--text-muted)]">
+                {isAr
+                  ? 'تم إخفاء الصورة العامة لتجنب عرض كرت من شركة أخرى — صورة الشركة المصنّعة قيد الإضافة'
+                  : 'Reference photo omitted — official manufacturer image pending'}
+              </p>
+            </div>
+          ) : (
+            <img
+              src={itemImage}
+              alt={itemName}
+              className="aspect-[16/11] w-full object-cover"
+            />
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] px-4 py-2.5 font-mono-tech text-[10px] text-[var(--text-muted)]">
+            <span>
+              {laptop
+                ? laptop.visualAssetClass === 'photography_only'
+                  ? isAr ? 'صور مرجعية فقط — لا يُعرض هيكل 3D تقريبي' : 'Photography Only — no approximate 3D model'
+                  : isAr ? 'صورة فئة مرجعية + تقريب 3D للهيكل' : 'Reference photo + Approximate 3D chassis'
+                : component?.modelFidelity === 'exact_licensed'
+                  ? isAr ? 'مجسم 3D مرخّص' : 'Licensed 3D model'
+                  : isAr ? 'تقريب أبعاد 3D' : '3D Dimension Approximation'}
+            </span>
+            <span>{`${isAr ? 'تحديث' : 'Updated'}: ${lastUpdated}`}</span>
+          </div>
+        </div>
+
+        <div className="space-y-6 lg:col-span-7">
+          <div className="space-y-2">
+            <p className="font-mono-tech text-xs font-medium text-[var(--accent-text)]">
+              {laptop
+                ? `${itemBrand} · SKU ${laptop.modelNumber}`
+                : `${itemBrand} · ${component!.category.toUpperCase()}${component!.specs.architecture ? ` · ${component!.specs.architecture}` : ''}`}
+            </p>
+            <SplitHeading as="h1" trigger="mount" className="font-display text-3xl font-bold leading-tight tracking-[-0.03em] sm:text-4xl">
+              {itemName}
+            </SplitHeading>
+            <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+              {component
+                ? isAr ? component.descriptionAr : component.descriptionEn
+                : isAr ? laptop!.upgradeabilityAr : laptop!.upgradeabilityEn}
+            </p>
+          </div>
+
+          {/* Primary Actions */}
+          <div className="flex flex-wrap items-center gap-3">
+            {component ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    requestComponentChange(component.category, component.id);
+                    setOwnedPcSlot(component.category, false);
+                    navigate('/hardware');
+                  }}
+                  className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[var(--accent-hover)]"
+                >
+                  <span>{isAr ? 'أضف إلى تجميعتي' : 'Add to PC Build'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    requestComponentChange(component.category, component.id);
+                    setOwnedPcSlot(component.category, true);
+                    navigate('/hardware');
+                  }}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-emerald-500/50 bg-emerald-500/10 px-4 py-2 text-xs font-semibold text-emerald-500 transition hover:bg-emerald-500/20"
+                >
+                  <PackageCheck className="h-4 w-4" aria-hidden="true" />
+                  <span>{isAr ? 'أملكها بالفعل' : 'Already Own It'}</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    dispatchLaptopViewerCommand({ laptopId: laptop!.id, tab: 'gallery' });
+                    navigate('/services');
+                  }}
+                  className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[var(--accent-hover)]"
+                >
+                  <Box className="h-4 w-4" aria-hidden="true" />
+                  <span>{isAr ? 'فتح في العارض التفاعلي' : 'Open in Interactive Viewer'}</span>
+                </button>
+                <Link
+                  to="/services#service-request"
+                  className="inline-flex min-h-10 items-center rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]"
+                >
+                  {isAr ? 'طلب صيانة / ترقية' : 'Request Support / Upgrade'}
+                </Link>
+              </>
+            )}
+
+            {manufacturerUrl && (
+              <a
+                href={manufacturerUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-10 items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] underline-offset-4 hover:text-[var(--accent-text)] hover:underline"
+              >
+                <span>{isAr ? 'صفحة الشركة المصنّعة' : 'Official Source'}</span>
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            )}
+          </div>
+
+          {/* Pricing honesty box */}
+          <div className="rounded-xl border border-[var(--hairline)] bg-[var(--bg-surface)] p-4 text-xs leading-relaxed text-[var(--text-secondary)]">
+            {effPrice && effPrice.price !== null ? (
+              <p className="font-mono-tech font-semibold text-[var(--text-primary)]">
+                {`${isAr ? 'آخر سعر موثق' : 'Verified price'}: ${effPrice.price.toLocaleString('en-US')} EGP (${effPrice.kind})`}
+              </p>
+            ) : (
+              <p>
+                {isAr
+                  ? 'السعر المباشر غير متاح حالياً في هذه البيئة — لا نعرض أسعاراً مختلقة أو نتائج FPS غير موثقة. استخدم روابط المتاجر بالأسفل للتحقق من السعر الفعلي.'
+                  : 'Live retailer pricing is not configured in this environment — zero prices or FPS benchmarks are fabricated. Check current pricing directly via the retailer links below.'}
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Verified Specs Index */}
+      <section className="space-y-5 border-t border-[var(--hairline)] pt-10">
+        <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+          {isAr ? 'المواصفات الفنية الكاملة' : 'Verified Technical Specifications'}
+        </h2>
+        <dl className="grid gap-x-10 border-y border-[var(--hairline)] sm:grid-cols-2">
+          {specRows.map((row) => (
+            <div key={row.label} className="flex flex-col justify-between gap-1 border-b border-[var(--hairline)] py-3.5">
+              <dt className="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                {row.label}
+              </dt>
+              <dd dir="ltr" className="text-start text-sm font-medium text-[var(--text-primary)]">
+                {row.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+
+        {/* AI / Video Editing Notes for GPUs */}
+        {component && (component.aiSuitabilityEn || component.videoEditingEn) && (
+          <div className="grid gap-6 pt-2 sm:grid-cols-2">
+            {component.aiSuitabilityEn && (
+              <div className="rounded-xl border border-[var(--hairline)] bg-[var(--bg-surface)] p-4">
+                <p className="font-mono-tech text-[10px] font-semibold uppercase text-[var(--accent-text)]">
+                  {isAr ? 'ملاءمة الذكاء الاصطناعي (AI)' : 'AI & Local LLM Suitability'}
+                </p>
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  {isAr ? component.aiSuitabilityAr : component.aiSuitabilityEn}
+                </p>
+              </div>
+            )}
+            {component.videoEditingEn && (
+              <div className="rounded-xl border border-[var(--hairline)] bg-[var(--bg-surface)] p-4">
+                <p className="font-mono-tech text-[10px] font-semibold uppercase text-[var(--accent-text)]">
+                  {isAr ? 'مونتاج الفيديو والريندر' : 'Video Editing & Encoding'}
+                </p>
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  {isAr ? component.videoEditingAr : component.videoEditingEn}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {laptop && (
+          <div className="grid gap-4 pt-2 sm:grid-cols-2">
+            <div className="flex items-start gap-2.5 rounded-xl border border-[var(--hairline)] bg-[var(--bg-surface)] p-4 text-xs leading-relaxed text-[var(--text-secondary)]">
+              <HardDrive className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-text)]" aria-hidden="true" />
+              <span>{isAr ? laptop.upgradeabilityAr : laptop.upgradeabilityEn}</span>
+            </div>
+            <div className="flex items-start gap-2.5 rounded-xl border border-[var(--hairline)] bg-[var(--bg-surface)] p-4 text-xs leading-relaxed text-[var(--text-secondary)]">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-secondary)]" aria-hidden="true" />
+              <span>{isAr ? laptop.warrantyNoteAr : laptop.warrantyNoteEn}</span>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Honest Pros & Cons */}
+      {pros && cons && (pros.length > 0 || cons.length > 0) && (
+        <section className="grid gap-8 border-t border-[var(--hairline)] pt-10 sm:grid-cols-2">
+          <div className="space-y-3">
+            <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+              {isAr ? 'نقاط القوة' : 'Strengths'}
+            </h2>
+            <ul className="space-y-2 text-sm text-[var(--text-secondary)]">
+              {pros.map((p) => (
+                <li key={p} className="flex items-start gap-2">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
+                  <span>{p}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="space-y-3">
+            <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+              {isAr ? 'ملاحظات وقيود يجب الانتباه لها' : 'Trade-offs & Caveats'}
+            </h2>
+            <ul className="space-y-2 text-sm text-[var(--text-secondary)]">
+              {cons.map((c) => (
+                <li key={c} className="flex items-start gap-2">
+                  <Minus className="mt-0.5 h-4 w-4 shrink-0 text-[#F59E0B]" aria-hidden="true" />
+                  <span>{c}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {/* Market-Aware Retailer Links */}
+      <section className="space-y-4 border-t border-[var(--hairline)] pt-10">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+            {market === 'eu'
+              ? isAr ? 'روابط الشراء في أوروبا (EUR)' : 'European Retailers (EUR)'
+              : isAr ? 'روابط الشراء في مصر (EGP)' : 'Egyptian Market Retailers (EGP)'}
+          </h2>
+          <div className="inline-flex overflow-hidden rounded-lg border border-[var(--hairline-strong)]">
+            <button
+              type="button"
+              aria-pressed={market === 'eg'}
+              onClick={() => setMarket('eg', 'EGP')}
+              className={`px-3 py-1 font-mono-tech text-[11px] font-semibold transition ${
+                market === 'eg' ? 'bg-[var(--accent)] text-white' : 'bg-[var(--bg-surface)] text-[var(--text-muted)]'
+              }`}
+            >
+              EG · EGP
+            </button>
+            <button
+              type="button"
+              aria-pressed={market === 'eu'}
+              onClick={() => setMarket('eu', 'EUR')}
+              className={`px-3 py-1 font-mono-tech text-[11px] font-semibold transition ${
+                market === 'eu' ? 'bg-[var(--accent)] text-white' : 'bg-[var(--bg-surface)] text-[var(--text-muted)]'
+              }`}
+            >
+              EU · EUR
+            </button>
+          </div>
+        </div>
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          {activeRetailers.map((r) => (
+            <a
+              key={r.id}
+              href={r.searchUrlTemplate.replace('{QUERY}', encodeURIComponent(searchQuery))}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center justify-between gap-2 rounded-lg border border-[var(--hairline)] bg-[var(--bg-surface)] px-4 py-3 text-xs font-medium text-[var(--text-primary)] transition hover:border-[var(--accent)]"
+            >
+              <span>{r.shortName}</span>
+              <ExternalLink className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+            </a>
+          ))}
+        </div>
+      </section>
+
+      {/* Click-to-Load Reviews */}
+      <section className="space-y-4 border-t border-[var(--hairline)] pt-10">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+            {isAr ? 'مراجعات الفيديو' : 'Video Reviews'}
+          </h2>
+          {laptop && (
+            <span className="font-mono-tech text-[10px] text-[var(--text-muted)]">
+              {laptop.reviewMatchType === 'exact_sku'
+                ? isAr ? 'مطابقة SKU دقيقة' : 'Exact SKU match search'
+                : isAr ? 'سلسلة / فئة' : 'Series / family search'}
+            </span>
+          )}
+        </div>
+        <HardwareReviewsPanel query={searchQuery} isAr={isAr} />
+      </section>
+
+      {/* Related Hardware */}
+      {relatedItems.length > 0 && (
+        <section className="space-y-4 border-t border-[var(--hairline)] pt-10">
+          <h2 className="font-display text-xl font-bold tracking-tight text-[var(--text-primary)]">
+            {isAr ? 'بدائل ومنتجات مشابهة' : 'Related Hardware'}
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {relatedItems.map((rel) => (
+              <Link
+                key={rel.id}
+                to={`/hardware/${rel.id}`}
+                className="flex flex-col justify-between gap-2 rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-4 transition hover:border-[var(--accent)]"
+              >
+                <div className="space-y-1">
+                  <p className="font-mono-tech text-[10px] text-[var(--accent-text)]">{rel.brand}</p>
+                  <p className="font-display text-sm font-bold text-[var(--text-primary)]">{rel.name}</p>
+                </div>
+                <span className="font-mono-tech text-[10px] text-[var(--text-muted)]">
+                  {isAr ? 'عرض المواصفات ←' : 'View full specs →'}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

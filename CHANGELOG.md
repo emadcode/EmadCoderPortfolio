@@ -2,6 +2,17 @@
 
 All notable changes are documented in this file following [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning](https://semver.org/).
 
+## [1.4.0-hardware-viewer-upgrade] — 2026-12-26 (Branch `redesign/v3-visual-overhaul`)
+
+### Changed & Added
+- **Honest Laptop Viewer Upgrade (`/services`):** Prominent Model + SKU + Visual Asset Class header above the viewer, single `Internals Cutaway` control (removed duplicate inner toggle), persistent `Approximate 3D` / `Approximate 3D Schematic` badge, accessible zoom (`+`/`−`), reset (`0`), and verified-hotspot filtering.
+- **Photography-Only Honest Disabling:** `Apple MacBook Air 13" M3` and `ASUS Zenbook 14 OLED (UX3405MA)` now honestly classify as `photography_only` (`hasVerifiedInternals: false`) and disable 3D preview & internals cutaway instead of showing inaccurate generic chassis.
+- **Stale Media Clearing & Photo Recovery:** Switching laptops resets image loading state with skeleton placeholder + broken-image retry button and keys gallery, 3D viewer, and click-to-load video reviews by `activeLaptop.id`.
+- **Non-Blocking 3D Pipeline:** Disabled external Draco CDN lookup (`useDraco=false` in `hardwareLoader.tsx`), isolated `<Environment>` inside its own `<Suspense fallback={null}>` across PC & laptop scenes, and replaced `<ContactShadows>` in `LaptopDiagnosticScene.tsx` with seamless radial soft shadows.
+- **Product Detail Pages (`/hardware/:id`):** Added `HardwareDetailPage.tsx` supporting both PC components and laptops with verified specs, pros/cons, AI/video editing suitability, market-aware EG/EU retailer links, click-to-load reviews, related hardware, `Product` JSON-LD, and `Add to PC Build` / `Own It` / `Open in Interactive Viewer` actions.
+- **Intel Arc GPUs & 7-Topic Hardware Video Library (`/hardware`):** Added verified `Intel Arc B580 12GB` and `Intel Arc A770 16GB` (Intel Ark specs), NVIDIA/AMD/Intel manufacturer filter pills, GPU capabilities summary (`targetResolution`, `recommendedPsuWatts`), multi-facet laptop filters (`CPU`/`GPU`/`RAM`), and 7-topic click-to-load Hardware Video Library.
+- **E.C.O Laptop Viewer & Detail Control:** Added Zod-validated `control_laptop_viewer` and `open_hardware_detail` tools with EN/Egyptian AR intents, plus `docs/HARDWARE_ASSET_MATRIX.md`.
+
 ## [1.3.0-about-redesign] — 2026-12-26 (Branch `redesign/v3-visual-overhaul`)
 
 ### Changed & Added

@@ -79,13 +79,28 @@ const VOICE_OPTIONS: Array<{ id: EcoVoiceProfile; labelEn: string; labelAr: stri
 ];
 
 function renderFormattedText(text: string, isLight = false) {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
   return parts.map((part, i) => {
     if (part.startsWith('**') && part.endsWith('**')) {
       return (
         <strong key={i} className={`font-semibold ${isLight ? 'text-[var(--text-primary)]' : 'text-white'}`}>
           {part.slice(2, -2)}
         </strong>
+      );
+    }
+    if (part.startsWith('`') && part.endsWith('`')) {
+      return (
+        <code
+          key={i}
+          dir="ltr"
+          className={`rounded px-1 py-0.5 font-mono-tech text-[10px] ${
+            isLight
+              ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] border border-[var(--hairline)]'
+              : 'bg-white/10 text-[#93C5FD]'
+          }`}
+        >
+          {part.slice(1, -1)}
+        </code>
       );
     }
     return <span key={i}>{part}</span>;
@@ -706,6 +721,26 @@ export function EcoAssistant({ defaultOpen = false }: { defaultOpen?: boolean } 
         };
         return preferAr ? secAr[a.section] ?? a.section : secEn[a.section] ?? a.section;
       }
+      case 'control_laptop_viewer': {
+        const tabEn: Record<string, string> = {
+          gallery: 'Gallery',
+          '3d': '3D Preview',
+          internals: 'Internals',
+          videos: 'Video Reviews',
+        };
+        const tabAr: Record<string, string> = {
+          gallery: 'معرض الصور',
+          '3d': 'معاينة 3D',
+          internals: 'المخطط الداخلي',
+          videos: 'مراجعات الفيديو',
+        };
+        const partSuffix = a.hotspot ? ` (${a.hotspot})` : '';
+        return preferAr
+          ? `فتح عارض اللابتوب: ${a.tab ? tabAr[a.tab] : 'معاينة'}${partSuffix}`
+          : `Open Laptop Viewer: ${a.tab ? tabEn[a.tab] : 'Inspect'}${partSuffix}`;
+      }
+      case 'open_hardware_detail':
+        return preferAr ? 'عرض المواصفات الكاملة' : 'Open Full Specs';
       default:
         return preferAr ? 'تنفيذ الإجراء' : 'Run Action';
     }

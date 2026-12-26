@@ -1,0 +1,52 @@
+# Hardware Asset Matrix — EmadCoderPortfolio
+
+This document tracks the **exact visual asset classification**, source/license basis, internal cutaway availability, verified hotspots, and review match type for every laptop model and PC component currently shipped in the catalog.
+
+> **Honesty policy:** Generic 3D chassis models are never labeled as exact OEM CAD models. Laptops without an appropriate chassis approximation (`photography_only`) disable 3D preview and internals cutaway explicitly in the UI. Zero fabricated video IDs, live prices, or FPS benchmarks are included.
+
+## 1. Visual Asset Classifications
+
+| Classification | Meaning |
+| --- | --- |
+| `exact_3d` / `exact_licensed` | Licensed 3D asset representing the listed hardware design (CC-BY-4.0 / documented attribution). |
+| `approximate_3d` / `dimension_approximation` | Dimension- or chassis-level 3D approximation used for spatial inspection; always labeled **Approximate 3D** in the viewer. |
+| `photography_only` | Product/reference photography only; 3D preview and internals cutaway are disabled rather than showing a misleading generic chassis. |
+
+## 2. Egyptian Market Laptop Catalog (`EGYPTIAN_MARKET_LAPTOPS`)
+
+| ID | SKU | Model | Visual Class | Photo Type | Internals Cutaway | Verified Hotspots | Review Match | Official Source |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `lap-thinkpad-e14-g5` | `21JK` | Lenovo ThinkPad E14 Gen 5 | `approximate_3d` | `category_reference` | Yes (schematic) | `display`, `keyboard`, `ports`, `cooling` | `family_series` | [Lenovo](https://www.lenovo.com/eg/en/p/laptops/thinkpad/thinkpade/thinkpad-e14-gen-5-(14-inch-intel)/len101t0064) |
+| `lap-latitude-5440` | `Latitude 5440` | Dell Latitude 5440 | `approximate_3d` | `category_reference` | Yes (schematic) | `display`, `keyboard`, `ports`, `cooling` | `family_series` | [Dell](https://www.dell.com/en-us/shop/dell-laptops/latitude-5440-laptop/spd/latitude-14-5440-laptop) |
+| `lap-loq-15irx9` | `83DV` | Lenovo LOQ 15IRX9 (RTX 4060) | `approximate_3d` | `family_image` | Yes (schematic) | `display`, `keyboard`, `ports`, `cooling` | `exact_sku` | [Lenovo PSREF](https://psref.lenovo.com/Product/LOQ/LOQ_15IRX9) |
+| `lap-tuf-a15-fa507nu` | `FA507NU` | ASUS TUF Gaming A15 (FA507NU) | `approximate_3d` | `family_image` | Yes (schematic) | `display`, `keyboard`, `ports`, `cooling` | `exact_sku` | [ASUS](https://www.asus.com/laptops/for-gaming/tuf-gaming/asus-tuf-gaming-a15-2023/) |
+| `lap-msi-cyborg-15-a13vf` | `A13VF` | MSI Cyborg 15 A13VF | `approximate_3d` | `category_reference` | Yes (schematic) | `display`, `keyboard`, `ports`, `cooling` | `family_series` | [MSI](https://www.msi.com/Laptop/Cyborg-15-A13VX) |
+| `lap-macbook-air-m3-13` | `MRXN3` | Apple MacBook Air 13" M3 | `photography_only` | `family_image` | **Disabled** (fanless sealed chassis) | `display`, `keyboard`, `ports` | `exact_sku` | [Apple](https://www.apple.com/macbook-air/) |
+| `lap-zenbook-14-ux3405ma` | `UX3405MA` | ASUS Zenbook 14 OLED (UX3405MA) | `photography_only` | `category_reference` | **Disabled** | `display`, `keyboard`, `ports`, `cooling` | `family_series` | [ASUS](https://www.asus.com/laptops/for-home/zenbook/asus-zenbook-14-oled-ux3405/) |
+| `lap-dell-precision-3581` | `Precision 3581` | Dell Precision 3581 Workstation | `approximate_3d` | `category_reference` | Yes (schematic) | `display`, `keyboard`, `ports`, `cooling` | `family_series` | [Dell](https://www.dell.com/en-us/shop/dell-laptops/precision-3581-workstation/spd/precision-15-3581-laptop) |
+| `lap-hp-250-g9` | `250 G9` | HP 250 G9 (Core i5-1235U) | `approximate_3d` | `category_reference` | Yes (schematic) | `display`, `keyboard`, `ports`, `cooling` | `family_series` | [HP](https://www.hp.com/us-en/shop/pdp/hp-250-g9-notebook-pc) |
+| `lap-thinkpad-t14-g2-refurb` | `T14 Gen 2 (Import)` | Lenovo ThinkPad T14 Gen 2 (Refurbished) | `approximate_3d` | `category_reference` | Yes (schematic) | `display`, `keyboard`, `ports`, `cooling` | `family_series` | [Lenovo PSREF](https://psref.lenovo.com/Product/ThinkPad/ThinkPad_T14_Gen_2_Intel) |
+
+### 3D Laptop GLB Assets Used
+- `gaming` chassis variant: approximate gaming laptop GLB (CC-BY-4.0 attribution in viewer footer).
+- `pro` chassis variant: approximate business/workstation laptop GLB (CC-BY-4.0 attribution in viewer footer).
+- Self-hosted Draco decoder files (`apps/web/public/draco/`) decode `laptop-gaming.glb` (`KHR_draco_mesh_compression`) locally with zero external gstatic CDN requests.
+
+## 3. Desktop PC Components (`VERIFIED_PC_COMPONENTS`)
+
+| Category | Model(s) | Fidelity | 3D Asset | Official Specs Basis |
+| --- | --- | --- | --- | --- |
+| CPU | Ryzen 5 5600, i5-12400F, i5-13400F, Ryzen 5 7600, Ryzen 7 7800X3D, i7-14700K, Ryzen 9 9950X | `dimension_approximation` | `models/hardware/cpu-processor.glb` | AMD / Intel official specs |
+| Motherboard | ASUS TUF B550M-Plus, MSI PRO B760-P WiFi DDR4, MSI MAG B650 Tomahawk WiFi, GIGABYTE Z790 AORUS Elite AX | `dimension_approximation` | `models/hardware/motherboard-strix.glb` | ASUS / MSI / GIGABYTE official specs |
+| GPU (NVIDIA) | RTX 4060 8GB, RTX 4060 Ti 8GB, RTX 4090 24GB | `exact_licensed` | `models/hardware/gpu-rtx-fe.glb` | NVIDIA official specs |
+| GPU (NVIDIA) | RTX 4070 SUPER 12GB | `exact_licensed` | `models/hardware/gpu-msi-trio.glb` | NVIDIA official specs |
+| GPU (AMD) | RX 7700 XT 12GB, RX 7800 XT 16GB | `dimension_approximation` | `models/hardware/gpu-msi-trio.glb` | AMD official specs |
+| GPU (Intel Arc) | **Arc B580 12GB** (Battlemage), **Arc A770 16GB** (Alchemist) | `dimension_approximation` | `models/hardware/gpu-rtx-fe.glb` | [Intel Ark B580](https://www.intel.com/content/www/us/en/products/sku/241598/intel-arc-b580-graphics/specifications.html), [Intel Ark A770](https://www.intel.com/content/www/us/en/products/sku/229151/intel-arc-a770-graphics-16gb/specifications.html) |
+| RAM | 16GB/32GB DDR4, 32GB/64GB DDR5 | `exact_licensed` | `models/hardware/ram-vengeance.glb` | Corsair official specs |
+| Storage (SSD) | 1TB/2TB PCIe 4.0 NVMe M.2 | `exact_licensed` | `models/hardware/ssd-990pro.glb` | Samsung official specs |
+| Storage (SATA) | 1TB 2.5" SATA III SSD | `dimension_approximation` | `models/hardware/ssd-990pro.glb` | Samsung official specs |
+| Storage (HDD) | 2TB / 4TB 3.5" SATA HDD | `dimension_approximation` | Procedural bay mesh | WD official specs |
+| PSU | 650W Bronze, 750W / 850W / 1000W Gold | `dimension_approximation` | `models/hardware/psu-atx.glb` | Cooler Master / Corsair specs |
+| Case | Mesh Airflow ATX Mid-Tower (`exact_licensed`), Compact Airflow mATX (`dimension_approximation`) | Mixed | `models/hardware/case-meshify.glb` | Fractal Design specs |
+| Cooling | Dual-Tower Air (`cooler-air.glb`), 240mm/360mm AIO (`cooler-aio.glb`) | `dimension_approximation` | Respective GLBs | Noctua / Arctic / Corsair specs |
+| Fans & Monitors | 3×/6× 120mm fan packs; 1080p/1440p/4K monitors | `dimension_approximation` | Scene fan/display geometry | Generic category specs |

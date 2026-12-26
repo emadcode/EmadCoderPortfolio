@@ -319,6 +319,16 @@ export const EcoToolActionSchema = z.discriminatedUnion('type', [
     section: z.enum(['story', 'journey', 'skills', 'education', 'social']),
     stageSlug: z.string().regex(/^[a-z0-9-]+$/).max(80).optional(),
   }),
+  z.object({
+    type: z.literal('control_laptop_viewer'),
+    laptopId: z.string().regex(/^[a-z0-9-]+$/).max(80).optional(),
+    tab: z.enum(['gallery', '3d', 'internals', 'videos']).optional(),
+    hotspot: z.enum(['display', 'keyboard', 'ports', 'cooling']).optional(),
+  }),
+  z.object({
+    type: z.literal('open_hardware_detail'),
+    itemId: z.string().regex(/^[a-z0-9-]+$/).max(80),
+  }),
 ]);
 export type EcoToolAction = z.infer<typeof EcoToolActionSchema>;
 

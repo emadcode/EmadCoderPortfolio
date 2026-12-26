@@ -1,4 +1,4 @@
-import { ContactShadows, Environment, Html, OrbitControls } from '@react-three/drei';
+import { Environment, Html, OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
@@ -14,6 +14,8 @@ interface LaptopDiagnosticSceneProps {
   onSelectPart?: (id: LaptopPartId) => void;
   showHotspots?: boolean;
   openInternals?: boolean;
+  verifiedHotspots?: LaptopPartId[];
+  zoomCommand?: { dir: 'in' | 'out' | 'reset'; ts: number } | null;
   lidClosed?: boolean;
 }
 
@@ -176,6 +178,8 @@ function LaptopInner({
   onSelectPart,
   showHotspots = false,
   openInternals = false,
+  verifiedHotspots,
+  zoomCommand,
 }: LaptopDiagnosticSceneProps) {
   const { camera } = useThree();
   const controlsRef = useRef<OrbitControlsImpl>(null);
@@ -196,6 +200,25 @@ function LaptopInner({
     transitioning.current = true;
   }, [selectedPart, modelVariant, openInternals]);
 
+  useEffect(() => {
+    if (!zoomCommand) return;
+    if (zoomCommand.dir === 'reset') {
+      const v = openInternals ? LAPTOP_CAMERA_VIEWS.internals : LAPTOP_CAMERA_VIEWS.overview;
+      goalPos.current.set(...v.pos);
+      goalTarget.current.set(...v.target);
+      transitioning.current = true;
+      return;
+    }
+    const target = controlsRef.current?.target ?? goalTarget.current;
+    const offset = camera.position.clone().sub(target);
+    const factor = zoomCommand.dir === 'in' ? 0.78 : 1.28;
+    const nextLen = THREE.MathUtils.clamp(offset.length() * factor, 1.9, 7.5);
+    offset.setLength(nextLen);
+    goalPos.current.copy(target).add(offset);
+    goalTarget.current.copy(target);
+    transitioning.current = true;
+  }, [zoomCommand, camera, openInternals]);
+
   useFrame((_, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
     if (transitioning.current && !userDragging.current && controlsRef.current) {
@@ -211,9 +234,7 @@ function LaptopInner({
     }
   });
 
-  const activeHotspots = openInternals
-    ? LAPTOP_HOTSPOTS.filter((h) => ['cooling', 'ram', 'ssd', 'battery'].includes(h.id))
-    : LAPTOP_HOTSPOTS.filter((h) => ['display', 'keyboard', 'ports', 'cooling'].includes(h.id));
+  const verifiedSet = verifiedHotspots ? new Set<LaptopPartId>(verifiedHotspots) : null;
 
   return (
     <>
@@ -233,69 +254,73 @@ function LaptopInner({
         }}
       />
 
-      <Environment preset="studio" environmentIntensity={isLight ? 1.15 : 1.0} />
+      <Suspense fallback={null}>
+        <Environment preset="studio" environmentIntensity={isLight ? 1.15 : 1.0} />
+      </Suspense>
       <hemisphereLight args={[isLight ? '#FFFFFF' : '#E2E8F0', isLight ? '#CBD5E1' : '#1E293B', isLight ? 1.3 : 1.0]} />
       <directionalLight position={[4.5, 6.5, 4.5]} intensity={2.6} color="#FFF9F0" castShadow />
       <spotLight position={[-4, 3.5, -2.5]} intensity={2.6} angle={0.6} penumbra={0.8} color="#93C5FD" />
 
-      {isLight ? (
-        <ContactShadows
-          position={[0, 0, 0]}
-          opacity={0.34}
-          scale={5.2}
-          blur={2.8}
-          far={2.6}
-          color="#334155"
-        />
-      ) : (
-        <SoftLaptopFloorShadow />
-      )}
+      <SoftLaptopFloorShadow />
 
       {!openInternals ? (
-        <NormalizedGLBPart
-          url={modelVariant === 'gaming' ? HARDWARE_MODELS.laptopGaming : HARDWARE_MODELS.laptopPro}
-          targetMaxSize={2.7}
-          alignBottomToZero
-          rotation={modelVariant === 'gaming' ? [0, -Math.PI * 0.25, 0] : [0, 0, 0]}
-          envIntensity={1.65}
-        />
+        <Suspense fallback={null}>
+          <NormalizedGLBPart
+            key={modelVariant}
+            url={modelVariant === 'gaming' ? HARDWARE_MODELS.laptopGaming : HARDWARE_MODELS.laptopPro}
+            targetMaxSize={2.7}
+            alignBottomToZero
+            rotation={modelVariant === 'gaming' ? [0, -Math.PI * 0.25, 0] : [0, 0, 0]}
+            envIntensity={1.65}
+          />
+        </Suspense>
       ) : (
         <LaptopInternalLayout visible onSelectPart={onSelectPart} />
       )}
 
-      {showHotspots &&
-        activeHotspots.map((h) => {
-          const active = selectedPart === h.id;
-          return (
-            <Html key={h.id} position={h.pos} center style={{ pointerEvents: 'auto' }}>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSelectPart?.(h.id);
-                }}
-                className={`flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 font-mono-tech text-[9px] font-semibold backdrop-blur-md transition ${
-                  active
-                    ? 'scale-105 border-[#377DFF] bg-[#377DFF] text-white'
-                    : isLight
-                      ? 'border-black/15 bg-white/90 text-[#0F172A]'
-                      : 'border-white/25 bg-[#0B0E14]/85 text-[#F5F7FA]'
-                }`}
-              >
-                <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-white' : 'bg-[#38BDF8]'}`} />
-                {isAr ? h.labelAr : h.label}
-              </button>
-            </Html>
-          );
-        })}
+      {/* Keep all <Html> portals stably mounted to avoid drei removeChild errors on tab/model switch */}
+      {LAPTOP_HOTSPOTS.map((h) => {
+        const isModeMatch = openInternals
+          ? ['cooling', 'ram', 'ssd', 'battery'].includes(h.id)
+          : ['display', 'keyboard', 'ports', 'cooling'].includes(h.id) && (!verifiedSet || verifiedSet.has(h.id));
+        const visible = showHotspots && isModeMatch;
+        const active = selectedPart === h.id;
+        return (
+          <Html
+            key={h.id}
+            position={h.pos}
+            center
+            style={{ pointerEvents: visible ? 'auto' : 'none', display: visible ? 'block' : 'none' }}
+          >
+            <button
+              type="button"
+              tabIndex={visible ? 0 : -1}
+              aria-hidden={!visible}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!visible) return;
+                onSelectPart?.(h.id);
+              }}
+              className={`flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 font-mono-tech text-[9px] font-semibold backdrop-blur-md transition ${
+                visible ? '' : 'hidden'
+              } ${
+                active
+                  ? 'scale-105 border-[#377DFF] bg-[#377DFF] text-white'
+                  : isLight
+                    ? 'border-black/15 bg-white/90 text-[#0F172A]'
+                    : 'border-white/25 bg-[#0B0E14]/85 text-[#F5F7FA]'
+              }`}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-white' : 'bg-[#38BDF8]'}`} />
+              {isAr ? h.labelAr : h.label}
+            </button>
+          </Html>
+        );
+      })}
     </>
   );
 }
 
 export function LaptopDiagnosticScene(props: LaptopDiagnosticSceneProps) {
-  return (
-    <Suspense fallback={null}>
-      <LaptopInner {...props} />
-    </Suspense>
-  );
+  return <LaptopInner {...props} />;
 }

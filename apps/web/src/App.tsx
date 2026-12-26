@@ -25,6 +25,9 @@ const ProjectDetailPage = lazy(() =>
   import('./pages/ProjectDetailPage.js').then((m) => ({ default: m.ProjectDetailPage })),
 );
 const HardwarePage = lazy(() => import('./pages/HardwarePage.js').then((m) => ({ default: m.HardwarePage })));
+const HardwareDetailPage = lazy(() =>
+  import('./pages/HardwareDetailPage.js').then((m) => ({ default: m.HardwareDetailPage })),
+);
 const ServicesPage = lazy(() => import('./pages/ServicesPage.js').then((m) => ({ default: m.ServicesPage })));
 const GamingPage = lazy(() => import('./pages/GamingPage.js').then((m) => ({ default: m.GamingPage })));
 const EmadOSPage = lazy(() => import('./pages/EmadOSPage.js').then((m) => ({ default: m.EmadOSPage })));
@@ -190,6 +193,7 @@ function AppShell() {
             <Route path="/projects" element={<ProjectsPage />} />
             <Route path="/projects/:slug" element={<ProjectDetailPage />} />
             <Route path="/hardware" element={<HardwarePage />} />
+            <Route path="/hardware/:id" element={<HardwareDetailPage />} />
             <Route path="/services" element={<ServicesPage />} />
             <Route path="/gaming" element={<GamingPage />} />
             <Route path="/os" element={<EmadOSPage />} />

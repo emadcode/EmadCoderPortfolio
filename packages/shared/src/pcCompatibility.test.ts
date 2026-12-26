@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   CURATED_HARDWARE_REVIEW_CHANNELS,
+  CURATED_HARDWARE_VIDEO_TOPICS,
+  EGYPTIAN_MARKET_LAPTOPS,
   EUROPEAN_HARDWARE_RETAILERS,
+  EcoToolActionSchema,
   PC_BUILD_CATEGORIES,
   VERIFIED_PC_COMPONENTS,
   calculateBuildTotalEgp,
@@ -168,5 +171,39 @@ describe('validatePCCompatibility', () => {
     const arLapHits = searchHardwareCatalog('لابتوب');
     expect(arLapHits.length).toBeGreaterThan(0);
     expect(arLapHits.every((h) => h.kind === 'laptop')).toBe(true);
+  });
+
+  it('includes Intel Arc GPUs, laptop visual classifications, video topics, and new E.C.O tools', () => {
+    const arcB580 = byId('gpu-arc-b580');
+    const arcA770 = byId('gpu-arc-a770');
+    expect(arcB580?.brand).toBe('Intel');
+    expect(arcB580?.specs.vramGb).toBe(12);
+    expect(arcA770?.brand).toBe('Intel');
+    expect(arcA770?.specs.vramGb).toBe(16);
+
+    const mac = EGYPTIAN_MARKET_LAPTOPS.find((l) => l.id === 'lap-macbook-air-m3-13');
+    const loq = EGYPTIAN_MARKET_LAPTOPS.find((l) => l.id === 'lap-loq-15irx9');
+    expect(mac?.visualAssetClass).toBe('photography_only');
+    expect(mac?.hasVerifiedInternals).toBe(false);
+    expect(mac?.verifiedHotspots).not.toContain('cooling');
+    expect(loq?.visualAssetClass).toBe('approximate_3d');
+    expect(loq?.hasVerifiedInternals).toBe(true);
+
+    expect(CURATED_HARDWARE_VIDEO_TOPICS.length).toBe(7);
+
+    expect(
+      EcoToolActionSchema.safeParse({
+        type: 'control_laptop_viewer',
+        laptopId: 'lap-loq-15irx9',
+        tab: '3d',
+        hotspot: 'cooling',
+      }).success,
+    ).toBe(true);
+    expect(
+      EcoToolActionSchema.safeParse({
+        type: 'open_hardware_detail',
+        itemId: 'gpu-arc-b580',
+      }).success,
+    ).toBe(true);
   });
 });
