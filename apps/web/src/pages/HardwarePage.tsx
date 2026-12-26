@@ -273,6 +273,7 @@ export function HardwarePage() {
 
   const saveConfig = async (requestBuildQuote: boolean) => {
     setSubmitMsg(null);
+    setShareCode(null);
     try {
       const res = await apiFetch<{ ok: boolean; shareCode: string }>('/api/v1/pc-configurations', {
         method: 'POST',
@@ -291,6 +292,7 @@ export function HardwarePage() {
           ...(requestBuildQuote ? { name: reqName, email: reqEmail, notes: reqNotes } : {}),
         }),
       });
+      if (!res.ok || !res.shareCode) throw new Error('Configuration was not saved');
       setShareCode(res.shareCode);
       setSubmitMsg(
         requestBuildQuote
@@ -303,13 +305,9 @@ export function HardwarePage() {
       );
       if (requestBuildQuote) setQuoteOpen(false);
     } catch {
-      const localCode = Math.random().toString(36).slice(2, 10).toUpperCase();
-      setShareCode(localCode);
-      setSubmitMsg(
-        isAr
-          ? `تم إنشاء كود محلي (${localCode}) — يمكنك تنزيل ملف JSON للمشاركة.`
-          : `Standalone preview mode: generated local code (${localCode}). Use "Download Config" to export JSON.`,
-      );
+      setSubmitMsg(requestBuildQuote
+        ? (isAr ? 'تعذر إرسال طلب التجميعة. حاول مرة تانية أو تواصل مع عماد.' : 'The build request could not be sent. Try again or contact Emad.')
+        : (isAr ? 'تعذر حفظ التجميعة. تقدر تنزّل المواصفات كملف JSON.' : 'The build could not be saved. You can still download the configuration as JSON.'));
     }
   };
 
