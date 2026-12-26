@@ -38,7 +38,7 @@ async function fetchWithRetry(url: string, headers: Record<string, string>, retr
   let lastErr: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
-      const res = await fetch(url, { headers });
+      const res = await fetch(url, { headers, signal: AbortSignal.timeout(8000), redirect: 'error' });
       if (res.status === 403 || res.status === 429) {
         // Rate limited; do not hammer
         return res;

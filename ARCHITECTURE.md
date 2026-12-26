@@ -196,6 +196,67 @@ flowchart LR
   Rev -->|"Unconfigured"| Curated["Curated Reviewer Search Links (Zero Fake IDs)"]
 ```
 
+## 7d. GPU Selection → Build State → Compatibility → Pricing → 3D Viewer (Graphify-Verified)
+
+Source files:
+- [`apps/web/src/pages/HardwarePage.tsx`](apps/web/src/pages/HardwarePage.tsx) (`applySelectionWithHistory`, `toSelectedObjects`, `formatPriceLabel`)
+- [`packages/shared/src/pcCompatibility.ts`](packages/shared/src/pcCompatibility.ts) (`validatePCCompatibility`, `getEffectiveComponentPriceEgp`)
+- [`apps/web/src/store/useAppStore.ts`](apps/web/src/store/useAppStore.ts) (`activePcSelection`, `ownedPcSlots`, `hardware3DCommand`)
+- [`apps/web/src/components/three/Hardware3DShowroom.tsx`](apps/web/src/components/three/Hardware3DShowroom.tsx) → [`HardwareShowroomScene.tsx`](apps/web/src/components/three/HardwareShowroomScene.tsx) → [`hardwareLoader.tsx`](apps/web/src/components/three/hardwareLoader.tsx)
+
+```mermaid
+flowchart LR
+  Pick["User picks GPU / E.C.O set_pc_component"] --> Hist["HardwarePage.tsx: applySelectionWithHistory()"]
+  Hist --> Sel["selection.gpu & useAppStore.activePcSelection"]
+  Sel --> Compat["pcCompatibility.ts: validatePCCompatibility() (11 slots + ownedPcSlots)"]
+  Sel --> Price["getEffectiveComponentPriceEgp() -> formatPriceLabel()"]
+  Compat --> Summary["Compatibility, TDP, Rec. PSU & EG/EU Total"]
+  Price --> Summary
+  Sel --> Variant["gpuVariant ('fe'|'trio'), gpuLengthMm, swapKey"]
+  Variant --> Lazy["LazyHardware3DShowroom (Hardware3DShowroom.tsx)"]
+  Lazy --> Scene["HardwareShowroomScene.tsx (PBR + Soft Shadow)"]
+  Scene --> GLB["hardwareLoader.tsx (self-hosted public/draco/ + Meshopt)"]
+```
+
+## 7e. Public Request → Privileged Backend & Provider Security Boundaries (Graphify-Verified)
+
+Source files:
+- [`apps/api/src/index.ts`](apps/api/src/index.ts) (headers, CORS, actual-byte 64KB/16MB body limit, `no-store`)
+- [`apps/api/src/routes/public.ts`](apps/api/src/routes/public.ts) (`GET /profile` DOB omitted, `PublicSpeakRequestSchema`, SSE via `c.newResponse`, daily Gemini Live cap)
+- [`apps/api/src/routes/admin.ts`](apps/api/src/routes/admin.ts) (`requireAdmin`, case-insensitive login, Zod-validated CMS/settings/inbox/upload)
+- [`apps/api/src/services/assistant.ts`](apps/api/src/services/assistant.ts), [`elevenlabs.ts`](apps/api/src/services/elevenlabs.ts), [`geminiLive.ts`](apps/api/src/services/geminiLive.ts), [`amazonPricing.ts`](apps/api/src/services/amazonPricing.ts)
+
+```mermaid
+flowchart TB
+  Pub["Public Client Request"] --> MW["index.ts: Request ID + Actual-Byte Body Limit (64KB / 16MB Upload) + Strict CORS"]
+  MW --> RouteSplit{"Route Prefix"}
+  RouteSplit -->|"/api/v1/*"| PubR["public.ts: Rate Limits + Zod Schemas + Kill-Switch (assistant_enabled)"]
+  RouteSplit -->|"/api/v1/admin/*"| Auth["admin.ts: requireAdmin (Session Cookie + Role Allowlist + timingSafeEqual CSRF)"]
+  PubR --> Prov["Outbound Providers (8s Timeout, redirect: 'error', Header-Only Keys)"]
+  PubR --> D1["D1 Parameterized SQL / KV Rate Limits"]
+  Auth --> D1
+  Auth --> R2["R2 Upload (Extension + Traversal + Actual Size + Magic Bytes)"]
+  Auth --> Sync["amazonPricing.ts: validateRetailerUrl (HTTPS EG Allowlist)"]
+  Cron["Scheduled Cron (0 */6 * * *)"] --> Sync
+  MW --> Hdr["CSP, HSTS, CORP, X-Frame-Options, nosniff, no-store (admin/assistant)"]
+```
+
+## 7f. Preview & Production Deployment Workflows
+
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml): `typecheck`, `lint`, `test`, `build`, `SceneContainer` lazy-load gate, blocking `npm audit --omit=dev --audit-level=high`, tracked secret scan.
+- [`.github/workflows/codeql.yml`](.github/workflows/codeql.yml): JavaScript/TypeScript static analysis (`security-events: write`).
+- [`.github/workflows/deploy-gh-pages.yml`](.github/workflows/deploy-gh-pages.yml): Preserves `main` at `/` and deploys `redesign/v3-visual-overhaul` at `/preview/`.
+- [`.github/workflows/deploy-preview.yml`](.github/workflows/deploy-preview.yml): Cloudflare D1 migrations + Worker staging + Pages deploy (gated by `vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'`).
+- [`apps/web/public/_headers`](apps/web/public/_headers): Cloudflare Pages CSP (`'wasm-unsafe-eval'` for self-hosted Draco), HSTS/XFO/nosniff/Permissions-Policy.
+
+```mermaid
+flowchart LR
+  Push["Push to fix/** or redesign/**"] --> CI["ci.yml (Typecheck, Test, Build, Audit Gate, Secret Scan)"]
+  Push --> CQL["codeql.yml (CodeQL JS/TS)"]
+  Push -->|"redesign/v3-visual-overhaul"| GHP["deploy-gh-pages.yml (main -> /, preview -> /preview/)"]
+  Push -->|"main/develop + CLOUDFLARE_DEPLOY_ENABLED"| CF["deploy-preview.yml (D1 Migrate -> Worker -> Pages)"]
+```
+
 ## 8. Key Single Points of Failure & Mitigations
 - **Static GitHub Pages (no backend):** Public forms gracefully fall back to `mailto:`; E.C.O falls back to Verified Local Tools; `/admin` displays an honest static-host notice.
 - **External API outages (GitHub / ElevenLabs / Pricing):** Cached GitHub snapshots in D1/KV, exponential-backoff retries, graceful local fallback with explicit status labels.

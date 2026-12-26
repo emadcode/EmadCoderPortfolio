@@ -37,6 +37,8 @@ export async function sendOwnerNotificationEmail(
         html: params.html,
         ...(params.replyTo ? { reply_to: params.replyTo } : {}),
       }),
+      signal: AbortSignal.timeout(8000),
+      redirect: 'error',
     });
 
     if (!res.ok) {

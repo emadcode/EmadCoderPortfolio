@@ -37,8 +37,8 @@ jobs:
             fi
           done
           echo "SceneContainer lazy-load check passed."
-      - name: Production Dependency Audit (non-blocking report)
-        run: npm audit --omit=dev --audit-level=high || true
+      - name: Production Dependency Audit (blocking High/Critical)
+        run: npm audit --omit=dev --audit-level=high
       - name: Basic Tracked Secret Scan
         run: |
           if git grep -n -E "(sk_[a-zA-Z0-9]{20,}|AKIA[0-9A-Z]{16}|ghp_[a-zA-Z0-9]{30,}|-----BEGIN (RSA|EC|OPENSSH) PRIVATE KEY)" -- . ":(exclude)package-lock.json"; then

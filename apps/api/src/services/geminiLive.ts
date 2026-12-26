@@ -59,6 +59,8 @@ export async function createGeminiLiveEphemeralSession(
           },
         },
       }),
+      signal: AbortSignal.timeout(8000),
+      redirect: 'error',
     });
 
     if (!res.ok) {
@@ -118,6 +120,8 @@ export async function testGeminiLiveConnection(env: EnvBindings): Promise<{
   try {
     const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
       headers: { 'x-goog-api-key': env.GEMINI_API_KEY!.trim() },
+      signal: AbortSignal.timeout(8000),
+      redirect: 'error',
     });
     if (!res.ok) {
       return {

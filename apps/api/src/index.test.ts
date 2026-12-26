@@ -750,4 +750,281 @@ describe('EmadCoder Portfolio API v1', () => {
     expect(ecoEduJson.reply).toContain('Information Systems');
     expect(ecoEduJson.actions.some((a) => a.type === 'focus_about_section' && a.section === 'education')).toBe(true);
   });
+
+  it('enforces hardened defensive controls (chunked 413, URL schemes, settings allowlist, SSE headers, disabled flags, DOB omission, Gemini header key, public TTS lock, upload integrity)', async () => {
+    // 1. Chunked / missing Content-Length oversized body returns 413
+    const hugeBody = JSON.stringify({ message: 'a'.repeat(70_000) });
+    const chunkedRes = await app.request(
+      '/api/v1/contact',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: hugeBody,
+      },
+      env,
+    );
+    expect(chunkedRes.status).toBe(413);
+
+    // 2. Public /profile does NOT expose raw birth_date while returning computed age
+    const profRes = await app.request('/api/v1/profile', {}, env);
+    expect(profRes.status).toBe(200);
+    const profJson = (await profRes.json()) as { profile: Record<string, unknown> };
+    expect(profJson.profile.age).toBeTypeOf('number');
+    expect('birth_date' in profJson.profile).toBe(false);
+
+    // 3. SSE /assistant/stream carries outer security headers and Cache-Control: no-store
+    const streamRes = await app.request(
+      '/api/v1/assistant/stream',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: 'Hello', language: 'en' }),
+      },
+      env,
+    );
+    expect(streamRes.status).toBe(200);
+    expect(streamRes.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(streamRes.headers.get('content-security-policy')).toContain("default-src 'none'");
+    expect(streamRes.headers.get('cache-control')).toContain('no-store');
+
+    // Login as owner for admin validation checks
+    const loginRes = await app.request(
+      '/api/v1/admin/login',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'EMAD.ABDELHALIM.DEV@GMAIL.COM', // verifies case-insensitive email lookup
+          password: 'TestStrongPassword!2026',
+        }),
+      },
+      env,
+    );
+    expect(loginRes.status).toBe(200);
+    const cookie = loginRes.headers.get('set-cookie')?.split(';')[0] ?? '';
+    const loginData = (await loginRes.json()) as { csrfToken: string };
+    const adminHeaders = {
+      Cookie: cookie,
+      'X-CSRF-Token': loginData.csrfToken,
+      'Content-Type': 'application/json',
+    };
+
+    // 4. Reject javascript: URLs in projects & profile avatarUrl
+    const badProj = await app.request(
+      '/api/v1/admin/projects',
+      {
+        method: 'POST',
+        headers: adminHeaders,
+        body: JSON.stringify({
+          slug: 'bad-url-proj',
+          titleEn: 'Bad URL',
+          titleAr: 'رابط خاطئ',
+          summaryEn: 'Project summary with invalid URL scheme.',
+          summaryAr: 'ملخص مشروع برابط غير صالح.',
+          repoUrl: 'javascript:alert(1)',
+        }),
+      },
+      env,
+    );
+    expect(badProj.status).toBe(400);
+
+    const badAvatar = await app.request(
+      '/api/v1/admin/profile',
+      {
+        method: 'PUT',
+        headers: adminHeaders,
+        body: JSON.stringify({
+          brandName: 'EMAD CODER',
+          fullNameEn: 'Emad Abdelhalim Ahmed',
+          fullNameAr: 'عماد عبد الحليم أحمد',
+          taglinePrimaryEn: 'I Fix. I Build. I Code.',
+          taglinePrimaryAr: 'أُصلِح. أبني. أُبرمج.',
+          taglineSecondaryEn: 'From Hardware to Digital Worlds.',
+          taglineSecondaryAr: 'من عالم الهاردوير إلى العوالم الرقمية.',
+          headlineEn: 'Hardware & Dev',
+          headlineAr: 'هاردوير وبرمجة',
+          bioEn: 'Valid bio text with sufficient length.',
+          bioAr: 'نبذة تعريفية صالحة بطول مناسب.',
+          locationEn: 'Egypt',
+          locationAr: 'مصر',
+          email: 'emad.abdelhalim.dev@gmail.com',
+          hardwareYears: 10,
+          programmingYears: 3,
+          age: 24,
+          avatarUrl: 'javascript:alert(1)',
+          cvUrl: '',
+        }),
+      },
+      env,
+    );
+    expect(badAvatar.status).toBe(400);
+
+    // 5. Reject unknown setting keys, invalid inbox status, and bad CSS accentColor
+    const badSetting = await app.request(
+      '/api/v1/admin/settings',
+      {
+        method: 'PUT',
+        headers: adminHeaders,
+        body: JSON.stringify({ settings: { arbitrary_evil_key: true } }),
+      },
+      env,
+    );
+    expect(badSetting.status).toBe(400);
+
+    const badStatus = await app.request(
+      '/api/v1/admin/messages/contact/msg-123',
+      {
+        method: 'PATCH',
+        headers: adminHeaders,
+        body: JSON.stringify({ status: 'hacked_status' }),
+      },
+      env,
+    );
+    expect(badStatus.status).toBe(400);
+
+    const badGameColor = await app.request(
+      '/api/v1/admin/gaming',
+      {
+        method: 'POST',
+        headers: adminHeaders,
+        body: JSON.stringify({
+          slug: 'test-game-xss',
+          title: 'Test Game',
+          accentColor: 'red;background:url(evil)',
+        }),
+      },
+      env,
+    );
+    expect(badGameColor.status).toBe(400);
+
+    // 6. Reject disguised non-PNG upload & path traversal filenames
+    const fakePng = new FormData();
+    fakePng.append('file', new File(['not a real png!'], 'exploit.png', { type: 'image/png' }));
+    const badSig = await app.request(
+      '/api/v1/admin/media/upload',
+      {
+        method: 'POST',
+        headers: { Cookie: cookie, 'X-CSRF-Token': loginData.csrfToken },
+        body: fakePng,
+      },
+      env,
+    );
+    expect(badSig.status).toBe(400);
+    expect(((await badSig.json()) as { error: string }).error).toBe('INVALID_SIGNATURE');
+
+    const traversal = new FormData();
+    traversal.append('file', new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], '../evil.png', { type: 'image/png' }));
+    const badName = await app.request(
+      '/api/v1/admin/media/upload',
+      {
+        method: 'POST',
+        headers: { Cookie: cookie, 'X-CSRF-Token': loginData.csrfToken },
+        body: traversal,
+      },
+      env,
+    );
+    expect(badName.status).toBe(400);
+    expect(((await badName.json()) as { error: string }).error).toBe('INVALID_FILENAME');
+
+    // 7. Gemini API key passed via x-goog-api-key header (NEVER query string) + public TTS ignores overrides
+    const originalFetch = globalThis.fetch;
+    const seenCalls: Array<{ url: string; headers: Record<string, string> }> = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const hdrs: Record<string, string> = {};
+      if (init?.headers) {
+        new Headers(init.headers).forEach((v, k) => {
+          hdrs[k.toLowerCase()] = v;
+        });
+      }
+      seenCalls.push({ url, headers: hdrs });
+      if (url.includes('generativelanguage.googleapis.com')) {
+        return new Response(
+          JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Mocked Gemini reply' }] } }] }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      if (url.includes('api.elevenlabs.io')) {
+        return new Response(new Uint8Array([0x49, 0x44, 0x33]), {
+          status: 200,
+          headers: { 'Content-Type': 'audio/mpeg' },
+        });
+      }
+      return originalFetch(input, init);
+    }) as typeof fetch;
+
+    try {
+      const gemEnv: EnvBindings = {
+        ...env,
+        GEMINI_API_KEY: 'test-fake-gemini-key-123456',
+        ELEVENLABS_API_KEY: 'test-fake-elevenlabs-key-123456',
+      };
+      const gemReply = await app.request(
+        '/api/v1/assistant/chat',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: 'Hello Gemini test', language: 'en' }),
+        },
+        gemEnv,
+      );
+      expect(gemReply.status).toBe(200);
+      const gemCall = seenCalls.find((c) => c.url.includes('generativelanguage.googleapis.com'));
+      expect(gemCall).toBeDefined();
+      expect(gemCall!.url).not.toContain('key=');
+      expect(gemCall!.headers['x-goog-api-key']).toBe('test-fake-gemini-key-123456');
+
+      const speakRes = await app.request(
+        '/api/v1/assistant/speak',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text: 'Testing locked voice',
+            voiceId: 'ATTACKER_VOICE_ID',
+            modelId: 'eleven_multilingual_v2',
+          }),
+        },
+        gemEnv,
+      );
+      expect(speakRes.status).toBe(200);
+      const elCall = seenCalls.find((c) => c.url.includes('api.elevenlabs.io'));
+      expect(elCall).toBeDefined();
+      expect(elCall!.url).not.toContain('ATTACKER_VOICE_ID');
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+
+    // 8. Disabling assistant_enabled blocks ALL 5 assistant endpoints (503 ASSISTANT_DISABLED)
+    const disableRes = await app.request(
+      '/api/v1/admin/settings',
+      {
+        method: 'PUT',
+        headers: adminHeaders,
+        body: JSON.stringify({ settings: { assistant_enabled: false } }),
+      },
+      env,
+    );
+    expect(disableRes.status).toBe(200);
+
+    for (const ep of [
+      { path: '/api/v1/assistant/realtime-session', body: {} },
+      { path: '/api/v1/assistant/gemini-live-session', body: {} },
+      { path: '/api/v1/assistant/speak', body: { text: 'Hi' } },
+      { path: '/api/v1/assistant/chat', body: { message: 'Hi' } },
+      { path: '/api/v1/assistant/stream', body: { message: 'Hi' } },
+    ]) {
+      const blocked = await app.request(
+        ep.path,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(ep.body),
+        },
+        env,
+      );
+      expect(blocked.status).toBe(503);
+      expect(((await blocked.json()) as { error: string }).error).toBe('ASSISTANT_DISABLED');
+    }
+  });
 });

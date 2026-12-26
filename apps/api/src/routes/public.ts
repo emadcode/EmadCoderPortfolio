@@ -6,8 +6,10 @@ import {
   GEMINI_LIVE_VOICES,
   PC_BUILD_CATEGORIES,
   PCBuildRequestSchema,
+  PublicSpeakRequestSchema,
   ServiceRequestSchema,
   VERIFIED_PC_COMPONENTS,
+  computeVerifiedAge,
   searchHardwareCatalog,
   validatePCCompatibility,
   type PCComponentCategory,
@@ -46,11 +48,21 @@ publicRoutes.get('/health', async (c) => {
 });
 
 publicRoutes.get('/profile', async (c) => {
-  const profile = await c.env.DB.prepare('SELECT * FROM profile WHERE id = ?').bind('owner').first();
+  const row = await c.env.DB.prepare('SELECT * FROM profile WHERE id = ?').bind('owner').first<Record<string, unknown>>();
+  let safeProfile: Record<string, unknown> | null = null;
+  if (row) {
+    // Omit raw birth_date publicly; expose only server-computed age
+    const { birth_date: rawBirthDate, ...rest } = row;
+    const computed = computeVerifiedAge(
+      Number(row.age ?? 24),
+      typeof rawBirthDate === 'string' ? rawBirthDate : undefined,
+    );
+    safeProfile = { ...rest, age: computed.age, age_is_dynamic: computed.isDynamic };
+  }
   const socials = await c.env.DB.prepare(
     "SELECT id, platform, url, handle, display_order FROM social_links WHERE status = 'published' ORDER BY display_order ASC",
   ).all();
-  return c.json({ ok: true, profile, socialLinks: socials.results ?? [] });
+  return c.json({ ok: true, profile: safeProfile, socialLinks: socials.results ?? [] });
 });
 
 publicRoutes.get('/skills', async (c) => {
@@ -585,18 +597,14 @@ publicRoutes.post('/assistant/speak', async (c) => {
   if (setting && JSON.parse(setting.value_json) === false) {
     return c.json({ ok: false, error: 'ASSISTANT_DISABLED', message: 'AI Assistant is currently disabled.' }, 503);
   }
-  const body = (await c.req.json().catch(() => null)) as {
-    text?: string;
-    voiceId?: string;
-    modelId?: 'eleven_flash_v2_5' | 'eleven_multilingual_v2';
-  } | null;
-  if (!body?.text) {
-    return c.json({ ok: false, error: 'VALIDATION_ERROR', message: 'text is required.' }, 400);
+  const body = await c.req.json().catch(() => null);
+  const parsed = PublicSpeakRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
   }
+  // Strictly ignore any client-supplied voiceId/modelId overrides on the public route
   return streamElevenLabsTTS(c.env.DB, c.env, {
-    text: body.text,
-    voiceId: body.voiceId,
-    modelId: body.modelId,
+    text: parsed.data.text,
   });
 });
 
@@ -611,6 +619,14 @@ publicRoutes.post('/assistant/gemini-live-session', async (c) => {
     .first<{ value_json: string }>();
   if (setting && JSON.parse(setting.value_json) === false) {
     return c.json({ ok: false, error: 'ASSISTANT_DISABLED', message: 'AI Assistant is currently disabled.' }, 503);
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  const dailyCap = await checkRateLimit(c.env.CACHE_KV, `rl:gem_daily:${today}`, 100, 86400);
+  if (!dailyCap.allowed) {
+    return c.json(
+      { ok: false, error: 'DAILY_QUOTA_REACHED', message: 'Daily Gemini Live session limit reached.' },
+      429,
+    );
   }
   const body = (await c.req.json().catch(() => ({}))) as { voiceName?: string; language?: string };
   const res = await createGeminiLiveEphemeralSession(c.env, body);
@@ -696,6 +712,19 @@ publicRoutes.post('/assistant/stream', async (c) => {
   }
 
   const result = await generateAssistantReply(c.env.DB, c.env, parsed.data);
+
+  await c.env.DB.prepare(
+    'INSERT INTO ai_usage (id, ip_hash, language, tokens_estimated, provider) VALUES (?, ?, ?, ?, ?)',
+  )
+    .bind(
+      `ai-${randomTokenHex(8)}`,
+      ipHash,
+      parsed.data.language,
+      Math.ceil((parsed.data.message.length + result.reply.length) / 4),
+      result.provider,
+    )
+    .run();
+
   const encoder = new TextEncoder();
   const tokens = result.reply.match(/\S+\s*/g) ?? [result.reply];
 
@@ -719,12 +748,11 @@ publicRoutes.post('/assistant/stream', async (c) => {
     },
   });
 
-  return new Response(stream, {
-    headers: {
-      'Content-Type': 'text/event-stream; charset=utf-8',
-      'Cache-Control': 'no-cache, no-transform',
-      Connection: 'keep-alive',
-    },
+  // Use c.newResponse so outer Hono security + CORS headers are preserved on SSE streams
+  return c.newResponse(stream, 200, {
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'no-store, no-cache, no-transform',
+    Connection: 'keep-alive',
   });
 });
 
@@ -734,6 +762,11 @@ publicRoutes.post('/assistant/realtime-session', async (c) => {
   const rl = await checkRateLimit(c.env.CACHE_KV, `rl:rt:${ipHash}`, 10, 300);
   if (!rl.allowed) {
     return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Too many realtime session requests.' }, 429);
+  }
+  const setting = await c.env.DB.prepare("SELECT value_json FROM site_settings WHERE key = 'assistant_enabled'")
+    .first<{ value_json: string }>();
+  if (setting && JSON.parse(setting.value_json) === false) {
+    return c.json({ ok: false, error: 'ASSISTANT_DISABLED', message: 'AI Assistant is currently disabled.' }, 503);
   }
   const apiKey = c.env.OPENAI_API_KEY || (c.env.AI_PROVIDER === 'openai' ? c.env.AI_API_KEY : undefined);
   if (!apiKey) {
@@ -760,6 +793,8 @@ publicRoutes.post('/assistant/realtime-session', async (c) => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ model, voice }),
+      signal: AbortSignal.timeout(8000),
+      redirect: 'error',
     });
     if (!res.ok) {
       return c.json({ ok: false, error: 'UPSTREAM_ERROR', message: 'Failed to create realtime session.' }, 502);

@@ -23,7 +23,7 @@ export const ContactRequestSchema = z.object({
   subject: z.string().trim().min(3).max(180),
   message: z.string().trim().min(10).max(4000),
   consent: z.literal(true, {
-    errorMap: () => ({ message: 'Consent is required to submit this form.' }),
+    error: 'Consent is required to submit this form.',
   }),
   turnstileToken: z.string().optional(),
   locale: LanguageSchema.optional().default('en'),
@@ -103,8 +103,18 @@ export const ProjectUpsertSchema = z.object({
   architectureMermaid: z.string().max(4000).default(''),
   projectStatus: z.enum(['active', 'completed', 'in_progress', 'archived']).default('active'),
   visibility: z.enum(['public', 'private_showcase']).default('public'),
-  repoUrl: z.string().url().or(z.literal('')).default(''),
-  liveUrl: z.string().url().or(z.literal('')).default(''),
+  repoUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((v) => !v || /^https:\/\/[^\s]+$/i.test(v), 'Repository URL must use https://')
+    .default(''),
+  liveUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((v) => !v || /^https:\/\/[^\s]+$/i.test(v), 'Live URL must use https://')
+    .default(''),
   featured: z.boolean().default(false),
   status: PublishStatusSchema.default('published'),
   displayOrder: z.number().int().min(0).default(0),
@@ -134,7 +144,15 @@ export const ProfileUpdateSchema = z.object({
     .regex(/^(\d{4}-\d{2}-\d{2})?$/, 'Birth date must be YYYY-MM-DD or empty.')
     .optional()
     .default(''),
-  avatarUrl: z.string().max(500).default(''),
+  avatarUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine(
+      (v) => !v || /^https:\/\/[^\s]+$/i.test(v) || v.startsWith('/') || v.startsWith('images/'),
+      'Avatar URL must be an https:// link or relative images/ path.',
+    )
+    .default(''),
   cvUrl: z
     .string()
     .trim()
@@ -213,4 +231,67 @@ export const AnalyticsEventSchema = z.object({
   eventType: z.enum(['page_view', 'project_view', 'section_view', '3d_interaction', 'os_open']),
   path: z.string().trim().min(1).max(240),
   metadata: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
+});
+
+export const AdminServiceUpsertSchema = z.object({
+  slug: z.string().trim().min(2).max(100).regex(/^[a-z0-9-]+$/),
+  titleEn: z.string().trim().min(2).max(160),
+  titleAr: z.string().trim().min(2).max(160),
+  descriptionEn: z.string().trim().max(2000).optional().default(''),
+  descriptionAr: z.string().trim().max(2000).optional().default(''),
+  category: z.string().trim().min(2).max(60).optional().default('diagnostics'),
+});
+
+export const AdminGamingUpsertSchema = z.object({
+  slug: z.string().trim().min(2).max(100).regex(/^[a-z0-9-]+$/),
+  title: z.string().trim().min(2).max(160),
+  platform: z.string().trim().min(2).max(100).optional().default('PlayStation / PC'),
+  genre: z.string().trim().min(2).max(100).optional().default('Action'),
+  descriptionEn: z.string().trim().max(2000).optional().default(''),
+  descriptionAr: z.string().trim().max(2000).optional().default(''),
+  accentColor: z
+    .string()
+    .trim()
+    .regex(/^#[0-9a-fA-F]{6}$/, 'Accent color must be a valid 6-digit hex color.')
+    .optional()
+    .default('#377DFF'),
+});
+
+export const AdminInboxStatusSchema = z.object({
+  status: z.enum(['new', 'reviewed', 'replied', 'archived']).default('reviewed'),
+});
+
+export const ALLOWED_PUBLIC_SETTING_KEYS = [
+  'maintenance_mode',
+  'assistant_enabled',
+  'os_enabled',
+  'gaming_enabled',
+  '3d_experiences_enabled',
+  'avatar_status',
+] as const;
+
+export const AdminSettingsUpdateSchema = z.object({
+  settings: z
+    .partialRecord(
+      z.enum(ALLOWED_PUBLIC_SETTING_KEYS),
+      z.union([z.boolean(), z.string().trim().max(120)]),
+    )
+    .optional(),
+  theme: z
+    .object({
+      default_theme: z.enum(['dark', 'light', 'system']).optional(),
+      accent_color: z
+        .string()
+        .trim()
+        .regex(/^#[0-9a-fA-F]{6}$/, 'Accent color must be a valid hex color.')
+        .optional(),
+      animation_intensity: z.enum(['reduced', 'normal', 'enhanced']).optional(),
+      sound_enabled_default: z.boolean().optional(),
+      quality_preset: z.enum(['auto', 'performance', 'balanced', 'ultra', 'high', 'low']).optional(),
+    })
+    .optional(),
+});
+
+export const PublicSpeakRequestSchema = z.object({
+  text: z.string().trim().min(1).max(1200),
 });

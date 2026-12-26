@@ -321,6 +321,8 @@ ${contextText}${activeBuildSummary}`;
             max_tokens: 450,
             temperature: 0.4,
           }),
+          signal: AbortSignal.timeout(8000),
+          redirect: 'error',
         });
         if (res.ok) {
           const json = (await res.json()) as {
@@ -349,15 +351,20 @@ ${contextText}${activeBuildSummary}`;
     if (apiKey) {
       try {
         const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
           {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey,
+            },
             body: JSON.stringify({
               system_instruction: { parts: [{ text: systemInstruction }] },
               contents: [{ role: 'user', parts: [{ text: input.message }] }],
               generationConfig: { maxOutputTokens: 450, temperature: 0.4 },
             }),
+            signal: AbortSignal.timeout(8000),
+            redirect: 'error',
           },
         );
         if (res.ok) {

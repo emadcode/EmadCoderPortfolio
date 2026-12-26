@@ -29,3 +29,6 @@ test-results/
 # Local offline ML model caches
 scripts/.cache/
 __pycache__/
+
+# Graphify local knowledge graph output (never commit)
+graphify-out/

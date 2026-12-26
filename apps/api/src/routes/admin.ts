@@ -4,7 +4,11 @@ import {
   runAmazonEgyptPriceSync,
 } from '../services/amazonPricing.js';
 import {
+  AdminGamingUpsertSchema,
+  AdminInboxStatusSchema,
   AdminLoginSchema,
+  AdminServiceUpsertSchema,
+  AdminSettingsUpdateSchema,
   EcoKnowledgeEntrySchema,
   EcoSettingsSchema,
   EcoVoiceStudioSchema,
@@ -131,7 +135,7 @@ adminRoutes.post('/login', async (c) => {
   }
 
   const user = await c.env.DB.prepare(
-    'SELECT id, email, password_hash, display_name, role, is_active FROM admin_users WHERE email = ?',
+    'SELECT id, email, password_hash, display_name, role, is_active FROM admin_users WHERE LOWER(email) = LOWER(?)',
   )
     .bind(parsed.data.email)
     .first<{
@@ -147,6 +151,9 @@ adminRoutes.post('/login', async (c) => {
     await logAudit(c.env.DB, parsed.data.email, 'login_failed', 'auth', '', {}, ipHash);
     return c.json({ ok: false, error: 'INVALID_CREDENTIALS', message: 'Invalid email or password.' }, 401);
   }
+
+  // Prune expired sessions opportunistically
+  await c.env.DB.prepare("DELETE FROM admin_sessions WHERE expires_at <= datetime('now')").run().catch(() => {});
 
   const rawToken = randomTokenHex(32);
   const tokenHash = await sha256Hex(rawToken);
@@ -533,6 +540,10 @@ adminRoutes.post('/hardware', requireAdmin, async (c) => {
       400,
     );
   }
+  const rawImage = typeof body.image === 'string' ? body.image.trim().slice(0, 260) : '';
+  if (rawImage && !/^https:\/\/[^\s]+$/i.test(rawImage) && !rawImage.startsWith('images/')) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', message: 'Image must be an https:// URL or relative images/ path.' }, 400);
+  }
   const mergedSpecs: Record<string, unknown> = {
     ...(body.specs ?? {}),
     ...(typeof body.estimatedPriceEgp === 'number' && Number.isFinite(body.estimatedPriceEgp)
@@ -540,8 +551,12 @@ adminRoutes.post('/hardware', requireAdmin, async (c) => {
       : {}),
     priceType: body.priceType === 'live_egp' ? 'live_egp' : 'estimated_egp',
     ...(body.priceUpdatedNote ? { priceUpdatedNote: body.priceUpdatedNote.slice(0, 160) } : {}),
-    ...(body.image ? { image: body.image.slice(0, 260) } : {}),
+    ...(rawImage ? { image: rawImage } : {}),
   };
+  const specsJson = JSON.stringify(mergedSpecs);
+  if (specsJson.length > 8192) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', message: 'specs payload exceeds 8KB limit.' }, 400);
+  }
 
   await c.env.DB.prepare(
     `INSERT INTO pc_components (id, category, name, brand, description_en, description_ar, specs_json, status, display_order)
@@ -563,7 +578,7 @@ adminRoutes.post('/hardware', requireAdmin, async (c) => {
       body.brand.trim().slice(0, 100),
       (body.descriptionEn ?? '').trim().slice(0, 500),
       (body.descriptionAr ?? '').trim().slice(0, 500),
-      JSON.stringify(mergedSpecs),
+      specsJson,
       body.status === 'draft' ? 'draft' : 'published',
       typeof body.displayOrder === 'number' ? body.displayOrder : 50,
     )
@@ -813,68 +828,40 @@ adminRoutes.delete('/social-links/:id', requireAdmin, async (c) => {
 });
 
 adminRoutes.post('/services', requireAdmin, async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as {
-    slug?: string;
-    titleEn?: string;
-    titleAr?: string;
-    descriptionEn?: string;
-    descriptionAr?: string;
-    category?: string;
-  };
-  if (!body.slug || !body.titleEn || !body.titleAr) {
-    return c.json({ ok: false, error: 'VALIDATION_ERROR' }, 400);
+  const body = await c.req.json().catch(() => null);
+  const parsed = AdminServiceUpsertSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
   }
+  const sv = parsed.data;
   await c.env.DB.prepare(
     `INSERT INTO services (id, slug, title_en, title_ar, description_en, description_ar, category, status)
      VALUES (?, ?, ?, ?, ?, ?, ?, 'published')
      ON CONFLICT(slug) DO UPDATE SET title_en = excluded.title_en, title_ar = excluded.title_ar,
        description_en = excluded.description_en, description_ar = excluded.description_ar`,
   )
-    .bind(
-      `srv-${body.slug}`,
-      body.slug,
-      body.titleEn,
-      body.titleAr,
-      body.descriptionEn || '',
-      body.descriptionAr || '',
-      body.category || 'diagnostics',
-    )
+    .bind(`srv-${sv.slug}`, sv.slug, sv.titleEn, sv.titleAr, sv.descriptionEn, sv.descriptionAr, sv.category)
     .run();
-  await logAudit(c.env.DB, c.get('adminUser')!.email, 'upsert_service', 'service', body.slug);
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'upsert_service', 'service', sv.slug);
   return c.json({ ok: true }, 201);
 });
 
 adminRoutes.post('/gaming', requireAdmin, async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as {
-    slug?: string;
-    title?: string;
-    platform?: string;
-    genre?: string;
-    descriptionEn?: string;
-    descriptionAr?: string;
-    accentColor?: string;
-  };
-  if (!body.slug || !body.title) {
-    return c.json({ ok: false, error: 'VALIDATION_ERROR' }, 400);
+  const body = await c.req.json().catch(() => null);
+  const parsed = AdminGamingUpsertSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
   }
+  const gm = parsed.data;
   await c.env.DB.prepare(
     `INSERT INTO gaming_library (id, slug, title, platform, genre, description_en, description_ar, accent_color, status)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'published')
      ON CONFLICT(slug) DO UPDATE SET title = excluded.title, platform = excluded.platform,
        genre = excluded.genre, description_en = excluded.description_en, description_ar = excluded.description_ar`,
   )
-    .bind(
-      `gm-${body.slug}`,
-      body.slug,
-      body.title,
-      body.platform || 'PlayStation / PC',
-      body.genre || 'Action',
-      body.descriptionEn || '',
-      body.descriptionAr || '',
-      body.accentColor || '#377DFF',
-    )
+    .bind(`gm-${gm.slug}`, gm.slug, gm.title, gm.platform, gm.genre, gm.descriptionEn, gm.descriptionAr, gm.accentColor)
     .run();
-  await logAudit(c.env.DB, c.get('adminUser')!.email, 'upsert_game', 'gaming', body.slug);
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'upsert_game', 'gaming', gm.slug);
   return c.json({ ok: true }, 201);
 });
 
@@ -895,8 +882,12 @@ adminRoutes.get('/messages', requireAdmin, async (c) => {
 adminRoutes.patch('/messages/:type/:id', requireAdmin, async (c) => {
   const type = c.req.param('type');
   const id = c.req.param('id');
-  const body = (await c.req.json().catch(() => ({}))) as { status?: string };
-  const status = body.status || 'reviewed';
+  const body = await c.req.json().catch(() => null);
+  const parsed = AdminInboxStatusSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
+  }
+  const status = parsed.data.status;
   const table =
     type === 'contact'
       ? 'contact_messages'
@@ -918,16 +909,12 @@ adminRoutes.post('/github/sync', requireAdmin, async (c) => {
 });
 
 adminRoutes.put('/settings', requireAdmin, async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as {
-    settings?: Record<string, unknown>;
-    theme?: {
-      default_theme?: string;
-      accent_color?: string;
-      animation_intensity?: string;
-      sound_enabled_default?: boolean;
-      quality_preset?: string;
-    };
-  };
+  const rawBody = await c.req.json().catch(() => null);
+  const parsed = AdminSettingsUpdateSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
+  }
+  const body = parsed.data;
 
   if (body.settings) {
     for (const [key, val] of Object.entries(body.settings)) {
@@ -997,6 +984,9 @@ adminRoutes.post('/media/upload', requireAdmin, async (c) => {
   }
 
   const buffer = await file.arrayBuffer();
+  if (buffer.byteLength > 15 * 1024 * 1024) {
+    return c.json({ ok: false, error: 'FILE_TOO_LARGE', message: 'Actual uploaded file exceeds 15MB.' }, 400);
+  }
   const head = new Uint8Array(buffer.slice(0, 12));
   const isPng = head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47;
   const isJpg = head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;

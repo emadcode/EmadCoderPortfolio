@@ -35,6 +35,17 @@ export function createApp() {
       );
     }
 
+    // Also enforce actual byte length when Content-Length is omitted (chunked encoding bypass protection)
+    if (!isUpload && ['POST', 'PUT', 'PATCH'].includes(c.req.method)) {
+      const actualBytes = (await c.req.raw.clone().arrayBuffer()).byteLength;
+      if (actualBytes > maxBytes) {
+        return c.json(
+          { ok: false, error: 'PAYLOAD_TOO_LARGE', message: `Request body exceeds ${maxBytes} bytes.` },
+          413,
+        );
+      }
+    }
+
     const allowed = (c.env.ALLOWED_ORIGINS || 'http://localhost:5173')
       .split(',')
       .map((s) => s.trim())

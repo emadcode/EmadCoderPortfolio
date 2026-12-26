@@ -136,6 +136,8 @@ export async function verifyTurnstile(
         response: token,
         ...(remoteIp ? { remoteip: remoteIp } : {}),
       }),
+      signal: AbortSignal.timeout(8000),
+      redirect: 'error',
     });
     const data = (await res.json()) as { success?: boolean };
     return Boolean(data.success);

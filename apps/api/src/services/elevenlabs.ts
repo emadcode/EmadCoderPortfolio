@@ -137,6 +137,8 @@ export async function listElevenLabsVoices(env: EnvBindings) {
   try {
     const res = await fetch('https://api.elevenlabs.io/v1/voices', {
       headers: { 'xi-api-key': env.ELEVENLABS_API_KEY! },
+      signal: AbortSignal.timeout(8000),
+      redirect: 'error',
     });
     if (!res.ok) return { configured: true, voices: curated, upstreamError: `HTTP ${res.status}` };
     const json = (await res.json()) as {
@@ -173,6 +175,8 @@ export async function testElevenLabsConnection(env: EnvBindings) {
   try {
     const res = await fetch('https://api.elevenlabs.io/v1/user/subscription', {
       headers: { 'xi-api-key': env.ELEVENLABS_API_KEY! },
+      signal: AbortSignal.timeout(8000),
+      redirect: 'error',
     });
     const latencyMs = Date.now() - started;
     if (!res.ok) {
@@ -235,6 +239,8 @@ export async function getElevenLabsSignedUrl(env: EnvBindings) {
     const url = `https://api.elevenlabs.io/v1/convai/conversation/get-signed-url?agent_id=${encodeURIComponent(env.ELEVENLABS_AGENT_ID!)}`;
     const res = await fetch(url, {
       headers: { 'xi-api-key': env.ELEVENLABS_API_KEY! },
+      signal: AbortSignal.timeout(8000),
+      redirect: 'error',
     });
     if (!res.ok) {
       return {
@@ -345,6 +351,8 @@ export async function streamElevenLabsTTS(
           model_id: modelId,
           voice_settings: voiceSettings,
         }),
+        signal: AbortSignal.timeout(8000),
+        redirect: 'error',
       },
     );
 
