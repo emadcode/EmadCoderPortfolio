@@ -790,7 +790,14 @@ export function EcoAssistant() {
                     {renderFormattedText(m.content)}
                   </p>
                   {m.providerLabel && (
-                    <p className="font-mono-tech text-[9px] text-[#64748B]">{m.providerLabel}</p>
+                    <p
+                      dir={/[\u0600-\u06FF]/.test(m.providerLabel) ? 'rtl' : 'ltr'}
+                      className={`font-mono-tech text-[9px] text-[#64748B] ${
+                        /[\u0600-\u06FF]/.test(m.providerLabel) ? 'text-right' : 'text-left'
+                      }`}
+                    >
+                      {m.providerLabel}
+                    </p>
                   )}
                   {m.actions && m.actions.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 pt-1">

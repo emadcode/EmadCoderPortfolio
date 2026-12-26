@@ -16,24 +16,50 @@ interface True3DPortraitProps {
   size?: 'md' | 'lg' | 'editorial';
 }
 
-interface PaletteDef {
+interface PalettePair {
   primary: string;
   secondary: string;
-  beam: string;
-  photoMix: number; // 0 = high-contrast monochrome editorial, 1 = natural color
+  highlight: string;
+  darkInk: boolean;
 }
 
-const PALETTES: Record<PortraitColorPresetId, PaletteDef> = {
-  'electric-blue': { primary: '#377DFF', secondary: '#38BDF8', beam: '#FFFFFF', photoMix: 0.72 },
-  crimson: { primary: '#E11D48', secondary: '#FB7185', beam: '#FFFFFF', photoMix: 0.35 },
-  'ice-white': { primary: '#E2E8F0', secondary: '#93C5FD', beam: '#FFFFFF', photoMix: 0.85 },
-  emerald: { primary: '#10B981', secondary: '#34D399', beam: '#FFFFFF', photoMix: 0.65 },
-  monochrome: { primary: '#CBD5E1', secondary: '#F8FAFC', beam: '#FFFFFF', photoMix: 0.08 },
-};
+function getThemePalette(preset: PortraitColorPresetId, isLight: boolean): PalettePair {
+  if (isLight) {
+    switch (preset) {
+      case 'crimson':
+        return { primary: '#BE123C', secondary: '#E11D48', highlight: '#881337', darkInk: true };
+      case 'ice-white':
+        return { primary: '#334155', secondary: '#0284C7', highlight: '#0F172A', darkInk: true };
+      case 'emerald':
+        return { primary: '#047857', secondary: '#059669', highlight: '#064E3B', darkInk: true };
+      case 'monochrome':
+        return { primary: '#1E293B', secondary: '#475569', highlight: '#020617', darkInk: true };
+      default:
+        return { primary: '#1D4ED8', secondary: '#0284C7', highlight: '#0F172A', darkInk: true };
+    }
+  }
+  switch (preset) {
+    case 'crimson':
+      return { primary: '#E11D48', secondary: '#FB7185', highlight: '#FFF1F2', darkInk: false };
+    case 'ice-white':
+      return { primary: '#CBD5E1', secondary: '#93C5FD', highlight: '#FFFFFF', darkInk: false };
+    case 'emerald':
+      return { primary: '#10B981', secondary: '#34D399', highlight: '#ECFDF5', darkInk: false };
+    case 'monochrome':
+      return { primary: '#94A3B8', secondary: '#E2E8F0', highlight: '#FFFFFF', darkInk: false };
+    default:
+      return { primary: '#377DFF', secondary: '#38BDF8', highlight: '#F8FAFC', darkInk: false };
+  }
+}
 
+/**
+ * Pure 3D Point Cloud Vertex Shader — crisp halftone-inspired dot matrix
+ * sculpted strictly from Depth Anything V2 XYZ relief + Sobel facial feature detail.
+ * Zero photographic plane, zero external glowing platform!
+ */
 const POINTS_VERT = /* glsl */ `
-  attribute vec3 aColor;
   attribute float aLum;
+  attribute float aEdge;
   attribute float aMask;
   attribute float aSeed;
 
@@ -41,47 +67,52 @@ const POINTS_VERT = /* glsl */ `
   uniform float uPixelRatio;
   uniform float uPointSize;
   uniform float uScanY;
-  uniform float uMode; // 0=hybrid, 1=points, 2=wireframe, 3=photo3d
+  uniform float uMode; // 0 = hybrid, 1 = points, 2 = wireframe
   uniform float uReveal;
   uniform vec2 uPointerLocal;
   uniform float uEcoBoost;
 
-  varying vec3 vColor;
   varying float vLum;
+  varying float vEdge;
   varying float vMask;
   varying float vY;
+  varying float vScanGlow;
+  varying float vTrail;
   varying float vPointerGlow;
-  varying float vBeamHit;
 
   void main() {
     vec3 pos = position;
 
-    // Gentle living micro-float strictly outside high-detail center
-    float breathe = sin(uTime * 1.1 + aSeed * 6.2831) * 0.004 * (1.0 - aLum * 0.5);
-    pos.z += breathe;
+    // Gentle living micro-depth breath
+    pos.z += sin(uTime * 1.15 + aSeed * 6.2831) * 0.0025;
 
-    // Subtle pointer proximity elevation on real 3D coordinates
+    // Subtle pointer proximity response on actual 3D points
     float pDist = length(pos.xy - uPointerLocal);
-    float pGlow = smoothstep(0.46, 0.0, pDist);
-    pos.z += pGlow * 0.045;
+    float pGlow = smoothstep(0.42, 0.0, pDist);
+    pos.z += pGlow * 0.032;
 
-    // Distance to horizontal volumetric scan beam
-    float beamDist = abs(pos.y - uScanY);
-    float beamHit = smoothstep(0.11, 0.0, beamDist);
-    pos.z += beamHit * 0.018;
+    // Geometry-bound horizontal scanning wave (strictly illuminates real 3D coordinates)
+    float dy = pos.y - uScanY;
+    float scanGlow = exp(-(dy * dy) / (2.0 * 0.038 * 0.038));
+    // Soft trailing wireframe zone directly above the scan wave
+    float trail = smoothstep(-0.02, 0.03, dy) * smoothstep(0.48, 0.05, dy);
+    pos.z += scanGlow * 0.016;
 
-    vColor = aColor;
     vLum = aLum;
+    vEdge = aEdge;
     vMask = aMask;
     vY = pos.y;
+    vScanGlow = scanGlow;
+    vTrail = trail;
     vPointerGlow = pGlow;
-    vBeamHit = beamHit;
 
     vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
-    float sizeFactor = mix(0.55, 1.48, clamp(aLum * 0.85 + 0.15, 0.0, 1.0));
-    sizeFactor *= (0.7 + aMask * 0.4);
-    sizeFactor += beamHit * 0.95 + pGlow * 0.55 + uEcoBoost * 0.2;
-    gl_PointSize = clamp(uPointSize * sizeFactor * uPixelRatio * (3.2 / max(0.8, -mvPos.z)), 1.0, 14.0);
+    // Size sculpted clearly by facial luminance & glasses/eye/contour edge strength
+    float featureWeight = clamp(aLum * 0.72 + aEdge * 0.65, 0.08, 1.25);
+    float shoulderFade = smoothstep(-0.98, -0.45, pos.y);
+    float sz = uPointSize * mix(0.45, 1.38, featureWeight) * (0.48 + shoulderFade * 0.52);
+    sz *= (1.0 + scanGlow * 0.42 + pGlow * 0.28 + uEcoBoost * 0.14);
+    gl_PointSize = clamp(sz * uPixelRatio * (3.5 / max(1.0, -mvPos.z)), 1.0, 9.5);
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -90,79 +121,89 @@ const POINTS_FRAG = /* glsl */ `
   precision highp float;
   uniform vec3 uPrimary;
   uniform vec3 uSecondary;
-  uniform vec3 uBeam;
-  uniform float uScanY;
+  uniform vec3 uHighlight;
   uniform float uMode;
   uniform float uReveal;
+  uniform float uDarkInk;
   uniform float uEcoBoost;
 
-  varying vec3 vColor;
   varying float vLum;
+  varying float vEdge;
   varying float vMask;
   varying float vY;
+  varying float vScanGlow;
+  varying float vTrail;
   varying float vPointerGlow;
-  varying float vBeamHit;
 
   void main() {
-    // Soft crisp circular GPU dot
     vec2 c = gl_PointCoord - vec2(0.5);
     float r = length(c);
     if (r > 0.5) discard;
-    float dotAlpha = smoothstep(0.5, 0.16, r);
+    float disc = smoothstep(0.5, 0.18, r);
 
-    // Layer visibility based on visualization mode
-    float vis = 0.0;
+    // Layer visibility:
+    // - Hybrid (0): full crisp point cloud, gracefully thinning inside the wireframe trailing band
+    // - Point Cloud (1): 100% pure illuminated 3D point cloud
+    // - Wireframe (2): faint vertex points only
+    float vis = 1.0;
     if (uMode < 0.5) {
-      // Hybrid Scan: dense illuminated points BELOW the scan beam + subtle fade near beam
-      vis = smoothstep(uScanY + 0.05, uScanY - 0.04, vY);
-      vis = max(vis, vBeamHit * 0.9);
-    } else if (uMode < 1.5) {
-      // Pure Point Cloud mode
-      vis = 1.0;
-    } else if (uMode < 2.5) {
-      // Wireframe mode: faint hint of particles
-      vis = 0.10;
-    } else {
-      // 3D Photo mode: hidden
+      vis = mix(1.0, 0.24, vTrail * 0.85);
+      vis = max(vis, vScanGlow * 1.0);
+    } else if (uMode > 1.5) {
       vis = 0.0;
     }
 
-    // Silhouette edge softness & cinematic entry reveal
-    float entry = smoothstep(0.0, 0.75, uReveal);
-    float alpha = dotAlpha * vMask * vis * entry * mix(0.32, 0.98, vLum);
-    if (alpha < 0.015) discard;
+    // Gradual organic lower-shoulder dissolve (zero hard bottom edge)
+    float lowerDissolve = smoothstep(-0.98, -0.36, vY);
+    float featureOpacity = clamp(vLum * 0.82 + vEdge * 0.72 + 0.08, 0.0, 1.0);
+    float alpha = disc * vMask * lowerDissolve * vis * uReveal * mix(0.28, 0.96, featureOpacity);
+    if (uDarkInk > 0.5) alpha *= 0.95;
+    if (alpha < 0.02) discard;
 
-    // Color blend: Electric Blue / Cyan dot matrix driven by facial luminance + real photo hint
-    vec3 matrixCol = mix(uPrimary * 0.65, uSecondary, smoothstep(0.18, 0.85, vLum));
-    vec3 col = mix(matrixCol, vColor, uMode > 0.5 && uMode < 1.5 ? 0.32 : 0.18);
-    col += uSecondary * vPointerGlow * 0.55;
-    col = mix(col, uBeam, clamp(vBeamHit * 0.85, 0.0, 1.0));
-    col *= (1.0 + uEcoBoost * 0.25);
+    // Refined palette: electric blue core -> cyan mid-highlights -> crisp soft-white on scan/edges
+    vec3 col = mix(uPrimary, uSecondary, smoothstep(0.22, 0.86, vLum + vEdge * 0.35));
+    col = mix(col, uHighlight, clamp(vEdge * 0.28 + vScanGlow * 0.88 + vPointerGlow * 0.35, 0.0, 1.0));
+    if (uDarkInk < 0.5) {
+      col *= (1.0 + uEcoBoost * 0.18);
+    }
 
     gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
   }
 `;
 
+/**
+ * Depth-Aware Geometric Wireframe — fine restrained lines strictly curving
+ * over real head, glasses, jaw, neck, and upper shoulder depth contours.
+ */
 const WIRE_VERT = /* glsl */ `
   attribute float aMask;
-  uniform float uTime;
+  attribute float aEdge;
   uniform float uScanY;
   uniform vec2 uPointerLocal;
 
   varying float vY;
   varying float vMask;
-  varying float vBeamHit;
+  varying float vEdge;
+  varying float vScanGlow;
+  varying float vTrail;
   varying float vPointerGlow;
 
   void main() {
     vec3 pos = position;
     float pDist = length(pos.xy - uPointerLocal);
-    float pGlow = smoothstep(0.50, 0.0, pDist);
-    pos.z += pGlow * 0.025;
+    float pGlow = smoothstep(0.45, 0.0, pDist);
+    pos.z += pGlow * 0.02;
+
+    float dy = pos.y - uScanY;
+    float scanGlow = exp(-(dy * dy) / (2.0 * 0.042 * 0.042));
+    float trail = smoothstep(-0.02, 0.03, dy) * smoothstep(0.52, 0.06, dy);
+    pos.z += scanGlow * 0.012;
 
     vY = pos.y;
     vMask = aMask;
-    vBeamHit = smoothstep(0.10, 0.0, abs(pos.y - uScanY));
+    vEdge = aEdge;
+    vScanGlow = scanGlow;
+    vTrail = trail;
     vPointerGlow = pGlow;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
   }
@@ -172,151 +213,102 @@ const WIRE_FRAG = /* glsl */ `
   precision highp float;
   uniform vec3 uPrimary;
   uniform vec3 uSecondary;
-  uniform vec3 uBeam;
-  uniform float uScanY;
+  uniform vec3 uHighlight;
   uniform float uMode;
   uniform float uReveal;
   uniform float uEcoBoost;
 
   varying float vY;
   varying float vMask;
-  varying float vBeamHit;
+  varying float vEdge;
+  varying float vScanGlow;
+  varying float vTrail;
   varying float vPointerGlow;
 
   void main() {
     float vis = 0.0;
     if (uMode < 0.5) {
-      // Hybrid Scan: structured 3D wireframe trailing band directly ABOVE the scan beam!
-      float above = smoothstep(uScanY - 0.03, uScanY + 0.02, vY);
-      float bandTop = smoothstep(uScanY + 0.58, uScanY + 0.16, vY);
-      vis = above * bandTop;
-      vis = max(vis, vBeamHit * 1.0);
+      // Hybrid Scan: refined wireframe band illuminated smoothly along & behind the scan wave
+      vis = max(vTrail * 0.88, vScanGlow * 1.0);
     } else if (uMode < 1.5) {
+      // Pure Point Cloud mode
       vis = 0.0;
-    } else if (uMode < 2.5) {
-      // Full Wireframe topology mode
-      vis = 0.92;
     } else {
-      // Subtle topology shimmer in 3D Photo mode
-      vis = 0.0;
+      // Complete Wireframe mode: fine depth-aware geometric facial topology
+      vis = 0.52 + vEdge * 0.34 + vScanGlow * 0.45;
     }
 
-    float entry = smoothstep(0.25, 0.95, uReveal);
-    float alpha = vMask * vis * entry * (0.48 + vBeamHit * 0.52 + vPointerGlow * 0.25 + uEcoBoost * 0.16);
+    float lowerDissolve = smoothstep(-0.96, -0.34, vY);
+    float alpha = vMask * lowerDissolve * vis * uReveal * (0.68 + vPointerGlow * 0.25 + uEcoBoost * 0.14);
     if (alpha < 0.015) discard;
 
-    vec3 col = mix(uPrimary, uSecondary, 0.45 + vPointerGlow * 0.4);
-    col = mix(col, uBeam, clamp(vBeamHit * 0.85, 0.0, 1.0));
+    vec3 col = mix(uPrimary, uSecondary, 0.42 + vEdge * 0.35 + vPointerGlow * 0.25);
+    col = mix(col, uHighlight, clamp(vScanGlow * 0.90, 0.0, 1.0));
     gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
   }
 `;
 
-const SURFACE_VERT = /* glsl */ `
-  uniform sampler2D uDepthMap;
-  uniform float uDepthScale;
-  uniform vec2 uPointerLocal;
-  varying vec2 vUv;
-  varying vec3 vPos;
-  varying float vDepth;
-
-  void main() {
-    vUv = uv;
-    float d = texture2D(uDepthMap, uv).r;
-    vec3 pos = position;
-    pos.z = (d - 0.35) * uDepthScale;
-    float pDist = length(pos.xy - uPointerLocal);
-    pos.z += smoothstep(0.55, 0.0, pDist) * 0.02;
-
-    vPos = pos;
-    vDepth = d;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
-  }
-`;
-
-const SURFACE_FRAG = /* glsl */ `
-  precision highp float;
-  uniform sampler2D uSourceMap;
-  uniform sampler2D uMaskMap;
-  uniform vec3 uPrimary;
-  uniform vec3 uSecondary;
-  uniform vec3 uBeam;
+/**
+ * Tiny crisp vertex node dots at wireframe intersections (never blurry bloom!).
+ */
+const NODE_VERT = /* glsl */ `
+  attribute float aMask;
+  attribute float aEdge;
+  uniform float uPixelRatio;
   uniform float uScanY;
   uniform float uMode;
-  uniform float uReveal;
-  uniform float uPhotoMix;
-  uniform float uEcoBoost;
   uniform vec2 uPointerLocal;
 
-  varying vec2 vUv;
-  varying vec3 vPos;
-  varying float vDepth;
+  varying float vY;
+  varying float vMask;
+  varying float vScanGlow;
+  varying float vTrail;
 
   void main() {
-    float mask = texture2D(uMaskMap, vUv).r;
-    if (mask < 0.08) discard;
+    vec3 pos = position;
+    float pDist = length(pos.xy - uPointerLocal);
+    pos.z += smoothstep(0.45, 0.0, pDist) * 0.02 + 0.004;
 
-    float vis = 0.0;
-    if (uMode < 0.5) {
-      // Hybrid Scan: 3D photographic relief revealed smoothly ABOVE the trailing wireframe band
-      vis = smoothstep(uScanY + 0.14, uScanY + 0.46, vPos.y);
-    } else if (uMode < 1.5) {
-      vis = 0.0;
-    } else if (uMode < 2.5) {
-      // Dark silhouette depth backing under wireframe so lines read sharply
-      vec3 backCol = vec3(0.02, 0.03, 0.06) + uPrimary * vDepth * 0.08;
-      gl_FragColor = vec4(backCol, mask * 0.55);
-      return;
-    } else {
-      // Full 3D Photographic Reconstruction
-      vis = 1.0;
-    }
+    float dy = pos.y - uScanY;
+    float scanGlow = exp(-(dy * dy) / (2.0 * 0.036 * 0.036));
+    float trail = smoothstep(-0.02, 0.03, dy) * smoothstep(0.48, 0.06, dy);
 
-    float entry = smoothstep(0.35, 1.0, uReveal);
-    float alpha = mask * vis * entry;
-    if (alpha < 0.015) discard;
+    vY = pos.y;
+    vMask = aMask;
+    vScanGlow = scanGlow;
+    vTrail = trail;
 
-    vec3 raw = texture2D(uSourceMap, vUv).rgb;
-    float lum = dot(raw, vec3(0.299, 0.587, 0.114));
-    vec3 mono = vec3(pow(lum, 0.94) * 1.05);
-    vec3 col = mix(mono, raw, uPhotoMix);
-
-    // Subtle organic silhouette rim glow matching brand palette
-    float rim = smoothstep(0.55, 0.12, mask) * 0.85;
-    vec3 lightDir = normalize(vec3(uPointerLocal * 1.2 + vec2(0.0, 0.35), 1.0));
-    float fakeRim = smoothstep(0.22, 0.72, vDepth) * max(0.0, lightDir.x * (vUv.x - 0.5) * 1.8 + 0.35);
-    col += mix(uPrimary, uSecondary, 0.5) * (rim * 0.55 + fakeRim * 0.06 + uEcoBoost * 0.05);
-
-    // Soft bright white-hot glow edge where wireframe meets photo
-    float beamEdge = smoothstep(0.09, 0.0, abs(vPos.y - uScanY));
-    col = mix(col, uBeam, beamEdge * (uMode < 0.5 ? 0.6 : 0.0));
-
-    gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
+    vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
+    float base = (uMode > 1.5 ? 2.1 : 1.7) + aEdge * 1.1 + scanGlow * 1.6;
+    gl_PointSize = clamp(base * uPixelRatio * (3.4 / max(1.0, -mvPos.z)), 1.0, 6.0);
+    gl_Position = projectionMatrix * mvPos;
   }
 `;
 
-const BEAM_VERT = /* glsl */ `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-
-const BEAM_FRAG = /* glsl */ `
+const NODE_FRAG = /* glsl */ `
   precision highp float;
   uniform vec3 uSecondary;
-  uniform vec3 uBeam;
-  uniform float uIntensity;
-  varying vec2 vUv;
+  uniform vec3 uHighlight;
+  uniform float uMode;
+  uniform float uReveal;
+
+  varying float vY;
+  varying float vMask;
+  varying float vScanGlow;
+  varying float vTrail;
 
   void main() {
-    float dy = abs(vUv.y - 0.5) * 2.0;
-    float core = exp(-dy * dy * 42.0);
-    float halo = exp(-dy * dy * 5.2) * 0.65;
-    float horizFade = smoothstep(0.02, 0.30, vUv.x) * smoothstep(0.98, 0.70, vUv.x);
-    float alpha = (core + halo) * horizFade * uIntensity;
-    if (alpha < 0.008) discard;
-    vec3 col = mix(uSecondary, uBeam, clamp(core * 1.15, 0.0, 1.0));
+    vec2 c = gl_PointCoord - vec2(0.5);
+    float r = length(c);
+    if (r > 0.5) discard;
+    float disc = smoothstep(0.5, 0.15, r);
+
+    float vis = uMode < 0.5 ? max(vTrail * 0.72, vScanGlow) : uMode > 1.5 ? 0.58 + vScanGlow * 0.42 : 0.0;
+    float lowerDissolve = smoothstep(-0.96, -0.34, vY);
+    float alpha = disc * vMask * lowerDissolve * vis * uReveal * 0.85;
+    if (alpha < 0.02) discard;
+
+    vec3 col = mix(uSecondary, uHighlight, clamp(vScanGlow * 0.92, 0.0, 1.0));
     gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
   }
 `;
@@ -324,8 +316,7 @@ const BEAM_FRAG = /* glsl */ `
 function modeToUniform(mode: PortraitModeId): number {
   if (mode === 'points') return 1;
   if (mode === 'wireframe') return 2;
-  if (mode === 'photo3d') return 3;
-  return 0;
+  return 0; // 'hybrid' (and legacy 'photo3d' maps cleanly to 'hybrid')
 }
 
 function loadHtmlImage(src: string): Promise<HTMLImageElement> {
@@ -349,26 +340,30 @@ export function True3DPortrait({
   const hostRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'fallback'>('loading');
   const [inView, setInView] = useState(true);
-  const [pointCount, setPointCount] = useState(0);
 
-  const { reducedMotion, classicMode, qualityPreset, portraitColorPreset, ecoVisualState } = useAppStore();
+  const { reducedMotion, classicMode, qualityPreset, theme, portraitColorPreset, ecoVisualState } =
+    useAppStore();
   const activePreset = colorPreset || portraitColorPreset || 'electric-blue';
-  const palette = PALETTES[activePreset] ?? PALETTES['electric-blue'];
+  const isLight = theme === 'light';
+  const isOriginalMode = mode === 'original';
 
   const modeRef = useRef(mode);
-  const paletteRef = useRef(palette);
+  const presetRef = useRef(activePreset);
+  const lightRef = useRef(isLight);
   const ecoStateRef = useRef(ecoVisualState);
   const introSkippedRef = useRef(introSkipped);
   const inViewRef = useRef(inView);
   const onIntroCompleteRef = useRef(onIntroComplete);
-  const isOriginalMode = mode === 'original';
 
   useEffect(() => {
     modeRef.current = mode;
   }, [mode]);
   useEffect(() => {
-    paletteRef.current = palette;
-  }, [palette]);
+    presetRef.current = activePreset;
+  }, [activePreset]);
+  useEffect(() => {
+    lightRef.current = isLight;
+  }, [isLight]);
   useEffect(() => {
     ecoStateRef.current = ecoVisualState;
   }, [ecoVisualState]);
@@ -386,6 +381,7 @@ export function True3DPortrait({
   const sourceUrl = `${baseUrl}images/portrait/emad-source.jpg`;
   const depthUrl = `${baseUrl}images/portrait/emad-depth.png`;
   const maskUrl = `${baseUrl}images/portrait/emad-mask.png`;
+  const originalUrl = `${baseUrl}images/emad-github-avatar.jpg`;
 
   useEffect(() => {
     const el = hostRef.current;
@@ -424,8 +420,8 @@ export function True3DPortrait({
     }
 
     const dpr = Math.min(window.devicePixelRatio || 1, qualityPreset === 'low' ? 1.25 : 2);
-    const initW = Math.max(host.clientWidth, 280);
-    const initH = Math.max(host.clientHeight, 280);
+    const initW = Math.max(host.clientWidth, 260);
+    const initH = Math.max(host.clientHeight, 260);
     renderer.setPixelRatio(dpr);
     renderer.setSize(initW, initH, false);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -433,7 +429,7 @@ export function True3DPortrait({
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, initW / initH, 0.1, 20);
-    camera.position.set(0, 0.04, 3.85);
+    camera.position.set(0, 0.04, 3.65);
 
     const rootGroup = new THREE.Group();
     scene.add(rootGroup);
@@ -446,145 +442,173 @@ export function True3DPortrait({
       .then(([srcImg, depthImg, maskImg]) => {
         if (disposed) return;
 
-        // Sample source RGB, real Depth Anything V2 map, and segmentation mask via offscreen canvas
-        const sampleSize = 256;
+        // Sample source RGB, real Depth Anything V2 map, and subject mask via offscreen canvas
+        const S = 256;
         const off = document.createElement('canvas');
-        off.width = sampleSize;
-        off.height = sampleSize;
+        off.width = S;
+        off.height = S;
         const ctx = off.getContext('2d', { willReadFrequently: true });
         if (!ctx) {
           setStatus('fallback');
           return;
         }
 
-        ctx.drawImage(srcImg, 0, 0, sampleSize, sampleSize);
-        const rgbData = ctx.getImageData(0, 0, sampleSize, sampleSize).data;
+        ctx.drawImage(srcImg, 0, 0, S, S);
+        const rgbData = ctx.getImageData(0, 0, S, S).data;
 
-        ctx.clearRect(0, 0, sampleSize, sampleSize);
-        ctx.drawImage(depthImg, 0, 0, sampleSize, sampleSize);
-        const depthData = ctx.getImageData(0, 0, sampleSize, sampleSize).data;
+        ctx.clearRect(0, 0, S, S);
+        ctx.drawImage(depthImg, 0, 0, S, S);
+        const depthData = ctx.getImageData(0, 0, S, S).data;
 
-        ctx.clearRect(0, 0, sampleSize, sampleSize);
-        ctx.drawImage(maskImg, 0, 0, sampleSize, sampleSize);
-        const maskData = ctx.getImageData(0, 0, sampleSize, sampleSize).data;
+        ctx.clearRect(0, 0, S, S);
+        ctx.drawImage(maskImg, 0, 0, S, S);
+        const maskData = ctx.getImageData(0, 0, S, S).data;
+
+        // Precompute crisp grayscale luminance + Sobel facial edge map (highlights glasses, eyes, brows, nose, beard)
+        const lumGrid = new Float32Array(S * S);
+        for (let i = 0; i < S * S; i++) {
+          const p = i * 4;
+          const l = (0.299 * rgbData[p] + 0.587 * rgbData[p + 1] + 0.114 * rgbData[p + 2]) / 255;
+          lumGrid[i] = l;
+        }
+
+        const edgeGrid = new Float32Array(S * S);
+        for (let y = 1; y < S - 1; y++) {
+          for (let x = 1; x < S - 1; x++) {
+            const gx =
+              -lumGrid[(y - 1) * S + (x - 1)] +
+              lumGrid[(y - 1) * S + (x + 1)] -
+              2 * lumGrid[y * S + (x - 1)] +
+              2 * lumGrid[y * S + (x + 1)] -
+              lumGrid[(y + 1) * S + (x - 1)] +
+              lumGrid[(y + 1) * S + (x + 1)];
+            const gy =
+              -lumGrid[(y - 1) * S + (x - 1)] -
+              2 * lumGrid[(y - 1) * S + x] -
+              lumGrid[(y - 1) * S + (x + 1)] +
+              lumGrid[(y + 1) * S + (x - 1)] +
+              2 * lumGrid[(y + 1) * S + x] +
+              lumGrid[(y + 1) * S + (x + 1)];
+            edgeGrid[y * S + x] = Math.min(1, Math.hypot(gx, gy) * 1.45);
+          }
+        }
 
         const isMobile = window.innerWidth < 768 || qualityPreset === 'low';
-        const ptGrid = isMobile ? 136 : 212; // ~10k–14k mobile, ~22k–26k real fg points desktop + wireframe nodes!
-        const planeW = 2.08;
-        const planeH = 2.08;
+        // Clean orthogonal halftone-like spacing so every point reads clearly (no mushy fog!)
+        const ptGrid = isMobile ? 64 : 92;
+        const wireGrid = isMobile ? 34 : 46;
+        const planeW = 2.02;
+        const planeH = 2.02;
         const depthScale = 0.72;
 
-        // 1. REAL 3D POINT CLOUD (BufferGeometry from real Depth Anything V2 XYZ coordinates)
-        const positions: number[] = [];
-        const colors: number[] = [];
-        const lums: number[] = [];
-        const masks: number[] = [];
-        const seeds: number[] = [];
+        const sample = (u: number, v: number) => {
+          const px = Math.min(S - 1, Math.floor(u * (S - 1)));
+          const py = Math.min(S - 1, Math.floor(v * (S - 1)));
+          const idx = py * S + px;
+          const m = maskData[idx * 4] / 255;
+          const d = depthData[idx * 4] / 255;
+          // Gentle S-curve contrast boost so skin/eyes/glasses separate crisply in pure dots
+          const rawL = lumGrid[idx];
+          const lum = Math.min(1, Math.max(0, (rawL - 0.08) / 0.86));
+          // Dark hair / glasses rims still need strong structural visibility via edge + inverse-hair hint
+          const isDarkFeature = rawL < 0.2 && v < 0.56;
+          const edge = Math.min(1, edgeGrid[idx] + (isDarkFeature ? 0.42 : 0));
+          return {
+            x: (u - 0.5) * planeW,
+            y: (0.5 - v) * planeH,
+            z: (d - 0.35) * depthScale,
+            m,
+            lum,
+            edge,
+          };
+        };
+
+        // 1. PURE 3D POINT CLOUD (discrete illuminated halftone-structured XYZ points)
+        const pPos: number[] = [];
+        const pLum: number[] = [];
+        const pEdge: number[] = [];
+        const pMask: number[] = [];
+        const pSeed: number[] = [];
 
         for (let gy = 0; gy < ptGrid; gy++) {
           for (let gx = 0; gx < ptGrid; gx++) {
             const u = gx / (ptGrid - 1);
             const v = gy / (ptGrid - 1);
-            const px = Math.min(sampleSize - 1, Math.floor(u * (sampleSize - 1)));
-            const py = Math.min(sampleSize - 1, Math.floor(v * (sampleSize - 1)));
-            const idx = (py * sampleSize + px) * 4;
-
-            const m = maskData[idx] / 255;
-            if (m < 0.08) continue;
-
-            const d = depthData[idx] / 255;
-            const r = rgbData[idx] / 255;
-            const g = rgbData[idx + 1] / 255;
-            const b = rgbData[idx + 2] / 255;
-            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-
-            const x = (u - 0.5) * planeW;
-            const y = (0.5 - v) * planeH;
-            const z = (d - 0.35) * depthScale;
-
-            positions.push(x, y, z);
-            colors.push(r, g, b);
-            lums.push(lum);
-            masks.push(m);
-            seeds.push(Math.sin(gx * 12.9898 + gy * 78.233) * 0.5 + 0.5);
+            const s = sample(u, v);
+            if (s.m < 0.06) continue;
+            pPos.push(s.x, s.y, s.z);
+            pLum.push(s.lum);
+            pEdge.push(s.edge);
+            pMask.push(s.m);
+            pSeed.push(Math.sin(gx * 12.9898 + gy * 78.233) * 0.5 + 0.5);
           }
         }
 
-        setPointCount(Math.floor(positions.length / 3));
+        const initPal = getThemePalette(presetRef.current, lightRef.current);
 
         const ptGeom = new THREE.BufferGeometry();
-        ptGeom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-        ptGeom.setAttribute('aColor', new THREE.Float32BufferAttribute(colors, 3));
-        ptGeom.setAttribute('aLum', new THREE.Float32BufferAttribute(lums, 1));
-        ptGeom.setAttribute('aMask', new THREE.Float32BufferAttribute(masks, 1));
-        ptGeom.setAttribute('aSeed', new THREE.Float32BufferAttribute(seeds, 1));
+        ptGeom.setAttribute('position', new THREE.Float32BufferAttribute(pPos, 3));
+        ptGeom.setAttribute('aLum', new THREE.Float32BufferAttribute(pLum, 1));
+        ptGeom.setAttribute('aEdge', new THREE.Float32BufferAttribute(pEdge, 1));
+        ptGeom.setAttribute('aMask', new THREE.Float32BufferAttribute(pMask, 1));
+        ptGeom.setAttribute('aSeed', new THREE.Float32BufferAttribute(pSeed, 1));
 
         const ptMat = new THREE.ShaderMaterial({
           vertexShader: POINTS_VERT,
           fragmentShader: POINTS_FRAG,
           transparent: true,
           depthWrite: false,
-          blending: THREE.AdditiveBlending,
+          blending: THREE.NormalBlending,
           uniforms: {
             uTime: { value: 0 },
             uPixelRatio: { value: dpr },
-            uPointSize: { value: isMobile ? 2.6 : 2.35 },
-            uScanY: { value: 0.9 },
+            uPointSize: { value: isMobile ? 3.9 : 3.8 },
+            uScanY: { value: 0.12 },
             uMode: { value: modeToUniform(modeRef.current) },
-            uReveal: { value: introSkippedRef.current ? 1 : 0 },
+            uReveal: { value: introSkippedRef.current ? 1 : 0.1 },
             uPointerLocal: { value: new THREE.Vector2(0, 0) },
             uEcoBoost: { value: 0 },
-            uPrimary: { value: new THREE.Color(paletteRef.current.primary) },
-            uSecondary: { value: new THREE.Color(paletteRef.current.secondary) },
-            uBeam: { value: new THREE.Color(paletteRef.current.beam) },
+            uDarkInk: { value: initPal.darkInk ? 1 : 0 },
+            uPrimary: { value: new THREE.Color(initPal.primary) },
+            uSecondary: { value: new THREE.Color(initPal.secondary) },
+            uHighlight: { value: new THREE.Color(initPal.highlight) },
           },
         });
-        const pointsObj = new THREE.Points(ptGeom, ptMat);
-        rootGroup.add(pointsObj);
+        rootGroup.add(new THREE.Points(ptGeom, ptMat));
         disposables.push(ptGeom, ptMat);
 
-        // 2. REAL 3D ORTHOGONAL DEPTH-DISPLACED WIREFRAME MESH (curves over face/glasses/shoulders!)
-        const wGrid = isMobile ? 40 : 54;
+        // 2. PURE 3D DEPTH-DISPLACED GEOMETRIC WIREFRAME + DELICATE INTERSECTION NODES
         const wPos: number[] = [];
         const wMask: number[] = [];
-        const nodePos: number[] = [];
-        const nodeMask: number[] = [];
+        const wEdge: number[] = [];
+        const nPos: number[] = [];
+        const nMask: number[] = [];
+        const nEdge: number[] = [];
 
-        const sampleAt = (u: number, v: number) => {
-          const px = Math.min(sampleSize - 1, Math.floor(u * (sampleSize - 1)));
-          const py = Math.min(sampleSize - 1, Math.floor(v * (sampleSize - 1)));
-          const idx = (py * sampleSize + px) * 4;
-          const m = maskData[idx] / 255;
-          const d = depthData[idx] / 255;
-          return {
-            x: (u - 0.5) * planeW,
-            y: (0.5 - v) * planeH,
-            z: (d - 0.35) * depthScale + 0.014,
-            m,
-          };
-        };
-
-        for (let gy = 0; gy < wGrid; gy++) {
-          for (let gx = 0; gx < wGrid; gx++) {
-            const u = gx / (wGrid - 1);
-            const v = gy / (wGrid - 1);
-            const p0 = sampleAt(u, v);
-            if (p0.m >= 0.25) {
-              nodePos.push(p0.x, p0.y, p0.z + 0.004);
-              nodeMask.push(p0.m);
+        for (let gy = 0; gy < wireGrid; gy++) {
+          for (let gx = 0; gx < wireGrid; gx++) {
+            const u = gx / (wireGrid - 1);
+            const v = gy / (wireGrid - 1);
+            const p0 = sample(u, v);
+            if (p0.m >= 0.22) {
+              nPos.push(p0.x, p0.y, p0.z + 0.014);
+              nMask.push(p0.m);
+              nEdge.push(p0.edge);
             }
-            if (gx + 1 < wGrid) {
-              const p1 = sampleAt((gx + 1) / (wGrid - 1), v);
-              if (p0.m >= 0.2 && p1.m >= 0.2) {
-                wPos.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z);
+            if (gx + 1 < wireGrid) {
+              const p1 = sample((gx + 1) / (wireGrid - 1), v);
+              if (p0.m >= 0.18 && p1.m >= 0.18) {
+                wPos.push(p0.x, p0.y, p0.z + 0.01, p1.x, p1.y, p1.z + 0.01);
                 wMask.push(p0.m, p1.m);
+                wEdge.push(p0.edge, p1.edge);
               }
             }
-            if (gy + 1 < wGrid) {
-              const p2 = sampleAt(u, (gy + 1) / (wGrid - 1));
-              if (p0.m >= 0.2 && p2.m >= 0.2) {
-                wPos.push(p0.x, p0.y, p0.z, p2.x, p2.y, p2.z);
+            if (gy + 1 < wireGrid) {
+              const p2 = sample(u, (gy + 1) / (wireGrid - 1));
+              if (p0.m >= 0.18 && p2.m >= 0.18) {
+                wPos.push(p0.x, p0.y, p0.z + 0.01, p2.x, p2.y, p2.z + 0.01);
                 wMask.push(p0.m, p2.m);
+                wEdge.push(p0.edge, p2.edge);
               }
             }
           }
@@ -593,117 +617,49 @@ export function True3DPortrait({
         const wireGeom = new THREE.BufferGeometry();
         wireGeom.setAttribute('position', new THREE.Float32BufferAttribute(wPos, 3));
         wireGeom.setAttribute('aMask', new THREE.Float32BufferAttribute(wMask, 1));
+        wireGeom.setAttribute('aEdge', new THREE.Float32BufferAttribute(wEdge, 1));
         const wireMat = new THREE.ShaderMaterial({
           vertexShader: WIRE_VERT,
           fragmentShader: WIRE_FRAG,
           transparent: true,
           depthWrite: false,
-          blending: THREE.AdditiveBlending,
+          blending: THREE.NormalBlending,
           uniforms: {
-            uTime: { value: 0 },
-            uScanY: { value: 0.9 },
+            uScanY: { value: 0.12 },
             uMode: { value: modeToUniform(modeRef.current) },
-            uReveal: { value: introSkippedRef.current ? 1 : 0 },
+            uReveal: { value: introSkippedRef.current ? 1 : 0.1 },
             uPointerLocal: { value: new THREE.Vector2(0, 0) },
             uEcoBoost: { value: 0 },
-            uPrimary: { value: new THREE.Color(paletteRef.current.primary) },
-            uSecondary: { value: new THREE.Color(paletteRef.current.secondary) },
-            uBeam: { value: new THREE.Color(paletteRef.current.beam) },
+            uPrimary: { value: new THREE.Color(initPal.primary) },
+            uSecondary: { value: new THREE.Color(initPal.secondary) },
+            uHighlight: { value: new THREE.Color(initPal.highlight) },
           },
         });
-        const wireObj = new THREE.LineSegments(wireGeom, wireMat);
-        rootGroup.add(wireObj);
+        rootGroup.add(new THREE.LineSegments(wireGeom, wireMat));
         disposables.push(wireGeom, wireMat);
 
-        // Glowing wireframe intersection vertex nodes
         const nodeGeom = new THREE.BufferGeometry();
-        nodeGeom.setAttribute('position', new THREE.Float32BufferAttribute(nodePos, 3));
-        nodeGeom.setAttribute('aColor', new THREE.Float32BufferAttribute(new Float32Array(nodeMask.length * 3).fill(1), 3));
-        nodeGeom.setAttribute('aLum', new THREE.Float32BufferAttribute(nodeMask, 1));
-        nodeGeom.setAttribute('aMask', new THREE.Float32BufferAttribute(nodeMask, 1));
-        nodeGeom.setAttribute('aSeed', new THREE.Float32BufferAttribute(nodeMask, 1));
+        nodeGeom.setAttribute('position', new THREE.Float32BufferAttribute(nPos, 3));
+        nodeGeom.setAttribute('aMask', new THREE.Float32BufferAttribute(nMask, 1));
+        nodeGeom.setAttribute('aEdge', new THREE.Float32BufferAttribute(nEdge, 1));
         const nodeMat = new THREE.ShaderMaterial({
-          vertexShader: POINTS_VERT,
-          fragmentShader: WIRE_FRAG.replace('varying float vY;', 'varying float vY;').replace(
-            'void main() {',
-            'void main() { if (length(gl_PointCoord - vec2(0.5)) > 0.5) discard;',
-          ),
+          vertexShader: NODE_VERT,
+          fragmentShader: NODE_FRAG,
           transparent: true,
           depthWrite: false,
-          blending: THREE.AdditiveBlending,
+          blending: THREE.NormalBlending,
           uniforms: {
-            uTime: { value: 0 },
             uPixelRatio: { value: dpr },
-            uPointSize: { value: isMobile ? 2.1 : 1.9 },
-            uScanY: { value: 0.9 },
+            uScanY: { value: 0.12 },
             uMode: { value: modeToUniform(modeRef.current) },
-            uReveal: { value: introSkippedRef.current ? 1 : 0 },
+            uReveal: { value: introSkippedRef.current ? 1 : 0.1 },
             uPointerLocal: { value: new THREE.Vector2(0, 0) },
-            uEcoBoost: { value: 0 },
-            uPrimary: { value: new THREE.Color(paletteRef.current.primary) },
-            uSecondary: { value: new THREE.Color(paletteRef.current.secondary) },
-            uBeam: { value: new THREE.Color(paletteRef.current.beam) },
+            uSecondary: { value: new THREE.Color(initPal.secondary) },
+            uHighlight: { value: new THREE.Color(initPal.highlight) },
           },
         });
-        // Keep wireframe nodes strictly synced through wireMat/ptMat uniforms
-        const nodesObj = new THREE.Points(nodeGeom, nodeMat);
-        rootGroup.add(nodesObj);
+        rootGroup.add(new THREE.Points(nodeGeom, nodeMat));
         disposables.push(nodeGeom, nodeMat);
-
-        // 3. REAL 3D DEPTH-DISPLACED PHOTOGRAPHIC RELIEF SURFACE
-        const sourceTex = new THREE.Texture(srcImg);
-        sourceTex.colorSpace = THREE.SRGBColorSpace;
-        sourceTex.needsUpdate = true;
-        const depthTex = new THREE.Texture(depthImg);
-        depthTex.needsUpdate = true;
-        const maskTex = new THREE.Texture(maskImg);
-        maskTex.needsUpdate = true;
-        disposables.push(sourceTex, depthTex, maskTex);
-
-        const surfSegs = isMobile ? 72 : 128;
-        const surfGeom = new THREE.PlaneGeometry(planeW, planeH, surfSegs, surfSegs);
-        const surfMat = new THREE.ShaderMaterial({
-          vertexShader: SURFACE_VERT,
-          fragmentShader: SURFACE_FRAG,
-          transparent: true,
-          uniforms: {
-            uSourceMap: { value: sourceTex },
-            uDepthMap: { value: depthTex },
-            uMaskMap: { value: maskTex },
-            uDepthScale: { value: depthScale },
-            uScanY: { value: 0.9 },
-            uMode: { value: modeToUniform(modeRef.current) },
-            uReveal: { value: introSkippedRef.current ? 1 : 0 },
-            uPhotoMix: { value: paletteRef.current.photoMix },
-            uEcoBoost: { value: 0 },
-            uPointerLocal: { value: new THREE.Vector2(0, 0) },
-            uPrimary: { value: new THREE.Color(paletteRef.current.primary) },
-            uSecondary: { value: new THREE.Color(paletteRef.current.secondary) },
-            uBeam: { value: new THREE.Color(paletteRef.current.beam) },
-          },
-        });
-        const surfObj = new THREE.Mesh(surfGeom, surfMat);
-        rootGroup.add(surfObj);
-        disposables.push(surfGeom, surfMat);
-
-        // 4. VOLUMETRIC WHITE-HOT HORIZONTAL SCANNING BEAM (tapers cleanly inside viewport)
-        const beamGeom = new THREE.PlaneGeometry(planeW * 1.02, 0.24);
-        const beamMat = new THREE.ShaderMaterial({
-          vertexShader: BEAM_VERT,
-          fragmentShader: BEAM_FRAG,
-          transparent: true,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending,
-          uniforms: {
-            uSecondary: { value: new THREE.Color(paletteRef.current.secondary) },
-            uBeam: { value: new THREE.Color(paletteRef.current.beam) },
-            uIntensity: { value: 1.0 },
-          },
-        });
-        const beamMesh = new THREE.Mesh(beamGeom, beamMat);
-        beamMesh.position.z = 0.48;
-        rootGroup.add(beamMesh);
-        disposables.push(beamGeom, beamMat);
 
         setStatus('ready');
 
@@ -719,7 +675,7 @@ export function True3DPortrait({
 
         const startTs = performance.now();
         let introDone = introSkippedRef.current;
-        let revealVal = introSkippedRef.current ? 1 : 0.08;
+        let revealVal = introSkippedRef.current ? 1 : 0.12;
         let rotX = 0;
         let rotY = 0;
         let camX = 0;
@@ -729,98 +685,69 @@ export function True3DPortrait({
           if (disposed) return;
           const t = (performance.now() - startTs) / 1000;
           const eco = ecoStateRef.current;
-          const ecoBoost = eco === 'speaking' ? 1.0 : eco === 'listening' ? 0.75 : eco === 'processing' ? 0.55 : 0;
+          const ecoBoost =
+            eco === 'speaking' ? 1.0 : eco === 'listening' ? 0.72 : eco === 'processing' ? 0.5 : 0;
 
           if (introSkippedRef.current && !introDone) {
             introDone = true;
-            revealVal = 1.0;
+            revealVal = 1;
           }
-          revealVal = Math.min(1.0, revealVal + 0.028);
-          if (revealVal >= 1.0 && !introDone) {
+          revealVal = Math.min(1, revealVal + 0.03);
+          if (revealVal >= 1 && !introDone) {
             introDone = true;
             onIntroCompleteRef.current?.();
           }
 
-          // Smooth top-to-bottom continuous scanning cycle in Hybrid Scan (pauses slightly across face!)
-          const speedMult = ecoBoost > 0 ? 1.45 : 1.0;
-          const cycle = ((t * 0.14 * speedMult) % 1.0);
-          // Smooth sweep from y = +1.05 down to y = -1.05, then softly resetting
-          let scanY = 1.06 - cycle * 2.12;
-          // In the very first ~1.5s of the intro, keep the beam right across mid-face so the layered
-          // Photo / 3D Wireframe / Laser Beam / Point Cloud magic is immediately visible on arrival!
-          if (!introDone && t < 1.2) {
-            scanY = 0.08;
-          } else if (modeRef.current === 'hybrid') {
-            // Oscillate gently across head & torso so it never sits empty at bottom
-            const osc = Math.sin(t * 0.55 * speedMult) * 0.5 + 0.5;
-            scanY = THREE.MathUtils.lerp(-0.92, 0.88, osc);
-          }
+          // Smooth geometry-bound horizontal scan wave sweeping cleanly across head & shoulders
+          const speedMult = ecoBoost > 0 ? 1.35 : 1.0;
+          const osc = Math.sin(t * 0.52 * speedMult) * 0.5 + 0.5;
+          const scanY = THREE.MathUtils.lerp(-0.78, 0.88, osc);
 
-          // Bounded front-facing 3D mouse rotation (yaw ±15°, pitch ±10°) + camera parallax
-          const targetYaw = snap.insideViewport ? snap.sx * 0.26 : 0;
-          const targetPitch = snap.insideViewport ? -snap.sy * 0.17 : 0;
+          // Subtle natural mouse perspective (yaw ±14°, pitch ±9°) + gentle camera parallax
+          const targetYaw = snap.insideViewport ? snap.sx * 0.24 : 0;
+          const targetPitch = snap.insideViewport ? -snap.sy * 0.15 : 0;
           rotY += (targetYaw - rotY) * 0.08;
           rotX += (targetPitch - rotX) * 0.08;
-          camX += ((snap.insideViewport ? snap.sx * 0.16 : 0) - camX) * 0.07;
-          camY += ((snap.insideViewport ? snap.sy * 0.11 : 0) - camY) * 0.07;
+          camX += ((snap.insideViewport ? snap.sx * 0.12 : 0) - camX) * 0.07;
+          camY += ((snap.insideViewport ? snap.sy * 0.08 : 0) - camY) * 0.07;
 
-          const idleBreathY = Math.sin(t * 1.1) * 0.015;
           rootGroup.rotation.y = rotY;
           rootGroup.rotation.x = rotX;
-          rootGroup.position.y = idleBreathY;
-          camera.position.set(camX, 0.04 + camY, 3.85);
-          camera.lookAt(0, 0.02, 0);
+          rootGroup.position.y = Math.sin(t * 1.05) * 0.012;
+          camera.position.set(camX, 0.04 + camY, 3.65);
+          camera.lookAt(0, 0.03, 0);
 
+          const pal = getThemePalette(presetRef.current, lightRef.current);
           const mUniform = modeToUniform(modeRef.current);
-          const p = paletteRef.current;
+          const plx = snap.sx * 0.85;
+          const ply = snap.sy * 0.85;
 
           ptMat.uniforms.uTime.value = t;
           ptMat.uniforms.uScanY.value = scanY;
           ptMat.uniforms.uMode.value = mUniform;
           ptMat.uniforms.uReveal.value = revealVal;
           ptMat.uniforms.uEcoBoost.value = ecoBoost;
-          ptMat.uniforms.uPointerLocal.value.set(snap.sx * 0.9, snap.sy * 0.9);
-          ptMat.uniforms.uPrimary.value.set(p.primary);
-          ptMat.uniforms.uSecondary.value.set(p.secondary);
-          ptMat.uniforms.uBeam.value.set(p.beam);
+          ptMat.uniforms.uDarkInk.value = pal.darkInk ? 1 : 0;
+          ptMat.uniforms.uPointerLocal.value.set(plx, ply);
+          ptMat.uniforms.uPrimary.value.set(pal.primary);
+          ptMat.uniforms.uSecondary.value.set(pal.secondary);
+          ptMat.uniforms.uHighlight.value.set(pal.highlight);
 
-          wireMat.uniforms.uTime.value = t;
           wireMat.uniforms.uScanY.value = scanY;
           wireMat.uniforms.uMode.value = mUniform;
           wireMat.uniforms.uReveal.value = revealVal;
           wireMat.uniforms.uEcoBoost.value = ecoBoost;
-          wireMat.uniforms.uPointerLocal.value.set(snap.sx * 0.9, snap.sy * 0.9);
-          wireMat.uniforms.uPrimary.value.set(p.primary);
-          wireMat.uniforms.uSecondary.value.set(p.secondary);
-          wireMat.uniforms.uBeam.value.set(p.beam);
+          wireMat.uniforms.uPointerLocal.value.set(plx, ply);
+          wireMat.uniforms.uPrimary.value.set(pal.primary);
+          wireMat.uniforms.uSecondary.value.set(pal.secondary);
+          wireMat.uniforms.uHighlight.value.set(pal.highlight);
 
-          nodeMat.uniforms.uTime.value = t;
           nodeMat.uniforms.uScanY.value = scanY;
           nodeMat.uniforms.uMode.value = mUniform;
           nodeMat.uniforms.uReveal.value = revealVal;
-          nodeMat.uniforms.uEcoBoost.value = ecoBoost;
-          nodeMat.uniforms.uPointerLocal.value.set(snap.sx * 0.9, snap.sy * 0.9);
-          nodeMat.uniforms.uPrimary.value.set(p.primary);
-          nodeMat.uniforms.uSecondary.value.set(p.secondary);
-          nodeMat.uniforms.uBeam.value.set(p.beam);
-
-          surfMat.uniforms.uScanY.value = scanY;
-          surfMat.uniforms.uMode.value = mUniform;
-          surfMat.uniforms.uReveal.value = revealVal;
-          surfMat.uniforms.uPhotoMix.value = p.photoMix;
-          surfMat.uniforms.uEcoBoost.value = ecoBoost;
-          surfMat.uniforms.uPointerLocal.value.set(snap.sx * 0.9, snap.sy * 0.9);
-          surfMat.uniforms.uPrimary.value.set(p.primary);
-          surfMat.uniforms.uSecondary.value.set(p.secondary);
-          surfMat.uniforms.uBeam.value.set(p.beam);
-
-          beamMesh.position.y = scanY;
-          beamMat.uniforms.uSecondary.value.set(p.secondary);
-          beamMat.uniforms.uBeam.value.set(p.beam);
-          beamMat.uniforms.uIntensity.value =
-            modeRef.current === 'hybrid'
-              ? 0.95 + ecoBoost * 0.25
-              : 0;
+          nodeMat.uniforms.uPointerLocal.value.set(plx, ply);
+          nodeMat.uniforms.uSecondary.value.set(pal.secondary);
+          nodeMat.uniforms.uHighlight.value.set(pal.highlight);
 
           if (inViewRef.current) {
             renderer.render(scene, camera);
@@ -842,25 +769,21 @@ export function True3DPortrait({
 
   const sizeClass =
     size === 'editorial'
-      ? 'h-[360px] w-full max-w-[500px] sm:h-[460px] lg:h-[520px]'
+      ? 'h-[340px] w-full max-w-[460px] sm:h-[440px] lg:h-[500px]'
       : size === 'lg'
-        ? 'h-[320px] w-full max-w-[420px] sm:h-[400px]'
-        : 'h-[260px] w-full max-w-[300px]';
+        ? 'h-[300px] w-full max-w-[390px] sm:h-[380px]'
+        : 'h-[240px] w-full max-w-[290px]';
 
-  const showOriginal = mode === 'original' || classicMode || reducedMotion || status === 'fallback';
+  const showOriginal = isOriginalMode || classicMode || reducedMotion || status === 'fallback';
 
   return (
     <div ref={hostRef} className={`relative mx-auto ${sizeClass}`} data-cursor="3D">
       {showOriginal ? (
         <div className="flex h-full w-full items-center justify-center">
           <img
-            src={sourceUrl}
-            alt="Emad Abdelhalim Ahmed (Emad Coder) portrait"
-            className="h-full w-auto rounded-xl object-contain"
-            style={{
-              maskImage: 'radial-gradient(ellipse 68% 78% at 50% 48%, black 60%, transparent 100%)',
-              WebkitMaskImage: 'radial-gradient(ellipse 68% 78% at 50% 48%, black 60%, transparent 100%)',
-            }}
+            src={originalUrl}
+            alt="Emad Abdelhalim Ahmed (Emad Coder) original portrait"
+            className="h-full w-auto max-w-full rounded-2xl object-contain"
           />
         </div>
       ) : (
@@ -869,11 +792,11 @@ export function True3DPortrait({
             ref={canvasRef}
             className="block h-full w-full"
             role="img"
-            aria-label={`Interactive 3D depth-reconstructed portrait of Emad Coder (${pointCount > 0 ? `${pointCount.toLocaleString()} real 3D points` : 'loading depth map'})`}
+            aria-label="Interactive depth-based 3D point cloud and wireframe digital identity portrait of Emad Coder"
           />
           {status === 'loading' && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center font-mono-tech text-[11px] text-[#38BDF8]">
-              Reconstructing 3D depth mesh...
+              Building 3D point cloud...
             </div>
           )}
         </>

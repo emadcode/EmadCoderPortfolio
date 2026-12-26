@@ -116,7 +116,7 @@ def build_subject_mask(rgb_img: np.ndarray, depth: np.ndarray) -> np.ndarray:
 
     # Also drop obvious flat neutral studio wall strictly in the upper background zone
     hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV).astype(np.float32)
-    wall_like = (hsv[:, :, 1] < 24) & (hsv[:, :, 2] > 175) & (depth < 0.46) & (ny < 0.46)
+    wall_like = (hsv[:, :, 1] < 24) & (hsv[:, :, 2] > 175) & (depth < 0.46) & (ny < 0.56)
     fg_binary[wall_like] = 0.0
 
     # Gently fill small collar/lapel notches with morphological close
@@ -134,9 +134,14 @@ def build_subject_mask(rgb_img: np.ndarray, depth: np.ndarray) -> np.ndarray:
     fg_binary = cv2.morphologyEx(fg_binary, cv2.MORPH_CLOSE, kernel)
     mask = cv2.GaussianBlur(fg_binary, (11, 11), sigmaX=3.2)
 
-    # Subtle bottom-edge chest dissolve so the 3D bust floats naturally without hard bottom cutoff
-    bottom_fade = np.clip((0.995 - ny) / 0.14, 0.0, 1.0)
-    mask = mask * (bottom_fade ** 0.75)
+    # Seamless organic elliptical dissolve (zero horizontal seam!)
+    # Smooth bottom fade from upper chest (ny=0.64) to 0 at ny=0.96
+    bottom_fade = np.clip((0.96 - ny) / 0.32, 0.0, 1.0)
+    bottom_fade = bottom_fade * bottom_fade * (3.0 - 2.0 * bottom_fade)
+    # Smooth lateral shoulder feathering so outer edges dissolve naturally into particles
+    side_fade = np.clip((0.96 - np.abs(nx)) / 0.28, 0.0, 1.0)
+    side_fade = side_fade * side_fade * (3.0 - 2.0 * side_fade)
+    mask = mask * bottom_fade * side_fade
 
     return np.clip(mask, 0.0, 1.0)
 
@@ -148,7 +153,18 @@ def main() -> None:
     model_path = download_model()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    pil_img = Image.open(SRC_PATH).convert("RGB").resize((OUT_SIZE, OUT_SIZE), Image.Resampling.LANCZOS)
+    full_img = Image.open(SRC_PATH).convert("RGB")
+    fw, fh = full_img.size
+    # Tight editorial crop focused strictly on head, neck, and upper shoulders
+    # (excludes wide lower blazer torso so the bust sculpts naturally in 3D space)
+    crop_box = (
+        int(fw * 0.09),
+        0,
+        int(fw * 0.91),
+        int(fh * 0.78),
+    )
+    cropped = full_img.crop(crop_box)
+    pil_img = cropped.resize((OUT_SIZE, OUT_SIZE), Image.Resampling.LANCZOS)
     rgb = np.array(pil_img)
 
     print("Running Depth Anything V2 Small ONNX inference...")

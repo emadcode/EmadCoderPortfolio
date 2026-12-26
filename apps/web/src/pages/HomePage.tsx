@@ -445,7 +445,7 @@ export function HomePage() {
       {/* ============================================================
           02 / IDENTITY — Hardware-to-Code Bus Trace + Real Workstation Photo
          ============================================================ */}
-      <section id="ch-identity" className="reveal-chapter relative mx-auto max-w-7xl border-t border-[var(--border-subtle)] px-4 py-24 sm:px-6">
+      <section id="ch-identity" className="reveal-chapter relative mx-auto max-w-7xl scroll-mt-20 border-t border-[var(--border-subtle)] px-4 py-24 sm:px-6">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
           <div className="min-w-0 space-y-6 lg:col-span-6">
             <p className={`font-mono-tech text-xs text-[#377DFF] ${isAr ? 'tracking-normal' : 'uppercase tracking-widest'}`}>
@@ -486,22 +486,8 @@ export function HomePage() {
             </Link>
           </div>
 
-          <div className="space-y-6 lg:col-span-6">
-            <InteractivePortrait size="lg" />
-            <div className="group relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[#0A0E17] shadow-2xl">
-              <img
-                src={`${baseUrl}images/studio-workstation.jpg`}
-                alt="Custom desktop PC workstation and hardware environment"
-                className="aspect-[16/8] w-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#06080C] via-transparent to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-end justify-between gap-2 font-mono-tech text-[10px]">
-                <span className="rounded bg-black/65 px-2.5 py-1 text-white backdrop-blur">
-                  HARDWARE LAB · 10 YRS HANDS-ON
-                </span>
-                <span className="text-[#F59E0B]">CAIRO // EGYPT</span>
-              </div>
-            </div>
+          <div className="flex items-center justify-center lg:col-span-6">
+            <InteractivePortrait size="editorial" />
           </div>
         </div>
       </section>
