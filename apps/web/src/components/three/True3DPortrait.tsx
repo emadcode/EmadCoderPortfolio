@@ -47,7 +47,7 @@ function getThemePalette(preset: PortraitColorPresetId, isLight: boolean): Palet
 }
 
 /**
- * Scroll-driven high-density organic 3D point cloud (~50k points desktop).
+ * Scroll-driven high-density organic 3D point cloud (adaptive density).
  * - ZERO timer loop: scrollProgress (uProgress ∈ [0, 1]) is the sole animation controller.
  * - Reverses identically when scrolling upward and freezes cleanly when stopped.
  */
@@ -81,7 +81,7 @@ const POINTS_VERT = /* glsl */ `
 
     // Independent subtle pointer proximity illumination
     float pDist = length(pos.xy - uPointerLocal);
-    float pGlow = smoothstep(0.42, 0.0, pDist);
+    float pGlow = (1.0 - smoothstep(0.0, 0.42, pDist));
     pos.z += pGlow * 0.022;
 
     // Thin, elegant geometry-bound horizontal scan wave driven strictly by scroll progress
@@ -137,7 +137,7 @@ const POINTS_FRAG = /* glsl */ `
     vec2 c = gl_PointCoord - vec2(0.5);
     float r = length(c);
     if (r > 0.5) discard;
-    float disc = smoothstep(0.5, 0.18, r);
+    float disc = (1.0 - smoothstep(0.18, 0.5, r));
 
     // Stage-mapped opacity strictly from scroll progress:
     // 0.00-0.15: subtle digital silhouette
@@ -150,12 +150,11 @@ const POINTS_FRAG = /* glsl */ `
     float detailIn = smoothstep(0.10, 0.40, uProgress);
     float baseFeature = clamp(vLum * 0.76 + vEdge * 0.82, 0.08, 1.0);
     float silhouetteAlpha = mix(0.24, 0.56, vEdge * 0.7 + vLum * 0.3) * silhouetteIn;
-    float fullAlpha = mix(0.24, 0.92, baseFeature);
+    float fullAlpha = mix(0.18, 0.68, baseFeature);
     float stageAlpha = mix(silhouetteAlpha, fullAlpha, detailIn);
 
-    // Right inside the mid-scan band, points slightly recede so triangulated wireframe breathes cleanly
-    float midScanBand = smoothstep(0.18, 0.35, uProgress) * (1.0 - smoothstep(0.68, 0.85, uProgress));
-    float wireframeClear = mix(1.0, 0.62, vScanned * midScanBand * (1.0 - vEdge * 0.65));
+    // Fade scanned points to reveal the wireframe underneath.
+    float wireframeClear = mix(1.0, 0.22, vScanned * smoothstep(0.18, 0.34, uProgress));
 
     // Gentle settle at 0.85-1.00 toward next section
     float exitSettle = mix(1.0, 0.86, smoothstep(0.86, 1.0, uProgress));
@@ -202,7 +201,7 @@ const WIRE_VERT = /* glsl */ `
     pos.z = aBaseZ * uDepthGain + 0.01;
 
     float pDist = length(pos.xy - uPointerLocal);
-    float pGlow = smoothstep(0.44, 0.0, pDist);
+    float pGlow = (1.0 - smoothstep(0.0, 0.44, pDist));
     pos.z += pGlow * 0.016;
 
     float dy = pos.y - uScanY;
@@ -237,7 +236,7 @@ const WIRE_FRAG = /* glsl */ `
     float enter = smoothstep(0.18, 0.34, uProgress);
     float scanReveal = vScanned * enter;
     // Settle elegantly into fine structural contour lines after 0.65 (never loud cage!)
-    float settled = mix(0.62, 0.28, smoothstep(0.68, 0.90, uProgress));
+    float settled = mix(0.76, 0.60, smoothstep(0.68, 0.90, uProgress));
     // Strongest along real facial contour edges (glasses, nose, brow, jaw, neck)
     float contourWeight = mix(0.48, 1.0, vEdge);
     float vis = max(scanReveal * settled * contourWeight, vScanHit * 0.95);
@@ -289,7 +288,7 @@ export function True3DPortrait({
   const sourceUrl = `${baseUrl}images/portrait/emad-source.jpg`;
   const depthUrl = `${baseUrl}images/portrait/emad-depth.png`;
   const maskUrl = `${baseUrl}images/portrait/emad-mask.png`;
-  const originalUrl = `${baseUrl}images/emad-github-avatar.jpg`;
+
 
   useEffect(() => {
     const el = hostRef.current;
@@ -420,8 +419,8 @@ export function True3DPortrait({
         };
 
         const isMobile = window.innerWidth < 768 || qualityPreset === 'low';
-        // ~50,000+ ultra-fine organic foreground points on desktop; ~15,500 on mobile
-        const ptGrid = isMobile ? 210 : 380;
+        // Use wider sample spacing to keep individual points distinct.
+        const ptGrid = isMobile ? 125 : 190;
         const planeW = 2.04;
         const planeH = 2.04;
         const depthScale = 0.72;
@@ -460,8 +459,8 @@ export function True3DPortrait({
 
         for (let gy = 0; gy < ptGrid; gy++) {
           for (let gx = 0; gx < ptGrid; gx++) {
-            const jx = (hash(gx, gy) - 0.5) * cellStep * 0.76;
-            const jy = (hash(gx + 53, gy + 97) - 0.5) * cellStep * 0.76;
+            const jx = (hash(gx, gy) - 0.5) * cellStep * 0.32;
+            const jy = (hash(gx + 53, gy + 97) - 0.5) * cellStep * 0.32;
             const u = gx * cellStep + jx;
             const v = gy * cellStep + jy;
             const s = sampleUV(u, v);
@@ -492,7 +491,7 @@ export function True3DPortrait({
           blending: THREE.NormalBlending,
           uniforms: {
             uPixelRatio: { value: dpr },
-            uPointSize: { value: isMobile ? 2.15 : 1.78 },
+            uPointSize: { value: isMobile ? 1.45 : 1.35 },
             uProgress: { value: initProg },
             uDepthGain: { value: 0.45 + initProg * 0.55 },
             uScanY: { value: 0.96 },
@@ -509,7 +508,7 @@ export function True3DPortrait({
         disposables.push(ptGeom, ptMat);
 
         // 2. FEATURE-ATTRACTED TRIANGULATED 3D WIREFRAME (with depth-discontinuity pruning!)
-        const wGrid = isMobile ? 36 : 56;
+        const wGrid = isMobile ? 25 : 38;
         const wStep = 1 / (wGrid - 1);
         const verts: Array<ReturnType<typeof sampleUV> | null> = new Array(wGrid * wGrid).fill(null);
 
@@ -712,7 +711,7 @@ export function True3DPortrait({
       {useFallback ? (
         <div className="flex h-full w-full items-center justify-center">
           <img
-            src={originalUrl}
+            src={sourceUrl}
             alt="Emad Abdelhalim Ahmed (Emad Coder)"
             className="h-full w-auto max-w-full rounded-2xl object-contain"
           />

@@ -193,9 +193,9 @@ export function HomePage() {
     if (!el) return;
     const st = ScrollTrigger.create({
       trigger: el,
-      start: 'top 65%',
-      end: 'bottom 45%',
-      scrub: true,
+      start: 'top 80px',
+      end: 'bottom 70%',
+      invalidateOnRefresh: true,
       onUpdate: (self) => {
         identityProgressRef.current = self.progress;
       },
@@ -466,9 +466,9 @@ export function HomePage() {
       <section
         id="ch-identity"
         ref={identityStageRef}
-        className="relative mx-auto min-h-[145vh] max-w-7xl scroll-mt-20 border-t border-[var(--border-subtle)] px-4 sm:px-6 lg:min-h-[190vh]"
+        className="relative mx-auto max-w-7xl scroll-mt-20 border-t border-[var(--border-subtle)] px-4 sm:px-6 lg:min-h-[190vh]"
       >
-        <div className="sticky top-16 flex min-h-[calc(100vh-4rem)] items-center py-12 lg:top-20 lg:min-h-[calc(100vh-5rem)]">
+        <div className="flex items-center py-8 lg:sticky lg:top-20 lg:min-h-[calc(100vh-5rem)] lg:py-12">
         <div className="grid w-full grid-cols-1 items-center gap-12 lg:grid-cols-12">
           <div className="min-w-0 space-y-6 lg:col-span-6">
             <p className={`font-mono-tech text-xs text-[#377DFF] ${isAr ? 'tracking-normal' : 'uppercase tracking-widest'}`}>
@@ -509,7 +509,7 @@ export function HomePage() {
             </Link>
           </div>
 
-          <div className="flex items-center justify-center lg:col-span-6">
+          <div className="row-start-1 flex min-w-0 items-center justify-center lg:col-span-6 lg:row-auto">
             <InteractivePortrait scrollProgressRef={identityProgressRef} size="editorial" />
           </div>
         </div>
