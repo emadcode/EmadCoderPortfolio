@@ -29,7 +29,11 @@ export function AboutPage() {
     if (!el) return;
     const st = ScrollTrigger.create({
       trigger: el,
-      start: 'top top',
+      start: () => {
+        const stage = el.querySelector<HTMLElement>('[data-portrait-stage]');
+        const inset = stage ? parseFloat(getComputedStyle(stage).top) || 0 : 0;
+        return `top ${inset}px`;
+      },
       end: 'bottom bottom',
       scrub: true,
       onUpdate: (self) => {
@@ -78,7 +82,7 @@ export function AboutPage() {
     <div className="mx-auto max-w-7xl space-y-16 px-4 py-12 sm:px-6">
       {/* Scroll-Driven Full-Width Editorial Identity Stage (Zero Public Portrait Controls) */}
       <section ref={stageRef} className="relative min-h-[160vh] lg:min-h-[210vh]">
-        <div className="sticky top-16 flex min-h-[calc(100vh-4rem)] items-center py-8 lg:top-20 lg:min-h-[calc(100vh-5rem)]">
+        <div data-portrait-stage className="sticky top-16 flex min-h-[calc(100vh-4rem)] items-center py-8 lg:top-20 lg:min-h-[calc(100vh-5rem)]">
           <div className="grid w-full items-center gap-10 lg:grid-cols-12 lg:gap-12">
             <div className="space-y-6 lg:col-span-6">
               <p className="font-mono-tech text-xs uppercase tracking-[0.22em] text-[#377DFF]">
