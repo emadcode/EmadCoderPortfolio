@@ -231,8 +231,13 @@ export function validatePCCompatibility(selected: SelectedPCComponents): PCCompa
     }
   }
 
-  // 2. BIOS / Chipset Advisory
-  if (selected.cpu && selected.motherboard?.specs.chipset) {
+  // 2. BIOS / Chipset Advisory (only when CPU and motherboard sockets match)
+  const socketsMatch =
+    Boolean(selected.cpu?.specs.socket) &&
+    Boolean(selected.motherboard?.specs.socket) &&
+    selected.cpu?.specs.socket === selected.motherboard?.specs.socket;
+
+  if (socketsMatch && selected.cpu && selected.motherboard?.specs.chipset) {
     const chipset = selected.motherboard.specs.chipset;
     if (selected.cpu.specs.biosRequiresUpdateChipsets?.includes(chipset)) {
       issues.push({

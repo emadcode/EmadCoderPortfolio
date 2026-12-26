@@ -1,10 +1,12 @@
 import { z } from 'zod';
 import {
   comparePCComponents,
+  recommendBuildByBudgetAndWorkload,
   validatePCCompatibility,
   type ComponentComparisonRow,
   type PCCompatibilityResult,
   type PCComponentSpec,
+  type PCWorkloadId,
 } from './pcCompatibility.js';
 import { PC_BUILD_CATEGORIES, VERIFIED_PC_COMPONENTS, VERIFIED_PROFILE } from './seedData.js';
 
@@ -316,32 +318,62 @@ export function recommendPCBuildForQuery(query: string): EcoPCRecommendation {
   const budgetEgp = parseBudgetEgp(query);
 
   let targetId = 'gaming-1440p';
+  let inferredWorkload: PCWorkloadId | undefined;
 
   if (/(office|study|browsing|مكتب|مذاكرة|دراسة|بسيط)/i.test(q)) {
     targetId = 'essential-office';
+    inferredWorkload = 'programming';
   } else if (/(ai|llm|machine learning|cuda|ذكاء اصطناعي|محلي|vram)/i.test(q)) {
     targetId = 'ai-workstation';
+    inferredWorkload = 'ai';
   } else if (/(video|edit|render|blend|3d|creator|مونتاج|تصميم|ريندر|صناع المحتوى)/i.test(q)) {
     targetId = 'creator-workstation';
+    inferredWorkload = 'video_editing';
   } else if (/(stream|streaming|obs|بث|ستريم)/i.test(q)) {
     targetId = 'creator-workstation';
+    inferredWorkload = 'streaming';
   } else if (/(program|coding|dev|docker|vm|برمجة|تطوير|كود)/i.test(q)) {
     targetId = 'developer-workstation';
+    inferredWorkload = 'programming';
   } else if (/(workstation|محطة عمل)/i.test(q)) {
     targetId = 'developer-workstation';
+    inferredWorkload = 'workstation';
   } else if (/(4k|ultra|flagship|enthusiast|custom loop|ألترا|مخصص)/i.test(q)) {
     targetId = /(custom|loop|water|مخصص)/i.test(q) ? 'ultimate-custom' : 'gaming-4k';
+    inferredWorkload = 'gaming';
   } else if (/(1080p|competitive|esports|fps|فريمات|تنافسي)/i.test(q)) {
     targetId = 'competitive-gaming';
+    inferredWorkload = 'gaming';
   } else if (/(budget|cheap|entry|اقتصادي|ميزانية)/i.test(q)) {
     targetId = 'budget-gaming';
+    inferredWorkload = 'gaming';
   } else if (/(1440p|2k|gaming|لعب|جيمنج|العاب|ألعاب)/i.test(q)) {
     targetId = 'gaming-1440p';
+    inferredWorkload = 'gaming';
+  }
+
+  let budgetNoteEn = '';
+  let budgetNoteAr = '';
+  if (budgetEgp && inferredWorkload) {
+    const budgetMatch = recommendBuildByBudgetAndWorkload(
+      budgetEgp,
+      inferredWorkload,
+      VERIFIED_PC_COMPONENTS,
+      PC_BUILD_CATEGORIES,
+    );
+    // Keep explicit resolution/tier keywords (e.g. 1440p / 4k / AI) if no lower tier exists
+    if (!/(1440p|2k|4k|ultra|custom loop)/i.test(q)) {
+      targetId = budgetMatch.preset.id;
+    }
+    if (!budgetMatch.withinBudget && budgetMatch.preset.id === targetId) {
+      budgetNoteEn = ` Note: closest compatible preset is ~${budgetMatch.deltaEgp.toLocaleString()} EGP above your ${budgetEgp.toLocaleString()} EGP target.`;
+      budgetNoteAr = ` ملاحظة: أقرب تجميعة متوافقة أعلى بحوالي ${budgetMatch.deltaEgp.toLocaleString()} ج.م من ميزانية ${budgetEgp.toLocaleString()} ج.م.`;
+    }
   } else if (budgetEgp) {
-    if (budgetEgp < 45000) targetId = 'essential-office';
-    else if (budgetEgp < 62000) targetId = 'budget-gaming';
-    else if (budgetEgp < 82000) targetId = 'competitive-gaming';
-    else if (budgetEgp < 110000) targetId = 'gaming-1440p';
+    if (budgetEgp < 58000) targetId = 'essential-office';
+    else if (budgetEgp < 72000) targetId = 'budget-gaming';
+    else if (budgetEgp < 92000) targetId = 'competitive-gaming';
+    else if (budgetEgp < 120000) targetId = 'gaming-1440p';
     else targetId = 'gaming-4k';
   }
 
@@ -378,9 +410,9 @@ export function recommendPCBuildForQuery(query: string): EcoPCRecommendation {
     compatibility,
     detectedBudgetEgp: budgetEgp,
     noteEn:
-      `Estimated total: ~${compatibility.estimatedTotalEgp.toLocaleString()} EGP (market estimate only, NOT a live retail price). Compatibility is verified via spec rules; FPS benchmarks are intentionally not fabricated.`,
+      `Estimated total: ~${compatibility.estimatedTotalEgp.toLocaleString()} EGP (market estimate only, NOT a live retail price).${budgetNoteEn} Compatibility is verified via spec rules; FPS benchmarks are intentionally not fabricated.`,
     noteAr:
-      `التكلفة التقديرية: ~${compatibility.estimatedTotalEgp.toLocaleString()} ج.م (تقدير سوقي وليس سعراً فورياً). التوافق محسوب فعلياً بمحرك التحقق الهندسي دون اختلاق معدلات إطارات.`,
+      `التكلفة التقديرية: ~${compatibility.estimatedTotalEgp.toLocaleString()} ج.م (تقدير سوقي وليس سعراً فورياً).${budgetNoteAr} التوافق محسوب فعلياً بمحرك التحقق الهندسي دون اختلاق معدلات إطارات.`,
   };
 }
 
