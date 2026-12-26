@@ -64,8 +64,8 @@ const PART_CAMERA_TARGETS: Record<RigComponentId, { pos: [number, number, number
 const HOTSPOT_LABELS: Array<{ id: RigComponentId; label: string; pos: [number, number, number] }> = [
   { id: 'cooling', label: 'Cooling', pos: [0.06, 0.96, 0.14] },
   { id: 'cpu', label: 'CPU', pos: [-0.12, 0.66, 0.38] },
-  { id: 'ram', label: 'RAM', pos: [0.12, 0.42, -0.34] },
-  { id: 'motherboard', label: 'Motherboard', pos: [-0.24, 0.22, 0.64] },
+  { id: 'ram', label: 'RAM', pos: [0.16, 0.46, -0.44] },
+  { id: 'motherboard', label: 'Motherboard', pos: [-0.36, 0.28, 0.72] },
   { id: 'storage', label: 'NVMe', pos: [0.1, 0.04, 0.1] },
   { id: 'gpu', label: 'GPU', pos: [0.38, -0.22, 0.18] },
   { id: 'psu', label: 'PSU', pos: [0.04, -0.84, 0.58] },
@@ -426,11 +426,11 @@ function HardwareShowroomInner({
 
       <ContactShadows
         position={[0, -1.28, 0]}
-        opacity={isLight ? 0.38 : 0.72}
-        scale={7.0}
-        blur={2.4}
+        opacity={isLight ? 0.34 : 0.42}
+        scale={5.2}
+        blur={3.2}
         far={3.8}
-        color={isLight ? '#334155' : '#000000'}
+        color={isLight ? '#334155' : '#050811'}
       />
 
       <group position={[0, 0, 0]} scale={towerScale}>

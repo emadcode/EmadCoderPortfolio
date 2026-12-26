@@ -494,9 +494,9 @@ export function compareHardwareQuery(
     partB,
     rows: comparePCComponents(partA, partB),
     noteEn:
-      'Verified specification comparison only (Egypt prices are estimates, and FPS benchmarks are intentionally omitted unless backed by official test data).',
+      'Verified specification comparison only (live Amazon.eg prices are shown only when synced from an authorized provider, and FPS benchmarks are intentionally omitted unless backed by official test data).',
     noteAr:
-      'مقارنة مواصفات هندسية مؤكدة فقط (الأسعار في مصر تقديرية، ولا نختلق معدلات FPS بدون بيانات اختبار رسمية).',
+      'مقارنة مواصفات هندسية مؤكدة فقط (أسعار أمازون مصر المباشرة تُعرض فقط عند توفر مزود معتمد، ولا نختلق معدلات FPS بدون بيانات اختبار رسمية).',
   };
 }
 

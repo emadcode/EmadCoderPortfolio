@@ -328,7 +328,7 @@ export function validatePCCompatibility(selected: SelectedPCComponents): PCCompa
         code: 'BIOS_ADVISORY',
         severity: 'warning',
         messageEn: `Verify BIOS revision on ${chipset} chipset: ${selected.cpu.specs.biosNote}`,
-        messageAr: `يرجى التحقق من إصدار الـ BIOS للوحة (${chipset}): ${selected.cpu.specs.biosNote}`,
+        messageAr: `يرجى التحقق من تحديث إصدار الـ BIOS للوحة (${chipset}) لضمان دعم المعالج واستقرار الذاكرة قبل التركيب.`,
       });
     }
   }

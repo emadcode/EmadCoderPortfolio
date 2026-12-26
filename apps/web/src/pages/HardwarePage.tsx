@@ -658,8 +658,10 @@ export function HardwarePage() {
                 );
               })}
             </div>
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--text-secondary)]">
+            <label htmlFor="hw-prefer-upgrade" className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--text-secondary)]">
               <input
+                id="hw-prefer-upgrade"
+                name="preferUpgradePath"
                 type="checkbox"
                 checked={preferUpgradePath}
                 onChange={(e) => setPreferUpgradePath(e.target.checked)}
@@ -934,7 +936,7 @@ export function HardwarePage() {
                         </p>
                       )}
                     </div>
-                    {slot.rigPart && (
+                    {!classicMode && canUse3D && slot.rigPart && (
                       <button
                         type="button"
                         aria-label={`Inspect ${slot.labelEn} in 3D`}

@@ -498,33 +498,35 @@ export function HomePage() {
               />
             )}
 
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 font-mono-tech text-[10px] text-[var(--text-muted)]">
-              <span>
-                {heroModel === 'mask'
-                  ? isAr
-                    ? 'حرّك المؤشر للتتبع · انقر للتفاعل'
-                    : 'Move pointer to track · Click for reaction'
-                  : selectedStratum
-                    ? isAr ? STRATUM_INFO[selectedStratum].ar : STRATUM_INFO[selectedStratum].en
-                    : isAr ? 'نواة السيليكون التفاعلية' : 'Interactive Silicon Core'}
-              </span>
-              {heroModel === 'mask' && (
+            {!classicMode && canRenderHero3D && (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 font-mono-tech text-[10px] text-[var(--text-muted)] lg:pr-24">
                 <span>
-                  {isAr ? 'نموذج ثلاثي الأبعاد: ' : '3D model: '}
-                  <bdi dir="ltr">
-                    <a
-                      href="https://sketchfab.com/3d-models/spider-man-spider-man-no-way-home-2cb11e591cc44357bffc6e23931a78e2"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="underline hover:text-[var(--accent-text)]"
-                    >
-                      Spiderware
-                    </a>{' '}
-                    (CC-BY-4.0)
-                  </bdi>
+                  {heroModel === 'mask'
+                    ? isAr
+                      ? 'حرّك المؤشر للتتبع · انقر للتفاعل'
+                      : 'Move pointer to track · Click for reaction'
+                    : selectedStratum
+                      ? isAr ? STRATUM_INFO[selectedStratum].ar : STRATUM_INFO[selectedStratum].en
+                      : isAr ? 'نواة السيليكون التفاعلية' : 'Interactive Silicon Core'}
                 </span>
-              )}
-            </div>
+                {heroModel === 'mask' && (
+                  <span>
+                    {isAr ? 'نموذج ثلاثي الأبعاد: ' : '3D model: '}
+                    <bdi dir="ltr">
+                      <a
+                        href="https://sketchfab.com/3d-models/spider-man-spider-man-no-way-home-2cb11e591cc44357bffc6e23931a78e2"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline hover:text-[var(--accent-text)]"
+                      >
+                        Spiderware
+                      </a>{' '}
+                      (CC-BY-4.0)
+                    </bdi>
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </section>

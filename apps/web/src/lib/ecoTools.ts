@@ -254,10 +254,17 @@ export function runLocalVerifiedEcoQuery(query: string, language: 'en' | 'ar'): 
         : isAr
           ? '✓ لا توجد تعارضات توافق مكتشفة.'
           : '✓ Zero compatibility conflicts detected.';
+    const statusLabelAr: Record<string, string> = {
+      verified: 'تم التحقق',
+      warnings: 'مع تنبيهات',
+      incompatible: 'غير متوافق',
+      incomplete: 'غير مكتمل',
+    };
+    const localizedStatusAr = statusLabelAr[compat.verificationStatus] ?? compat.verificationStatus;
     return {
       mode: 'local_verified_tools',
       reply: isAr
-        ? `مراجعة تجميعتك الحالية (${compat.verificationStatus}):\n${keyList}\n\nالطاقة المقدّرة: ~${compat.estimatedTdpWatts}W | مزود الطاقة الموصى به: ${compat.recommendedPsuWatts}W\n${issuesText}\n\n${compat.pricingAvailable ? `الإجمالي المتاح: ${compat.estimatedTotalEgp.toLocaleString()} ج.م` : 'أسعار Amazon.eg المباشرة غير متاحة حالياً — لم يتم اختلاق أي سعر.'}`
+        ? `مراجعة تجميعتك الحالية (${localizedStatusAr}):\n${keyList}\n\nالطاقة المقدّرة: ~${compat.estimatedTdpWatts}W | مزود الطاقة الموصى به: ${compat.recommendedPsuWatts}W\n${issuesText}\n\n${compat.pricingAvailable ? `الإجمالي المتاح: ${compat.estimatedTotalEgp.toLocaleString()} ج.م` : 'أسعار Amazon.eg المباشرة غير متاحة حالياً — لم يتم اختلاق أي سعر.'}`
         : `Active Build Review (${compat.verificationStatus}):\n${keyList}\n\nEstimated Load: ~${compat.estimatedTdpWatts}W | Recommended PSU: ${compat.recommendedPsuWatts}W\n${issuesText}\n\n${compat.pricingAvailable ? `Total available price: ${compat.estimatedTotalEgp.toLocaleString()} EGP` : 'Live Amazon.eg pricing is currently unavailable — no fabricated prices shown.'}`,
       actions: [{ type: 'navigate_to', target: 'hardware', labelEn: 'Edit in PC Builder', labelAr: 'تعديل في المُجمّع' }],
     };
