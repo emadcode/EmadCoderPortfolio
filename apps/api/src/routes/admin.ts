@@ -328,6 +328,113 @@ adminRoutes.delete('/projects/:slug', requireAdmin, async (c) => {
   return c.json({ ok: true });
 });
 
+adminRoutes.get('/hardware', requireAdmin, async (c) => {
+  const rows = await c.env.DB.prepare(
+    'SELECT * FROM pc_components ORDER BY category ASC, display_order ASC',
+  ).all<Record<string, unknown>>();
+  const components = (rows.results ?? []).map((row) => {
+    const rawSpecs = JSON.parse(String(row.specs_json || '{}')) as Record<string, unknown>;
+    const { estimatedPriceEgp, priceType, priceUpdatedNote, image, ...specs } = rawSpecs;
+    return {
+      id: String(row.id),
+      category: String(row.category),
+      name: String(row.name),
+      brand: String(row.brand),
+      descriptionEn: String(row.description_en),
+      descriptionAr: String(row.description_ar),
+      status: String(row.status),
+      estimatedPriceEgp: typeof estimatedPriceEgp === 'number' ? estimatedPriceEgp : undefined,
+      priceType: priceType === 'live_egp' || priceType === 'estimated_egp' ? priceType : 'estimated_egp',
+      priceUpdatedNote: typeof priceUpdatedNote === 'string' ? priceUpdatedNote : undefined,
+      image: typeof image === 'string' ? image : undefined,
+      specs,
+    };
+  });
+  return c.json({ ok: true, components });
+});
+
+adminRoutes.post('/hardware', requireAdmin, async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as {
+    id?: string;
+    category?: string;
+    name?: string;
+    brand?: string;
+    descriptionEn?: string;
+    descriptionAr?: string;
+    estimatedPriceEgp?: number;
+    priceType?: 'estimated_egp' | 'live_egp';
+    priceUpdatedNote?: string;
+    image?: string;
+    specs?: Record<string, unknown>;
+    status?: 'published' | 'draft';
+    displayOrder?: number;
+  };
+  const validCategories = new Set([
+    'cpu', 'motherboard', 'gpu', 'ram', 'storage', 'hdd', 'psu', 'case', 'cooling', 'fans', 'accessory',
+  ]);
+  if (
+    !body.id ||
+    !/^[a-z0-9_-]{2,64}$/i.test(body.id) ||
+    !body.category ||
+    !validCategories.has(body.category) ||
+    !body.name ||
+    !body.brand
+  ) {
+    return c.json(
+      { ok: false, error: 'VALIDATION_ERROR', message: 'Valid id, category, name, and brand are required.' },
+      400,
+    );
+  }
+  const mergedSpecs: Record<string, unknown> = {
+    ...(body.specs ?? {}),
+    ...(typeof body.estimatedPriceEgp === 'number' && Number.isFinite(body.estimatedPriceEgp)
+      ? { estimatedPriceEgp: Math.max(0, Math.round(body.estimatedPriceEgp)) }
+      : {}),
+    priceType: body.priceType === 'live_egp' ? 'live_egp' : 'estimated_egp',
+    ...(body.priceUpdatedNote ? { priceUpdatedNote: body.priceUpdatedNote.slice(0, 160) } : {}),
+    ...(body.image ? { image: body.image.slice(0, 260) } : {}),
+  };
+
+  await c.env.DB.prepare(
+    `INSERT INTO pc_components (id, category, name, brand, description_en, description_ar, specs_json, status, display_order)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET
+       category = excluded.category,
+       name = excluded.name,
+       brand = excluded.brand,
+       description_en = excluded.description_en,
+       description_ar = excluded.description_ar,
+       specs_json = excluded.specs_json,
+       status = excluded.status,
+       display_order = excluded.display_order`,
+  )
+    .bind(
+      body.id,
+      body.category,
+      body.name.trim().slice(0, 160),
+      body.brand.trim().slice(0, 100),
+      (body.descriptionEn ?? '').trim().slice(0, 500),
+      (body.descriptionAr ?? '').trim().slice(0, 500),
+      JSON.stringify(mergedSpecs),
+      body.status === 'draft' ? 'draft' : 'published',
+      typeof body.displayOrder === 'number' ? body.displayOrder : 50,
+    )
+    .run();
+
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'upsert_hardware', 'pc_component', body.id, {
+    category: body.category,
+    estimatedPriceEgp: mergedSpecs.estimatedPriceEgp,
+  });
+  return c.json({ ok: true, id: body.id }, 201);
+});
+
+adminRoutes.delete('/hardware/:id', requireAdmin, async (c) => {
+  const id = c.req.param('id');
+  await c.env.DB.prepare('DELETE FROM pc_components WHERE id = ?').bind(id).run();
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'delete_hardware', 'pc_component', id);
+  return c.json({ ok: true });
+});
+
 adminRoutes.post('/skills', requireAdmin, async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as {
     slug?: string;

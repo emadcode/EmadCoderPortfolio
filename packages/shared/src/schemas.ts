@@ -53,9 +53,11 @@ export const PCBuildRequestSchema = z.object({
     gpuId: z.string().min(1),
     ramId: z.string().min(1),
     storageId: z.string().min(1),
+    hddId: z.string().optional(),
     psuId: z.string().min(1),
     caseId: z.string().min(1),
     coolingId: z.string().min(1),
+    fansId: z.string().optional(),
   }),
   requestBuildQuote: z.boolean().optional().default(false),
 });

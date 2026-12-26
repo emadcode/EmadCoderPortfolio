@@ -261,6 +261,41 @@ describe('EmadCoder Portfolio API v1', () => {
       env,
     );
     expect(withCsrf.status).toBe(201);
+
+    const hwUpsert = await app.request(
+      '/api/v1/admin/hardware',
+      {
+        method: 'POST',
+        headers: {
+          Cookie: cookie,
+          'X-CSRF-Token': loginData.csrfToken,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          id: 'gpu-test-4070',
+          category: 'gpu',
+          name: 'Test RTX 4070',
+          brand: 'NVIDIA',
+          estimatedPriceEgp: 34000,
+          priceType: 'estimated_egp',
+          specs: { tdpWatts: 200, lengthMm: 290, vramGb: 12 },
+        }),
+      },
+      env,
+    );
+    expect(hwUpsert.status).toBe(201);
+
+    const hwList = await app.request('/api/v1/admin/hardware', { headers: { Cookie: cookie } }, env);
+    expect(hwList.status).toBe(200);
+    const hwListJson = (await hwList.json()) as { components: Array<{ id: string; estimatedPriceEgp?: number }> };
+    expect(hwListJson.components.some((c) => c.id === 'gpu-test-4070' && c.estimatedPriceEgp === 34000)).toBe(true);
+
+    const hwDel = await app.request(
+      '/api/v1/admin/hardware/gpu-test-4070',
+      { method: 'DELETE', headers: { Cookie: cookie, 'X-CSRF-Token': loginData.csrfToken } },
+      env,
+    );
+    expect(hwDel.status).toBe(200);
   });
 
   it('serves honest E.C.O config, SSE stream, 503 realtime-session, and admin settings CRUD', async () => {

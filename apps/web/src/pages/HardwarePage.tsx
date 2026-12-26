@@ -1,197 +1,143 @@
 import {
   PC_BUILD_CATEGORIES,
   RGB_PRESETS,
+  VERIFIED_PC_COMPONENTS,
+  decodeBuildFromQuery,
+  encodeBuildToQuery,
+  recommendBuildByBudgetAndWorkload,
   validatePCCompatibility,
+  type PCComponentCategory,
   type PCComponentSpec,
+  type PCWorkloadId,
 } from '@emadcoder/shared';
 import { useQuery } from '@tanstack/react-query';
 import {
   AlertTriangle,
-  Camera,
+  Bookmark,
+  Check,
   CheckCircle2,
+  Copy,
   Cpu,
   Download,
-  Eye,
+  GitCompare,
+  HelpCircle,
   Layers,
-  Lightbulb,
   RotateCcw,
+  Search,
   Share2,
+  SlidersHorizontal,
   Sparkles,
+  Trash2,
+  X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
-import {
-  HardwareShowroomScene,
-  type CameraPresetId,
-  type RigComponentId,
-} from '../components/three/HardwareShowroomScene.js';
-import { SceneContainer } from '../components/three/SceneContainer.js';
-import { apiFetch, fetchPCComponentsWithFallback } from '../lib/api.js';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { SplitHeading } from '../components/SplitHeading.js';
+import type { CameraPresetId, RigComponentId } from '../components/three/HardwareShowroomScene.js';
+import { apiFetch, fetchPCComponentsWithFallback, hasLiveBackend } from '../lib/api.js';
+import { isWeakDevice, isWebGLAvailable } from '../lib/webgl.js';
 import { useAppStore } from '../store/useAppStore.js';
 
-const CATEGORIES: Array<{ key: PCComponentSpec['category']; labelEn: string; labelAr: string }> = [
-  { key: 'cpu', labelEn: 'Processor (CPU)', labelAr: 'المعالج' },
-  { key: 'motherboard', labelEn: 'Motherboard', labelAr: 'اللوحة الأم' },
-  { key: 'gpu', labelEn: 'Graphics Card (GPU)', labelAr: 'كرت الشاشة' },
-  { key: 'ram', labelEn: 'Memory (RAM)', labelAr: 'الذاكرة العشوائية' },
-  { key: 'storage', labelEn: 'Storage (NVMe / SATA)', labelAr: 'التخزين' },
-  { key: 'psu', labelEn: 'Power Supply (PSU)', labelAr: 'مزود الطاقة' },
-  { key: 'case', labelEn: 'Case', labelAr: 'الصندوق' },
-  { key: 'cooling', labelEn: 'Cooling', labelAr: 'التبريد' },
-  { key: 'accessory', labelEn: 'Monitor / Accessories', labelAr: 'الشاشة والملحقات' },
+const LazyHardware3DShowroom = lazy(() => import('../components/three/Hardware3DShowroom.js'));
+
+const SAVED_BUILDS_KEY = 'emadcoder_saved_pc_builds_v1';
+
+interface SavedBuildRecord {
+  id: string;
+  name: string;
+  workload: PCWorkloadId;
+  createdAt: string;
+  selection: Record<PCComponentCategory, string>;
+}
+
+const SLOTS: Array<{ key: PCComponentCategory; labelEn: string; labelAr: string; defaultImg: string }> = [
+  { key: 'cpu', labelEn: 'Processor (CPU)', labelAr: 'المعالج (CPU)', defaultImg: 'images/hardware/parts/cpu.jpg' },
+  { key: 'motherboard', labelEn: 'Motherboard', labelAr: 'اللوحة الأم', defaultImg: 'images/hardware/parts/motherboard.jpg' },
+  { key: 'gpu', labelEn: 'Graphics Card (GPU)', labelAr: 'كرت الشاشة (GPU)', defaultImg: 'images/hardware/parts/gpu.jpg' },
+  { key: 'ram', labelEn: 'Memory (RAM)', labelAr: 'الذاكرة العشوائية (RAM)', defaultImg: 'images/hardware/parts/ram.jpg' },
+  { key: 'storage', labelEn: 'Primary SSD (NVMe / SATA)', labelAr: 'التخزين الأساسي (SSD)', defaultImg: 'images/hardware/parts/ssd.jpg' },
+  { key: 'hdd', labelEn: 'Secondary HDD (Optional)', labelAr: 'قرص إضافي (HDD)', defaultImg: 'images/hardware/parts/ssd.jpg' },
+  { key: 'psu', labelEn: 'Power Supply (PSU)', labelAr: 'مزود الطاقة (PSU)', defaultImg: 'images/hardware/parts/psu.jpg' },
+  { key: 'cooling', labelEn: 'CPU Cooling', labelAr: 'تبريد المعالج', defaultImg: 'images/hardware/parts/cooling.jpg' },
+  { key: 'case', labelEn: 'PC Case', labelAr: 'الصندوق (Case)', defaultImg: 'images/hardware/parts/case.jpg' },
+  { key: 'fans', labelEn: 'Case Fans (Optional)', labelAr: 'مراوح الصندوق', defaultImg: 'images/hardware/parts/cooling.jpg' },
+  { key: 'accessory', labelEn: 'Monitor / Display', labelAr: 'الشاشة / الملحقات', defaultImg: 'images/hardware/builds/gaming-1440p.jpg' },
 ];
 
-const PART_PHOTOS: Record<RigComponentId, string> = {
-  gpu: 'images/hardware/parts/gpu.jpg',
-  motherboard: 'images/hardware/parts/motherboard.jpg',
-  cpu: 'images/hardware/parts/cpu.jpg',
-  ram: 'images/hardware/parts/ram.jpg',
-  cooling: 'images/hardware/parts/cooling.jpg',
-  storage: 'images/hardware/parts/ssd.jpg',
-  psu: 'images/hardware/parts/psu.jpg',
-  case: 'images/hardware/parts/case.jpg',
-};
-
-const PART_LABELS: Record<RigComponentId, { en: string; ar: string; roleEn: string; roleAr: string }> = {
-  case: {
-    en: 'Chassis / Airflow',
-    ar: 'الصندوق والتهوية',
-    roleEn: 'Houses all hardware, channels front-to-rear airflow, and frames components behind tempered glass.',
-    roleAr: 'يحتوي جميع القطع، ويوجه تدفق الهواء من الأمام للخلف مع لوح زجاجي جانبي.',
-  },
-  motherboard: {
-    en: 'Motherboard',
-    ar: 'اللوحة الأم',
-    roleEn: 'Connects CPU, RAM, GPU, storage, power delivery (VRMs), and rear I/O into one unified platform.',
-    roleAr: 'تربط المعالج والرام وكرت الشاشة والتخزين ووحدات الطاقة والمنافذ في منصة واحدة.',
-  },
-  cpu: {
-    en: 'Processor (CPU)',
-    ar: 'المعالج المركزي',
-    roleEn: 'Executes OS logic, compilation, multitasking, and game simulation threads.',
-    roleAr: 'ينفّذ عمليات النظام والبرمجة وتعدد المهام ومحاكاة الألعاب.',
-  },
-  gpu: {
-    en: 'Graphics Card (GPU)',
-    ar: 'كرت الشاشة',
-    roleEn: 'Handles 3D rendering, high-refresh gaming, video encoding, and local AI/CUDA acceleration.',
-    roleAr: 'يتولى الرسوميات ثلاثية الأبعاد، الألعاب عالية الدقة، المونتاج، وتسريع الذكاء الاصطناعي.',
-  },
-  ram: {
-    en: 'Memory (RAM)',
-    ar: 'الذاكرة العشوائية',
-    roleEn: 'Provides high-bandwidth active working memory for apps, VMs, browsers, and game assets.',
-    roleAr: 'توفر ذاكرة سريعة للبرامج والأنظمة الافتراضية والتطبيقات المفتوحة.',
-  },
-  storage: {
-    en: 'NVMe / SATA Storage',
-    ar: 'التخزين السريع',
-    roleEn: 'Stores operating system, projects, datasets, and games with rapid Gen4 NVMe throughput.',
-    roleAr: 'يخزن نظام التشغيل والمشاريع والألعاب بسرعة قراءة وكتابة عالية.',
-  },
-  cooling: {
-    en: 'CPU Cooling',
-    ar: 'تبريد المعالج',
-    roleEn: 'Dissipates thermal load quietly using heatpipes or liquid radiators to prevent throttling.',
-    roleAr: 'يشتت الحرارة بهدوء باستخدام المبردات الهوائية أو المائية لمنع هبوط الأداء.',
-  },
-  psu: {
-    en: 'Power Supply (PSU)',
-    ar: 'مزود الطاقة',
-    roleEn: 'Delivers clean, regulated wattage with headroom and native PCIe/12VHPWR cables.',
-    roleAr: 'يوفر طاقة مستقرة مع هامش أمان وكابلات أصلية لكرت الشاشة واللوحة الأم.',
-  },
-};
-
-const CAMERA_BUTTONS: Array<{ id: Exclude<CameraPresetId, 'closeup'>; labelEn: string; labelAr: string }> = [
-  { id: 'hero', labelEn: '3/4 View', labelAr: 'منظور ثلاثي' },
-  { id: 'front', labelEn: 'Front', labelAr: 'أمامي' },
-  { id: 'side', labelEn: 'Internal', labelAr: 'داخلي' },
-  { id: 'rear', labelEn: 'Rear', labelAr: 'خلفي' },
-  { id: 'top', labelEn: 'Top', labelAr: 'علوي' },
+const WORKLOADS: Array<{ id: PCWorkloadId; labelEn: string; labelAr: string }> = [
+  { id: 'gaming', labelEn: 'Gaming', labelAr: 'ألعاب' },
+  { id: 'workstation', labelEn: 'Workstation', labelAr: 'محطة عمل' },
+  { id: 'programming', labelEn: 'Programming', labelAr: 'برمجة' },
+  { id: 'ai', labelEn: 'AI / Local LLM', labelAr: 'ذكاء اصطناعي' },
+  { id: 'streaming', labelEn: 'Streaming', labelAr: 'بث مباشر' },
+  { id: 'video_editing', labelEn: 'Video Editing', labelAr: 'مونتاج' },
 ];
+
+const BUDGET_STEPS = [45000, 65000, 90000, 125000, 180000];
+
+const DEFAULT_SELECTION: Record<PCComponentCategory, string> = {
+  cpu: 'cpu-r7-7800x3d',
+  motherboard: 'mb-b650-tomahawk',
+  gpu: 'gpu-rtx-4070-super',
+  ram: 'ram-32gb-ddr5',
+  storage: 'ssd-2tb-nvme',
+  hdd: 'hdd-none',
+  psu: 'psu-850w-gold',
+  case: 'case-airflow-atx',
+  cooling: 'cool-240-aio',
+  fans: 'fans-included',
+  accessory: 'acc-1440p-180',
+};
+
+function formatEgp(amount: number | undefined, isAr: boolean): string {
+  if (typeof amount !== 'number' || !Number.isFinite(amount)) {
+    return isAr ? 'غير متاح' : 'N/A';
+  }
+  if (amount === 0) return isAr ? 'مجاني / مرفق' : 'Included';
+  return `${amount.toLocaleString('en-US')} ${isAr ? 'ج.م' : 'EGP'}`;
+}
+
+function summarizeSpecs(comp: PCComponentSpec): string {
+  const bits: string[] = [];
+  if (comp.specs.socket) bits.push(comp.specs.socket);
+  if (comp.specs.chipset) bits.push(comp.specs.chipset);
+  if (comp.specs.cores) bits.push(`${comp.specs.cores}C`);
+  if (comp.specs.ramType) bits.push(comp.specs.ramType);
+  if (comp.specs.vramGb) bits.push(`${comp.specs.vramGb}GB VRAM`);
+  if (comp.specs.lengthMm) bits.push(`${comp.specs.lengthMm}mm`);
+  if (comp.specs.tdpWatts) bits.push(`${comp.specs.tdpWatts}W TDP`);
+  if (comp.specs.wattage) bits.push(`${comp.specs.wattage}W`);
+  if (comp.specs.formFactor) bits.push(comp.specs.formFactor);
+  if (comp.specs.interface) bits.push(comp.specs.interface);
+  if (comp.specs.radiatorMm) bits.push(`${comp.specs.radiatorMm}mm AIO`);
+  if (comp.specs.coolerHeightMm) bits.push(`${comp.specs.coolerHeightMm}mm Air`);
+  if (comp.specs.fanCount) bits.push(`${comp.specs.fanCount}× ${comp.specs.fanSizeMm ?? 120}mm`);
+  return bits.join(' · ');
+}
+
+function loadSavedBuilds(): SavedBuildRecord[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(SAVED_BUILDS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 export function HardwarePage() {
-  const { language, theme, pendingPcSelection, setPendingPcSelection } = useAppStore();
+  const { language, classicMode, pendingPcSelection, setPendingPcSelection } = useAppStore();
   const isAr = language === 'ar';
-  const isLight = theme === 'light';
   const baseUrl = import.meta.env.BASE_URL;
-  const [ecoBanner, setEcoBanner] = useState<string | null>(null);
-
-  const [activePresetId, setActivePresetId] = useState<string>('gaming-1440p');
-  const [exploded, setExploded] = useState(false);
-  const [glassRemoved, setGlassRemoved] = useState(true);
-  const [showHotspots, setShowHotspots] = useState(true);
-  const [selectedPart, setSelectedPart] = useState<RigComponentId>('gpu');
-  const [cameraPreset, setCameraPreset] = useState<CameraPresetId>('hero');
-
-  // RGB Studio State
-  const [rgbPresetId, setRgbPresetId] = useState<string>('arctic-white');
-  const [rgbColor, setRgbColor] = useState('#E2E8F0');
-  const [rgbMode, setRgbMode] = useState<'static' | 'breathing' | 'off'>('static');
-  const [rgbBrightness, setRgbBrightness] = useState(0.85);
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const { data } = useQuery({ queryKey: ['pc-components'], queryFn: fetchPCComponentsWithFallback });
-  const components = data?.components ?? [];
-
-  const [selection, setSelection] = useState<Record<PCComponentSpec['category'], string>>({
-    cpu: 'cpu-r7-7800x3d',
-    motherboard: 'mb-b650-tomahawk',
-    gpu: 'gpu-rtx-4070-super',
-    ram: 'ram-32gb-ddr5',
-    storage: 'ssd-2tb-nvme',
-    hdd: 'hdd-none',
-    psu: 'psu-850w-gold',
-    case: 'case-airflow-atx',
-    cooling: 'cool-240-aio',
-    fans: 'fans-included',
-    accessory: 'acc-1440p-180',
-  });
-
-  const [shareCode, setShareCode] = useState<string | null>(null);
-  const [quoteOpen, setQuoteOpen] = useState(false);
-  const [reqName, setReqName] = useState('');
-  const [reqEmail, setReqEmail] = useState('');
-  const [reqNotes, setReqNotes] = useState('');
-  const [submitMsg, setSubmitMsg] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (components.length === 0) return;
-    setSelection((prev) => {
-      const next = { ...prev };
-      for (const cat of CATEGORIES) {
-        const list = components.filter((c) => c.category === cat.key);
-        if (list.length > 0 && !list.some((c) => c.id === next[cat.key])) {
-          next[cat.key] = list[0].id;
-        }
-      }
-      return next;
-    });
-  }, [components]);
-
-  useEffect(() => {
-    if (!pendingPcSelection) return;
-    setActivePresetId(pendingPcSelection.presetId);
-    setSelection((prev) => ({
-      ...prev,
-      ...(pendingPcSelection.selection as Partial<Record<PCComponentSpec['category'], string>>),
-    }));
-    const preset = PC_BUILD_CATEGORIES.find((p) => p.id === pendingPcSelection.presetId);
-    if (preset) {
-      const rgb = RGB_PRESETS.find((r) => r.id === preset.defaultRgbPreset);
-      if (rgb) {
-        setRgbPresetId(rgb.id);
-        setRgbColor(rgb.color);
-        setRgbMode(rgb.mode);
-        setRgbBrightness(rgb.brightness);
-      }
-    }
-    setEcoBanner(
-      isAr
-        ? `تم تحميل تجميعة E.C.O: ${pendingPcSelection.titleAr}`
-        : `Loaded E.C.O suggested build: ${pendingPcSelection.titleEn}`,
-    );
-    setPendingPcSelection(null);
-  }, [pendingPcSelection, setPendingPcSelection, isAr]);
+  const components = useMemo<PCComponentSpec[]>(
+    () => (data?.components && data.components.length > 0 ? data.components : VERIFIED_PC_COMPONENTS),
+    [data],
+  );
 
   const byId = useMemo(() => {
     const map = new Map<string, PCComponentSpec>();
@@ -199,604 +145,952 @@ export function HardwarePage() {
     return map;
   }, [components]);
 
-  const activeBuild = useMemo(
+  const [selection, setSelection] = useState<Record<PCComponentCategory, string>>(DEFAULT_SELECTION);
+  const [activePresetId, setActivePresetId] = useState<string>('gaming-1440p');
+  const [workload, setWorkload] = useState<PCWorkloadId>('gaming');
+  const [budgetEgp, setBudgetEgp] = useState<number>(90000);
+  const [banner, setBanner] = useState<string | null>(null);
+
+  // Picker drawer state
+  const [pickerSlot, setPickerSlot] = useState<PCComponentCategory | null>(null);
+  const [pickerQuery, setPickerQuery] = useState('');
+  const [compatibleOnly, setCompatibleOnly] = useState(false);
+
+  // Saved & compare state
+  const [savedBuilds, setSavedBuilds] = useState<SavedBuildRecord[]>(() => loadSavedBuilds());
+  const [buildNameInput, setBuildNameInput] = useState('');
+  const [compareTargetId, setCompareTargetId] = useState<string>('budget-gaming');
+  const [showCompare, setShowCompare] = useState(false);
+  const [copiedState, setCopiedState] = useState<'link' | 'md' | null>(null);
+
+  // Optional lazy-loaded 3D preview
+  const [show3D, setShow3D] = useState(false);
+  const [canUse3D] = useState(() => isWebGLAvailable() && !isWeakDevice());
+  const [exploded, setExploded] = useState(false);
+  const [glassRemoved, setGlassRemoved] = useState(true);
+  const [showHotspots, setShowHotspots] = useState(true);
+  const [selectedPart, setSelectedPart] = useState<RigComponentId>('gpu');
+  const [cameraPreset] = useState<CameraPresetId>('hero');
+
+  // Hydrate from URL ?build=... once on load
+  useEffect(() => {
+    const encoded = searchParams.get('build');
+    if (!encoded) return;
+    const decoded = decodeBuildFromQuery(encoded);
+    if (Object.keys(decoded).length > 0) {
+      setSelection((prev) => ({ ...prev, ...decoded }));
+      setBanner(isAr ? 'تم تحميل التجميعة من رابط المشاركة.' : 'Loaded shared PC build from URL.');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Hydrate from E.C.O pending recommendation
+  useEffect(() => {
+    if (!pendingPcSelection) return;
+    setActivePresetId(pendingPcSelection.presetId);
+    setSelection((prev) => ({
+      ...prev,
+      ...(pendingPcSelection.selection as Partial<Record<PCComponentCategory, string>>),
+    }));
+    setBanner(
+      isAr
+        ? `تم تحميل اقتراح E.C.O: ${pendingPcSelection.titleAr}`
+        : `Loaded E.C.O recommendation: ${pendingPcSelection.titleEn}`,
+    );
+    setPendingPcSelection(null);
+  }, [pendingPcSelection, setPendingPcSelection, isAr]);
+
+  // Persist saved builds in localStorage
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SAVED_BUILDS_KEY, JSON.stringify(savedBuilds));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [savedBuilds]);
+
+  const toSelectedObjects = (sel: Record<PCComponentCategory, string>) => ({
+    cpu: byId.get(sel.cpu),
+    motherboard: byId.get(sel.motherboard),
+    gpu: byId.get(sel.gpu),
+    ram: byId.get(sel.ram),
+    storage: byId.get(sel.storage),
+    hdd: sel.hdd ? byId.get(sel.hdd) : undefined,
+    psu: byId.get(sel.psu),
+    case: byId.get(sel.case),
+    cooling: byId.get(sel.cooling),
+    fans: sel.fans ? byId.get(sel.fans) : undefined,
+    accessory: byId.get(sel.accessory),
+  });
+
+  const compatibility = useMemo(() => validatePCCompatibility(toSelectedObjects(selection)), [byId, selection]);
+
+  const activePreset = useMemo(
     () => PC_BUILD_CATEGORIES.find((p) => p.id === activePresetId) ?? PC_BUILD_CATEGORIES[3],
     [activePresetId],
   );
+  const rgbPreset = RGB_PRESETS.find((r) => r.id === activePreset.defaultRgbPreset) ?? RGB_PRESETS[1];
 
-  const compatibility = useMemo(
-    () =>
-      validatePCCompatibility({
-        cpu: byId.get(selection.cpu),
-        motherboard: byId.get(selection.motherboard),
-        gpu: byId.get(selection.gpu),
-        ram: byId.get(selection.ram),
-        storage: byId.get(selection.storage),
-        psu: byId.get(selection.psu),
-        case: byId.get(selection.case),
-        cooling: byId.get(selection.cooling),
-        accessory: byId.get(selection.accessory),
-      }),
-    [byId, selection],
-  );
-
-  // Synchronized 3D model variants driven by the selected components
-  const gpuVariant: 'fe' | 'trio' = selection.gpu.includes('4060') || selection.gpu.includes('4090')
-    ? activeBuild.gpuModelVariant
-    : 'trio';
-  const coolerVariant: 'air' | 'aio' = selection.cooling.includes('air') ? 'air' : 'aio';
-
-  const applyRgbPreset = (presetId: string) => {
-    const p = RGB_PRESETS.find((x) => x.id === presetId);
-    if (!p) return;
-    setRgbPresetId(p.id);
-    setRgbColor(p.color);
-    setRgbMode(p.mode);
-    setRgbBrightness(p.brightness);
+  const handleApplyRecommendation = () => {
+    const rec = recommendBuildByBudgetAndWorkload(budgetEgp, workload, components, PC_BUILD_CATEGORIES);
+    setActivePresetId(rec.preset.id);
+    setSelection({
+      ...DEFAULT_SELECTION,
+      ...rec.preset.selection,
+      hdd: rec.preset.selection.hdd ?? 'hdd-none',
+      fans: rec.preset.selection.fans ?? 'fans-included',
+    });
+    setBanner(
+      isAr
+        ? `تم اقتراح "${rec.preset.titleAr}" (~${rec.totalEgp.toLocaleString('en-US')} ج.م تقديرية${rec.withinBudget ? ' — ضمن الميزانية' : ' — أقرب خيار متوافق للميزانية'}).`
+        : `Loaded "${rec.preset.titleEn}" (~${rec.totalEgp.toLocaleString('en-US')} EGP estimated${rec.withinBudget ? ' — within budget' : ' — closest compatible match'}).`,
+    );
   };
 
-  const selectBuild = (presetId: string, scrollTarget: 'showroom' | 'builder') => {
+  const handleLoadPreset = (presetId: string) => {
     const preset = PC_BUILD_CATEGORIES.find((p) => p.id === presetId);
     if (!preset) return;
     setActivePresetId(presetId);
     setSelection({
+      ...DEFAULT_SELECTION,
       ...preset.selection,
       hdd: preset.selection.hdd ?? 'hdd-none',
       fans: preset.selection.fans ?? 'fans-included',
     });
-    applyRgbPreset(preset.defaultRgbPreset);
-    setCameraPreset('hero');
-    document.getElementById(scrollTarget)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setBanner(isAr ? `تم تحميل التجميعة: ${preset.titleAr}` : `Loaded preset: ${preset.titleEn}`);
   };
 
-  const inspectComponent = (partId: RigComponentId) => {
-    setSelectedPart(partId);
-    setCameraPreset('closeup');
-  };
-
-  const selectedSpec = byId.get(selection[selectedPart]);
-  const selectedMeta = PART_LABELS[selectedPart];
-
-  const downloadJson = () => {
-    const payload = {
-      generatedBy: 'EMAD CODER — Hardware Showroom & PC Builder',
-      exportedAt: new Date().toISOString(),
-      preset: activePresetId,
-      selectedComponents: CATEGORIES.map((cat) => ({
-        category: cat.labelEn,
-        component: byId.get(selection[cat.key])?.name ?? selection[cat.key],
-      })),
-      compatibility,
+  const handleSaveBuild = async () => {
+    const cleanName =
+      buildNameInput.trim() ||
+      (isAr ? `تجميعة ${WORKLOADS.find((w) => w.id === workload)?.labelAr ?? ''}` : `${WORKLOADS.find((w) => w.id === workload)?.labelEn ?? 'Custom'} Build`);
+    const record: SavedBuildRecord = {
+      id: `local-${Date.now()}`,
+      name: cleanName,
+      workload,
+      createdAt: new Date().toISOString(),
+      selection: { ...selection },
     };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    setSavedBuilds((prev) => [record, ...prev].slice(0, 12));
+    setBuildNameInput('');
+
+    if (hasLiveBackend()) {
+      try {
+        const res = await apiFetch<{ ok: boolean; shareCode: string }>('/api/v1/pc-configurations', {
+          method: 'POST',
+          body: JSON.stringify({
+            components: {
+              cpuId: selection.cpu,
+              motherboardId: selection.motherboard,
+              gpuId: selection.gpu,
+              ramId: selection.ram,
+              storageId: selection.storage,
+              hddId: selection.hdd,
+              psuId: selection.psu,
+              caseId: selection.case,
+              coolingId: selection.cooling,
+              fansId: selection.fans,
+            },
+            notes: cleanName,
+            requestBuildQuote: false,
+          }),
+        });
+        setBanner(
+          isAr
+            ? `تم حفظ "${cleanName}" محلياً وعلى الخادم (كود: ${res.shareCode}).`
+            : `Saved "${cleanName}" locally and to server (code: ${res.shareCode}).`,
+        );
+        return;
+      } catch {
+        // Fall through to honest local-save message
+      }
+    }
+    setBanner(
+      isAr
+        ? `تم حفظ "${cleanName}" في متصفحك (localStorage).`
+        : `Saved "${cleanName}" in your browser.`,
+    );
+  };
+
+  const handleShareLink = async () => {
+    const encoded = encodeBuildToQuery(selection);
+    setSearchParams({ build: encoded }, { replace: true });
+    const url = `${window.location.origin}${window.location.pathname}?build=${encoded}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedState('link');
+      window.setTimeout(() => setCopiedState(null), 1800);
+      setBanner(isAr ? 'تم نسخ رابط المشاركة الفريد!' : 'Unique share link copied to clipboard.');
+    } catch {
+      setBanner(url);
+    }
+  };
+
+  const handleCopyMarkdown = async () => {
+    const lines = [
+      `# EMAD CODER PC Build (${WORKLOADS.find((w) => w.id === workload)?.labelEn ?? workload})`,
+      '',
+      '| Category | Component | Est. Price (EGP) |',
+      '| --- | --- | --- |',
+      ...SLOTS.map((slot) => {
+        const comp = byId.get(selection[slot.key]);
+        return `| ${slot.labelEn} | ${comp?.name ?? 'None'} | ${comp?.estimatedPriceEgp ? comp.estimatedPriceEgp.toLocaleString('en-US') : 'Included/N/A'} |`;
+      }),
+      '',
+      `**Estimated Total:** ${compatibility.estimatedTotalEgp.toLocaleString('en-US')} EGP (estimate — not live retail pricing)`,
+      `**Estimated Load / Recommended PSU:** ~${compatibility.estimatedTdpWatts}W / ${compatibility.recommendedPsuWatts}W`,
+      `**Compatibility Status:** ${compatibility.verificationStatus}`,
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      setCopiedState('md');
+      window.setTimeout(() => setCopiedState(null), 1800);
+      setBanner(isAr ? 'تم نسخ القائمة بصيغة Markdown.' : 'Build list copied as Markdown.');
+    } catch {
+      setBanner(isAr ? 'تعذر النسخ التلقائي.' : 'Could not copy automatically.');
+    }
+  };
+
+  const handleDownload = (format: 'json' | 'txt') => {
+    const content =
+      format === 'json'
+        ? JSON.stringify(
+            {
+              generatedBy: 'EMAD CODER — PC Builder',
+              exportedAt: new Date().toISOString(),
+              workload,
+              priceDisclaimer: 'Estimated Egypt market prices only — not live retail quotes.',
+              components: SLOTS.map((s) => ({
+                slot: s.labelEn,
+                id: selection[s.key],
+                name: byId.get(selection[s.key])?.name ?? null,
+                estimatedPriceEgp: byId.get(selection[s.key])?.estimatedPriceEgp ?? null,
+              })),
+              compatibility,
+            },
+            null,
+            2,
+          )
+        : [
+            `EMAD CODER PC BUILD — ${workload.toUpperCase()}`,
+            `Estimated Total: ${compatibility.estimatedTotalEgp.toLocaleString('en-US')} EGP (estimate only)`,
+            `Power Load: ~${compatibility.estimatedTdpWatts}W | Recommended PSU: ${compatibility.recommendedPsuWatts}W`,
+            `Compatibility: ${compatibility.verificationStatus}`,
+            '',
+            ...SLOTS.map(
+              (s) => `${s.labelEn}: ${byId.get(selection[s.key])?.name ?? 'None'} (${formatEgp(byId.get(selection[s.key])?.estimatedPriceEgp, false)})`,
+            ),
+          ].join('\n');
+
+    const blob = new Blob([content], { type: format === 'json' ? 'application/json' : 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `emadcoder-pc-build-${activePresetId}.json`;
+    a.download = `emadcoder-pc-build.${format}`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
-  const saveConfig = async (requestBuildQuote: boolean) => {
-    setSubmitMsg(null);
-    setShareCode(null);
-    try {
-      const res = await apiFetch<{ ok: boolean; shareCode: string }>('/api/v1/pc-configurations', {
-        method: 'POST',
-        body: JSON.stringify({
-          components: {
-            cpuId: selection.cpu,
-            motherboardId: selection.motherboard,
-            gpuId: selection.gpu,
-            ramId: selection.ram,
-            storageId: selection.storage,
-            psuId: selection.psu,
-            caseId: selection.case,
-            coolingId: selection.cooling,
-          },
-          requestBuildQuote,
-          ...(requestBuildQuote ? { name: reqName, email: reqEmail, notes: reqNotes } : {}),
-        }),
-      });
-      if (!res.ok || !res.shareCode) throw new Error('Configuration was not saved');
-      setShareCode(res.shareCode);
-      setSubmitMsg(
-        requestBuildQuote
-          ? isAr
-            ? `تم حفظ التجميعة وإرسال طلبك! كود المشاركة: ${res.shareCode}`
-            : `Build request submitted! Share code: ${res.shareCode}`
-          : isAr
-            ? `تم حفظ التجميعة! كود المشاركة: ${res.shareCode}`
-            : `Configuration saved! Share code: ${res.shareCode}`,
-      );
-      if (requestBuildQuote) setQuoteOpen(false);
-    } catch {
-      setSubmitMsg(requestBuildQuote
-        ? (isAr ? 'تعذر إرسال طلب التجميعة. حاول مرة تانية أو تواصل مع عماد.' : 'The build request could not be sent. Try again or contact Emad.')
-        : (isAr ? 'تعذر حفظ التجميعة. تقدر تنزّل المواصفات كملف JSON.' : 'The build could not be saved. You can still download the configuration as JSON.'));
-    }
-  };
+  const pickerCandidates = useMemo(() => {
+    if (!pickerSlot) return [];
+    const q = pickerQuery.trim().toLowerCase();
+    return components
+      .filter((c) => c.category === pickerSlot)
+      .filter((c) => !q || `${c.name} ${c.brand} ${c.descriptionEn} ${c.descriptionAr}`.toLowerCase().includes(q))
+      .map((c) => {
+        const trial = validatePCCompatibility(toSelectedObjects({ ...selection, [pickerSlot]: c.id }));
+        return { comp: c, trialCompatible: trial.compatible, trialIssues: trial.issues.filter((i) => i.severity === 'error') };
+      })
+      .filter((item) => (!compatibleOnly ? true : item.trialCompatible));
+  }, [pickerSlot, pickerQuery, components, compatibleOnly, selection, byId]);
+
+  const compareTarget = useMemo(() => {
+    const saved = savedBuilds.find((b) => b.id === compareTargetId);
+    if (saved) return { label: saved.name, selection: saved.selection };
+    const preset = PC_BUILD_CATEGORIES.find((p) => p.id === compareTargetId) ?? PC_BUILD_CATEGORIES[1];
+    return {
+      label: isAr ? preset.titleAr : preset.titleEn,
+      selection: {
+        ...DEFAULT_SELECTION,
+        ...preset.selection,
+        hdd: preset.selection.hdd ?? 'hdd-none',
+        fans: preset.selection.fans ?? 'fans-included',
+      },
+    };
+  }, [compareTargetId, savedBuilds, isAr]);
+
+  const compareCompat = useMemo(
+    () => validatePCCompatibility(toSelectedObjects(compareTarget.selection)),
+    [byId, compareTarget],
+  );
+
+  const statusTone =
+    compatibility.verificationStatus === 'incompatible'
+      ? { labelEn: 'Incompatible', labelAr: 'غير متوافق', cls: 'border-red-500/40 bg-red-500/10 text-red-400', Icon: AlertTriangle }
+      : compatibility.verificationStatus === 'incomplete'
+        ? { labelEn: 'Incomplete Specs', labelAr: 'مواصفات غير مكتملة', cls: 'border-[#F59E0B]/40 bg-[#F59E0B]/10 text-[#F59E0B]', Icon: HelpCircle }
+        : compatibility.verificationStatus === 'warnings'
+          ? { labelEn: 'Compatible with Notes', labelAr: 'متوافق مع تنبيهات', cls: 'border-[#F59E0B]/40 bg-[#F59E0B]/10 text-[#F59E0B]', Icon: AlertTriangle }
+          : { labelEn: 'Compatibility Verified', labelAr: 'توافق مؤكد', cls: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500', Icon: CheckCircle2 };
+
+  const StatusIcon = statusTone.Icon;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-20 px-4 py-10 sm:px-6 lg:py-12">
-      {ecoBanner && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-4 py-2.5 text-xs font-medium text-[#38BDF8]"
-        >
-          <span>{ecoBanner}</span>
+    <div className="mx-auto max-w-7xl space-y-12 px-4 py-10 sm:px-6 lg:py-14">
+      {/* Header & Purpose */}
+      <header className="flex flex-wrap items-end justify-between gap-6 border-b border-[var(--hairline)] pb-8">
+        <div className="max-w-2xl space-y-3">
+          <SplitHeading as="h1" trigger="mount" className="font-display text-4xl font-bold tracking-[-0.03em] sm:text-5xl">
+            {isAr ? 'مُجمّع الكمبيوتر الذكي' : 'Interactive PC Builder'}
+          </SplitHeading>
+          <p className="text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+            {isAr
+              ? 'اختر كل قطعة، افحص التوافق الفعلي (المقبس، DDR، المقاسات، الطاقة، BIOS)، وقارن التجميعات بالتكلفة التقديرية بالجنيه المصري.'
+              : 'Configure every component with live compatibility verification (socket, DDR, clearance, PSU wattage, connectors & BIOS advisories) and estimated EGP budgeting.'}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
-            onClick={() => setEcoBanner(null)}
-            className="font-mono-tech text-[10px] underline"
+            onClick={() => setShowCompare((v) => !v)}
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)]"
           >
-            {isAr ? 'إخفاء' : 'Dismiss'}
+            <GitCompare className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
+            <span>{isAr ? 'مقارنة التجميعات' : 'Compare Builds'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShow3D((v) => !v)}
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)]"
+          >
+            <Layers className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
+            <span>{show3D ? (isAr ? 'إخفاء معاينة 3D' : 'Hide 3D Preview') : (isAr ? 'معاينة 3D اختيارية' : 'Open 3D Preview')}</span>
+          </button>
+        </div>
+      </header>
+
+      {banner && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-4 py-2.5 text-xs font-medium text-[var(--text-primary)]"
+        >
+          <span>{banner}</span>
+          <button
+            type="button"
+            onClick={() => setBanner(null)}
+            aria-label={isAr ? 'إغلاق الإشعار' : 'Dismiss'}
+            className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       )}
-      {/* =================================================================
-          1. STUDIO HARDWARE SHOWROOM (Real CC-BY-4.0 GLB Assembly)
-         ================================================================= */}
-      <section id="showroom" className="scroll-mt-24 space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="space-y-2">
-            <p className="font-mono-tech text-xs uppercase tracking-[0.2em] text-[#377DFF]">
-              INTERACTIVE PC HARDWARE SHOWROOM
-            </p>
-            <h1 className="font-display text-3xl font-bold tracking-tight sm:text-5xl">
-              {isAr ? 'معرض الهاردوير وتجميع الأجهزة' : 'PC Building & Hardware Showroom'}
-            </h1>
-            <p className="max-w-2xl text-sm text-[var(--text-muted)]">
-              {isAr
-                ? 'استكشف تجميعة حقيقية من مجسمات 3D مرخصة (CC-BY-4.0) مع إضاءة استوديو، إزالة الزجاج الجانبي، فك ميكانيكي للقطع، وفحص التوافق الكامل.'
-                : 'Explore a real studio-lit 3D PC assembly built from attributed CC-BY-4.0 hardware models — toggle tempered glass, mechanical exploded view, camera angles, RGB presets, and live compatibility.'}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono-tech text-[11px] text-[var(--text-secondary)]">
-              {isAr ? 'التجميعة المختارة' : 'Selected build'} <strong className="text-[var(--text-primary)]">{isAr ? activeBuild.titleAr : activeBuild.titleEn}</strong>
-            </span>
-          </div>
-        </div>
 
-        <figure className="relative isolate overflow-hidden bg-[#111622] text-white">
-          <img
-            key={activeBuild.id}
-            src={`${baseUrl}${activeBuild.image}`}
-            alt=""
-            className="aspect-[5/4] w-full object-cover sm:aspect-[2/1] lg:aspect-[8/3]"
-          />
-          <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/75 to-transparent px-5 pb-5 pt-16 sm:px-8 sm:pb-8">
-            <p className="text-sm text-white/80">{isAr ? 'صورة توضيحية للتجميعة' : 'Illustrative build photo'}</p>
-            <p className="font-display text-2xl font-bold sm:text-4xl">
-              {isAr ? activeBuild.titleAr : activeBuild.titleEn}
+      {/* Workload & EGP Budget Configurator Bar */}
+      <section className="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-5 sm:p-6">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2.5">
+            <p className="font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              {isAr ? 'الاستخدام الأساسي' : 'Target Workload'}
             </p>
-          </figcaption>
-        </figure>
+            <div className="flex flex-wrap gap-2">
+              {WORKLOADS.map((w) => {
+                const active = workload === w.id;
+                return (
+                  <button
+                    key={w.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setWorkload(w.id)}
+                    className={`min-h-9 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
+                      active
+                        ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                        : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {isAr ? w.labelAr : w.labelEn}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-        {/* Main Showroom Grid: 8-Col Real 3D Stage + 4-Col Component Inspector */}
-        <div className="grid gap-6 lg:grid-cols-12">
-          <div className="space-y-3 lg:col-span-8">
-            <div
-              className="relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] shadow-2xl"
-              style={{
-                background: isLight
-                  ? 'radial-gradient(circle at 55% 42%, #FFFFFF 0%, #E2E8F0 65%, #CBD5E1 100%)'
-                  : 'radial-gradient(circle at 55% 40%, #1F2636 0%, #111622 58%, #090C12 100%)',
-              }}
-            >
-              {/* Normal-flow Top Studio Controls Bar (zero overlap on mobile or exploded view!) */}
-              <div
-                className={`relative z-20 flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2.5 backdrop-blur-md ${
-                  isLight
-                    ? 'border-black/10 bg-white/85 text-[#0F172A]'
-                    : 'border-white/10 bg-[#0A0D14]/80 text-[#CBD5E1]'
-                }`}
-              >
-                <div
-                  className={`flex flex-wrap items-center gap-1 rounded-full border p-1 ${
-                    isLight
-                      ? 'border-black/10 bg-black/[0.03] text-[#0F172A]'
-                      : 'border-white/15 bg-white/[0.04] text-[#CBD5E1]'
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <label className="space-y-1.5">
+              <span className="block font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                {isAr ? 'الميزانية التقديرية (ج.م)' : 'Target Budget (EGP)'}
+              </span>
+              <input
+                type="number"
+                min={20000}
+                max={400000}
+                step={5000}
+                value={budgetEgp}
+                onChange={(e) => setBudgetEgp(Math.max(20000, Number(e.target.value) || 0))}
+                className="num h-10 w-44 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3 font-mono-tech text-sm font-semibold text-[var(--text-primary)]"
+              />
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {BUDGET_STEPS.map((b) => (
+                <button
+                  key={b}
+                  type="button"
+                  onClick={() => setBudgetEgp(b)}
+                  className={`num min-h-10 rounded-lg border px-2.5 font-mono-tech text-[11px] transition ${
+                    budgetEgp === b
+                      ? 'border-[var(--accent)] text-[var(--accent-text)]'
+                      : 'border-[var(--hairline)] text-[var(--text-muted)] hover:border-[var(--hairline-strong)]'
                   }`}
                 >
-                  {CAMERA_BUTTONS.map((btn) => (
-                    <button
-                      key={btn.id}
-                      type="button"
-                      onClick={() => setCameraPreset(btn.id)}
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono-tech text-[10px] font-semibold transition ${
-                        cameraPreset === btn.id
-                          ? 'bg-[#377DFF] text-white'
-                          : isLight
-                            ? 'text-[#334155] hover:text-[#0F172A]'
-                            : 'text-[#CBD5E1] hover:text-white'
-                      }`}
-                    >
-                      <Camera className="h-3 w-3" />
-                      {isAr ? btn.labelAr : btn.labelEn}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCameraPreset('hero');
-                      setExploded(false);
-                      setGlassRemoved(true);
-                    }}
-                    aria-label="Reset camera view"
-                    className={`rounded-full p-1.5 transition ${
-                      isLight ? 'text-[#334155] hover:bg-black/5' : 'text-[#CBD5E1] hover:bg-white/10 hover:text-white'
-                    }`}
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setGlassRemoved(!glassRemoved)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono-tech text-[10px] font-semibold backdrop-blur-md transition ${
-                      glassRemoved
-                        ? isLight
-                          ? 'border-[#0284C7]/60 bg-[#E0F2FE] text-[#0369A1]'
-                          : 'border-[#38BDF8]/60 bg-[#38BDF8]/20 text-[#BAE6FD]'
-                        : isLight
-                          ? 'border-black/15 bg-white/85 text-[#0F172A]'
-                          : 'border-white/15 bg-[#0A0D14]/80 text-[#E2E8F0]'
-                    }`}
-                  >
-                    <Eye className="h-3 w-3" />
-                    {glassRemoved ? (isAr ? 'إعادة الزجاج' : 'Install Glass') : isAr ? 'إزالة الزجاج' : 'Remove Glass'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setExploded(!exploded)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono-tech text-[10px] font-semibold backdrop-blur-md transition ${
-                      exploded
-                        ? 'border-[#F59E0B] bg-[#F59E0B] text-[#08090C]'
-                        : isLight
-                          ? 'border-[#2563EB]/50 bg-white/85 text-[#1D4ED8] hover:bg-[#EFF6FF]'
-                          : 'border-[#377DFF]/50 bg-[#0A0D14]/80 text-[#93C5FD] hover:bg-[#377DFF]/25'
-                    }`}
-                  >
-                    <Layers className="h-3 w-3" />
-                    {exploded ? (isAr ? 'تجميع الجهاز' : 'Assemble PC') : isAr ? 'فك وتفصيل' : 'Exploded View'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowHotspots(!showHotspots)}
-                    className={`rounded-full border px-2.5 py-1.5 font-mono-tech text-[10px] font-semibold backdrop-blur-md transition ${
-                      showHotspots
-                        ? isLight
-                          ? 'border-black/25 bg-[#0F172A] text-white'
-                          : 'border-white/30 bg-white/15 text-white'
-                        : isLight
-                          ? 'border-black/15 bg-white/85 text-[#475569]'
-                          : 'border-white/15 bg-[#0A0D14]/80 text-[#94A3B8]'
-                    }`}
-                  >
-                    {isAr ? 'نقاط الشرح' : 'Labels'}
-                  </button>
-                </div>
-              </div>
-
-              <SceneContainer
-                transparent
-                fov={36}
-                className="h-[460px] w-full sm:h-[540px] lg:h-[600px]"
-                cameraPosition={[3.9, 1.35, -4.4]}
-                ariaLabel="Interactive 3D PC Hardware Showroom"
-                fallback={
-                  <img
-                    src={`${baseUrl}${activeBuild.image}`}
-                    alt={activeBuild.titleEn}
-                    className="h-full w-full object-cover"
-                  />
-                }
-              >
-                <HardwareShowroomScene
-                  exploded={exploded}
-                  glassRemoved={glassRemoved}
-                  showHotspots={showHotspots}
-                  selectedPart={selectedPart}
-                  onSelectPart={inspectComponent}
-                  cameraPreset={cameraPreset}
-                  gpuVariant={gpuVariant}
-                  coolerVariant={coolerVariant}
-                  chassisTone={activeBuild.chassisTone}
-                  rgbColor={rgbColor}
-                  rgbMode={rgbMode}
-                  rgbBrightness={rgbBrightness}
-                />
-              </SceneContainer>
-
-              {/* Subtle Bottom Credit & Status Bar */}
-              <div
-                className={`flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2 font-mono-tech text-[10px] backdrop-blur-sm ${
-                  isLight
-                    ? 'border-black/10 bg-white/80 text-[#475569]'
-                    : 'border-white/10 bg-[#0A0D14]/70 text-[#94A3B8]'
-                }`}
-              >
-                <span>Drag to orbit · Scroll to zoom · Click any part to inspect</span>
-                <span>
-                  Illustrative CC-BY-4.0 GLB refs: MUSHROOM_BUILDS, _surovic_, meu9MM98, Denzerru, ImRedHawk, Nouraiz, apleesee, lime.ball.animations
-                </span>
-              </div>
+                  {`${Math.round(b / 1000)}k`}
+                </button>
+              ))}
             </div>
-
-            {/* RGB Studio Bar */}
-            <div className="surface-panel flex flex-wrap items-center justify-between gap-4 rounded-xl p-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 font-mono-tech text-[11px] font-semibold uppercase text-[var(--text-primary)]">
-                  <Sparkles className="h-3.5 w-3.5 text-[#377DFF]" />
-                  {isAr ? 'إضاءة RGB:' : 'RGB Studio:'}
-                </span>
-                {RGB_PRESETS.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => applyRgbPreset(p.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition ${
-                      rgbPresetId === p.id
-                        ? 'border-[#377DFF] bg-[#377DFF]/15 font-semibold text-[var(--text-primary)]'
-                        : 'border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-[#377DFF]/50'
-                    }`}
-                  >
-                    <span className="h-2.5 w-2.5 rounded-full border border-white/30" style={{ backgroundColor: p.color }} />
-                    {isAr ? p.labelAr : p.labelEn}
-                  </button>
-                ))}
-              </div>
-              <div className="flex flex-wrap items-center gap-3">
-                <label className="flex items-center gap-1.5 font-mono-tech text-[10px] text-[var(--text-muted)]">
-                  Color
-                  <input
-                    id="rgb-color-picker"
-                    name="rgb-color"
-                    type="color"
-                    value={rgbColor}
-                    onChange={(e) => {
-                      setRgbColor(e.target.value);
-                      if (rgbMode === 'off') setRgbMode('static');
-                      setRgbPresetId('custom');
-                    }}
-                    className="h-6 w-8 cursor-pointer rounded border border-[var(--border-subtle)] bg-transparent"
-                  />
-                </label>
-                <select
-                  id="rgb-mode-select"
-                  name="rgb-mode"
-                  value={rgbMode}
-                  onChange={(e) => setRgbMode(e.target.value as 'static' | 'breathing' | 'off')}
-                  className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-1 font-mono-tech text-[10px]"
-                >
-                  <option value="static">Static</option>
-                  <option value="breathing">Breathing</option>
-                  <option value="off">Off</option>
-                </select>
-                <label className="flex items-center gap-1.5 font-mono-tech text-[10px] text-[var(--text-muted)]">
-                  Bright
-                  <input
-                    id="rgb-brightness"
-                    name="rgb-brightness"
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={rgbBrightness}
-                    onChange={(e) => setRgbBrightness(Number(e.target.value))}
-                    className="w-20 accent-[#377DFF]"
-                  />
-                </label>
-              </div>
-            </div>
-          </div>
-
-          {/* Right 4 Columns: Live Component Inspector with Real Studio Product Photo */}
-          <aside className="space-y-4 lg:col-span-4">
-            <div className="surface-panel overflow-hidden rounded-2xl">
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0E1320]">
-                <img
-                  src={`${baseUrl}${PART_PHOTOS[selectedPart]}`}
-                  alt={selectedMeta.en}
-                  className="h-full w-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#08090C]/90 via-transparent to-transparent" />
-                <span className="absolute left-3 top-3 rounded-full bg-[#377DFF] px-2.5 py-0.5 font-mono-tech text-[10px] font-bold uppercase text-white">
-                  {isAr ? selectedMeta.ar : selectedMeta.en}
-                </span>
-                <p className="absolute bottom-2.5 left-3 right-3 font-mono-tech text-[10px] text-[#CBD5E1]">
-                  Illustrative reference photo — exact SKU specs listed below
-                </p>
-              </div>
-              <div className="space-y-3 p-5">
-                <div>
-                  <h2 className="font-display text-lg font-bold">
-                    {selectedSpec ? selectedSpec.name : selectedMeta.en}
-                  </h2>
-                  {selectedSpec && (
-                    <p className="font-mono-tech text-[11px] text-[#377DFF]">
-                      {selectedSpec.brand} · {selectedPart.toUpperCase()}
-                    </p>
-                  )}
-                </div>
-                <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                  {selectedSpec
-                    ? isAr
-                      ? selectedSpec.descriptionAr
-                      : selectedSpec.descriptionEn
-                    : isAr
-                      ? selectedMeta.roleAr
-                      : selectedMeta.roleEn}
-                </p>
-                <div className="border-t border-[var(--border-subtle)] pt-3">
-                  <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                    {isAr ? 'دور القطعة داخل الجهاز' : 'Function inside the system'}
-                  </p>
-                  <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                    {isAr ? selectedMeta.roleAr : selectedMeta.roleEn}
-                  </p>
-                </div>
-
-                {/* Quick Part Selector Chips */}
-                <div className="border-t border-[var(--border-subtle)] pt-3">
-                  <p className="mb-2 font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                    {isAr ? 'افحص قطعة محددة' : 'Inspect component'}
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {(Object.keys(PART_LABELS) as RigComponentId[]).map((id) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => inspectComponent(id)}
-                        className={`rounded-md px-2 py-1 font-mono-tech text-[10px] uppercase transition ${
-                          selectedPart === id
-                            ? 'bg-[#377DFF] font-bold text-white'
-                            : 'border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[#377DFF]'
-                        }`}
-                      >
-                        {id}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Compatibility Status Summary */}
-            <div
-              className={`rounded-xl border p-4 ${
-                compatibility.compatible
-                  ? 'border-[#10B981]/40 bg-[#10B981]/10'
-                  : 'border-[#EF4444]/40 bg-[#EF4444]/10'
-              }`}
+            <button
+              type="button"
+              onClick={handleApplyRecommendation}
+              className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--accent-hover)]"
             >
-              <div className="flex items-center gap-2 font-display text-sm font-bold">
-                {compatibility.compatible ? (
-                  <>
-                    <CheckCircle2 className="h-4 w-4 text-[#10B981]" />
-                    <span>{isAr ? 'توافق كامل بين القطع' : 'All Selected Parts Compatible'}</span>
-                  </>
-                ) : (
-                  <>
-                    <AlertTriangle className="h-4 w-4 text-[#EF4444]" />
-                    <span>{isAr ? 'يوجد تعارض في التوافق' : 'Compatibility Warnings'}</span>
-                  </>
-                )}
-              </div>
-              <p className="mt-1 font-mono-tech text-xs text-[var(--text-secondary)]">
-                Est. Load: ~{compatibility.estimatedTdpWatts}W · PSU Rec: {compatibility.recommendedPsuWatts}W+
-              </p>
-            </div>
-          </aside>
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+              <span>{isAr ? 'اقترح تجميعة مناسبة' : 'Recommend Build'}</span>
+            </button>
+          </div>
         </div>
       </section>
 
-      {/* =================================================================
-          2. 9 VISUALLY DISTINCT PC BUILD GALLERY CARDS
-         ================================================================= */}
-      <section className="space-y-6 border-t border-[var(--border-subtle)] pt-14">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="font-mono-tech text-xs uppercase tracking-[0.2em] text-[#F59E0B]">
-              9 REFERENCE BUILD CONFIGURATIONS
+      {/* Optional Lazy-Loaded 3D PC Preview */}
+      {show3D && (
+        <section className="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-4 sm:p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="font-mono-tech text-xs font-semibold text-[var(--text-primary)]">
+              {isAr ? 'معاينة 3D تفاعلية للهيكل' : 'Optional 3D Rig Preview'}
             </p>
-            <h2 className="mt-1 font-display text-2xl font-bold sm:text-4xl">
-              {isAr ? '9 تجميعات كمبيوتر بهوية بصرية مختلفة' : 'Nine Distinct PC Builds'}
-            </h2>
-            <p className="mt-1 max-w-2xl text-xs text-[var(--text-muted)]">
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setExploded((v) => !v)}
+                className="rounded-lg border border-[var(--hairline-strong)] px-3 py-1 font-mono-tech text-[11px] hover:border-[var(--accent)]"
+              >
+                {exploded ? (isAr ? 'تجميع' : 'Assemble') : (isAr ? 'تفكيك' : 'Explode')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setGlassRemoved((v) => !v)}
+                className="rounded-lg border border-[var(--hairline-strong)] px-3 py-1 font-mono-tech text-[11px] hover:border-[var(--accent)]"
+              >
+                {glassRemoved ? (isAr ? 'إظهار الزجاج' : 'Show Glass') : (isAr ? 'إزالة الزجاج' : 'Remove Glass')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowHotspots((v) => !v)}
+                className="rounded-lg border border-[var(--hairline-strong)] px-3 py-1 font-mono-tech text-[11px] hover:border-[var(--accent)]"
+              >
+                {showHotspots ? (isAr ? 'إخفاء النقاط' : 'Hide Hotspots') : (isAr ? 'إظهار النقاط' : 'Show Hotspots')}
+              </button>
+            </div>
+          </div>
+          {!classicMode && canUse3D ? (
+            <Suspense
+              fallback={
+                <img
+                  src={`${baseUrl}${activePreset.image}`}
+                  alt={activePreset.titleEn}
+                  className="aspect-[16/9] max-h-[420px] w-full rounded-xl object-cover"
+                />
+              }
+            >
+              <LazyHardware3DShowroom
+                exploded={exploded}
+                glassRemoved={glassRemoved}
+                showHotspots={showHotspots}
+                selectedPart={selectedPart}
+                onSelectPart={setSelectedPart}
+                cameraPreset={cameraPreset}
+                rgbColor={rgbPreset.color}
+                rgbMode={rgbPreset.mode}
+                rgbBrightness={rgbPreset.brightness}
+                gpuVariant={activePreset.gpuModelVariant}
+                coolerVariant={activePreset.coolerModelVariant}
+                chassisTone={activePreset.chassisTone}
+                fallback={
+                  <img
+                    src={`${baseUrl}${activePreset.image}`}
+                    alt={activePreset.titleEn}
+                    className="h-full w-full rounded-xl object-cover"
+                  />
+                }
+              />
+            </Suspense>
+          ) : (
+            <div className="space-y-2">
+              <img
+                src={`${baseUrl}${activePreset.image}`}
+                alt={activePreset.titleEn}
+                className="aspect-[16/9] max-h-[380px] w-full rounded-xl object-cover"
+              />
+              <p className="font-mono-tech text-[11px] text-[var(--text-muted)]">
+                {isAr
+                  ? 'تم عرض صورة عالية الدقة لتوفير الأداء على الأجهزة الخفيفة.'
+                  : 'Showing static reference photography on this device to preserve smoothness.'}
+              </p>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Side-by-Side Build Comparison Drawer */}
+      {showCompare && (
+        <section className="overflow-hidden rounded-2xl border border-[var(--accent)]/40 bg-[var(--bg-surface)]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] bg-[var(--bg-elevated)] px-5 py-3.5">
+            <div className="flex items-center gap-2 font-display text-sm font-bold">
+              <GitCompare className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
+              <span>{isAr ? 'مقارنة التجميعة الحالية مع:' : 'Compare Current Build vs:'}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <select
+                value={compareTargetId}
+                onChange={(e) => setCompareTargetId(e.target.value)}
+                aria-label={isAr ? 'اختر التجميعة للمقارنة' : 'Select build to compare'}
+                className="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3 text-xs text-[var(--text-primary)]"
+              >
+                <optgroup label={isAr ? 'التجميعات المرجعية' : 'Recommended Presets'}>
+                  {PC_BUILD_CATEGORIES.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {isAr ? p.titleAr : p.titleEn}
+                    </option>
+                  ))}
+                </optgroup>
+                {savedBuilds.length > 0 && (
+                  <optgroup label={isAr ? 'تجميعاتك المحفوظة' : 'Saved Builds'}>
+                    {savedBuilds.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
+              <button
+                type="button"
+                onClick={() => setShowCompare(false)}
+                aria-label={isAr ? 'إغلاق المقارنة' : 'Close comparison'}
+                className="rounded-lg border border-[var(--hairline)] p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[600px] text-start text-xs">
+              <thead className="border-b border-[var(--hairline)] font-mono-tech text-[11px] uppercase text-[var(--text-muted)]">
+                <tr>
+                  <th className="px-4 py-3 text-start">{isAr ? 'القطعة' : 'Slot'}</th>
+                  <th className="px-4 py-3 text-start text-[var(--accent-text)]">{isAr ? 'الحالية' : 'Current Build'}</th>
+                  <th className="px-4 py-3 text-start">{compareTarget.label}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--hairline)]">
+                {SLOTS.map((slot) => {
+                  const a = byId.get(selection[slot.key]);
+                  const b = byId.get(compareTarget.selection[slot.key]);
+                  const diff = a?.id !== b?.id;
+                  return (
+                    <tr key={slot.key} className={diff ? 'bg-[var(--accent-soft)]/30' : ''}>
+                      <td className="px-4 py-2.5 font-medium text-[var(--text-muted)]">
+                        {isAr ? slot.labelAr : slot.labelEn}
+                      </td>
+                      <td className="px-4 py-2.5 text-[var(--text-primary)]">
+                        <div>{a?.name ?? '—'}</div>
+                        <div className="num font-mono-tech text-[10px] text-[var(--text-muted)]">
+                          {formatEgp(a?.estimatedPriceEgp, isAr)}
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5 text-[var(--text-secondary)]">
+                        <div>{b?.name ?? '—'}</div>
+                        <div className="num font-mono-tech text-[10px] text-[var(--text-muted)]">
+                          {formatEgp(b?.estimatedPriceEgp, isAr)}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                <tr className="bg-[var(--bg-elevated)] font-semibold">
+                  <td className="px-4 py-3">{isAr ? 'الإجمالي التقديري' : 'Estimated Total'}</td>
+                  <td className="num px-4 py-3 font-mono-tech text-[var(--text-primary)]">
+                    {formatEgp(compatibility.estimatedTotalEgp, isAr)}
+                  </td>
+                  <td className="num px-4 py-3 font-mono-tech text-[var(--text-primary)]">
+                    {formatEgp(compareCompat.estimatedTotalEgp, isAr)}
+                    <span className="ms-2 text-[10px] text-[var(--text-muted)]">
+                      ({compatibility.estimatedTotalEgp - compareCompat.estimatedTotalEgp >= 0 ? '+' : ''}
+                      {(compatibility.estimatedTotalEgp - compareCompat.estimatedTotalEgp).toLocaleString('en-US')})
+                    </span>
+                  </td>
+                </tr>
+                <tr className="bg-[var(--bg-elevated)]">
+                  <td className="px-4 py-2.5">{isAr ? 'الطاقة والتوافق' : 'Power & Compatibility'}</td>
+                  <td className="num px-4 py-2.5 font-mono-tech">
+                    ~{compatibility.estimatedTdpWatts}W · {compatibility.verificationStatus}
+                  </td>
+                  <td className="num px-4 py-2.5 font-mono-tech">
+                    ~{compareCompat.estimatedTdpWatts}W · {compareCompat.verificationStatus}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {/* Main PCPartPicker-Style Split: 11-Slot Builder + Live Summary */}
+      <section className="grid items-start gap-8 lg:grid-cols-12">
+        {/* LEFT 8 COLS: Component Slots Table */}
+        <div className="overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] lg:col-span-8">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[var(--bg-elevated)] px-5 py-3.5">
+            <div className="flex items-center gap-2 font-mono-tech text-xs font-semibold">
+              <Cpu className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
+              <span>{isAr ? 'قائمة القطع (11 خانة)' : 'Component List (11 Slots)'}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSelection(DEFAULT_SELECTION);
+                setActivePresetId('gaming-1440p');
+                setBanner(isAr ? 'تمت إعادة ضبط التجميعة.' : 'Build reset to default 1440p configuration.');
+              }}
+              className="inline-flex items-center gap-1 font-mono-tech text-[11px] text-[var(--text-muted)] hover:text-[var(--accent-text)]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{isAr ? 'إعادة ضبط' : 'Reset'}</span>
+            </button>
+          </div>
+
+          <div className="divide-y divide-[var(--hairline)]">
+            {SLOTS.map((slot) => {
+              const comp = byId.get(selection[slot.key]);
+              const imgPath = comp?.image || slot.defaultImg;
+              return (
+                <div
+                  key={slot.key}
+                  className="flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-[var(--bg-elevated)]/60 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                >
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    <img
+                      src={`${baseUrl}${imgPath}`}
+                      alt={comp?.name ?? slot.labelEn}
+                      loading="lazy"
+                      className="h-12 w-16 shrink-0 rounded-lg border border-[var(--hairline)] object-cover"
+                    />
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                        {isAr ? slot.labelAr : slot.labelEn}
+                      </p>
+                      <p className="truncate font-display text-sm font-semibold text-[var(--text-primary)]">
+                        {comp?.name ?? (isAr ? 'اختر قطعة' : 'Select part')}
+                      </p>
+                      {comp && (
+                        <p className="truncate font-mono-tech text-[10px] text-[var(--text-secondary)]">
+                          {summarizeSpecs(comp) || comp.brand}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
+                    <div className="text-start sm:text-end">
+                      <p className="num font-mono-tech text-xs font-semibold text-[var(--text-primary)]">
+                        {formatEgp(comp?.estimatedPriceEgp, isAr)}
+                      </p>
+                      {!comp?.specs.isNoneOption && (
+                        <p className="font-mono-tech text-[9px] text-[var(--text-muted)]">
+                          {comp?.priceType === 'live_egp'
+                            ? isAr ? 'سعر حي' : 'Live'
+                            : isAr ? 'تقديري' : 'Est.'}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPickerSlot(slot.key);
+                        setPickerQuery('');
+                      }}
+                      className="min-h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+                    >
+                      {isAr ? 'تغيير' : 'Change'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* RIGHT 4 COLS: Sticky Summary, Compatibility, Save & Export */}
+        <aside className="space-y-5 lg:sticky lg:top-20 lg:col-span-4">
+          <div className="space-y-4 rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                  {isAr ? 'الإجمالي التقديري' : 'Estimated Total'}
+                </p>
+                <p className="num mt-0.5 font-display text-3xl font-bold tracking-tight text-[var(--text-primary)]">
+                  {formatEgp(compatibility.estimatedTotalEgp, isAr)}
+                </p>
+              </div>
+              <span
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono-tech text-[10px] font-semibold ${statusTone.cls}`}
+              >
+                <StatusIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                {isAr ? statusTone.labelAr : statusTone.labelEn}
+              </span>
+            </div>
+
+            <p className="rounded-lg border border-[var(--hairline)] bg-[var(--bg-primary)]/60 px-3 py-2 text-[11px] leading-relaxed text-[var(--text-muted)]">
               {isAr
-                ? 'تجميعات استرشادية مقترحة حسب الاستخدام — وليست ادعاءً لتجميعات عملاء سابقة أو أسعار سوق أو أرقام FPS.'
-                : 'Illustrative recommended configurations tailored by workload — not claims of past customer builds, live prices, or fabricated FPS benchmarks.'}
+                ? 'الأسعار المعروضة تقديرات تقريبية للسوق المصري وليست أسعار متاجر لحظية. تواصل مع عماد للحصول على تسعيرة اليوم.'
+                : 'Prices shown are estimated Egypt market values — not live retail quotes. Request a local quote for current pricing.'}
+            </p>
+
+            <dl className="grid grid-cols-2 gap-3 border-y border-[var(--hairline)] py-3.5 font-mono-tech text-xs">
+              <div>
+                <dt className="text-[10px] text-[var(--text-muted)]">{isAr ? 'الطاقة المقدّرة' : 'Est. Load'}</dt>
+                <dd className="num font-semibold text-[var(--text-primary)]">~{compatibility.estimatedTdpWatts}W</dd>
+              </div>
+              <div>
+                <dt className="text-[10px] text-[var(--text-muted)]">{isAr ? 'الباور الموصى به' : 'Rec. PSU'}</dt>
+                <dd className="num font-semibold text-[var(--accent-text)]">{compatibility.recommendedPsuWatts}W</dd>
+              </div>
+            </dl>
+
+            {/* Compatibility Issues & Unverified Checks */}
+            {(compatibility.issues.length > 0 || compatibility.unverifiedChecks.length > 0) && (
+              <div className="space-y-2">
+                {compatibility.issues.map((issue) => (
+                  <div
+                    key={issue.code + issue.messageEn}
+                    className={`rounded-lg border px-3 py-2 text-[11px] leading-relaxed ${
+                      issue.severity === 'error'
+                        ? 'border-red-500/40 bg-red-500/10 text-red-400'
+                        : 'border-[#F59E0B]/40 bg-[#F59E0B]/10 text-[#F59E0B]'
+                    }`}
+                  >
+                    {isAr ? issue.messageAr : issue.messageEn}
+                  </div>
+                ))}
+                {compatibility.unverifiedChecks.map((note) => (
+                  <div
+                    key={note.code}
+                    className="rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3 py-2 text-[11px] leading-relaxed text-[var(--text-secondary)]"
+                  >
+                    <span className="font-mono-tech font-semibold">
+                      {isAr ? 'غير مؤكد: ' : 'Unverified: '}
+                    </span>
+                    {isAr ? note.messageAr : note.messageEn}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {compatibility.recommendations.length > 0 && (
+              <div className="space-y-1.5 border-t border-[var(--hairline)] pt-3">
+                <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                  {isAr ? 'توصيات تحسين' : 'Recommendations'}
+                </p>
+                {compatibility.recommendations.map((rec, i) => (
+                  <p key={i} className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                    • {isAr ? rec.ar : rec.en}
+                  </p>
+                ))}
+              </div>
+            )}
+
+            {/* Honest Workload / Benchmark Disclaimer */}
+            <p className="border-t border-[var(--hairline)] pt-3 text-[11px] text-[var(--text-muted)]">
+              {isAr
+                ? `مناسبة لـ: ${WORKLOADS.find((w) => w.id === workload)?.labelAr} — لا نعرض أرقام FPS مصطنعة بدون بيانات اختبار رسمية.`
+                : `Configured for ${WORKLOADS.find((w) => w.id === workload)?.labelEn}. FPS benchmarks are intentionally omitted without verified test data.`}
+            </p>
+
+            {/* Save Build */}
+            <div className="flex gap-2 border-t border-[var(--hairline)] pt-3">
+              <input
+                type="text"
+                placeholder={isAr ? 'اسم التجميعة...' : 'Build name...'}
+                value={buildNameInput}
+                onChange={(e) => setBuildNameInput(e.target.value)}
+                className="min-w-0 flex-1 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3 py-2 text-xs text-[var(--text-primary)]"
+              />
+              <button
+                type="button"
+                onClick={handleSaveBuild}
+                className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[var(--accent-hover)]"
+              >
+                <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{isAr ? 'حفظ' : 'Save'}</span>
+              </button>
+            </div>
+
+            {/* Share & Export */}
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={handleShareLink}
+                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-[11px] font-semibold transition hover:border-[var(--accent)]"
+              >
+                {copiedState === 'link' ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Share2 className="h-3.5 w-3.5" />}
+                <span>{isAr ? 'رابط المشاركة' : 'Share Link'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyMarkdown}
+                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-[11px] font-semibold transition hover:border-[var(--accent)]"
+              >
+                {copiedState === 'md' ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+                <span>{isAr ? 'نسخ Markdown' : 'Copy MD'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDownload('txt')}
+                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-[11px] font-semibold transition hover:border-[var(--accent)]"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>TXT</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDownload('json')}
+                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-[11px] font-semibold transition hover:border-[var(--accent)]"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>JSON</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Saved Builds List */}
+          {savedBuilds.length > 0 && (
+            <div className="space-y-2.5 rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-4">
+              <p className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                {isAr ? `تجميعات محفوظة (${savedBuilds.length})` : `Saved Builds (${savedBuilds.length})`}
+              </p>
+              <div className="divide-y divide-[var(--hairline)]">
+                {savedBuilds.map((b) => (
+                  <div key={b.id} className="flex items-center justify-between gap-2 py-2 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelection(b.selection);
+                        setWorkload(b.workload);
+                        setBanner(isAr ? `تم تحميل "${b.name}"` : `Loaded "${b.name}"`);
+                      }}
+                      className="min-w-0 truncate text-start font-semibold text-[var(--text-primary)] hover:text-[var(--accent-text)]"
+                    >
+                      {b.name}
+                    </button>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCompareTargetId(b.id);
+                          setShowCompare(true);
+                        }}
+                        className="rounded border border-[var(--hairline)] px-2 py-0.5 font-mono-tech text-[10px] hover:border-[var(--accent)]"
+                      >
+                        {isAr ? 'مقارنة' : 'Diff'}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Delete ${b.name}`}
+                        onClick={() => setSavedBuilds((prev) => prev.filter((x) => x.id !== b.id))}
+                        className="text-[var(--text-muted)] hover:text-red-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </aside>
+      </section>
+
+      {/* Recommended Reference Builds Strip */}
+      <section className="space-y-6 border-t border-[var(--hairline)] pt-12">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+              {isAr ? 'تجميعات مرجعية مقترحة (9 فئات)' : 'Recommended Reference Builds'}
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              {isAr
+                ? 'اضغط لتحميل أي تجميعة في المُجمّع أو مقارنتها مع اختيارك الحالي.'
+                : 'Load any reference preset directly into the builder or compare it side-by-side.'}
             </p>
           </div>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {PC_BUILD_CATEGORIES.map((cat) => {
-            const active = activePresetId === cat.id;
-            const cpu = byId.get(cat.selection.cpu);
-            const gpu = byId.get(cat.selection.gpu);
-            const ram = byId.get(cat.selection.ram);
-            const ssd = byId.get(cat.selection.storage);
-            const cool = byId.get(cat.selection.cooling);
-
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {PC_BUILD_CATEGORIES.map((preset) => {
+            const presetCompat = validatePCCompatibility(
+              toSelectedObjects({
+                ...DEFAULT_SELECTION,
+                ...preset.selection,
+                hdd: preset.selection.hdd ?? 'hdd-none',
+                fans: preset.selection.fans ?? 'fans-included',
+              }),
+            );
+            const active = activePresetId === preset.id;
             return (
               <article
-                key={cat.id}
-                className={`group flex flex-col overflow-hidden rounded-2xl border bg-[var(--bg-surface)] transition duration-300 hover:-translate-y-1 hover:shadow-2xl ${
-                  active ? 'border-[#377DFF] ring-1 ring-[#377DFF]/40' : 'border-[var(--border-subtle)]'
+                key={preset.id}
+                className={`flex flex-col overflow-hidden rounded-2xl border bg-[var(--bg-surface)] transition-transform duration-200 hover:-translate-y-0.5 ${
+                  active ? 'border-[var(--accent)]' : 'border-[var(--hairline-strong)]'
                 }`}
               >
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0B0E14]">
-                  <img
-                    src={`${baseUrl}${cat.image}`}
-                    alt={cat.titleEn}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                  />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#08090C]/90 via-[#08090C]/20 to-transparent" />
-                  <span
-                    className="absolute left-3 top-3 h-1.5 w-10 rounded-full"
-                    style={{ backgroundColor: cat.accentColor }}
-                  />
-                  <span className="absolute right-3 top-3 rounded-full bg-black/65 px-2.5 py-0.5 font-mono-tech text-[9px] uppercase text-[#E2E8F0] backdrop-blur-sm">
-                    Reference Build
-                  </span>
-                  <div className="absolute bottom-3 left-3 right-3">
-                    <h3 className="font-display text-lg font-bold text-white">
-                      {isAr ? cat.titleAr : cat.titleEn}
-                    </h3>
-                    <p className="mt-0.5 font-mono-tech text-[10px] text-[#CBD5E1]">
-                      {isAr ? cat.workloadAr : cat.workloadEn}
+                <img
+                  src={`${baseUrl}${preset.image}`}
+                  alt={preset.titleEn}
+                  loading="lazy"
+                  className="aspect-[16/10] w-full object-cover"
+                />
+                <div className="flex flex-1 flex-col justify-between gap-4 p-4">
+                  <div className="space-y-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
+                        {isAr ? preset.titleAr : preset.titleEn}
+                      </h3>
+                      <span className="num shrink-0 font-mono-tech text-xs font-semibold text-[var(--accent-text)]">
+                        {formatEgp(presetCompat.estimatedTotalEgp, isAr)}
+                      </span>
+                    </div>
+                    <p className="text-[11px] font-medium text-[var(--text-muted)]">
+                      {isAr ? preset.workloadAr : preset.workloadEn}
                     </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-1 flex-col justify-between p-5">
-                  <div className="space-y-3">
                     <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                      {isAr ? cat.summaryAr : cat.summaryEn}
+                      {isAr ? preset.summaryAr : preset.summaryEn}
                     </p>
-                    <dl className="grid grid-cols-2 gap-2 border-t border-[var(--border-subtle)] pt-3 font-mono-tech text-[10px]">
-                      <div>
-                        <dt className="text-[var(--text-muted)]">CPU</dt>
-                        <dd className="truncate text-[var(--text-primary)]">{cpu?.name.replace('AMD ', '').replace('Intel ', '') ?? cat.highlights[0]}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-[var(--text-muted)]">GPU</dt>
-                        <dd className="truncate text-[var(--text-primary)]">{gpu?.name.replace('NVIDIA GeForce ', '').replace('AMD Radeon ', '') ?? cat.highlights[1]}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-[var(--text-muted)]">RAM</dt>
-                        <dd className="truncate text-[var(--text-primary)]">{ram?.specs.capacity ?? '32GB'}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-[var(--text-muted)]">Storage / Cool</dt>
-                        <dd className="truncate text-[var(--text-primary)]">
-                          {ssd?.specs.capacity ?? '1TB'} · {cool?.specs.coolerType === 'aio' ? `${cool.specs.radiatorMm}mm AIO` : 'Air'}
-                        </dd>
-                      </div>
-                    </dl>
                   </div>
-
-                  <div className="mt-5 flex items-center gap-2">
+                  <div className="flex gap-2">
                     <button
                       type="button"
-                      onClick={() => selectBuild(cat.id, 'showroom')}
-                      className="flex-1 rounded-full bg-[#377DFF] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#5390FF]"
+                      onClick={() => handleLoadPreset(preset.id)}
+                      className="flex-1 rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[var(--accent-hover)]"
                     >
-                      {isAr ? 'عرض في 3D' : 'View Build'}
+                      {isAr ? 'تحميل التجميعة' : 'Load Build'}
                     </button>
                     <button
                       type="button"
-                      onClick={() => selectBuild(cat.id, 'builder')}
-                      className="rounded-full border border-[var(--border-subtle)] px-4 py-2 text-xs font-medium text-[var(--text-primary)] transition hover:border-[#377DFF]"
+                      onClick={() => {
+                        setCompareTargetId(preset.id);
+                        setShowCompare(true);
+                        window.scrollTo({ top: 180, behavior: 'smooth' });
+                      }}
+                      className="rounded-lg border border-[var(--hairline-strong)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
                     >
-                      {isAr ? 'تخصيص' : 'Customize'}
+                      {isAr ? 'مقارنة' : 'Compare'}
                     </button>
                   </div>
                 </div>
@@ -806,203 +1100,117 @@ export function HardwarePage() {
         </div>
       </section>
 
-      {/* =================================================================
-          3. SYNCHRONIZED INTERACTIVE PC BUILDER (9 Slots + Full Validation)
-         ================================================================= */}
-      <section id="builder" className="space-y-8 border-t border-[var(--border-subtle)] pt-14">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="font-mono-tech text-xs uppercase tracking-[0.2em] text-[#377DFF]">
-              SYNCHRONIZED PC CONFIGURATOR
-            </p>
-            <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
-              {isAr ? 'مُجمّع الكمبيوتر التفاعلي المتقدم' : 'Interactive PC Builder'}
-            </h2>
-            <p className="mt-1 text-sm text-[var(--text-muted)]">
-              {isAr
-                ? 'تغيير أي قطعة هنا يحدّث المعرض ثلاثي الأبعاد وفحص التوافق وتقدير الطاقة فوراً.'
-                : 'Every component change updates compatibility checks, wattage headroom, and the 3D Showroom preview above.'}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={downloadJson}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold hover:border-[#377DFF]"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>{isAr ? 'تنزيل JSON' : 'Download Config'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => saveConfig(false)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold hover:border-[#377DFF]"
-            >
-              <Share2 className="h-3.5 w-3.5" />
-              <span>{isAr ? 'حفظ ومشاركة' : 'Share Build'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setQuoteOpen(!quoteOpen)}
-              className="rounded-full bg-[#377DFF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#5390FF]"
-            >
-              {isAr ? 'طلب تجميع مخصص' : 'Request Custom Build'}
-            </button>
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {CATEGORIES.map((cat) => {
-            const options = components.filter((c) => c.category === cat.key);
-            const current = byId.get(selection[cat.key]);
-            const selectId = `pc-select-${cat.key}`;
-            const partThumb = cat.key !== 'accessory' ? PART_PHOTOS[cat.key as RigComponentId] : undefined;
-            return (
-              <div key={cat.key} className="surface-panel flex flex-col justify-between rounded-xl p-4">
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <label htmlFor={selectId} className="inline-flex items-center gap-1.5 font-mono-tech text-[11px] uppercase text-[#377DFF]">
-                      <Cpu className="h-3.5 w-3.5" />
-                      {isAr ? cat.labelAr : cat.labelEn}
-                    </label>
-                    {partThumb && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          inspectComponent(cat.key as RigComponentId);
-                          document.getElementById('showroom')?.scrollIntoView({ behavior: 'smooth' });
-                        }}
-                        className="font-mono-tech text-[10px] text-[var(--text-muted)] hover:text-[#377DFF]"
-                      >
-                        Inspect 3D →
-                      </button>
-                    )}
-                  </div>
-                  <select
-                    id={selectId}
-                    name={selectId}
-                    value={selection[cat.key]}
-                    onChange={(e) => setSelection((prev) => ({ ...prev, [cat.key]: e.target.value }))}
-                    className="mt-2.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm focus:border-[#377DFF] focus:outline-none"
-                  >
-                    {options.map((opt) => (
-                      <option key={opt.id} value={opt.id}>
-                        {opt.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                {current && (
-                  <p className="mt-2.5 text-xs text-[var(--text-muted)]">
-                    {isAr ? current.descriptionAr : current.descriptionEn}
-                  </p>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Full Compatibility & Recommendations Report */}
+      {/* Component Picker Modal */}
+      {pickerSlot && (
         <div
-          className={`rounded-2xl border p-5 ${
-            compatibility.compatible
-              ? 'border-[#10B981]/40 bg-[#10B981]/10'
-              : 'border-[#EF4444]/40 bg-[#EF4444]/10'
-          }`}
+          role="dialog"
+          aria-modal="true"
+          aria-label={SLOTS.find((s) => s.key === pickerSlot)?.labelEn}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-display text-base font-bold">
-              {compatibility.compatible ? (
-                <>
-                  <CheckCircle2 className="h-5 w-5 text-[#10B981]" />
-                  <span>{isAr ? 'جميع القطع المختارة متوافقة' : 'All Selected Parts Are Compatible'}</span>
-                </>
+          <div className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] shadow-2xl">
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--hairline)] px-5 py-4">
+              <div className="flex items-center gap-2">
+                <SlidersHorizontal className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
+                <h2 className="font-display text-base font-bold">
+                  {isAr
+                    ? `اختر ${SLOTS.find((s) => s.key === pickerSlot)?.labelAr}`
+                    : `Select ${SLOTS.find((s) => s.key === pickerSlot)?.labelEn}`}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPickerSlot(null)}
+                aria-label={isAr ? 'إغلاق' : 'Close picker'}
+                className="rounded-lg border border-[var(--hairline)] p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 border-b border-[var(--hairline)] px-5 py-3">
+              <div className="relative min-w-[200px] flex-1">
+                <Search className="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
+                <input
+                  type="text"
+                  autoFocus
+                  value={pickerQuery}
+                  onChange={(e) => setPickerQuery(e.target.value)}
+                  placeholder={isAr ? 'ابحث باسم القطعة أو الشركة...' : 'Search by model or brand...'}
+                  className="h-9 w-full rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] ps-9 pe-3 text-xs text-[var(--text-primary)]"
+                />
+              </div>
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--text-secondary)]">
+                <input
+                  type="checkbox"
+                  checked={compatibleOnly}
+                  onChange={(e) => setCompatibleOnly(e.target.checked)}
+                  className="h-4 w-4 rounded accent-[var(--accent)]"
+                />
+                <span>{isAr ? 'المتوافقة فقط' : 'Compatible only'}</span>
+              </label>
+            </div>
+
+            <div className="divide-y divide-[var(--hairline)] overflow-y-auto px-2 py-2">
+              {pickerCandidates.length === 0 ? (
+                <p className="py-10 text-center text-xs text-[var(--text-muted)]">
+                  {isAr ? 'لا توجد قطع مطابقة لخيارات البحث.' : 'No components match your filter.'}
+                </p>
               ) : (
-                <>
-                  <AlertTriangle className="h-5 w-5 text-[#EF4444]" />
-                  <span>{isAr ? 'تم اكتشاف تعارضات في التوافق' : 'Compatibility Issues Detected'}</span>
-                </>
+                pickerCandidates.map(({ comp, trialCompatible, trialIssues }) => {
+                  const selected = selection[pickerSlot] === comp.id;
+                  return (
+                    <button
+                      key={comp.id}
+                      type="button"
+                      onClick={() => {
+                        setSelection((prev) => ({ ...prev, [pickerSlot]: comp.id }));
+                        setPickerSlot(null);
+                      }}
+                      className={`flex w-full items-center justify-between gap-4 rounded-xl px-3.5 py-3 text-start transition hover:bg-[var(--bg-elevated)] ${
+                        selected ? 'bg-[var(--accent-soft)]' : ''
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <img
+                          src={`${baseUrl}${comp.image || SLOTS.find((s) => s.key === pickerSlot)?.defaultImg}`}
+                          alt={comp.name}
+                          className="h-11 w-14 shrink-0 rounded-lg border border-[var(--hairline)] object-cover"
+                        />
+                        <div className="min-w-0 space-y-0.5">
+                          <p className="truncate font-display text-sm font-semibold text-[var(--text-primary)]">
+                            {comp.name}
+                          </p>
+                          <p className="truncate font-mono-tech text-[10px] text-[var(--text-muted)]">
+                            {summarizeSpecs(comp) || comp.brand}
+                          </p>
+                          {!trialCompatible && (
+                            <p className="text-[10px] text-red-400">
+                              {trialIssues[0]?.[isAr ? 'messageAr' : 'messageEn'] ?? (isAr ? 'غير متوافق' : 'Incompatible')}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-end">
+                        <p className="num font-mono-tech text-xs font-semibold text-[var(--text-primary)]">
+                          {formatEgp(comp.estimatedPriceEgp, isAr)}
+                        </p>
+                        <p
+                          className={`font-mono-tech text-[10px] ${
+                            trialCompatible ? 'text-emerald-500' : 'text-red-400'
+                          }`}
+                        >
+                          {trialCompatible ? (isAr ? 'متوافق' : 'Compatible') : (isAr ? 'تحذير توافق' : 'Conflict')}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })
               )}
             </div>
-            <p className="font-mono-tech text-xs text-[var(--text-secondary)]">
-              Estimated Load: ~{compatibility.estimatedTdpWatts}W · Recommended PSU: {compatibility.recommendedPsuWatts}W+
-            </p>
           </div>
-          {compatibility.issues.length > 0 && (
-            <ul className="mt-3 space-y-1.5 text-xs">
-              {compatibility.issues.map((issue) => (
-                <li key={issue.code} className={issue.severity === 'error' ? 'text-[#FCA5A5]' : 'text-[#FCD34D]'}>
-                  • [{issue.severity.toUpperCase()}] {isAr ? issue.messageAr : issue.messageEn}
-                </li>
-              ))}
-            </ul>
-          )}
-          {compatibility.recommendations.length > 0 && (
-            <div className="mt-3 border-t border-white/10 pt-3 text-xs text-[var(--text-secondary)]">
-              <p className="mb-1 inline-flex items-center gap-1 font-mono-tech text-[10px] uppercase text-[#38BDF8]">
-                <Lightbulb className="h-3 w-3" /> Recommendations
-              </p>
-              {compatibility.recommendations.map((rec, i) => (
-                <p key={i}>• {isAr ? rec.ar : rec.en}</p>
-              ))}
-            </div>
-          )}
         </div>
-
-        {shareCode && <p className="font-mono-tech text-xs text-[#377DFF]">Build Code: {shareCode}</p>}
-        {submitMsg && <p className="text-xs text-[#10B981]">{submitMsg}</p>}
-
-        {quoteOpen && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              saveConfig(true);
-            }}
-            className="surface-panel space-y-4 rounded-2xl p-6"
-          >
-            <h3 className="font-display text-lg font-bold">
-              {isAr ? 'إرسال طلب التجميعة لعماد' : 'Submit Custom PC Build Request'}
-            </h3>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <input
-                id="pc-req-name"
-                name="name"
-                type="text"
-                required
-                value={reqName}
-                onChange={(e) => setReqName(e.target.value)}
-                placeholder={isAr ? 'الاسم' : 'Your Name'}
-                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
-              />
-              <input
-                id="pc-req-email"
-                name="email"
-                type="email"
-                required
-                value={reqEmail}
-                onChange={(e) => setReqEmail(e.target.value)}
-                placeholder={isAr ? 'البريد الإلكتروني' : 'Your Email'}
-                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
-              />
-            </div>
-            <textarea
-              id="pc-req-notes"
-              name="notes"
-              rows={3}
-              value={reqNotes}
-              onChange={(e) => setReqNotes(e.target.value)}
-              placeholder={isAr ? 'ملاحظات إضافية...' : 'Usage goals, preferred brands, or notes...'}
-              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
-            />
-            <button
-              type="submit"
-              className="rounded-full bg-[#377DFF] px-6 py-2 text-sm font-semibold text-white hover:bg-[#5390FF]"
-            >
-              {isAr ? 'إرسال الطلب' : 'Send Build Request'}
-            </button>
-          </form>
-        )}
-      </section>
+      )}
     </div>
   );
 }

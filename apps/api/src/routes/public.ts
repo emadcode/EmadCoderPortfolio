@@ -142,16 +142,40 @@ publicRoutes.get('/pc-components', async (c) => {
   const rows = await c.env.DB.prepare(
     "SELECT * FROM pc_components WHERE status = 'published' ORDER BY display_order ASC",
   ).all<Record<string, unknown>>();
-  const components = (rows.results ?? []).map((row) => ({
-    id: String(row.id),
-    category: String(row.category),
-    name: String(row.name),
-    brand: String(row.brand),
-    descriptionEn: String(row.description_en),
-    descriptionAr: String(row.description_ar),
-    specs: JSON.parse(String(row.specs_json || '{}')),
-  }));
-  return c.json({ ok: true, components });
+  const map = new Map<string, PCComponentSpec>();
+  for (const fallback of VERIFIED_PC_COMPONENTS) {
+    map.set(fallback.id, fallback);
+  }
+  for (const row of rows.results ?? []) {
+    const rawSpecs = JSON.parse(String(row.specs_json || '{}')) as Record<string, unknown>;
+    const existing = map.get(String(row.id));
+    const {
+      estimatedPriceEgp,
+      priceType,
+      priceUpdatedNote,
+      image,
+      ...specFields
+    } = rawSpecs;
+    map.set(String(row.id), {
+      id: String(row.id),
+      category: String(row.category) as PCComponentSpec['category'],
+      name: String(row.name),
+      brand: String(row.brand),
+      descriptionEn: String(row.description_en),
+      descriptionAr: String(row.description_ar),
+      image: typeof image === 'string' ? image : existing?.image,
+      estimatedPriceEgp:
+        typeof estimatedPriceEgp === 'number' ? estimatedPriceEgp : existing?.estimatedPriceEgp,
+      priceType:
+        priceType === 'live_egp' || priceType === 'estimated_egp'
+          ? priceType
+          : existing?.priceType,
+      priceUpdatedNote:
+        typeof priceUpdatedNote === 'string' ? priceUpdatedNote : existing?.priceUpdatedNote,
+      specs: { ...(existing?.specs ?? {}), ...(specFields as PCComponentSpec['specs']) },
+    });
+  }
+  return c.json({ ok: true, components: Array.from(map.values()) });
 });
 
 publicRoutes.get('/pc-build-categories', async (c) => {
@@ -187,9 +211,11 @@ publicRoutes.post('/pc-builder/validate', async (c) => {
     gpu: map.get(comp.gpuId),
     ram: map.get(comp.ramId),
     storage: map.get(comp.storageId),
+    hdd: comp.hddId ? map.get(comp.hddId) : undefined,
     psu: map.get(comp.psuId),
     case: map.get(comp.caseId),
     cooling: map.get(comp.coolingId),
+    fans: comp.fansId ? map.get(comp.fansId) : undefined,
     accessory: map.get(comp.accessoryId),
   });
   const hasError = compatibility.issues.some((i) => i.severity === 'error');
@@ -343,7 +369,10 @@ publicRoutes.post('/pc-configurations', async (c) => {
     Record<string, unknown>
   >();
   const map = new Map<string, PCComponentSpec>();
+  for (const fallback of VERIFIED_PC_COMPONENTS) map.set(fallback.id, fallback);
   for (const row of rows.results ?? []) {
+    const rawSpecs = JSON.parse(String(row.specs_json || '{}')) as Record<string, unknown>;
+    const { estimatedPriceEgp, priceType, priceUpdatedNote, image, ...specFields } = rawSpecs;
     map.set(String(row.id), {
       id: String(row.id),
       category: String(row.category) as PCComponentSpec['category'],
@@ -351,7 +380,11 @@ publicRoutes.post('/pc-configurations', async (c) => {
       brand: String(row.brand),
       descriptionEn: String(row.description_en),
       descriptionAr: String(row.description_ar),
-      specs: JSON.parse(String(row.specs_json || '{}')),
+      image: typeof image === 'string' ? image : undefined,
+      estimatedPriceEgp: typeof estimatedPriceEgp === 'number' ? estimatedPriceEgp : undefined,
+      priceType: priceType === 'live_egp' || priceType === 'estimated_egp' ? priceType : undefined,
+      priceUpdatedNote: typeof priceUpdatedNote === 'string' ? priceUpdatedNote : undefined,
+      specs: specFields as PCComponentSpec['specs'],
     });
   }
 
@@ -362,9 +395,11 @@ publicRoutes.post('/pc-configurations', async (c) => {
     gpu: map.get(comp.gpuId),
     ram: map.get(comp.ramId),
     storage: map.get(comp.storageId),
+    hdd: comp.hddId ? map.get(comp.hddId) : undefined,
     psu: map.get(comp.psuId),
     case: map.get(comp.caseId),
     cooling: map.get(comp.coolingId),
+    fans: comp.fansId ? map.get(comp.fansId) : undefined,
   });
 
   const id = `pc-${randomTokenHex(8)}`;

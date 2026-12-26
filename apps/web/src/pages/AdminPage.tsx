@@ -30,6 +30,23 @@ export function AdminPage() {
 
   const [overview, setOverview] = useState<any>(null);
   const [projects, setProjects] = useState<any[]>([]);
+  const [hardwareCatalog, setHardwareCatalog] = useState<any[]>([]);
+  const [hwCategoryFilter, setHwCategoryFilter] = useState<string>('all');
+  const [hwForm, setHwForm] = useState({
+    id: '',
+    category: 'gpu',
+    name: '',
+    brand: '',
+    estimatedPriceEgp: '',
+    priceType: 'estimated_egp' as 'estimated_egp' | 'live_egp',
+    descriptionEn: '',
+    descriptionAr: '',
+    socket: '',
+    ramType: '',
+    tdpWatts: '',
+    lengthMm: '',
+    wattage: '',
+  });
   const [inbox, setInbox] = useState<{ contactMessages: any[]; serviceRequests: any[]; pcBuilds: any[] }>({
     contactMessages: [],
     serviceRequests: [],
@@ -143,18 +160,23 @@ export function AdminPage() {
 
   const loadDashboard = async () => {
     try {
-      const [ov, pr, ib, lg] = await Promise.all([
+      const [ov, pr, ib, lg, hw] = await Promise.all([
         apiFetch<{ ok: boolean; metrics: any }>('/api/v1/admin/overview'),
         apiFetch<{ ok: boolean; projects: any[] }>('/api/v1/admin/projects'),
         apiFetch<{ ok: boolean; contactMessages: any[]; serviceRequests: any[]; pcBuilds: any[] }>(
           '/api/v1/admin/messages',
         ),
         apiFetch<{ ok: boolean; logs: any[] }>('/api/v1/admin/audit-logs'),
+        apiFetch<{ ok: boolean; components: any[] }>('/api/v1/admin/hardware').catch(() => ({
+          ok: true,
+          components: [],
+        })),
       ]);
       setOverview(ov.metrics);
       setProjects(pr.projects);
       setInbox(ib);
       setAuditLogs(lg.logs);
+      setHardwareCatalog(hw.components ?? []);
     } catch {
       // Ignore if session expired
     }
@@ -810,7 +832,226 @@ export function AdminPage() {
       )}
 
       {tab === 'hardware' && (
-        <div className="space-y-4">
+        <div className="space-y-6">
+          {/* Hardware Components Catalog CRUD */}
+          <div className="surface-panel space-y-5 rounded-xl p-5">
+            <div>
+              <h2 className="font-display text-lg font-bold">
+                {isAr ? 'إدارة قطع الهاردوير والأسعار التقديرية (EGP)' : 'PC Builder Components & EGP Pricing'}
+              </h2>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
+                {isAr
+                  ? 'أضف أو عدّل قطع الكمبيوتر والأسعار التقديرية ومواصفات التوافق مباشرة في قاعدة البيانات.'
+                  : 'Add, update, or remove PC Builder components, estimated/live EGP prices, and compatibility specs.'}
+              </p>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const specs: Record<string, unknown> = {};
+                if (hwForm.socket.trim()) specs.socket = hwForm.socket.trim();
+                if (hwForm.ramType.trim()) specs.ramType = hwForm.ramType.trim();
+                if (hwForm.tdpWatts) specs.tdpWatts = Number(hwForm.tdpWatts);
+                if (hwForm.lengthMm) specs.lengthMm = Number(hwForm.lengthMm);
+                if (hwForm.wattage) specs.wattage = Number(hwForm.wattage);
+                await apiFetch('/api/v1/admin/hardware', {
+                  method: 'POST',
+                  headers: { 'X-CSRF-Token': csrfToken },
+                  body: JSON.stringify({
+                    id: hwForm.id.trim(),
+                    category: hwForm.category,
+                    name: hwForm.name.trim(),
+                    brand: hwForm.brand.trim(),
+                    estimatedPriceEgp: hwForm.estimatedPriceEgp ? Number(hwForm.estimatedPriceEgp) : undefined,
+                    priceType: hwForm.priceType,
+                    descriptionEn: hwForm.descriptionEn.trim(),
+                    descriptionAr: hwForm.descriptionAr.trim(),
+                    specs,
+                  }),
+                });
+                setFeedback(`Saved hardware component "${hwForm.name.trim()}".`);
+                setHwForm({
+                  id: '',
+                  category: hwForm.category,
+                  name: '',
+                  brand: '',
+                  estimatedPriceEgp: '',
+                  priceType: 'estimated_egp',
+                  descriptionEn: '',
+                  descriptionAr: '',
+                  socket: '',
+                  ramType: '',
+                  tdpWatts: '',
+                  lengthMm: '',
+                  wattage: '',
+                });
+                loadDashboard();
+              }}
+              className="grid gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4 sm:grid-cols-2 lg:grid-cols-4"
+            >
+              <input
+                required
+                placeholder="ID (e.g. gpu-rtx-4070-ti)"
+                value={hwForm.id}
+                onChange={(e) => setHwForm({ ...hwForm, id: e.target.value })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+              />
+              <select
+                value={hwForm.category}
+                onChange={(e) => setHwForm({ ...hwForm, category: e.target.value })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+              >
+                {['cpu', 'motherboard', 'gpu', 'ram', 'storage', 'hdd', 'psu', 'cooling', 'case', 'fans', 'accessory'].map((cat) => (
+                  <option key={cat} value={cat}>{cat.toUpperCase()}</option>
+                ))}
+              </select>
+              <input
+                required
+                placeholder="Component Name"
+                value={hwForm.name}
+                onChange={(e) => setHwForm({ ...hwForm, name: e.target.value })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+              />
+              <input
+                required
+                placeholder="Brand (e.g. NVIDIA / AMD)"
+                value={hwForm.brand}
+                onChange={(e) => setHwForm({ ...hwForm, brand: e.target.value })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+              />
+              <input
+                type="number"
+                placeholder="Price (EGP)"
+                value={hwForm.estimatedPriceEgp}
+                onChange={(e) => setHwForm({ ...hwForm, estimatedPriceEgp: e.target.value })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+              />
+              <select
+                value={hwForm.priceType}
+                onChange={(e) => setHwForm({ ...hwForm, priceType: e.target.value as 'estimated_egp' | 'live_egp' })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+              >
+                <option value="estimated_egp">Estimated EGP</option>
+                <option value="live_egp">Live Retail EGP</option>
+              </select>
+              <input
+                placeholder="Socket (AM5 / LGA1700)"
+                value={hwForm.socket}
+                onChange={(e) => setHwForm({ ...hwForm, socket: e.target.value })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+              />
+              <input
+                placeholder="RAM Type (DDR4 / DDR5)"
+                value={hwForm.ramType}
+                onChange={(e) => setHwForm({ ...hwForm, ramType: e.target.value })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+              />
+              <input
+                type="number"
+                placeholder="TDP (W)"
+                value={hwForm.tdpWatts}
+                onChange={(e) => setHwForm({ ...hwForm, tdpWatts: e.target.value })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+              />
+              <input
+                type="number"
+                placeholder="GPU Length (mm)"
+                value={hwForm.lengthMm}
+                onChange={(e) => setHwForm({ ...hwForm, lengthMm: e.target.value })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+              />
+              <input
+                type="number"
+                placeholder="PSU Wattage (W)"
+                value={hwForm.wattage}
+                onChange={(e) => setHwForm({ ...hwForm, wattage: e.target.value })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+              />
+              <button
+                type="submit"
+                className="rounded-lg bg-[#377DFF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#5390FF]"
+              >
+                {isAr ? 'حفظ القطعة' : 'Save Component'}
+              </button>
+            </form>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {['all', 'cpu', 'motherboard', 'gpu', 'ram', 'storage', 'hdd', 'psu', 'cooling', 'case', 'fans'].map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setHwCategoryFilter(cat)}
+                  className={`rounded-full border px-3 py-1 font-mono-tech text-[10px] uppercase ${
+                    hwCategoryFilter === cat
+                      ? 'border-[#377DFF] bg-[#377DFF]/15 text-[#377DFF]'
+                      : 'border-[var(--border-subtle)] text-[var(--text-muted)]'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            <div className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)]">
+              {hardwareCatalog
+                .filter((c) => hwCategoryFilter === 'all' || c.category === hwCategoryFilter)
+                .map((c) => (
+                  <div key={c.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-xs">
+                    <div className="min-w-0">
+                      <p className="font-semibold">{c.name}</p>
+                      <p className="font-mono-tech text-[10px] text-[var(--text-muted)]">
+                        {c.category.toUpperCase()} · {c.brand} · {c.estimatedPriceEgp ? `${Number(c.estimatedPriceEgp).toLocaleString()} EGP (${c.priceType})` : 'No price'}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setHwForm({
+                            id: c.id,
+                            category: c.category,
+                            name: c.name,
+                            brand: c.brand,
+                            estimatedPriceEgp: c.estimatedPriceEgp ? String(c.estimatedPriceEgp) : '',
+                            priceType: c.priceType === 'live_egp' ? 'live_egp' : 'estimated_egp',
+                            descriptionEn: c.descriptionEn || '',
+                            descriptionAr: c.descriptionAr || '',
+                            socket: c.specs?.socket || '',
+                            ramType: c.specs?.ramType || '',
+                            tdpWatts: c.specs?.tdpWatts ? String(c.specs.tdpWatts) : '',
+                            lengthMm: c.specs?.lengthMm ? String(c.specs.lengthMm) : '',
+                            wattage: c.specs?.wattage ? String(c.specs.wattage) : '',
+                          })
+                        }
+                        className="text-[#377DFF] hover:underline"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await apiFetch(`/api/v1/admin/hardware/${c.id}`, {
+                            method: 'DELETE',
+                            headers: { 'X-CSRF-Token': csrfToken },
+                          });
+                          loadDashboard();
+                        }}
+                        className="text-red-400 hover:underline"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              {hardwareCatalog.length === 0 && (
+                <p className="px-4 py-6 text-center text-xs text-[var(--text-muted)]">
+                  No components loaded from DB yet. Use the form above to add or override entries.
+                </p>
+              )}
+            </div>
+          </div>
+
           <div className="surface-panel rounded-xl p-5">
             <h2 className="font-display text-lg font-bold">
               {isAr ? 'إدارة تجميعات معرض الهاردوير (9 فئات)' : 'Hardware Showroom Build Presets (9 Categories)'}
