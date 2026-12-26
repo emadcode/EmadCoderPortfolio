@@ -7,6 +7,7 @@ import {
   compareLaptopsQuery,
   encodeBuildToQuery,
   recommendPCBuildForQuery,
+  searchHardwareCatalog,
   suggestUpgradeQuery,
   validatePCCompatibility,
   type EcoToolAction,
@@ -131,6 +132,35 @@ export function executeValidatedEcoAction(
       navigate('/hardware');
       return { ok: true };
     }
+    case 'set_pc_component': {
+      store.requestComponentChange(action.category, action.componentId);
+      navigate('/hardware');
+      return { ok: true };
+    }
+    case 'toggle_owned_component': {
+      store.setOwnedPcSlot(action.category, action.owned);
+      navigate('/hardware');
+      return { ok: true };
+    }
+    case 'update_3d_view': {
+      store.dispatchHardware3DCommand({
+        action: action.action,
+        preset: action.preset,
+        rgbColor: action.rgbColor,
+        rgbMode: action.rgbMode,
+      });
+      navigate('/hardware');
+      return { ok: true };
+    }
+    case 'set_market': {
+      store.setMarket(action.market, action.currency);
+      return { ok: true };
+    }
+    case 'open_review_videos': {
+      store.setReviewVideoQuery({ query: action.query, language: action.language });
+      navigate('/hardware');
+      return { ok: true };
+    }
     default:
       return { ok: false, reason: 'UNSUPPORTED_ACTION' };
   }
@@ -223,6 +253,129 @@ export function runLocalVerifiedEcoQuery(query: string, language: 'en' | 'ar'): 
     };
   }
 
+  // Owned-Parts Support: "I already own RTX 4070 Super" / "عندي كرت شاشة 4070"
+  if (/(i already own|already own|already have|i own |i have a |عندي |أملك |معايا |موجود عندي)/i.test(q)) {
+    const cleanQ = q
+      .replace(/(i already own|already own|already have|i own|i have a|عندي|أملك|معايا|موجود عندي|the|a|an|my)/gi, ' ')
+      .trim();
+    const hits = searchHardwareCatalog(cleanQ, { category: 'all', limit: 3 }).filter((h) => h.kind === 'component' && h.component);
+    const best = hits[0]?.component;
+    if (best) {
+      return {
+        mode: 'local_verified_tools',
+        actions: [
+          { type: 'set_pc_component', category: best.category, componentId: best.id },
+          { type: 'toggle_owned_component', category: best.category, owned: true, componentName: best.name },
+        ],
+        reply: isAr
+          ? `تمام! سيتم تحديد **${best.name}** كقطعة مملوكة بالفعل — سيُستبعد سعرها من الإجمالي لكن سيستمر فحص التوافق والطاقة معها بالكامل.`
+          : `Got it! **${best.name}** will be marked as **Already Owned** — its price is excluded from the purchase total while full compatibility & wattage checks remain active.`,
+      };
+    }
+  }
+
+  // Live 3D Case Glass / Exploded / Camera / RGB Controls
+  if (/(open|remove|take off|افتح|شيل|ازل|أزل).*(side panel|glass|panel|الزجاج|البانل|الجانب)/i.test(q)) {
+    return {
+      mode: 'local_verified_tools',
+      actions: [{ type: 'update_3d_view', action: 'open_glass' }],
+      reply: isAr ? 'جاهز — اضغط لفتح الزجاج الجانبي في مجسم الكمبيوتر 3D.' : 'Ready — click below to open the tempered glass side panel in the 3D PC viewer.',
+    };
+  }
+  if (/(close|put back|install|اقفل|اغلق|أغلق|رجع).*(side panel|glass|panel|الزجاج|البانل|الجانب)/i.test(q)) {
+    return {
+      mode: 'local_verified_tools',
+      actions: [{ type: 'update_3d_view', action: 'close_glass' }],
+      reply: isAr ? 'جاهز — اضغط لإغلاق الزجاج الجانبي.' : 'Ready — click below to close the glass side panel.',
+    };
+  }
+  if (/(explode|exploded|disassemble|take apart|تفكيك|فكك)/i.test(q)) {
+    return {
+      mode: 'local_verified_tools',
+      actions: [{ type: 'update_3d_view', action: 'explode' }],
+      reply: isAr ? 'جاهز — اضغط لتفعيل وضع التفكيك 3D واستعراض كل قطعة منفصلة.' : 'Ready — click below to switch the 3D PC into Exploded View.',
+    };
+  }
+  if (/(assemble|put together|reassemble|جمع الجهاز|تجميع الجهاز|اعادة تجميع)/i.test(q)) {
+    return {
+      mode: 'local_verified_tools',
+      actions: [{ type: 'update_3d_view', action: 'assemble' }],
+      reply: isAr ? 'جاهز — اضغط لإعادة تجميع الجهاز 3D.' : 'Ready — click below to assemble the 3D PC.',
+    };
+  }
+  const camMatch = q.match(/(rotate|angle|view|camera|لف|زاوية|منظور).*(rear|back|front|internal|side|top|خلف|أمام|امام|داخلي|علوي)/i);
+  if (camMatch) {
+    const token = camMatch[2].toLowerCase();
+    const preset: 'iso' | 'front' | 'internal' | 'rear' | 'top' =
+      token.includes('rear') || token.includes('back') || token.includes('خلف')
+        ? 'rear'
+        : token.includes('front') || token.includes('أمام') || token.includes('امام')
+          ? 'front'
+          : token.includes('top') || token.includes('علوي')
+            ? 'top'
+            : 'internal';
+    return {
+      mode: 'local_verified_tools',
+      actions: [{ type: 'update_3d_view', action: 'set_camera', preset }],
+      reply: isAr ? `جاهز — تحريك كاميرا 3D إلى المنظور (${preset}).` : `Ready — moving 3D camera to the ${preset} view.`,
+    };
+  }
+  const rgbMatch = q.match(/(rgb|light|lighting|led|إضاءة|اضاءة|نور|لون).*(red|blue|amber|gold|white|green|cyan|purple|off|أحمر|احمر|أزرق|ازرق|أبيض|ابيض|أخضر|اخضر|ذهبي|بنفسجي|إيقاف|اقفل|اطفي)/i);
+  if (rgbMatch) {
+    const raw = rgbMatch[2].toLowerCase();
+    if (/(off|إيقاف|اقفل|اطفي)/.test(raw)) {
+      return {
+        mode: 'local_verified_tools',
+        actions: [{ type: 'update_3d_view', action: 'set_rgb', rgbMode: 'off' }],
+        reply: isAr ? 'جاهز لإيقاف إضاءة RGB داخل الكيس.' : 'Ready to turn off the internal RGB lighting.',
+      };
+    }
+    const colorMap: Record<string, string> = {
+      red: '#E11D48', 'أحمر': '#E11D48', 'احمر': '#E11D48',
+      blue: '#377DFF', 'أزرق': '#377DFF', 'ازرق': '#377DFF',
+      cyan: '#06B6D4',
+      amber: '#F59E0B', gold: '#F59E0B', 'ذهبي': '#F59E0B',
+      white: '#F8FAFC', 'أبيض': '#F8FAFC', 'ابيض': '#F8FAFC',
+      green: '#10B981', 'أخضر': '#10B981', 'اخضر': '#10B981',
+      purple: '#A855F7', 'بنفسجي': '#A855F7',
+    };
+    const rgbColor = colorMap[raw] ?? '#377DFF';
+    return {
+      mode: 'local_verified_tools',
+      actions: [{ type: 'update_3d_view', action: 'set_rgb', rgbColor, rgbMode: 'static' }],
+      reply: isAr ? `جاهز لتغيير إضاءة RGB داخل المجسم إلى (${raw}).` : `Ready to set PC RGB lighting to ${raw}.`,
+    };
+  }
+
+  // Market & Currency Switcher (Egypt EGP <-> Europe EUR)
+  if (/(switch|change|market|currency|prices|غير|غيّر|حول|حوّل|سوق|عملة|أسعار).*(europe|eu\b|eur\b|euro|أوروبا|اوروبا|يورو)/i.test(q) || /^(europe|eur)$/i.test(q.trim())) {
+    return {
+      mode: 'local_verified_tools',
+      actions: [{ type: 'set_market', market: 'eu', currency: 'EUR' }],
+      reply: isAr ? 'جاهز — التبديل إلى سوق أوروبا والعملة باليورو (EUR).' : 'Ready — click below to switch market & retailers to Europe (EUR).',
+    };
+  }
+  if (/(switch|change|market|currency|prices|غير|غيّر|حول|حوّل|سوق|عملة|أسعار).*(egypt|egp\b|مصر|جنيه)/i.test(q)) {
+    return {
+      mode: 'local_verified_tools',
+      actions: [{ type: 'set_market', market: 'eg', currency: 'EGP' }],
+      reply: isAr ? 'جاهز — التبديل إلى السوق المصري والجنيه (EGP).' : 'Ready — click below to switch market & retailers to Egypt (EGP).',
+    };
+  }
+
+  // Click-to-Load Hardware Review Videos
+  const vidMatch = q.match(/(?:review videos?|youtube review|video review|watch review|فيديو مراجعة|مراجعة فيديو|مراجعات)\s+(?:for|of|about|على|عن|لـ)?\s*(.+)/i);
+  if (vidMatch && vidMatch[1].trim().length >= 2) {
+    const topic = vidMatch[1].trim().slice(0, 80);
+    return {
+      mode: 'local_verified_tools',
+      actions: [{ type: 'open_review_videos', query: topic, language: isAr ? 'ar' : 'all' }],
+      reply: isAr
+        ? `جاهز — فتح قسم مراجعات الفيديو (تحميل عند الضغط فقط) لـ **${topic}**.`
+        : `Ready — open click-to-load hardware review videos for **${topic}**.`,
+    };
+  }
+
   // Highlight specific 3D PC component
   const partMatch = q.match(/(highlight|zoom|focus|inspect|show me|وريني|حدد|ركز على)\s+(the\s+)?(cpu|gpu|graphics card|motherboard|mobo|ram|memory|ssd|nvme|storage|psu|power supply|case|cooler|cooling|المعالج|كرت الشاشة|كارت الشاشة|الماذربورد|الرام|الهارد|التخزين|الباور|الكيس|التبريد)/i);
   if (partMatch) {
@@ -274,7 +427,9 @@ export function runLocalVerifiedEcoQuery(query: string, language: 'en' | 'ar'): 
       cooling: activeSel.cooling ? byId.get(activeSel.cooling) : undefined,
       fans: activeSel.fans ? byId.get(activeSel.fans) : undefined,
     };
-    const compat = validatePCCompatibility(selected);
+    const compat = validatePCCompatibility(selected, {
+      ownedCategories: useAppStore.getState().ownedPcSlots,
+    });
     const keyList = Object.values(selected)
       .filter((p): p is NonNullable<typeof p> => Boolean(p) && !p!.specs.isNoneOption)
       .slice(0, 6)

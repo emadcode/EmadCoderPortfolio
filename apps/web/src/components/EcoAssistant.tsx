@@ -640,6 +640,39 @@ export function EcoAssistant({ defaultOpen = false }: { defaultOpen?: boolean } 
         return preferAr ? 'إعادة ضبط كاميرا 3D' : 'Reset 3D Camera';
       case 'highlight_3d_part':
         return preferAr ? `تحديد ${a.part.toUpperCase()} في 3D` : `Highlight ${a.part.toUpperCase()} in 3D`;
+      case 'set_pc_component':
+        return preferAr ? `إضافة قطعة (${a.category.toUpperCase()})` : `Set ${a.category.toUpperCase()}`;
+      case 'toggle_owned_component':
+        return preferAr
+          ? a.owned ? `تحديد كمملوكة (${a.componentName || a.category.toUpperCase()})` : `إلغاء الملكية (${a.category.toUpperCase()})`
+          : a.owned ? `Mark Owned: ${a.componentName || a.category.toUpperCase()}` : `Unmark Owned: ${a.category.toUpperCase()}`;
+      case 'update_3d_view': {
+        const mapEn: Record<string, string> = {
+          open_glass: 'Open Side Glass',
+          close_glass: 'Close Side Glass',
+          explode: 'Explode 3D PC',
+          assemble: 'Assemble 3D PC',
+          set_camera: `3D View: ${a.preset ?? 'iso'}`,
+          set_rgb: a.rgbMode === 'off' ? 'RGB Off' : 'Apply RGB Color',
+          reset_camera: 'Reset 3D Camera',
+        };
+        const mapAr: Record<string, string> = {
+          open_glass: 'فتح الزجاج الجانبي',
+          close_glass: 'إغلاق الزجاج الجانبي',
+          explode: 'تفكيك الجهاز 3D',
+          assemble: 'تجميع الجهاز 3D',
+          set_camera: `منظور 3D: ${a.preset ?? 'iso'}`,
+          set_rgb: a.rgbMode === 'off' ? 'إيقاف RGB' : 'تطبيق لون RGB',
+          reset_camera: 'إعادة ضبط الكاميرا',
+        };
+        return preferAr ? mapAr[a.action] ?? a.action : mapEn[a.action] ?? a.action;
+      }
+      case 'set_market':
+        return preferAr
+          ? a.market === 'eu' ? 'التبديل لسوق أوروبا (EUR)' : 'التبديل لسوق مصر (EGP)'
+          : a.market === 'eu' ? 'Switch to Europe (EUR)' : 'Switch to Egypt (EGP)';
+      case 'open_review_videos':
+        return preferAr ? `مراجعات فيديو: ${a.query}` : `Review Videos: ${a.query}`;
       default:
         return preferAr ? 'تنفيذ الإجراء' : 'Run Action';
     }
@@ -918,16 +951,16 @@ export function EcoAssistant({ defaultOpen = false }: { defaultOpen?: boolean } 
           <div className={`flex gap-1.5 overflow-x-auto border-t px-3 py-2 ${isLight ? 'border-[var(--hairline)] bg-[var(--bg-elevated)]' : 'border-white/10 bg-[#080C14]'}`}>
             {(isAr
               ? [
-                  'راجع تجميعتي الحالية',
+                  'افتح الزجاج الجانبي',
+                  'عندي كرت شاشة 4070 Super',
                   'قارن LOQ و TUF',
-                  'حدد كارت الشاشة',
-                  'تجميعة ألعاب 65000 جنيه',
+                  'التبديل لسوق أوروبا (EUR)',
                 ]
               : [
-                  'Review my current PC build',
+                  'Open side panel',
+                  'I already own RTX 4070 Super',
                   'Compare LOQ vs TUF',
-                  'Highlight GPU in 3D',
-                  'Compare RTX 4070 Super vs RX 7800 XT',
+                  'Switch to Europe (EUR)',
                 ]
             ).map((chip) => (
               <button
