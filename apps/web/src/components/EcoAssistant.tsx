@@ -726,7 +726,7 @@ export function EcoAssistant({ defaultOpen = false }: { defaultOpen?: boolean } 
           type="button"
           onClick={() => setOpen(true)}
           title={`${config.assistantName} (Alt+E)`}
-          aria-label={`Open ${config.assistantName} Cognitive Operator (Alt+E)`}
+          aria-label={isAr ? `فتح ${config.assistantName} المساعد الذكي (Alt+E)` : `Open ${config.assistantName} Cognitive Operator (Alt+E)`}
           className="group flex min-h-11 items-center gap-2 rounded-full border border-[var(--accent)]/45 bg-[#0A0F1A] px-3.5 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:border-[var(--accent)] hover:bg-[#111827] sm:px-4"
         >
           <span className="relative flex h-2.5 w-2.5 items-center justify-center">

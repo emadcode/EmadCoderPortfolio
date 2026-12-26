@@ -91,6 +91,7 @@ export function AboutPage() {
       return VERIFIED_TIMELINE.map((e) => ({
         slug: e.slug,
         stageLabel: e.stageLabel,
+        domainAr: e.domainAr,
         titleEn: e.titleEn,
         titleAr: e.titleAr,
         descriptionEn: e.descriptionEn,
@@ -108,6 +109,7 @@ export function AboutPage() {
       return {
         slug: String(ev.slug),
         stageLabel: String(ev.stage_label || fallback?.stageLabel || ''),
+        domainAr: fallback?.domainAr,
         titleEn: String(ev.title_en || fallback?.titleEn || ''),
         titleAr: String(ev.title_ar || fallback?.titleAr || ''),
         descriptionEn: String(ev.description_en || fallback?.descriptionEn || ''),

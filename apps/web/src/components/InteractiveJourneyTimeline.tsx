@@ -6,6 +6,7 @@ import { useAppStore } from '../store/useAppStore.js';
 export interface JourneyStage {
   slug: string;
   stageLabel: string;
+  domainAr?: string;
   titleEn: string;
   titleAr: string;
   descriptionEn: string;
@@ -113,7 +114,7 @@ export function InteractiveJourneyTimeline({
                     : 'border-[var(--hairline-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                {stage.stageLabel}
+                {isAr ? stage.domainAr || stage.stageLabel : stage.stageLabel}
               </button>
               {idx < stages.length - 1 && (
                 <span aria-hidden="true" className="text-xs text-[var(--text-muted)]">
@@ -177,7 +178,7 @@ export function InteractiveJourneyTimeline({
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <span className="font-mono-tech text-[11px] font-semibold text-[var(--accent-text)]">
-                        {String(idx + 1).padStart(2, '0')} · {stage.stageLabel}
+                        {String(idx + 1).padStart(2, '0')} · {isAr ? stage.domainAr || stage.stageLabel : stage.stageLabel}
                       </span>
                     </div>
                     <h3 className="font-display text-lg font-semibold leading-snug text-[var(--text-primary)] transition-colors group-hover:text-[var(--accent-text)] sm:text-xl">

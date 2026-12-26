@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useAppStore } from '../store/useAppStore.js';
 
 const LazyEcoAssistant = lazy(() =>
@@ -11,8 +11,16 @@ const LazyEcoAssistant = lazy(() =>
  */
 export function AIAssistantWidget() {
   const [activated, setActivated] = useState(false);
-  const { theme } = useAppStore();
+  const { theme, language, ecoOpenRequest } = useAppStore();
   const isLight = theme === 'light';
+  const isAr = language === 'ar';
+
+  // Auto-mount & open lazy EcoAssistant whenever a page CTA requests it
+  useEffect(() => {
+    if (ecoOpenRequest && !activated) {
+      setActivated(true);
+    }
+  }, [ecoOpenRequest, activated]);
 
   if (activated) {
     return (
@@ -27,7 +35,7 @@ export function AIAssistantWidget() {
       <button
         type="button"
         onClick={() => setActivated(true)}
-        aria-label="Open E.C.O Intelligent Assistant"
+        aria-label={isAr ? 'فتح المساعد الذكي E.C.O (Alt+E)' : 'Open E.C.O Intelligent Assistant (Alt+E)'}
         className={`group flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-2.5 text-sm font-semibold shadow-lg transition sm:px-4 ${
           isLight
             ? 'border-[var(--hairline-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent)]'
