@@ -313,7 +313,7 @@ const BEAM_FRAG = /* glsl */ `
     float dy = abs(vUv.y - 0.5) * 2.0;
     float core = exp(-dy * dy * 42.0);
     float halo = exp(-dy * dy * 5.2) * 0.65;
-    float horizFade = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x);
+    float horizFade = smoothstep(0.02, 0.30, vUv.x) * smoothstep(0.98, 0.70, vUv.x);
     float alpha = (core + halo) * horizFade * uIntensity;
     if (alpha < 0.008) discard;
     vec3 col = mix(uSecondary, uBeam, clamp(core * 1.15, 0.0, 1.0));
@@ -359,6 +359,9 @@ export function True3DPortrait({
   const paletteRef = useRef(palette);
   const ecoStateRef = useRef(ecoVisualState);
   const introSkippedRef = useRef(introSkipped);
+  const inViewRef = useRef(inView);
+  const onIntroCompleteRef = useRef(onIntroComplete);
+  const isOriginalMode = mode === 'original';
 
   useEffect(() => {
     modeRef.current = mode;
@@ -372,6 +375,12 @@ export function True3DPortrait({
   useEffect(() => {
     introSkippedRef.current = introSkipped;
   }, [introSkipped]);
+  useEffect(() => {
+    inViewRef.current = inView;
+  }, [inView]);
+  useEffect(() => {
+    onIntroCompleteRef.current = onIntroComplete;
+  }, [onIntroComplete]);
 
   const baseUrl = import.meta.env.BASE_URL;
   const sourceUrl = `${baseUrl}images/portrait/emad-source.jpg`;
@@ -390,7 +399,7 @@ export function True3DPortrait({
   }, []);
 
   useEffect(() => {
-    if (mode === 'original' || classicMode || reducedMotion) return;
+    if (isOriginalMode || classicMode || reducedMotion) return;
     if (!isWebGLAvailable()) {
       setStatus('fallback');
       return;
@@ -677,8 +686,8 @@ export function True3DPortrait({
         rootGroup.add(surfObj);
         disposables.push(surfGeom, surfMat);
 
-        // 4. VOLUMETRIC WHITE-HOT HORIZONTAL SCANNING BEAM
-        const beamGeom = new THREE.PlaneGeometry(planeW * 1.18, 0.24);
+        // 4. VOLUMETRIC WHITE-HOT HORIZONTAL SCANNING BEAM (tapers cleanly inside viewport)
+        const beamGeom = new THREE.PlaneGeometry(planeW * 1.02, 0.24);
         const beamMat = new THREE.ShaderMaterial({
           vertexShader: BEAM_VERT,
           fragmentShader: BEAM_FRAG,
@@ -729,7 +738,7 @@ export function True3DPortrait({
           revealVal = Math.min(1.0, revealVal + 0.028);
           if (revealVal >= 1.0 && !introDone) {
             introDone = true;
-            onIntroComplete?.();
+            onIntroCompleteRef.current?.();
           }
 
           // Smooth top-to-bottom continuous scanning cycle in Hybrid Scan (pauses slightly across face!)
@@ -813,7 +822,7 @@ export function True3DPortrait({
               ? 0.95 + ecoBoost * 0.25
               : 0;
 
-          if (inView) {
+          if (inViewRef.current) {
             renderer.render(scene, camera);
           }
         });
@@ -829,7 +838,7 @@ export function True3DPortrait({
       disposables.forEach((d) => d.dispose());
       renderer.dispose();
     };
-  }, [mode, classicMode, reducedMotion, qualityPreset, inView, sourceUrl, depthUrl, maskUrl, onIntroComplete]);
+  }, [isOriginalMode, classicMode, reducedMotion, qualityPreset, sourceUrl, depthUrl, maskUrl]);
 
   const sizeClass =
     size === 'editorial'

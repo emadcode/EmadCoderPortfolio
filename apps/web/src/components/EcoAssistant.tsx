@@ -783,7 +783,12 @@ export function EcoAssistant() {
                       : 'border border-white/10 bg-[#111827] text-[#E2E8F0]'
                   }`}
                 >
-                  <p className="whitespace-pre-line">{renderFormattedText(m.content)}</p>
+                  <p
+                    dir={/[\u0600-\u06FF]/.test(m.content) ? 'rtl' : 'ltr'}
+                    className={`whitespace-pre-line ${/[\u0600-\u06FF]/.test(m.content) ? 'text-right' : 'text-left'}`}
+                  >
+                    {renderFormattedText(m.content)}
+                  </p>
                   {m.providerLabel && (
                     <p className="font-mono-tech text-[9px] text-[#64748B]">{m.providerLabel}</p>
                   )}
