@@ -5,10 +5,11 @@ import {
   type EgyptianLaptopProduct,
 } from '@emadcoder/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Bookmark, Box, ExternalLink, GitCompare, HardDrive, Image as ImageIcon, Info, Layers, Maximize2, Search, ShieldCheck, Video, Wrench, X, ZoomIn } from 'lucide-react';
+import { Bookmark, Box, ExternalLink, GitCompare, HardDrive, Image as ImageIcon, ImageOff, Info, Layers, Search, ShieldCheck, Video, Wrench } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { HardwareReviewsPanel } from '../components/HardwareReviewsPanel.js';
+import { ProductGalleryViewer } from '../components/ProductGalleryViewer.js';
 import { SplitHeading } from '../components/SplitHeading.js';
 import type { LaptopPartId } from '../components/three/LaptopDiagnosticScene.js';
 import { apiFetch, fetchServicesWithFallback, hasLiveBackend } from '../lib/api.js';
@@ -64,7 +65,6 @@ const CATEGORY_TABS: Array<{ id: CategoryFilter; en: string; ar: string }> = [
 export function ServicesPage() {
   const {
     language,
-    theme,
     classicMode,
     market,
     setMarket,
@@ -72,21 +72,55 @@ export function ServicesPage() {
     clearLaptopViewerCommand,
   } = useAppStore();
   const isAr = language === 'ar';
-  const isLight = theme === 'light';
   const baseUrl = import.meta.env.BASE_URL;
   const isStaticMode = !hasLiveBackend();
   const [canUse3D] = useState(() => isWebGLAvailable() && !isWeakDevice());
   const [visualMode, setVisualMode] = useState<'gallery' | '3d' | 'internals' | 'videos'>('gallery');
-  const [galleryZoomed, setGalleryZoomed] = useState(false);
-  const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [imageError, setImageError] = useState(false);
-  const [imageRetryTick, setImageRetryTick] = useState(0);
+  const [selectedConfigByLaptop, setSelectedConfigByLaptop] = useState<Record<string, number>>(() => {
+    try {
+      const raw = sessionStorage.getItem('emadcoder_catalog_variants_v1');
+      return raw ? (JSON.parse(raw) as Record<string, number>) : {};
+    } catch {
+      return {};
+    }
+  });
+  const [failedThumbIds, setFailedThumbIds] = useState<Record<string, boolean>>({});
 
-  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
-  const [cpuBrandFilter, setCpuBrandFilter] = useState<'all' | 'Intel' | 'AMD' | 'Apple'>('all');
-  const [gpuBrandFilter, setGpuBrandFilter] = useState<'all' | 'NVIDIA' | 'AMD' | 'Intel' | 'Apple'>('all');
-  const [ramFilter, setRamFilter] = useState<'all' | '8' | '16'>('all');
-  const [laptopSearch, setLaptopSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>(() => {
+    try {
+      return (sessionStorage.getItem('emadcoder_cat_filter_v1') as CategoryFilter) || 'all';
+    } catch {
+      return 'all';
+    }
+  });
+  const [cpuBrandFilter, setCpuBrandFilter] = useState<'all' | 'Intel' | 'AMD' | 'Apple'>(() => {
+    try {
+      return (sessionStorage.getItem('emadcoder_cat_cpu_v1') as 'all' | 'Intel' | 'AMD' | 'Apple') || 'all';
+    } catch {
+      return 'all';
+    }
+  });
+  const [gpuBrandFilter, setGpuBrandFilter] = useState<'all' | 'NVIDIA' | 'AMD' | 'Intel' | 'Apple'>(() => {
+    try {
+      return (sessionStorage.getItem('emadcoder_cat_gpu_v1') as 'all' | 'NVIDIA' | 'AMD' | 'Intel' | 'Apple') || 'all';
+    } catch {
+      return 'all';
+    }
+  });
+  const [ramFilter, setRamFilter] = useState<'all' | '8' | '16'>(() => {
+    try {
+      return (sessionStorage.getItem('emadcoder_cat_ram_v1') as 'all' | '8' | '16') || 'all';
+    } catch {
+      return 'all';
+    }
+  });
+  const [laptopSearch, setLaptopSearch] = useState(() => {
+    try {
+      return sessionStorage.getItem('emadcoder_cat_search_v1') || '';
+    } catch {
+      return '';
+    }
+  });
   const [showCompare, setShowCompare] = useState(false);
   const [compareA, setCompareA] = useState(EGYPTIAN_MARKET_LAPTOPS[2].id);
   const [compareB, setCompareB] = useState(EGYPTIAN_MARKET_LAPTOPS[3].id);
@@ -187,32 +221,67 @@ export function ServicesPage() {
   const cmpModelB = allLaptops.find((l) => l.id === compareB) ?? allLaptops[1];
 
   const activeLaptop = allLaptops.find((l) => l.id === selectedLaptopId) ?? allLaptops[0];
+  const activeConfigIdx = selectedConfigByLaptop[activeLaptop.id] ?? 0;
+  const activeConfig =
+    activeLaptop.regionalConfigurations[activeConfigIdx] ?? activeLaptop.regionalConfigurations[0];
+
+  const setLaptopConfigIdx = (laptopId: string, idx: number) => {
+    setSelectedConfigByLaptop((prev) => {
+      const next = { ...prev, [laptopId]: idx };
+      try {
+        sessionStorage.setItem('emadcoder_catalog_variants_v1', JSON.stringify(next));
+      } catch {
+        // ignore quota
+      }
+      return next;
+    });
+  };
+
+  // Persist catalog filters & search so returning from /hardware/:id restores state cleanly
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('emadcoder_cat_filter_v1', categoryFilter);
+      sessionStorage.setItem('emadcoder_cat_cpu_v1', cpuBrandFilter);
+      sessionStorage.setItem('emadcoder_cat_gpu_v1', gpuBrandFilter);
+      sessionStorage.setItem('emadcoder_cat_ram_v1', ramFilter);
+      sessionStorage.setItem('emadcoder_cat_search_v1', laptopSearch);
+    } catch {
+      // ignore
+    }
+  }, [categoryFilter, cpuBrandFilter, gpuBrandFilter, ramFilter, laptopSearch]);
+
+  // Restore scroll position once when returning to /services from a detail page
+  useEffect(() => {
+    try {
+      const savedY = Number(sessionStorage.getItem('emadcoder_services_scroll_v1') || '0');
+      if (savedY > 0) {
+        sessionStorage.removeItem('emadcoder_services_scroll_v1');
+        window.setTimeout(() => window.scrollTo({ top: savedY, behavior: 'auto' }), 80);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const selectLaptop = (lap: EgyptianLaptopProduct, requestedTab?: 'gallery' | '3d' | 'internals' | 'videos', requestedHotspot?: LaptopPartId | null) => {
     setSelectedLaptopId(lap.id);
     recordRecentLaptop(lap.id);
-    setGalleryZoomed(false);
-    setLightboxOpen(false);
-    setImageError(false);
-    setImageRetryTick(0);
 
-    const nextMode = requestedTab ?? visualMode;
+    const nextMode = requestedTab ?? 'gallery';
     if (nextMode === '3d' && lap.visualAssetClass === 'photography_only') {
-      setVisualMode('gallery');
-    } else if (nextMode === 'internals' && !lap.hasVerifiedInternals) {
       setVisualMode('gallery');
     } else {
       setVisualMode(nextMode);
     }
 
-    if (requestedHotspot && (lap.verifiedHotspots as LaptopPartId[]).includes(requestedHotspot)) {
+    if (requestedHotspot && (nextMode === 'internals' || (lap.verifiedHotspots as LaptopPartId[]).includes(requestedHotspot))) {
       setSelectedPart(requestedHotspot);
     } else {
       setSelectedPart(null);
     }
   };
 
-  // Keep viewer synchronized with E.C.O control_laptop_viewer commands
+  // Keep viewer synchronized with HardwareDetailPage "Open in Interactive Viewer" action
   useEffect(() => {
     if (!laptopViewerCommand) return;
     const target = laptopViewerCommand.laptopId
@@ -224,18 +293,12 @@ export function ServicesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [laptopViewerCommand, allLaptops, clearLaptopViewerCommand]);
 
-  // Safety guard: reset image error and disable unsupported tabs whenever activeLaptop changes
+  // Safety guard: clear old hotspot/component selection and disable 3D preview on photography-only models
   useEffect(() => {
-    setImageError(false);
-    setGalleryZoomed(false);
     if (visualMode === '3d' && activeLaptop.visualAssetClass === 'photography_only') {
       setVisualMode('gallery');
-    } else if (visualMode === 'internals' && !activeLaptop.hasVerifiedInternals) {
-      setVisualMode('gallery');
     }
-    if (selectedPart && !(activeLaptop.verifiedHotspots as LaptopPartId[]).includes(selectedPart) && visualMode !== 'internals') {
-      setSelectedPart(null);
-    }
+    setSelectedPart(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeLaptop.id]);
 
@@ -343,50 +406,122 @@ export function ServicesPage() {
           <div className="space-y-4 rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-5">
             <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--hairline)] pb-3">
               <div className="space-y-0.5">
-                <p className="font-mono-tech text-[11px] font-medium text-[var(--accent-text)]">
-                  {`${activeLaptop.brand} · ${activeLaptop.modelNumber}`}
+                <p dir={isAr ? 'rtl' : 'ltr'} className="font-mono-tech text-[11px] font-medium text-[var(--accent-text)]">
+                  <bdi dir="ltr">{activeLaptop.brand}</bdi> · {isAr ? activeLaptop.identifierLabelAr : activeLaptop.identifierLabelEn}{' '}
+                  <bdi dir="ltr">{activeLaptop.modelNumber}</bdi>
                 </p>
                 <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
                   {activeLaptop.name}
                 </h2>
               </div>
               {activeLaptop.condition === 'refurbished' && (
-                <span className="rounded border border-[var(--accent-secondary)]/40 bg-[var(--accent-secondary-soft)] px-2 py-0.5 font-mono-tech text-[10px] font-semibold text-[var(--accent-secondary)]">
+                <span className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 font-mono-tech text-[10px] font-semibold text-[var(--status-warning)]">
                   {isAr ? 'مجدد / استيراد' : 'Refurbished'}
                 </span>
               )}
             </div>
 
-            <dl className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
-              <div>
-                <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'المعالج' : 'CPU'}</dt>
-                <dd dir="ltr" className="text-start text-[var(--text-primary)]">{activeLaptop.specs.cpu}</dd>
+            {activeLaptop.regionalConfigurations.length > 1 && (
+              <div className="space-y-1.5 border-b border-[var(--hairline)] pb-3">
+                <p className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">
+                  {isAr ? 'النسخ / التكوينات الموثقة' : 'Configuration Variant'}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {activeLaptop.regionalConfigurations.map((cfg, idx) => (
+                    <button
+                      key={cfg.sku}
+                      type="button"
+                      aria-pressed={activeConfigIdx === idx}
+                      onClick={() => setLaptopConfigIdx(activeLaptop.id, idx)}
+                      className={`rounded-md border px-2 py-1 font-mono-tech text-[10px] font-medium transition ${
+                        activeConfigIdx === idx
+                          ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                          : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
+                      }`}
+                    >
+                      {cfg.sku}
+                    </button>
+                  ))}
+                </div>
+                {activeConfig && (
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    {isAr ? activeConfig.regionNoteAr : activeConfig.regionNoteEn}
+                  </p>
+                )}
               </div>
-              <div>
-                <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'كرت الشاشة' : 'GPU'}</dt>
-                <dd dir="ltr" className="text-start text-[var(--text-primary)]">{activeLaptop.specs.gpu}</dd>
-              </div>
-              <div>
-                <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'الذاكرة' : 'RAM'}</dt>
-                <dd dir="ltr" className="text-start text-[var(--text-primary)]">{activeLaptop.specs.ram}</dd>
-              </div>
-              <div>
-                <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'التخزين' : 'Storage'}</dt>
-                <dd dir="ltr" className="text-start text-[var(--text-primary)]">{activeLaptop.specs.storage}</dd>
-              </div>
-              <div>
-                <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'الشاشة' : 'Display'}</dt>
-                <dd dir="ltr" className="text-start text-[var(--text-primary)]">{`${activeLaptop.specs.display} · ${activeLaptop.specs.refreshRate}`}</dd>
-              </div>
-              <div>
-                <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'البطارية والوزن' : 'Battery & Weight'}</dt>
-                <dd dir="ltr" className="text-start text-[var(--text-primary)]">{`${activeLaptop.specs.battery} · ${activeLaptop.specs.weight}`}</dd>
-              </div>
-              <div className="sm:col-span-2">
-                <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'المنافذ والتبريد' : 'Ports & Cooling'}</dt>
-                <dd dir="ltr" className="text-start text-[var(--text-secondary)]">{`${activeLaptop.specs.ports} — ${activeLaptop.specs.cooling}`}</dd>
-              </div>
-            </dl>
+            )}
+
+            {/* Configuration-Specific Specs */}
+            <div className="space-y-2">
+              <p className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                {isAr ? 'مواصفات النسخة المختارة' : 'Configuration-Specific'}
+              </p>
+              <dl className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
+                <div>
+                  <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'المعالج' : 'CPU'}</dt>
+                  <dd dir="ltr" className="text-start text-[var(--text-primary)]">{activeConfig?.cpu || activeLaptop.specs.cpu}</dd>
+                </div>
+                <div>
+                  <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'كرت الشاشة والطاقة (TGP)' : 'GPU & TGP'}</dt>
+                  <dd dir="ltr" className="text-start text-[var(--text-primary)]">
+                    {activeConfig?.gpu || activeLaptop.specs.gpu}
+                    <span className="block font-mono-tech text-[10px] text-[var(--accent-text)]">
+                      {activeConfig?.gpuTgp || activeLaptop.gpuTgp || (isAr ? 'غير متوفر' : 'Unavailable')}
+                    </span>
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'الذاكرة' : 'RAM'}</dt>
+                  <dd dir="ltr" className="text-start text-[var(--text-primary)]">{activeConfig?.ram || activeLaptop.specs.ram}</dd>
+                </div>
+                <div>
+                  <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'التخزين' : 'Storage'}</dt>
+                  <dd dir="ltr" className="text-start text-[var(--text-primary)]">{activeConfig?.storage || activeLaptop.specs.storage}</dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'مواصفات الشاشة' : 'Display Panel'}</dt>
+                  <dd dir="ltr" className="text-start text-[var(--text-primary)]">
+                    {activeConfig?.display || activeLaptop.panelDetails || `${activeLaptop.specs.display} · ${activeLaptop.specs.refreshRate}`}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'البطارية' : 'Battery'}</dt>
+                  <dd dir="ltr" className="text-start text-[var(--text-primary)]">{activeConfig?.battery || activeLaptop.specs.battery}</dd>
+                </div>
+                <div>
+                  <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'منافذ الترقية' : 'Upgrade Slots'}</dt>
+                  <dd dir="ltr" className="text-start text-[var(--text-secondary)]">
+                    {`${activeLaptop.upgradeSlots.ramSlots} · ${activeLaptop.upgradeSlots.storageSlots}`}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            {/* Chassis-Level Facts */}
+            <div className="space-y-2 border-t border-[var(--hairline)] pt-3">
+              <p className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                {isAr ? 'مواصفات الهيكل (مشتركة للسلسلة)' : 'Chassis-Level (Shared Series)'}
+              </p>
+              <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+                <div>
+                  <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'الخامات والأبعاد' : 'Build & Dimensions'}</dt>
+                  <dd className="text-[var(--text-secondary)]">
+                    {isAr ? activeLaptop.chassisSpecs.materialsAr : activeLaptop.chassisSpecs.materialsEn}
+                    <span dir="ltr" className="block font-mono-tech text-[10px] text-[var(--text-muted)]">
+                      {`${activeLaptop.chassisSpecs.dimensionsMm} · ${activeLaptop.chassisSpecs.weight}`}
+                    </span>
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'التبريد' : 'Cooling'}</dt>
+                  <dd dir="ltr" className="text-start text-[var(--text-secondary)]">{activeLaptop.chassisSpecs.cooling}</dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'المنافذ' : 'Ports'}</dt>
+                  <dd dir="ltr" className="text-start text-[var(--text-secondary)]">{activeLaptop.chassisSpecs.ports}</dd>
+                </div>
+              </dl>
+            </div>
 
             <div className="space-y-2 border-t border-[var(--hairline)] pt-3 text-xs leading-relaxed text-[var(--text-secondary)]">
               <p className="flex items-start gap-2">
@@ -394,7 +529,7 @@ export function ServicesPage() {
                 <span>{isAr ? activeLaptop.upgradeabilityAr : activeLaptop.upgradeabilityEn}</span>
               </p>
               <p className="flex items-start gap-2">
-                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-secondary)]" aria-hidden="true" />
+                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--status-warning)]" aria-hidden="true" />
                 <span>{isAr ? activeLaptop.warrantyNoteAr : activeLaptop.warrantyNoteEn}</span>
               </p>
             </div>
@@ -409,6 +544,13 @@ export function ServicesPage() {
               </button>
               <Link
                 to={`/hardware/${activeLaptop.id}`}
+                onClick={() => {
+                  try {
+                    sessionStorage.setItem('emadcoder_services_scroll_v1', String(window.scrollY));
+                  } catch {
+                    // ignore
+                  }
+                }}
                 className="inline-flex min-h-10 items-center rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
               >
                 {isAr ? 'صفحة المواصفات الكاملة' : 'Full Specs'}
@@ -424,45 +566,51 @@ export function ServicesPage() {
               </a>
             </div>
             <p className="font-mono-tech text-[10px] text-[var(--text-muted)]">
-              {`${isAr ? 'آخر تحديث للمواصفات' : 'Specs last updated'}: ${activeLaptop.lastUpdated}`}
+              {`${isAr ? 'المصدر' : 'Source'}: ${activeLaptop.specSourceName} · ${isAr ? 'تم التحقق' : 'Verified'}: ${activeLaptop.verifiedDate}`}
             </p>
           </div>
-
-          {selectedPart && (
-            <div className="rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-elevated)] px-4 py-3 text-xs leading-relaxed text-[var(--text-secondary)]">
-              <div className="flex items-start gap-2">
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-text)]" aria-hidden="true" />
-                <p>{isAr ? LAPTOP_NOTES[selectedPart].ar : LAPTOP_NOTES[selectedPart].en}</p>
-              </div>
-            </div>
-          )}
         </div>
 
         <div className="space-y-4 lg:col-span-7">
-          {/* Prominent Model + SKU + Visual Asset Class Header Above Viewer */}
+          {/* Single Clean Header Above Viewer (ONE accurate mode badge — zero repeated approximation pills!) */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-4 py-3">
             <div className="min-w-0">
               <p className="truncate font-display text-base font-bold text-[var(--text-primary)] sm:text-lg">
                 {activeLaptop.name}
               </p>
-              <p dir="ltr" className="truncate text-start font-mono-tech text-[11px] text-[var(--accent-text)]">
-                {`SKU ${activeLaptop.modelNumber} · ${activeLaptop.brand}`}
+              <p dir={isAr ? 'rtl' : 'ltr'} className="truncate text-start font-mono-tech text-[11px] text-[var(--accent-text)]">
+                {isAr ? activeLaptop.identifierLabelAr : activeLaptop.identifierLabelEn}{' '}
+                <bdi dir="ltr">{activeLaptop.modelNumber}</bdi> · <bdi dir="ltr">{activeLaptop.brand}</bdi>
               </p>
             </div>
             <span
               className={`shrink-0 rounded-md border px-2.5 py-1 font-mono-tech text-[10px] font-semibold ${
-                activeLaptop.visualAssetClass === 'photography_only'
-                  ? 'border-[var(--hairline-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
-                  : isLight
-                    ? 'border-[#B45309]/45 bg-[#FEF3C7] text-[#92400E]'
-                    : 'border-[#F59E0B]/40 bg-[#F59E0B]/10 text-[#FBBF24]'
+                visualMode === 'internals' && activeLaptop.internalDetails.mediaClass === 'unavailable'
+                  ? 'border-[var(--hairline-strong)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
+                  : visualMode === 'gallery'
+                    ? 'border-[var(--hairline-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+                    : visualMode === 'videos'
+                      ? 'border-[var(--hairline-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+                      : activeLaptop.visualAssetClass === 'photography_only'
+                        ? 'border-[var(--hairline-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+                        : 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]'
               }`}
             >
-              {activeLaptop.visualAssetClass === 'photography_only'
-                ? isAr ? 'صور مرجعية فقط' : 'Photography Only'
-                : activeLaptop.visualAssetClass === 'exact_3d'
-                  ? isAr ? 'نموذج 3D مطابق' : 'Exact 3D Model'
-                  : isAr ? 'تقريب 3D للهيكل' : 'Approximate 3D'}
+              {visualMode === 'gallery'
+                ? activeLaptop.photoType === 'exact_sku'
+                  ? isAr ? 'صورة SKU مطابقة' : 'Exact SKU Photo'
+                  : activeLaptop.photoType === 'family_image'
+                    ? isAr ? 'صورة السلسلة' : 'Family Image'
+                    : isAr ? 'مرجع الفئة' : 'Category Reference'
+                : visualMode === 'internals'
+                  ? activeLaptop.internalDetails.mediaClass === 'unavailable'
+                    ? isAr ? 'المعاينة الداخلية غير متوفرة' : 'Internal view unavailable'
+                    : isAr ? 'رسم توضيحي عام' : 'Illustrative diagram'
+                  : visualMode === 'videos'
+                    ? activeLaptop.reviewMatchType === 'exact_sku'
+                      ? isAr ? 'مطابقة SKU دقيقة' : 'Exact SKU Match'
+                      : isAr ? 'سلسلة / فئة' : 'Series / Family'
+                    : isAr ? 'تقريب 3D للهيكل' : 'Approximate 3D'}
             </span>
           </div>
 
@@ -471,148 +619,90 @@ export function ServicesPage() {
             <div
               role="tablist"
               aria-label={isAr ? 'وضع معاينة الجهاز' : 'Device visual mode'}
-              className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[var(--bg-elevated)] px-3 py-2"
+              className="flex flex-wrap items-center gap-1 border-b border-[var(--hairline)] bg-[var(--bg-elevated)] px-3 py-2"
             >
-              <div className="flex flex-wrap items-center gap-1">
-                {([
-                  { id: 'gallery' as const, en: 'Product Gallery', ar: 'معرض المنتج', Icon: ImageIcon, disabled: false, reasonEn: '', reasonAr: '' },
-                  {
-                    id: '3d' as const,
-                    en: '3D Preview (Approx.)',
-                    ar: 'معاينة 3D (تقريبي)',
-                    Icon: Box,
-                    disabled: activeLaptop.visualAssetClass === 'photography_only',
-                    reasonEn: 'No verified 3D chassis approximation for this model — showing photography only.',
-                    reasonAr: 'لا يتوفر نموذج 3D تقريبي لهذا الطراز — تُعرض الصور المرجعية فقط.',
-                  },
-                  {
-                    id: 'internals' as const,
-                    en: 'Internals Cutaway',
-                    ar: 'المخطط الداخلي',
-                    Icon: Layers,
-                    disabled: !activeLaptop.hasVerifiedInternals,
-                    reasonEn: 'Verified internal layout schematic unavailable for this chassis.',
-                    reasonAr: 'لا يتوفر مخطط داخلي موثق لهذا الجهاز.',
-                  },
-                  { id: 'videos' as const, en: 'Video Reviews', ar: 'مراجعات الفيديو', Icon: Video, disabled: false, reasonEn: '', reasonAr: '' },
-                ]).map((tab) => {
-                  const active = visualMode === tab.id;
-                  const TabIcon = tab.Icon;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      disabled={tab.disabled}
-                      title={tab.disabled ? (isAr ? tab.reasonAr : tab.reasonEn) : undefined}
-                      onClick={() => {
-                        if (tab.disabled) return;
-                        setVisualMode(tab.id);
-                        setGalleryZoomed(false);
-                      }}
-                      className={`inline-flex min-h-8 items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono-tech text-[10px] font-medium transition ${
-                        tab.disabled
-                          ? 'cursor-not-allowed border-transparent text-[var(--text-muted)] opacity-50'
-                          : active
-                            ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
-                            : 'border-transparent text-[var(--text-secondary)] hover:border-[var(--hairline-strong)] hover:bg-[var(--bg-surface)]'
+              {([
+                { id: 'gallery' as const, en: 'Product Gallery', ar: 'معرض المنتج', Icon: ImageIcon, disabled: false, reasonEn: '', reasonAr: '' },
+                {
+                  id: '3d' as const,
+                  en: '3D Preview',
+                  ar: 'معاينة 3D',
+                  Icon: Box,
+                  disabled: activeLaptop.visualAssetClass === 'photography_only',
+                  reasonEn: 'No verified 3D chassis approximation for this model — showing photography only.',
+                  reasonAr: 'لا يتوفر نموذج 3D تقريبي لهذا الطراز — تُعرض الصور المرجعية فقط.',
+                },
+                {
+                  id: 'internals' as const,
+                  en: 'Internals',
+                  ar: 'التصميم الداخلي',
+                  Icon: Layers,
+                  disabled: false,
+                  reasonEn: '',
+                  reasonAr: '',
+                },
+                { id: 'videos' as const, en: 'Video Reviews', ar: 'مراجعات الفيديو', Icon: Video, disabled: false, reasonEn: '', reasonAr: '' },
+              ]).map((tab) => {
+                const active = visualMode === tab.id;
+                const TabIcon = tab.Icon;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    disabled={tab.disabled}
+                    title={tab.disabled ? (isAr ? tab.reasonAr : tab.reasonEn) : undefined}
+                    onClick={() => {
+                      if (tab.disabled) return;
+                      setVisualMode(tab.id);
+                      setSelectedPart(null);
+                    }}
+                    className={`inline-flex min-h-8 items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono-tech text-[10px] font-medium transition ${tab.disabled
+                      ? 'cursor-not-allowed border-transparent text-[var(--text-muted)] opacity-50'
+                      : active
+                        ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                        : 'border-transparent text-[var(--text-secondary)] hover:border-[var(--hairline-strong)] hover:bg-[var(--bg-surface)]'
                       }`}
-                    >
-                      <TabIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{isAr ? tab.ar : tab.en}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              <span className="rounded border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2 py-0.5 font-mono-tech text-[9px] text-[var(--text-muted)]">
-                {visualMode === 'gallery'
-                  ? activeLaptop.photoType === 'exact_sku'
+                  >
+                    <TabIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{isAr ? tab.ar : tab.en}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {visualMode === 'gallery' && (
+              <ProductGalleryViewer
+                title={`${activeLaptop.name} (${activeLaptop.modelNumber})`}
+                items={activeLaptop.gallery}
+                isAr={isAr}
+                photoTypeLabel={
+                  activeLaptop.photoType === 'exact_sku'
                     ? isAr ? 'صورة SKU مطابقة' : 'Exact SKU Photo'
                     : activeLaptop.photoType === 'family_image'
                       ? isAr ? 'صورة السلسلة' : 'Family Image'
                       : isAr ? 'مرجع الفئة' : 'Category Reference'
-                  : visualMode === 'videos'
-                    ? activeLaptop.reviewMatchType === 'exact_sku'
-                      ? isAr ? 'مطابقة SKU دقيقة' : 'Exact SKU Match'
-                      : isAr ? 'سلسلة / فئة' : 'Series / Family'
-                    : isAr ? 'تقريب 3D' : 'Approx. 3D'}
-              </span>
-            </div>
-
-            {activeLaptop.visualAssetClass === 'photography_only' && (
-              <p className="border-b border-[var(--hairline)] bg-[var(--bg-elevated)]/60 px-4 py-1.5 text-[11px] text-[var(--text-secondary)]">
-                {isAr
-                  ? 'معاينة 3D والمخطط الداخلي معطلان لهذا الموديل لتجنّب عرض هيكل غير مطابق له فعلياً.'
-                  : '3D preview and internals cutaway are disabled for this SKU rather than showing an inaccurate generic chassis.'}
-              </p>
+                }
+                sourceName={activeLaptop.specSourceName}
+                sourceNote={isAr ? activeLaptop.photoSourceAr : activeLaptop.photoSourceEn}
+                verifiedDate={activeLaptop.verifiedDate}
+                onJumpTo3DPreset={
+                  activeLaptop.visualAssetClass !== 'photography_only'
+                    ? (preset) => {
+                      setVisualMode('3d');
+                      setSelectedPart(preset);
+                    }
+                    : undefined
+                }
+              />
             )}
 
-            {visualMode === 'gallery' && (
-              <div className="relative bg-[var(--bg-primary)]">
-                <div className="relative h-[360px] w-full overflow-hidden sm:h-[440px]">
-                  {imageError ? (
-                    <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center">
-                      <ImageIcon className="h-8 w-8 text-[var(--text-muted)]" aria-hidden="true" />
-                      <p className="text-xs text-[var(--text-secondary)]">
-                        {isAr ? 'تعذر تحميل صورة الجهاز.' : 'Could not load product image.'}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setImageError(false);
-                          setImageRetryTick((t) => t + 1);
-                        }}
-                        className="rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]"
-                      >
-                        {isAr ? 'إعادة المحاولة' : 'Retry image'}
-                      </button>
-                    </div>
-                  ) : (
-                    <img
-                      key={`${activeLaptop.id}-${imageRetryTick}`}
-                      src={`${baseUrl}${activeLaptop.image}${imageRetryTick > 0 ? `?r=${imageRetryTick}` : ''}`}
-                      alt={`${activeLaptop.name} (${activeLaptop.modelNumber})`}
-                      onError={() => setImageError(true)}
-                      onClick={() => setGalleryZoomed((z) => !z)}
-                      className={`h-full w-full cursor-zoom-in object-cover opacity-100 transition-transform duration-300 ${
-                        galleryZoomed ? 'scale-150 cursor-zoom-out' : 'scale-100'
-                      }`}
-                    />
-                  )}
-                  <div className="absolute bottom-3 end-3 flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setGalleryZoomed((z) => !z)}
-                      aria-label={galleryZoomed ? 'Reset zoom' : 'Zoom image'}
-                      className="inline-flex h-9 items-center gap-1 rounded-lg border border-white/20 bg-black/65 px-2.5 text-[11px] font-medium text-white backdrop-blur transition hover:bg-black/80"
-                    >
-                      <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{galleryZoomed ? '1×' : '1.5×'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setLightboxOpen(true)}
-                      aria-label={isAr ? 'عرض بملء الشاشة' : 'Open fullscreen gallery'}
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-black/65 text-white backdrop-blur transition hover:bg-black/80"
-                    >
-                      <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-[var(--bg-surface)] px-4 py-2 font-mono-tech text-[10px] text-[var(--text-muted)]">
-                  <span>{isAr ? activeLaptop.photoSourceAr : activeLaptop.photoSourceEn}</span>
-                  <span>{isAr ? 'انقر للتكبير' : 'Click image to zoom'}</span>
-                </div>
-              </div>
-            )}
-
-            {(visualMode === '3d' || visualMode === 'internals') && (
+            {visualMode === '3d' && (
               <div
                 style={{
-                  background: isLight
-                    ? 'radial-gradient(circle at 50% 42%, #FFFFFF 0%, #E7E9EE 72%, #D7DCE5 100%)'
-                    : 'radial-gradient(circle at 50% 40%, #1B212E 0%, #0E121B 64%, #080A0F 100%)',
+                  background:
+                    'radial-gradient(circle at 50% 42%, var(--studio-bg-center) 0%, var(--studio-bg) 68%, var(--studio-bg-edge) 100%)',
                 }}
               >
                 {!classicMode && canUse3D ? (
@@ -631,7 +721,7 @@ export function ServicesPage() {
                       modelVariant={activeLaptop.modelVariant}
                       selectedPart={selectedPart}
                       onSelectPart={setSelectedPart}
-                      defaultInternals={visualMode === 'internals'}
+                      defaultInternals={false}
                       verifiedHotspots={activeLaptop.verifiedHotspots}
                       fallback={
                         <img
@@ -652,12 +742,128 @@ export function ServicesPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-[var(--bg-surface)] px-4 py-2 font-mono-tech text-[10px] text-[var(--text-muted)]">
                   <span>
                     {isAr
-                      ? 'تقريب 3D للهيكل (CC-BY-4.0) · لا يُعرض كنموذج رسمي مطابق للشركة'
-                      : 'Chassis 3D Approximation (CC-BY-4.0) · Not an exact OEM CAD model'}
+                      ? 'هيكل 3D مرجعي (CC-BY-4.0) · لا يُعرض كنموذج رسمي مطابق للشركة'
+                      : 'Reference 3D chassis (CC-BY-4.0) · Not an exact OEM CAD model'}
                   </span>
                   {!classicMode && canUse3D && (
                     <span>{isAr ? 'اسحب للدوران 360° · + / - للتقريب' : 'Drag to orbit 360° · + / - to zoom'}</span>
                   )}
+                </div>
+              </div>
+            )}
+
+            {visualMode === 'internals' && (
+              <div>
+                {activeLaptop.internalDetails.mediaClass === 'unavailable' ? (
+                  <div className="flex flex-col items-center justify-center gap-3 border-b border-[var(--hairline)] bg-[var(--studio-bg)] px-6 py-12 text-center">
+                    <Layers className="h-8 w-8 text-[var(--text-muted)]" aria-hidden="true" />
+                    <p className="font-display text-lg font-bold text-[var(--text-primary)]">
+                      {isAr ? 'المعاينة الداخلية غير متوفرة' : 'Internal view unavailable'}
+                    </p>
+                    <p className="max-w-md text-xs leading-relaxed text-[var(--text-secondary)]">
+                      {isAr ? activeLaptop.internalDetails.sourceNoteAr : activeLaptop.internalDetails.sourceNoteEn}
+                    </p>
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      background:
+                        'radial-gradient(circle at 50% 42%, var(--studio-bg-center) 0%, var(--studio-bg) 68%, var(--studio-bg-edge) 100%)',
+                    }}
+                  >
+                    {!classicMode && canUse3D ? (
+                      <Suspense
+                        fallback={
+                          <div className="flex h-[320px] items-center justify-center text-xs text-[var(--text-muted)]">
+                            {isAr ? 'جاري تحميل الرسم التوضيحي...' : 'Loading illustrative diagram...'}
+                          </div>
+                        }
+                      >
+                        <LazyLaptop3DShowroom
+                          laptopId={activeLaptop.id}
+                          isAr={isAr}
+                          modelVariant={activeLaptop.modelVariant}
+                          selectedPart={selectedPart}
+                          onSelectPart={setSelectedPart}
+                          defaultInternals
+                          verifiedHotspots={activeLaptop.verifiedHotspots}
+                          fallback={
+                            <div className="flex h-[220px] flex-col items-center justify-center gap-2 p-6 text-center text-xs text-[var(--text-secondary)]">
+                              <Layers className="h-6 w-6 text-[var(--text-muted)]" aria-hidden="true" />
+                              <span>
+                                {isAr
+                                  ? 'الرسم التوضيحي التفاعلي غير متاح على هذا الجهاز — المواصفات الموثقة معروضة بالأسفل.'
+                                  : 'Interactive diagram unavailable on this device — verified details are shown below.'}
+                              </span>
+                            </div>
+                          }
+                        />
+                      </Suspense>
+                    ) : (
+                      <div className="flex h-[220px] flex-col items-center justify-center gap-2 p-6 text-center text-xs text-[var(--text-secondary)]">
+                        <Layers className="h-6 w-6 text-[var(--text-muted)]" aria-hidden="true" />
+                        <span>
+                          {isAr
+                            ? 'الرسم التوضيحي التفاعلي غير متاح على هذا الجهاز — المواصفات الموثقة معروضة بالأسفل.'
+                            : 'Interactive diagram unavailable on this device — verified details are shown below.'}
+                        </span>
+                      </div>
+                    )}
+                    <div className="border-t border-[var(--hairline)] bg-[var(--bg-surface)] px-4 py-2 font-mono-tech text-[10px] text-[var(--text-muted)]">
+                      {isAr ? activeLaptop.internalDetails.sourceNoteAr : activeLaptop.internalDetails.sourceNoteEn}
+                    </div>
+                  </div>
+                )}
+
+                {/* Always-readable verified internal component breakdown directly below viewer (ideal on mobile & desktop!) */}
+                <div className="grid gap-2.5 border-t border-[var(--hairline)] bg-[var(--bg-elevated)]/45 p-4 sm:grid-cols-2">
+                  {([
+                    {
+                      id: 'ram' as const,
+                      labelEn: 'Memory (RAM)',
+                      labelAr: 'الذاكرة (RAM)',
+                      text: isAr ? activeLaptop.internalDetails.ramDetailAr : activeLaptop.internalDetails.ramDetailEn,
+                    },
+                    {
+                      id: 'ssd' as const,
+                      labelEn: 'Storage (SSD Slots)',
+                      labelAr: 'التخزين (منافذ SSD)',
+                      text: isAr ? activeLaptop.internalDetails.ssdDetailAr : activeLaptop.internalDetails.ssdDetailEn,
+                    },
+                    {
+                      id: 'battery' as const,
+                      labelEn: 'Battery',
+                      labelAr: 'البطارية',
+                      text: isAr ? activeLaptop.internalDetails.batteryDetailAr : activeLaptop.internalDetails.batteryDetailEn,
+                    },
+                    {
+                      id: 'cooling' as const,
+                      labelEn: 'Cooling Assembly',
+                      labelAr: 'نظام التبريد',
+                      text: isAr ? activeLaptop.internalDetails.coolingDetailAr : activeLaptop.internalDetails.coolingDetailEn,
+                    },
+                  ]).map((item) => {
+                    const focused = selectedPart === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setSelectedPart(item.id)}
+                        className={`rounded-lg border p-3 text-start transition ${
+                          focused
+                            ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                            : 'border-[var(--hairline)] bg-[var(--bg-surface)] hover:border-[var(--hairline-strong)]'
+                        }`}
+                      >
+                        <p className="font-mono-tech text-[10px] font-semibold uppercase text-[var(--accent-text)]">
+                          {isAr ? item.labelAr : item.labelEn}
+                        </p>
+                        <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                          {item.text}
+                        </p>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -676,14 +882,23 @@ export function ServicesPage() {
                   </span>
                 </div>
                 <HardwareReviewsPanel
-                  key={activeLaptop.id}
-                  query={`${activeLaptop.name} ${activeLaptop.modelNumber}`}
+                  key={`${activeLaptop.id}-${activeConfig?.sku ?? ''}`}
+                  query={`${activeLaptop.name} ${activeConfig?.sku ?? activeLaptop.modelNumber}`}
                   isAr={isAr}
                   compact
                 />
               </div>
             )}
           </div>
+
+          {selectedPart && visualMode === '3d' && (
+            <div className="rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-elevated)] px-4 py-3 text-xs leading-relaxed text-[var(--text-secondary)]">
+              <div className="flex items-start gap-2">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-text)]" aria-hidden="true" />
+                <p>{isAr ? LAPTOP_NOTES[selectedPart].ar : LAPTOP_NOTES[selectedPart].en}</p>
+              </div>
+            </div>
+          )}
 
           {/* Multi-Market Retailer Availability & Links (Egypt EGP <-> Europe EUR) */}
           <div className="rounded-xl border border-[var(--hairline)] bg-[var(--bg-surface)] p-4">
@@ -703,9 +918,8 @@ export function ServicesPage() {
                     type="button"
                     aria-pressed={market === 'eg'}
                     onClick={() => setMarket('eg', 'EGP')}
-                    className={`px-2 py-0.5 font-mono-tech text-[10px] font-semibold transition ${
-                      market === 'eg' ? 'bg-[var(--accent)] text-white' : 'bg-[var(--bg-primary)] text-[var(--text-muted)]'
-                    }`}
+                    className={`px-2 py-0.5 font-mono-tech text-[10px] font-semibold transition ${market === 'eg' ? 'bg-[var(--accent)] text-white' : 'bg-[var(--bg-primary)] text-[var(--text-muted)]'
+                      }`}
                   >
                     EG · EGP
                   </button>
@@ -713,9 +927,8 @@ export function ServicesPage() {
                     type="button"
                     aria-pressed={market === 'eu'}
                     onClick={() => setMarket('eu', 'EUR')}
-                    className={`px-2 py-0.5 font-mono-tech text-[10px] font-semibold transition ${
-                      market === 'eu' ? 'bg-[var(--accent)] text-white' : 'bg-[var(--bg-primary)] text-[var(--text-muted)]'
-                    }`}
+                    className={`px-2 py-0.5 font-mono-tech text-[10px] font-semibold transition ${market === 'eu' ? 'bg-[var(--accent)] text-white' : 'bg-[var(--bg-primary)] text-[var(--text-muted)]'
+                      }`}
                   >
                     EU · EUR
                   </button>
@@ -795,11 +1008,10 @@ export function ServicesPage() {
               type="button"
               onClick={() => setShowCompare((v) => !v)}
               aria-pressed={showCompare}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition ${
-                showCompare
-                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                  : 'border-[var(--hairline-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent)]'
-              }`}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition ${showCompare
+                ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                : 'border-[var(--hairline-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent)]'
+                }`}
             >
               <GitCompare className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{isAr ? 'مقارنة موديلين' : 'Compare Laptops'}</span>
@@ -817,11 +1029,10 @@ export function ServicesPage() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setCategoryFilter(tab.id)}
-                className={`min-h-9 rounded-lg border px-3 text-xs font-medium transition ${
-                  active
-                    ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
-                    : 'border-[var(--hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--hairline-strong)]'
-                }`}
+                className={`min-h-9 rounded-lg border px-3 text-xs font-medium transition ${active
+                  ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                  : 'border-[var(--hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--hairline-strong)]'
+                  }`}
               >
                 {tab.id === 'saved' ? `${isAr ? tab.ar : tab.en} (${savedLaptopIds.length})` : isAr ? tab.ar : tab.en}
               </button>
@@ -952,76 +1163,127 @@ export function ServicesPage() {
         <div className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
           {filteredLaptops.map((lap) => {
             const active = lap.id === activeLaptop.id;
+            const rowConfigIdx = selectedConfigByLaptop[lap.id] ?? 0;
+            const rowConfig = lap.regionalConfigurations[rowConfigIdx] ?? lap.regionalConfigurations[0];
+            const isSaved = savedLaptopIds.includes(lap.id);
+            const hasPhoto = Boolean(lap.image) && !failedThumbIds[lap.id];
+            const photoTag =
+              lap.photoType === 'exact_sku'
+                ? isAr ? 'صورة SKU' : 'Exact SKU'
+                : lap.photoType === 'family_image'
+                  ? isAr ? 'صورة السلسلة' : 'Family photo'
+                  : isAr ? 'مرجع الفئة' : 'Category ref';
+            const rowPrice =
+              market === 'eg' && lap.lowestVerifiedPriceEgp
+                ? `${lap.lowestVerifiedPriceEgp.toLocaleString('en-US')} EGP`
+                : isAr
+                  ? 'السعر غير متوفر'
+                  : 'Price unavailable';
+
             return (
               <div
                 key={lap.id}
-                className={`flex flex-col gap-4 py-4 transition sm:flex-row sm:items-center sm:justify-between ${
-                  active ? 'bg-[var(--accent-soft)]/50 px-3 -mx-3 rounded-lg' : ''
+                className={`flex flex-col gap-4 py-5 transition sm:flex-row sm:items-center sm:justify-between ${
+                  active ? 'rounded-xl bg-[var(--accent-soft)]/55 px-3 -mx-3' : ''
                 }`}
               >
-                <div className="flex min-w-0 items-center gap-4">
-                  <img
-                    src={`${baseUrl}${lap.image}`}
-                    alt={lap.name}
-                    loading="lazy"
-                    className="h-14 w-20 shrink-0 rounded-lg border border-[var(--hairline)] object-cover"
-                  />
-                  <div className="min-w-0 space-y-0.5">
+                <div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row sm:items-center">
+                  {/* Enlarged Consistent Thumbnail + Family/Reference Label + Missing-Image Fallback */}
+                  <div className="relative h-40 w-full shrink-0 overflow-hidden rounded-xl border border-[var(--hairline-strong)] bg-[var(--studio-bg)] sm:h-24 sm:w-36">
+                    {hasPhoto ? (
+                      <img
+                        src={`${baseUrl}${lap.image}`}
+                        alt={`${lap.name} (${lap.modelNumber})`}
+                        loading="lazy"
+                        onError={() => setFailedThumbIds((p) => ({ ...p, [lap.id]: true }))}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-2 text-center text-[var(--text-muted)]">
+                        <ImageOff className="h-5 w-5" aria-hidden="true" />
+                        <span className="font-mono-tech text-[9px]">
+                          {isAr ? 'الصورة غير متوفرة' : 'Photo unavailable'}
+                        </span>
+                      </div>
+                    )}
+                    <span className="pointer-events-none absolute bottom-1.5 start-1.5 rounded bg-[var(--bg-surface)]/92 px-1.5 py-0.5 font-mono-tech text-[9px] font-medium text-[var(--text-primary)] shadow-sm">
+                      {photoTag}
+                    </span>
+                  </div>
+
+                  <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
                         {lap.name}
                       </h3>
-                      <span dir="ltr" className="font-mono-tech text-[10px] text-[var(--text-muted)]">
-                        {lap.modelNumber}
+                      <span
+                        dir={isAr ? 'rtl' : 'ltr'}
+                        className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono-tech text-[10px] text-[var(--text-secondary)]"
+                      >
+                        {isAr ? lap.identifierLabelAr : lap.identifierLabelEn}{' '}
+                        <bdi dir="ltr">{lap.modelNumber}</bdi>
                       </span>
                       {lap.condition === 'refurbished' && (
-                        <span className="font-mono-tech text-[10px] text-[var(--accent-secondary)]">
+                        <span className="font-mono-tech text-[10px] font-semibold text-[var(--status-warning)]">
                           {isAr ? 'مجدد' : 'Refurbished'}
                         </span>
                       )}
                     </div>
-                    <p dir="ltr" className="truncate text-start text-xs text-[var(--text-secondary)]">
-                      {`${lap.specs.cpu} · ${lap.specs.gpu} · ${lap.specs.ram}`}
+
+                    <p dir="ltr" className="text-start text-xs leading-relaxed text-[var(--text-secondary)]">
+                      {`${rowConfig?.cpu || lap.specs.cpu} · ${rowConfig?.gpu || lap.specs.gpu} · ${rowConfig?.ram || lap.specs.ram}`}
                     </p>
+
+                    <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
+                      <span className="font-mono-tech text-[11px] font-medium text-[var(--text-muted)]">
+                        {rowPrice}
+                      </span>
+                      {lap.regionalConfigurations.length > 1 && (
+                        <select
+                          aria-label={`${lap.name} variant`}
+                          value={rowConfigIdx}
+                          onChange={(e) => setLaptopConfigIdx(lap.id, Number(e.target.value))}
+                          className="h-7 max-w-full rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2 font-mono-tech text-[10px] text-[var(--text-primary)]"
+                        >
+                          {lap.regionalConfigurations.map((cfg, idx) => (
+                            <option key={cfg.sku} value={idx}>
+                              {cfg.sku}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+                {/* ONE Primary Action per Row: View laptop + clearly labeled Save toggle */}
+                <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
                   <button
                     type="button"
-                    aria-label={savedLaptopIds.includes(lap.id) ? `Remove ${lap.name} from saved` : `Save ${lap.name}`}
-                    aria-pressed={savedLaptopIds.includes(lap.id)}
+                    aria-pressed={isSaved}
                     onClick={() => toggleSavedLaptop(lap.id)}
-                    className={`inline-flex min-h-9 items-center justify-center rounded-lg border px-2.5 transition ${
-                      savedLaptopIds.includes(lap.id)
+                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition ${
+                      isSaved
                         ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                        : 'border-[var(--hairline)] text-[var(--text-muted)] hover:border-[var(--hairline-strong)]'
+                        : 'border-[var(--hairline-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
                     }`}
                   >
                     <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{isSaved ? (isAr ? 'محفوظ' : 'Saved') : (isAr ? 'حفظ' : 'Save')}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => {
-                      selectLaptop(lap);
+                      selectLaptop(lap, 'gallery');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    className="min-h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+                    className={`min-h-9 flex-1 rounded-lg px-4 text-xs font-semibold transition sm:flex-none ${
+                      active
+                        ? 'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]'
+                        : 'bg-[var(--text-primary)] text-[var(--bg-primary)] hover:bg-[var(--accent)] hover:text-white'
+                    }`}
                   >
-                    {active ? (isAr ? 'معروض الآن' : 'Viewing') : (isAr ? 'معاينة المواصفات' : 'Inspect Model')}
-                  </button>
-                  <Link
-                    to={`/hardware/${lap.id}`}
-                    className="min-h-9 inline-flex items-center text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--accent-text)] hover:underline"
-                  >
-                    {isAr ? 'التفاصيل' : 'Full Specs'}
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => prefillForLaptop(lap)}
-                    className="min-h-9 text-xs font-medium text-[var(--accent-text)] hover:underline"
-                  >
-                    {isAr ? 'طلب صيانة' : 'Request help'}
+                    {isAr ? 'عرض اللابتوب' : 'View laptop'}
                   </button>
                 </div>
               </div>
@@ -1238,7 +1500,7 @@ export function ServicesPage() {
                 <p
                   role="status"
                   aria-live="polite"
-                  className={`text-sm ${statusMsg?.kind === 'error' ? 'text-red-500' : 'text-[var(--accent-text)]'}`}
+                  className={`text-sm ${statusMsg?.kind === 'error' ? 'text-[var(--status-danger)]' : 'text-[var(--accent-text)]'}`}
                 >
                   {statusMsg?.text}
                 </p>
@@ -1247,35 +1509,6 @@ export function ServicesPage() {
           </form>
         </div>
       </section>
-      {/* Fullscreen Product Gallery Lightbox */}
-      {lightboxOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={activeLaptop.name}
-          onClick={() => setLightboxOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
-        >
-          <button
-            type="button"
-            onClick={() => setLightboxOpen(false)}
-            aria-label={isAr ? 'إغلاق' : 'Close fullscreen view'}
-            className="absolute end-5 top-5 flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white hover:bg-white/15"
-          >
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
-          <figure onClick={(e) => e.stopPropagation()} className="max-h-[90vh] max-w-5xl space-y-3">
-            <img
-              src={`${baseUrl}${activeLaptop.image}`}
-              alt={`${activeLaptop.name} (${activeLaptop.modelNumber})`}
-              className="max-h-[80vh] w-auto rounded-xl border border-white/15 object-contain"
-            />
-            <figcaption className="text-center font-mono-tech text-xs text-white/80">
-              {`${activeLaptop.name} (${activeLaptop.modelNumber}) — ${activeLaptop.specs.cpu} · ${activeLaptop.specs.gpu}`}
-            </figcaption>
-          </figure>
-        </div>
-      )}
     </div>
   );
 }

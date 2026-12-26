@@ -2,7 +2,7 @@
 
 This document tracks the **exact visual asset classification**, source/license basis, internal cutaway availability, verified hotspots, and review match type for every laptop model and PC component currently shipped in the catalog.
 
-> **Honesty policy:** Generic 3D chassis models are never labeled as exact OEM CAD models. Laptops without an appropriate chassis approximation (`photography_only`) disable 3D preview and internals cutaway explicitly in the UI. Zero fabricated video IDs, live prices, or FPS benchmarks are included.
+> **Honesty policy:** Generic 3D chassis models are never labeled as exact OEM CAD models. Laptops without an appropriate chassis approximation (`photography_only`) disable 3D preview and internals cutaway explicitly in the UI. Shared `ProductGalleryViewer` reports missing front/side/rear/port close-up photography honestly rather than inventing angles, and every laptop lists its exact `gpuTgp`, `panelDetails`, `upgradeSlots`, `regionalConfigurations`, `specSourceName`, and `verifiedDate` (`2026-12-26`). Zero fabricated video IDs, live prices, or FPS benchmarks are included.
 
 ## 1. Visual Asset Classifications
 

@@ -164,17 +164,9 @@ export function HardwarePage() {
     ownedPcSlots,
     toggleOwnedPcSlot,
     setOwnedPcSlot,
-    pendingPcSelection,
-    setPendingPcSelection,
     pendingComponentChange,
     clearPendingComponentChange,
     setActivePcSelection,
-    highlighted3DPart,
-    setHighlighted3DPart,
-    hardware3DCommand,
-    clearHardware3DCommand,
-    reviewVideoQuery,
-    setReviewVideoQuery,
   } = useAppStore();
   const isAr = language === 'ar';
   const baseUrl = import.meta.env.BASE_URL;
@@ -294,82 +286,12 @@ export function HardwarePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Hydrate from E.C.O pending recommendation
-  useEffect(() => {
-    if (!pendingPcSelection) return;
-    setActivePresetId(pendingPcSelection.presetId);
-    setSelection((prev) => ({
-      ...prev,
-      ...(pendingPcSelection.selection as Partial<Record<PCComponentCategory, string>>),
-    }));
-    setBanner(
-      isAr
-        ? `تم تحميل اقتراح E.C.O: ${pendingPcSelection.titleAr}`
-        : `Loaded E.C.O recommendation: ${pendingPcSelection.titleEn}`,
-    );
-    setPendingPcSelection(null);
-  }, [pendingPcSelection, setPendingPcSelection, isAr]);
-
-  // Keep global E.C.O assistant aware of current build selection
+  // Track active build selection in shared store
   useEffect(() => {
     setActivePcSelection({ ...selection });
   }, [selection, setActivePcSelection]);
 
-  // Respond to E.C.O highlight_3d_part action
-  useEffect(() => {
-    if (!highlighted3DPart) return;
-    setSelectedPart(highlighted3DPart as RigComponentId);
-    setCameraPreset('closeup');
-    window.scrollTo({ top: 100, behavior: 'smooth' });
-    setHighlighted3DPart(null);
-  }, [highlighted3DPart, setHighlighted3DPart]);
-
-  // Respond to E.C.O live 3D controls (open/close glass, explode/assemble, camera, RGB)
-  useEffect(() => {
-    if (!hardware3DCommand) return;
-    const cmd = hardware3DCommand;
-    switch (cmd.action) {
-      case 'open_glass':
-        setGlassRemoved(true);
-        setBanner(isAr ? 'E.C.O: تم فتح الزجاج الجانبي.' : 'E.C.O: Side glass panel opened.');
-        break;
-      case 'close_glass':
-        setGlassRemoved(false);
-        setBanner(isAr ? 'E.C.O: تم إغلاق الزجاج الجانبي.' : 'E.C.O: Side glass panel closed.');
-        break;
-      case 'explode':
-        setExploded(true);
-        setBanner(isAr ? 'E.C.O: تم تفعيل وضع التفكيك 3D.' : 'E.C.O: Exploded 3D view enabled.');
-        break;
-      case 'assemble':
-        setExploded(false);
-        setBanner(isAr ? 'E.C.O: تم إعادة تجميع الجهاز 3D.' : 'E.C.O: 3D PC reassembled.');
-        break;
-      case 'set_camera': {
-        const presetMap: Record<string, CameraPresetId> = {
-          iso: 'hero',
-          front: 'front',
-          internal: 'side',
-          rear: 'rear',
-          top: 'top',
-        };
-        setCameraPreset(presetMap[cmd.preset ?? 'iso'] ?? 'hero');
-        break;
-      }
-      case 'set_rgb':
-        if (cmd.rgbColor) setRgbColor(cmd.rgbColor);
-        if (cmd.rgbMode) setRgbMode(cmd.rgbMode);
-        setBanner(isAr ? 'E.C.O: تم تحديث إضاءة RGB.' : 'E.C.O: RGB lighting updated.');
-        break;
-      case 'reset_camera':
-        setCameraPreset('hero');
-        break;
-    }
-    window.scrollTo({ top: 100, behavior: 'smooth' });
-    clearHardware3DCommand();
-  }, [hardware3DCommand, clearHardware3DCommand, isAr]);
-
-  // Respond to E.C.O set_pc_component action
+  // Respond to HardwareDetailPage "Use in PC Builder" action
   useEffect(() => {
     if (!pendingComponentChange) return;
     const { category, componentId } = pendingComponentChange;
@@ -379,22 +301,12 @@ export function HardwarePage() {
       const matchedSlot = SLOTS.find((s) => s.key === category);
       if (matchedSlot?.rigPart) setSelectedPart(matchedSlot.rigPart);
       setBanner(
-        isAr ? `E.C.O: تم تحديث ${category.toUpperCase()} إلى ${target.name}.` : `E.C.O: Updated ${category.toUpperCase()} to ${target.name}.`,
+        isAr ? `تم تحديث ${category.toUpperCase()} إلى ${target.name}.` : `Updated ${category.toUpperCase()} to ${target.name}.`,
       );
     }
     clearPendingComponentChange();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingComponentChange, byId, clearPendingComponentChange, isAr]);
-
-  // Respond to E.C.O open_review_videos action
-  useEffect(() => {
-    if (!reviewVideoQuery) return;
-    setActiveReviewPanelQuery(reviewVideoQuery.query);
-    setReviewVideoQuery(null);
-    window.setTimeout(() => {
-      document.getElementById('hw-explorer-section')?.scrollIntoView({ behavior: 'smooth' });
-    }, 80);
-  }, [reviewVideoQuery, setReviewVideoQuery]);
 
   useEffect(() => {
     try {
@@ -700,12 +612,12 @@ export function HardwarePage() {
 
   const statusTone =
     compatibility.verificationStatus === 'incompatible'
-      ? { labelEn: 'Incompatible', labelAr: 'غير متوافق', cls: 'border-red-500/40 bg-red-500/10 text-red-400', Icon: AlertTriangle }
+      ? { labelEn: 'Incompatible', labelAr: 'غير متوافق', cls: 'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]', Icon: AlertTriangle }
       : compatibility.verificationStatus === 'incomplete'
-        ? { labelEn: 'Incomplete Specs', labelAr: 'مواصفات غير مكتملة', cls: 'border-[#F59E0B]/40 bg-[#F59E0B]/10 text-[#F59E0B]', Icon: HelpCircle }
+        ? { labelEn: 'Incomplete Specs', labelAr: 'مواصفات غير مكتملة', cls: 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]', Icon: HelpCircle }
         : compatibility.verificationStatus === 'warnings'
-          ? { labelEn: 'Compatible with Notes', labelAr: 'متوافق مع تنبيهات', cls: 'border-[#F59E0B]/40 bg-[#F59E0B]/10 text-[#F59E0B]', Icon: AlertTriangle }
-          : { labelEn: 'Compatibility Verified', labelAr: 'توافق مؤكد', cls: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500', Icon: CheckCircle2 };
+          ? { labelEn: 'Compatible with Notes', labelAr: 'متوافق مع تنبيهات', cls: 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]', Icon: AlertTriangle }
+          : { labelEn: 'Compatibility Verified', labelAr: 'توافق مؤكد', cls: 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]', Icon: CheckCircle2 };
 
   const StatusIcon = statusTone.Icon;
 
@@ -1138,7 +1050,7 @@ export function HardwarePage() {
                             }
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-0.5 font-mono-tech font-medium text-[#F59E0B] hover:underline"
+                            className="inline-flex items-center gap-0.5 font-mono-tech font-medium text-[var(--status-warning)] hover:underline"
                           >
                             <span>{market === 'eu' ? 'Amazon.de' : 'Amazon.eg'}</span>
                             <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
@@ -1164,7 +1076,7 @@ export function HardwarePage() {
                           </Link>
                         )}
                         {comp?.lowestVerifiedPriceEgp && comp.lowestVerifiedRetailer && (
-                          <span className="rounded bg-emerald-500/12 px-1.5 py-0.5 font-mono-tech text-[9px] font-semibold text-emerald-500">
+                          <span className="rounded bg-[var(--status-success-bg)] px-1.5 py-0.5 font-mono-tech text-[9px] font-semibold text-[var(--status-success)]">
                             {`${isAr ? 'الأقل' : 'Lowest'}: ${comp.lowestVerifiedPriceEgp.toLocaleString('en-US')} EGP · ${comp.lowestVerifiedRetailer}`}
                           </span>
                         )}
@@ -1192,11 +1104,11 @@ export function HardwarePage() {
                       <p
                         className={`num font-mono-tech text-xs font-semibold ${
                           ownedPcSlots.includes(slot.key)
-                            ? 'text-emerald-500'
+                            ? 'text-[var(--status-success)]'
                             : priceInfo.tone === 'unavailable'
                               ? 'text-[var(--text-muted)]'
                               : priceInfo.tone === 'stale'
-                                ? 'text-[#F59E0B]'
+                                ? 'text-[var(--status-warning)]'
                                 : 'text-[var(--text-primary)]'
                         }`}
                       >
@@ -1207,7 +1119,7 @@ export function HardwarePage() {
                       {comp?.priceDeltaEgp !== null && comp?.priceDeltaEgp !== undefined && comp.priceDeltaEgp !== 0 && (
                         <p
                           className={`inline-flex items-center gap-0.5 font-mono-tech text-[9px] ${
-                            comp.priceDeltaEgp < 0 ? 'text-emerald-500' : 'text-red-400'
+                            comp.priceDeltaEgp < 0 ? 'text-[var(--status-success)]' : 'text-[var(--status-danger)]'
                           }`}
                         >
                           {comp.priceDeltaEgp < 0 ? <TrendingDown className="h-2.5 w-2.5" /> : <TrendingUp className="h-2.5 w-2.5" />}
@@ -1216,13 +1128,13 @@ export function HardwarePage() {
                         </p>
                       )}
                       {comp?.availability === 'in_stock' && (
-                        <p className="font-mono-tech text-[9px] text-emerald-500">
+                        <p className="font-mono-tech text-[9px] text-[var(--status-success)]">
                           {isAr ? 'متوفر' : 'In Stock'}
                           {comp.seller ? ` · ${comp.seller}` : ''}
                         </p>
                       )}
                       {comp?.availability === 'out_of_stock' && (
-                        <p className="font-mono-tech text-[9px] text-red-400">
+                        <p className="font-mono-tech text-[9px] text-[var(--status-danger)]">
                           {isAr ? 'غير متوفر حالياً' : 'Out of Stock'}
                         </p>
                       )}
@@ -1235,8 +1147,8 @@ export function HardwarePage() {
                         onClick={() => toggleOwnedPcSlot(slot.key)}
                         className={`inline-flex min-h-9 items-center gap-1 rounded-lg border px-2 font-mono-tech text-[10px] font-semibold transition ${
                           ownedPcSlots.includes(slot.key)
-                            ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-500'
-                            : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-muted)] hover:border-emerald-500/50 hover:text-emerald-500'
+                            ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]'
+                            : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-muted)] hover:border-[var(--status-success-border)] hover:text-[var(--status-success)]'
                         }`}
                       >
                         <PackageCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1294,7 +1206,7 @@ export function HardwarePage() {
                       : 'Unavailable'}
                 </p>
                 {compatibility.ownedCount > 0 && (
-                  <p className="mt-1 inline-flex items-center gap-1 font-mono-tech text-[10px] text-emerald-500">
+                  <p className="mt-1 inline-flex items-center gap-1 font-mono-tech text-[10px] text-[var(--status-success)]">
                     <PackageCheck className="h-3 w-3" aria-hidden="true" />
                     {isAr
                       ? `${compatibility.ownedCount} قطعة مملوكة مستبعدة من التكلفة`
@@ -1370,6 +1282,93 @@ export function HardwarePage() {
               </div>
             </dl>
 
+            {/* Dimensions, Connectors & Clearance Verification */}
+            {(() => {
+              const gpu = byId.get(selection.gpu);
+              const pcCase = byId.get(selection.case);
+              const cooler = byId.get(selection.cooling);
+              const psu = byId.get(selection.psu);
+              const mb = byId.get(selection.motherboard);
+              const unavail = isAr ? 'غير متوفر' : 'Unavailable';
+              const gpuLen = gpu?.specs.lengthMm;
+              const caseMaxGpu = pcCase?.specs.maxGpuLengthMm;
+              const radMm = cooler?.specs.radiatorMm;
+              const caseMaxRad = pcCase?.specs.maxRadiatorMm;
+              const coolerH = cooler?.specs.coolerHeightMm;
+              const caseMaxCooler = pcCase?.specs.maxCoolerHeightMm;
+              const gpuFit = gpuLen && caseMaxGpu ? gpuLen <= caseMaxGpu : null;
+              const coolerFit =
+                radMm && caseMaxRad
+                  ? radMm <= caseMaxRad
+                  : coolerH && caseMaxCooler
+                    ? coolerH <= caseMaxCooler
+                    : null;
+              const mbFit =
+                mb?.specs.formFactor && pcCase?.specs.supportedFormFactors
+                  ? pcCase.specs.supportedFormFactors.includes(mb.specs.formFactor)
+                  : null;
+              const rows = [
+                {
+                  label: isAr ? 'خلوص كرت الشاشة' : 'GPU Clearance',
+                  value: `${gpuLen ? `${gpuLen} mm` : unavail} / ${caseMaxGpu ? `${caseMaxGpu} mm` : unavail}`,
+                  fit: gpuFit,
+                },
+                {
+                  label: radMm
+                    ? isAr ? 'مقاس الرادياتير' : 'Radiator Support'
+                    : isAr ? 'ارتفاع المبرد' : 'Cooler Height',
+                  value: radMm
+                    ? `${radMm} mm / ${caseMaxRad ? `${caseMaxRad} mm` : unavail}`
+                    : `${coolerH ? `${coolerH} mm` : unavail} / ${caseMaxCooler ? `${caseMaxCooler} mm` : unavail}`,
+                  fit: coolerFit,
+                },
+                {
+                  label: isAr ? 'توافق اللوحة والكيس' : 'Board / Case',
+                  value: `${mb?.specs.formFactor ?? unavail} / ${pcCase?.specs.supportedFormFactors?.join(', ') ?? unavail}`,
+                  fit: mbFit,
+                },
+                {
+                  label: isAr ? 'موصلات الطاقة' : 'Power Connectors',
+                  value: `${gpu?.specs.powerConnector ?? unavail} ← ${psu?.specs.connectors ?? unavail}`,
+                  fit: null as boolean | null,
+                },
+              ];
+              return (
+                <div className="space-y-2 rounded-lg border border-[var(--hairline)] bg-[var(--bg-primary)]/70 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+                      {isAr ? 'الأبعاد والموصلات والخلوص' : 'Dimensions, Connectors & Clearances'}
+                    </p>
+                    <span className="font-mono-tech text-[9px] text-[var(--text-muted)]">
+                      {`${isAr ? 'موثق' : 'Verified'}: ${gpu?.verifiedDate || gpu?.lastUpdated || '2026-12-26'}`}
+                    </span>
+                  </div>
+                  <dl className="space-y-1.5 text-[11px]">
+                    {rows.map((r) => (
+                      <div key={r.label} className="flex flex-wrap items-baseline justify-between gap-x-2 border-b border-[var(--hairline)] pb-1 last:border-b-0 last:pb-0">
+                        <dt className="text-[var(--text-muted)]">{r.label}</dt>
+                        <dd
+                          dir="ltr"
+                          className={`font-mono-tech text-[10px] font-medium ${
+                            r.fit === true
+                              ? 'text-[var(--status-success)]'
+                              : r.fit === false
+                                ? 'text-[var(--status-danger)]'
+                                : 'text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {r.value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p className="font-mono-tech text-[9px] text-[var(--text-muted)]">
+                    {`${isAr ? 'المصادر' : 'Sources'}: ${[gpu?.specSourceName || gpu?.brand, pcCase?.specSourceName || pcCase?.brand, psu?.specSourceName || psu?.brand].filter(Boolean).join(', ')}`}
+                  </p>
+                </div>
+              );
+            })()}
+
             {(compatibility.issues.length > 0 || compatibility.unverifiedChecks.length > 0) && (
               <div className="space-y-2">
                 {compatibility.issues.map((issue) => (
@@ -1377,8 +1376,8 @@ export function HardwarePage() {
                     key={issue.code + issue.messageEn}
                     className={`rounded-lg border px-3 py-2 text-[11px] leading-relaxed ${
                       issue.severity === 'error'
-                        ? 'border-red-500/40 bg-red-500/10 text-red-400'
-                        : 'border-[#F59E0B]/40 bg-[#F59E0B]/10 text-[#F59E0B]'
+                        ? 'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]'
+                        : 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]'
                     }`}
                   >
                     {isAr ? issue.messageAr : issue.messageEn}
@@ -1437,7 +1436,7 @@ export function HardwarePage() {
                 onClick={handleShareLink}
                 className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-[11px] font-semibold transition hover:border-[var(--accent)]"
               >
-                {copiedState === 'link' ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Share2 className="h-3.5 w-3.5" />}
+                {copiedState === 'link' ? <Check className="h-3.5 w-3.5 text-[var(--status-success)]" /> : <Share2 className="h-3.5 w-3.5" />}
                 <span>{isAr ? 'رابط المشاركة' : 'Share Link'}</span>
               </button>
               <button
@@ -1445,7 +1444,7 @@ export function HardwarePage() {
                 onClick={handleCopyMarkdown}
                 className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-[11px] font-semibold transition hover:border-[var(--accent)]"
               >
-                {copiedState === 'md' ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedState === 'md' ? <Check className="h-3.5 w-3.5 text-[var(--status-success)]" /> : <Copy className="h-3.5 w-3.5" />}
                 <span>{isAr ? 'نسخ Markdown' : 'Copy MD'}</span>
               </button>
               <button
@@ -1501,7 +1500,7 @@ export function HardwarePage() {
                         type="button"
                         aria-label={`Delete ${b.name}`}
                         onClick={() => setSavedBuilds((prev) => prev.filter((x) => x.id !== b.id))}
-                        className="text-[var(--text-muted)] hover:text-red-400"
+                        className="text-[var(--text-muted)] hover:text-[var(--status-danger)]"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -1596,7 +1595,7 @@ export function HardwarePage() {
                 onClick={() => setActiveReviewPanelQuery(null)}
                 className="font-mono-tech text-[10px] text-[var(--text-muted)] hover:text-[var(--accent-text)]"
               >
-                {isAr ? 'إغلاق مراجعات E.C.O' : 'Close review panel'}
+                {isAr ? 'إغلاق لوحة المراجعات' : 'Close review panel'}
               </button>
             </div>
             <HardwareReviewsPanel query={activeReviewPanelQuery} isAr={isAr} />
@@ -1682,8 +1681,8 @@ export function HardwarePage() {
                       }}
                       className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
                         isOwnedSelected
-                          ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-500'
-                          : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-emerald-500/50 hover:text-emerald-500'
+                          ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]'
+                          : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--status-success-border)] hover:text-[var(--status-success)]'
                       }`}
                     >
                       <PackageCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1940,7 +1939,7 @@ export function HardwarePage() {
                             {summarizeSpecs(comp) || comp.brand}
                           </p>
                           {!trialCompatible && (
-                            <p className="text-[10px] text-red-400">
+                            <p className="text-[10px] text-[var(--status-danger)]">
                               {trialIssues[0]?.[isAr ? 'messageAr' : 'messageEn'] ?? (isAr ? 'غير متوافق' : 'Incompatible')}
                             </p>
                           )}
@@ -1952,7 +1951,7 @@ export function HardwarePage() {
                         </p>
                         <p
                           className={`font-mono-tech text-[10px] ${
-                            trialCompatible ? 'text-emerald-500' : 'text-red-400'
+                            trialCompatible ? 'text-[var(--status-success)]' : 'text-[var(--status-danger)]'
                           }`}
                         >
                           {trialCompatible ? (isAr ? 'متوافق' : 'Compatible') : (isAr ? 'تعارض' : 'Conflict')}

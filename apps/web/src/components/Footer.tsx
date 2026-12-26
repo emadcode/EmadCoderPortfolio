@@ -11,7 +11,7 @@ export function Footer() {
   };
 
   return (
-    <footer className="relative z-10 border-t border-[var(--hairline)] bg-[var(--bg-primary)]/90 px-4 py-7 pb-20 sm:px-6 sm:pb-7 sm:pe-40">
+    <footer className="relative z-10 border-t border-[var(--hairline)] bg-[var(--bg-primary)]/90 px-4 py-7 pb-10 sm:px-6 sm:pb-7">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-4 text-xs text-[var(--text-muted)]">
         <div className="flex items-center gap-3">
           <button

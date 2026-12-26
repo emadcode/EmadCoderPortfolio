@@ -65,11 +65,6 @@ export function createApp() {
     c.header('Pragma', 'no-cache');
   });
 
-  app.use('/api/v1/assistant/*', async (c, next) => {
-    await next();
-    c.header('Cache-Control', 'no-store, no-cache, must-revalidate');
-  });
-
   app.use('/api/v1/*', async (c, next) => {
     await ensureSeeded(c.env.DB, c.env);
     await next();

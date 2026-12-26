@@ -76,7 +76,7 @@ export function SceneContainer({
       className={`relative overflow-hidden ${
         transparent
           ? 'bg-transparent'
-          : `rounded-xl border border-[var(--border-subtle)] ${isLight ? 'bg-[#E8EEF8]' : 'bg-[#0B0D12]'}`
+          : `rounded-xl border border-[var(--hairline-strong)] ${isLight ? 'bg-[#E6E5E0]' : 'bg-[#11141B]'}`
       } ${className}`}
       role="region"
       aria-label={ariaLabel}
@@ -102,12 +102,12 @@ export function SceneContainer({
             gl.domElement.addEventListener('webglcontextlost', onLost, { once: true });
           }}
         >
-          {!transparent && <color attach="background" args={[isLight ? '#E8EEF8' : '#0E121B']} />}
-          <hemisphereLight args={[isLight ? '#FFFFFF' : '#CBD5E1', isLight ? '#CBD5E1' : '#0F172A', isLight ? 1.15 : 0.7]} />
-          <ambientLight intensity={isLight ? 0.55 : 0.35} />
-          <directionalLight position={[5, 8, 5]} intensity={1.75} color="#FFF7ED" castShadow={tier !== 'performance'} />
-          <pointLight position={[-4, 3, 2]} intensity={1.4} color="#377DFF" />
-          <pointLight position={[4, 2, -2]} intensity={1.0} color="#F59E0B" />
+          {!transparent && <color attach="background" args={[isLight ? '#E6E5E0' : '#11141B']} />}
+          <hemisphereLight args={[isLight ? '#FFFFFF' : '#E5E7EB', isLight ? '#C9C8C2' : '#181C24', isLight ? 1.05 : 0.78]} />
+          <ambientLight intensity={isLight ? 0.38 : 0.28} />
+          <directionalLight position={[5, 8, 5]} intensity={isLight ? 1.65 : 1.75} color="#FFFDF8" castShadow={tier !== 'performance'} />
+          <directionalLight position={[-5, 4, 3]} intensity={isLight ? 0.78 : 0.65} color="#EEF3FA" />
+          <directionalLight position={[0, 3.5, -5.5]} intensity={isLight ? 0.85 : 0.95} color="#F8FAFC" />
           {children}
         </Canvas>
       </WebGLErrorBoundary>

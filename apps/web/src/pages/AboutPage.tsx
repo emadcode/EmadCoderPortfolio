@@ -1,6 +1,6 @@
 import { SKILL_CATEGORY_META, VERIFIED_TIMELINE, computeVerifiedAge } from '@emadcoder/shared';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowUpRight, Download, GitBranch, GraduationCap, MessageSquare, Star } from 'lucide-react';
+import { ArrowUpRight, Download, GitBranch, GraduationCap, Star } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BezelPanel } from '../components/BezelPanel.js';
@@ -46,7 +46,7 @@ function parseRelatedTech(raw: unknown): string[] {
 }
 
 export function AboutPage() {
-  const { language, reducedMotion, pendingAboutFocus, setPendingAboutFocus, requestOpenEco } = useAppStore();
+  const { language } = useAppStore();
   const isAr = language === 'ar';
 
   const { data: profileData } = useQuery({ queryKey: ['profile'], queryFn: fetchProfileWithFallback });
@@ -132,30 +132,6 @@ export function AboutPage() {
       setActiveStageSlug(stages[0].slug);
     }
   }, [activeStageSlug, stages]);
-
-  // Synchronize E.C.O focus_about_section navigation & stage expansion
-  useEffect(() => {
-    if (!pendingAboutFocus) return;
-    const { section, stageSlug } = pendingAboutFocus;
-    if (stageSlug && stages.some((s) => s.slug === stageSlug)) {
-      setActiveStageSlug(stageSlug);
-    }
-    const targetId =
-      section === 'journey' && stageSlug
-        ? `stage-${stageSlug}`
-        : `about-${section}`;
-    window.setTimeout(() => {
-      const el = document.getElementById(targetId);
-      if (el) {
-        const prefersReduced =
-          reducedMotion ||
-          (typeof window !== 'undefined' &&
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-        el.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
-      }
-    }, 90);
-    setPendingAboutFocus(null);
-  }, [pendingAboutFocus, stages, reducedMotion, setPendingAboutFocus]);
 
   const activeStageIndex = Math.max(
     0,
@@ -245,20 +221,15 @@ export function AboutPage() {
               </div>
             </dl>
 
-            {/* Quick Story & E.C.O Actions */}
+            {/* Quick Story Actions */}
             <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() =>
-                  requestOpenEco(
-                    isAr ? 'عرفني على خلفية عماد وخبرته' : 'Tell me about Emad’s background and experience',
-                  )
-                }
-                className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+              <Link
+                to="/contact"
+                className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--accent-hover)]"
               >
-                <MessageSquare className="h-3.5 w-3.5 text-[var(--accent-text)]" aria-hidden="true" />
-                <span>{isAr ? 'اسأل E.C.O عن قصتي' : 'Ask E.C.O about my background'}</span>
-              </button>
+                <span>{isAr ? 'تواصل معي' : 'Get in Touch'}</span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
 
               <a
                 href="#about-journey"
@@ -322,11 +293,10 @@ export function AboutPage() {
             role="tab"
             aria-selected={skillFilter === 'all'}
             onClick={() => setSkillFilter('all')}
-            className={`min-h-8 rounded-full border px-3 py-1 text-xs font-medium transition ${
-              skillFilter === 'all'
-                ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
-                : 'border-[var(--hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--hairline-strong)]'
-            }`}
+            className={`min-h-8 rounded-full border px-3 py-1 text-xs font-medium transition ${skillFilter === 'all'
+              ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+              : 'border-[var(--hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--hairline-strong)]'
+              }`}
           >
             {isAr ? 'الكل' : 'All'}
           </button>
@@ -337,11 +307,10 @@ export function AboutPage() {
               role="tab"
               aria-selected={skillFilter === cat.slug}
               onClick={() => setSkillFilter(cat.slug)}
-              className={`min-h-8 rounded-full border px-3 py-1 text-xs font-medium transition ${
-                skillFilter === cat.slug
-                  ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
-                  : 'border-[var(--hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--hairline-strong)]'
-              }`}
+              className={`min-h-8 rounded-full border px-3 py-1 text-xs font-medium transition ${skillFilter === cat.slug
+                ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                : 'border-[var(--hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--hairline-strong)]'
+                }`}
             >
               {isAr ? cat.nameAr : cat.nameEn}
             </button>

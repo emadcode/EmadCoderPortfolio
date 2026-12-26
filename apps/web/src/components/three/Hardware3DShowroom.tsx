@@ -127,8 +127,8 @@ export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
               onClick={props.onToggleExploded}
               className={`rounded-md border px-2.5 py-1 font-mono-tech text-[10px] font-medium ${
                 props.exploded
-                  ? 'border-[#F59E0B] bg-[#F59E0B]/15 text-[#F59E0B]'
-                  : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] hover:border-[var(--accent)]'
+                  ? 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]'
+                  : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-primary)] hover:border-[var(--accent)]'
               }`}
             >
               {props.exploded ? (isAr ? 'تجميع' : 'Assemble') : (isAr ? 'تفكيك' : 'Explode')}
@@ -154,12 +154,19 @@ export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
         </div>
       </div>
 
-      {/* 3D PBR Stage */}
-      <div className={isFullscreen ? 'min-h-0 flex-1' : ''}>
+      {/* 3D PBR Stage (neutral studio cyclorama) */}
+      <div
+        className={isFullscreen ? 'min-h-0 flex-1' : ''}
+        style={{
+          background:
+            'radial-gradient(circle at 50% 42%, var(--studio-bg-center) 0%, var(--studio-bg) 68%, var(--studio-bg-edge) 100%)',
+        }}
+      >
         <SceneContainer
+          transparent
           fov={35}
           cameraPosition={[2.55, 1.48, 3.05]}
-          className={isFullscreen ? 'h-full w-full rounded-none border-0' : 'h-[360px] w-full rounded-none border-0 sm:h-[440px] lg:h-[500px]'}
+          className={isFullscreen ? 'h-full w-full rounded-none border-0' : 'h-[360px] w-full rounded-none border-0 sm:h-[420px] lg:h-[460px]'}
           ariaLabel="Interactive 3D PC Hardware Configurator"
           fallback={props.fallback}
         >
@@ -202,7 +209,7 @@ export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
                 props.onChangeRgbMode?.(preset.mode);
                 props.onChangeRgbBrightness?.(preset.brightness);
               }}
-              className="h-4 w-4 rounded-full border border-white/25 transition hover:scale-110"
+              className="h-4 w-4 rounded-full border border-[var(--hairline-strong)] transition hover:scale-110"
               style={{ backgroundColor: preset.color }}
             />
           ))}

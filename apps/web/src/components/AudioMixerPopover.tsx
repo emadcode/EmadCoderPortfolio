@@ -16,8 +16,6 @@ export function AudioMixerPopover() {
     setMusicVolume,
     uiVolume,
     setUiVolume,
-    voiceVolume,
-    setVoiceVolume,
     audioMuted,
     setAudioMuted,
   } = useAppStore();
@@ -30,12 +28,11 @@ export function AudioMixerPopover() {
       masterVolume,
       musicVolume,
       uiVolume,
-      voiceVolume,
       muted: audioMuted,
       musicEnabled,
       soundEnabled,
     });
-  }, [masterVolume, musicVolume, uiVolume, voiceVolume, audioMuted, musicEnabled, soundEnabled]);
+  }, [masterVolume, musicVolume, uiVolume, audioMuted, musicEnabled, soundEnabled]);
 
   useEffect(() => {
     if (!open) return;
@@ -52,7 +49,6 @@ export function AudioMixerPopover() {
     { label: isAr ? 'الرئيسي' : 'Master', value: masterVolume, onChange: setMasterVolume },
     { label: isAr ? 'الموسيقى والجو' : 'Music & Ambience', value: musicVolume, onChange: setMusicVolume },
     { label: isAr ? 'مؤثرات الواجهة' : 'Interface SFX', value: uiVolume, onChange: setUiVolume },
-    { label: isAr ? 'صوت المساعد' : 'Assistant Voice', value: voiceVolume, onChange: setVoiceVolume },
   ];
 
   return (
@@ -65,7 +61,7 @@ export function AudioMixerPopover() {
         title={isAr ? 'وحدة الصوت' : 'Audio Mixer'}
         className={`hidden rounded-full p-2 transition md:inline-flex ${
           musicEnabled || soundEnabled
-            ? 'text-[#38BDF8]'
+            ? 'text-[var(--accent-text)]'
             : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
         }`}
       >
@@ -100,8 +96,8 @@ export function AudioMixerPopover() {
               onClick={() => setMusicEnabled(!musicEnabled)}
               className={`flex items-center justify-center gap-1 rounded-lg border px-2 py-1.5 font-medium transition ${
                 musicEnabled
-                  ? 'border-[#38BDF8] bg-[#38BDF8]/15 text-[#38BDF8]'
-                  : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                  ? 'border-[var(--status-info-border)] bg-[var(--status-info-bg)] text-[var(--status-info)]'
+                  : 'border-[var(--hairline-strong)] text-[var(--text-secondary)]'
               }`}
             >
               <Music2 className="h-3 w-3" />
@@ -116,8 +112,8 @@ export function AudioMixerPopover() {
               }}
               className={`flex items-center justify-center gap-1 rounded-lg border px-2 py-1.5 font-medium transition ${
                 soundEnabled
-                  ? 'border-[#377DFF] bg-[#377DFF]/15 text-[#377DFF]'
-                  : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                  : 'border-[var(--hairline-strong)] text-[var(--text-secondary)]'
               }`}
             >
               <Volume2 className="h-3 w-3" />
@@ -128,8 +124,8 @@ export function AudioMixerPopover() {
               onClick={() => setAudioMuted(!audioMuted)}
               className={`flex items-center justify-center gap-1 rounded-lg border px-2 py-1.5 font-medium transition ${
                 audioMuted
-                  ? 'border-[#EF4444] bg-[#EF4444]/15 text-[#EF4444]'
-                  : 'border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                  ? 'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]'
+                  : 'border-[var(--hairline-strong)] text-[var(--text-secondary)]'
               }`}
             >
               <VolumeX className="h-3 w-3" />
@@ -162,8 +158,8 @@ export function AudioMixerPopover() {
 
           <p className="mt-3 border-t border-[var(--border-subtle)] pt-2 text-[10px] leading-relaxed text-[var(--text-muted)]">
             {isAr
-              ? 'ينخفض صوت الموسيقى تلقائياً عند تحدث E.C.O.'
-              : 'Music ducks smoothly while E.C.O listens or speaks. Silent by default.'}
+              ? 'يتغير الطابع الموسيقي تلقائياً حسب القسم. صامت افتراضياً حتى تقوم بالتفعيل.'
+              : 'Ambience adapts smoothly to each section. Silent by default until enabled.'}
           </p>
         </div>
       )}

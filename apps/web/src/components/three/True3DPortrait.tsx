@@ -64,7 +64,6 @@ const POINTS_VERT = /* glsl */ `
   uniform float uScanY;
   uniform float uScanActive;
   uniform vec2 uPointerLocal;
-  uniform float uEcoBoost;
 
   varying float vLum;
   varying float vEdge;
@@ -110,7 +109,7 @@ const POINTS_VERT = /* glsl */ `
     float shoulderFade = smoothstep(-0.98, -0.44, pos.y);
     float stageScale = mix(0.76, 1.08, smoothstep(0.0, 0.72, uProgress));
     float sz = uPointSize * mix(0.58, 1.32, detailBoost) * (0.55 + shoulderFade * 0.45) * stageScale;
-    sz *= (1.0 + scanHit * 0.62 + pGlow * 0.22 + uEcoBoost * 0.12);
+    sz *= (1.0 + scanHit * 0.62 + pGlow * 0.22);
     gl_PointSize = clamp(sz * uPixelRatio * (3.55 / max(1.1, -mvPos.z)), 0.9, 4.6);
     gl_Position = projectionMatrix * mvPos;
   }
@@ -123,7 +122,6 @@ const POINTS_FRAG = /* glsl */ `
   uniform vec3 uHighlight;
   uniform float uProgress;
   uniform float uDarkInk;
-  uniform float uEcoBoost;
 
   varying float vLum;
   varying float vEdge;
@@ -167,9 +165,6 @@ const POINTS_FRAG = /* glsl */ `
 
     vec3 col = mix(uPrimary, uSecondary, smoothstep(0.22, 0.86, vLum + vEdge * 0.40));
     col = mix(col, uHighlight, clamp(vEdge * 0.24 * detailIn + vScanHit * 0.92 + vPointerGlow * 0.30, 0.0, 1.0));
-    if (uDarkInk < 0.5) {
-      col *= (1.0 + uEcoBoost * 0.16);
-    }
 
     gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
     #include <colorspace_fragment>
@@ -223,7 +218,6 @@ const WIRE_FRAG = /* glsl */ `
   uniform vec3 uSecondary;
   uniform vec3 uHighlight;
   uniform float uProgress;
-  uniform float uEcoBoost;
 
   varying float vY;
   varying float vMask;
@@ -243,7 +237,7 @@ const WIRE_FRAG = /* glsl */ `
     float vis = max(scanReveal * settled * contourWeight, vScanHit * 0.95);
 
     float lowerDissolve = smoothstep(-0.96, -0.36, vY);
-    float alpha = vMask * lowerDissolve * vis * (0.82 + vPointerGlow * 0.25 + uEcoBoost * 0.14);
+    float alpha = vMask * lowerDissolve * vis * (0.82 + vPointerGlow * 0.25);
     if (alpha < 0.012) discard;
 
     vec3 col = mix(uPrimary, uSecondary, 0.45 + vEdge * 0.4 + vPointerGlow * 0.22);
@@ -264,14 +258,13 @@ export function True3DPortrait({
   const [status, setStatus] = useState<'loading' | 'ready' | 'fallback'>('loading');
   const [inView, setInView] = useState(true);
 
-  const { reducedMotion, classicMode, qualityPreset, theme, portraitColorPreset, ecoVisualState } =
+  const { reducedMotion, classicMode, qualityPreset, theme, portraitColorPreset } =
     useAppStore();
   const activePreset = colorPreset || portraitColorPreset || 'electric-blue';
   const isLight = theme === 'light';
 
   const presetRef = useRef(activePreset);
   const lightRef = useRef(isLight);
-  const ecoStateRef = useRef(ecoVisualState);
   const inViewRef = useRef(inView);
 
   useEffect(() => {
@@ -280,9 +273,6 @@ export function True3DPortrait({
   useEffect(() => {
     lightRef.current = isLight;
   }, [isLight]);
-  useEffect(() => {
-    ecoStateRef.current = ecoVisualState;
-  }, [ecoVisualState]);
   useEffect(() => {
     inViewRef.current = inView;
   }, [inView]);
@@ -505,7 +495,6 @@ export function True3DPortrait({
             uScanY: { value: 0.96 },
             uScanActive: { value: 0 },
             uPointerLocal: { value: new THREE.Vector2(0, 0) },
-            uEcoBoost: { value: 0 },
             uDarkInk: { value: initPal.darkInk ? 1 : 0 },
             uPrimary: { value: new THREE.Color(initPal.primary) },
             uSecondary: { value: new THREE.Color(initPal.secondary) },
@@ -593,7 +582,6 @@ export function True3DPortrait({
             uScanActive: { value: 0 },
             uProgress: { value: initProg },
             uPointerLocal: { value: new THREE.Vector2(0, 0) },
-            uEcoBoost: { value: 0 },
             uPrimary: { value: new THREE.Color(initPal.primary) },
             uSecondary: { value: new THREE.Color(initPal.secondary) },
             uHighlight: { value: new THREE.Color(initPal.highlight) },
@@ -660,9 +648,6 @@ export function True3DPortrait({
           camera.position.set(camX, 0.04 + camY, camZ);
           camera.lookAt(0, 0.03, 0);
 
-          const eco = ecoStateRef.current;
-          const ecoBoost =
-            eco === 'speaking' ? 0.9 : eco === 'listening' ? 0.65 : eco === 'processing' ? 0.45 : 0;
           const pal = getThemePalette(presetRef.current, lightRef.current);
           const plx = snap.sx * 0.85;
           const ply = snap.sy * 0.85;
@@ -671,7 +656,6 @@ export function True3DPortrait({
           ptMat.uniforms.uDepthGain.value = depthGain;
           ptMat.uniforms.uScanY.value = scanY;
           ptMat.uniforms.uScanActive.value = scanActive;
-          ptMat.uniforms.uEcoBoost.value = ecoBoost;
           ptMat.uniforms.uDarkInk.value = pal.darkInk ? 1 : 0;
           ptMat.uniforms.uPointerLocal.value.set(plx, ply);
           ptMat.uniforms.uPrimary.value.set(pal.primary);
@@ -682,7 +666,6 @@ export function True3DPortrait({
           wireMat.uniforms.uDepthGain.value = depthGain;
           wireMat.uniforms.uScanY.value = scanY;
           wireMat.uniforms.uScanActive.value = scanActive;
-          wireMat.uniforms.uEcoBoost.value = ecoBoost;
           wireMat.uniforms.uPointerLocal.value.set(plx, ply);
           wireMat.uniforms.uPrimary.value.set(pal.primary);
           wireMat.uniforms.uSecondary.value.set(pal.secondary);

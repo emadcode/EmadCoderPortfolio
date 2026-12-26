@@ -1,6 +1,6 @@
 import { Eye, MapPin, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
-import { LaptopDiagnosticScene, type LaptopPartId } from './LaptopDiagnosticScene.js';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { LAPTOP_HOTSPOTS, LaptopDiagnosticScene, type LaptopPartId } from './LaptopDiagnosticScene.js';
 import { SceneContainer } from './SceneContainer.js';
 
 export interface Laptop3DShowroomProps {
@@ -22,6 +22,14 @@ const CAMERA_BAR: Array<{ id: LaptopPartId | null; en: string; ar: string }> = [
   { id: 'cooling', en: 'Cooling', ar: 'التبريد' },
 ];
 
+const INTERNALS_BAR: Array<{ id: LaptopPartId | null; en: string; ar: string }> = [
+  { id: null, en: 'Overview', ar: 'نظرة عامة' },
+  { id: 'ram', en: 'RAM', ar: 'الرام' },
+  { id: 'ssd', en: 'SSD', ar: 'التخزين' },
+  { id: 'battery', en: 'Battery', ar: 'البطارية' },
+  { id: 'cooling', en: 'Cooling', ar: 'التبريد' },
+];
+
 export default function Laptop3DShowroom({
   laptopId,
   modelVariant,
@@ -34,13 +42,14 @@ export default function Laptop3DShowroom({
 }: Laptop3DShowroomProps) {
   const [showHotspots, setShowHotspots] = useState(true);
   const [zoomCommand, setZoomCommand] = useState<{ dir: 'in' | 'out' | 'reset'; ts: number } | null>(null);
+  const hotspotButtonsRef = useRef<Partial<Record<LaptopPartId, HTMLButtonElement | null>>>({});
 
   useEffect(() => {
     setZoomCommand({ dir: 'reset', ts: Date.now() });
   }, [laptopId, modelVariant, defaultInternals]);
 
   const allowedBar = defaultInternals
-    ? CAMERA_BAR.filter((c) => c.id === null)
+    ? INTERNALS_BAR
     : CAMERA_BAR.filter((c) => c.id === null || verifiedHotspots.includes(c.id));
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -141,15 +150,6 @@ export default function Laptop3DShowroom({
       </div>
 
       <div className="relative">
-        {/* Persistent Approximate 3D Label */}
-        <span
-          className="pointer-events-none absolute start-3 top-3 z-20 rounded-md border border-black/15 bg-black/70 px-2 py-0.5 font-mono-tech text-[10px] font-semibold text-white backdrop-blur-sm"
-        >
-          {defaultInternals
-            ? isAr ? 'مخطط داخلي تقريبي 3D' : 'Approximate 3D Schematic'
-            : isAr ? 'معاينة 3D تقريبية' : 'Approximate 3D'}
-        </span>
-
         <SceneContainer
           transparent
           fov={36}
@@ -166,8 +166,41 @@ export default function Laptop3DShowroom({
             openInternals={defaultInternals}
             verifiedHotspots={verifiedHotspots}
             zoomCommand={zoomCommand}
+            hotspotButtonsRef={hotspotButtonsRef}
           />
         </SceneContainer>
+
+        {/* Native React projected hotspot overlay (eliminates drei <Html> React 19 removeChild errors) */}
+        <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+          {LAPTOP_HOTSPOTS.map((h) => {
+            const active = selectedPart === h.id;
+            const isModeMatch = defaultInternals
+              ? ['cooling', 'ram', 'ssd', 'battery'].includes(h.id)
+              : ['display', 'keyboard', 'ports', 'cooling'].includes(h.id) && verifiedHotspots.includes(h.id);
+            const isVisible = showHotspots && isModeMatch;
+            return (
+              <button
+                key={h.id}
+                ref={(el) => {
+                  hotspotButtonsRef.current[h.id] = el;
+                }}
+                type="button"
+                tabIndex={isVisible ? 0 : -1}
+                aria-hidden={!isVisible}
+                onClick={() => onSelectPart(h.id)}
+                style={{ opacity: 0, pointerEvents: 'none', left: 0, top: 0 }}
+                className={`absolute flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 font-mono-tech text-[9px] font-semibold shadow-sm backdrop-blur-md transition-colors ${
+                  active
+                    ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                    : 'border-[var(--hairline-strong)] bg-[var(--bg-surface)]/95 text-[var(--text-primary)] hover:border-[var(--accent)]'
+                }`}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-white' : 'bg-[var(--accent)]'}`} />
+                {isAr ? h.labelAr : h.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

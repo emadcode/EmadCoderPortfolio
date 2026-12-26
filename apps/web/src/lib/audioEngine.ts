@@ -1,12 +1,11 @@
 /**
- * Centralized 4-Channel Intelligent Audio Engine (V5).
+ * Centralized 3-Channel Intelligent Audio Engine.
  *
  * - Default silent until the visitor explicitly enables audio (respects autoplay).
- * - Single AudioContext with 4 independent GainNode channels routed through masterGain:
- *   musicGain, ambientGain, uiGain, voiceGain.
+ * - Single AudioContext with 3 independent GainNode channels routed through masterGain:
+ *   musicGain, ambientGain, uiGain.
  * - Calm generative felt-piano / warm cinematic pad chords + synthesized room impulse reverb.
  * - Section-specific harmonic personalities that smoothly morph without restarting playback.
- * - Intelligent auto-ducking when E.C.O is listening or speaking.
  * - Graceful pause/fade on document.hidden.
  */
 
@@ -14,12 +13,10 @@ export interface AudioMixerState {
   masterVolume: number;
   musicVolume: number;
   uiVolume: number;
-  voiceVolume: number;
   muted: boolean;
   musicEnabled: boolean;
   soundEnabled: boolean;
   section: string;
-  voiceActive: boolean;
 }
 
 interface SectionPalette {
@@ -121,7 +118,6 @@ class IntelligentAudioEngine {
   private musicGain: GainNode | null = null;
   private ambientGain: GainNode | null = null;
   private uiGain: GainNode | null = null;
-  private voiceGain: GainNode | null = null;
   private musicFilter: BiquadFilterNode | null = null;
   private ambientFilter: BiquadFilterNode | null = null;
   private reverbNode: ConvolverNode | null = null;
@@ -134,12 +130,10 @@ class IntelligentAudioEngine {
     masterVolume: 0.72,
     musicVolume: 0.42,
     uiVolume: 0.48,
-    voiceVolume: 0.9,
     muted: false,
     musicEnabled: false,
     soundEnabled: false,
     section: 'home',
-    voiceActive: false,
   };
 
   constructor() {
@@ -174,7 +168,6 @@ class IntelligentAudioEngine {
       this.musicGain = this.ctx.createGain();
       this.ambientGain = this.ctx.createGain();
       this.uiGain = this.ctx.createGain();
-      this.voiceGain = this.ctx.createGain();
 
       this.musicFilter = this.ctx.createBiquadFilter();
       this.musicFilter.type = 'lowpass';
@@ -204,14 +197,12 @@ class IntelligentAudioEngine {
       this.musicGain.connect(this.masterGain);
       this.ambientGain.connect(this.masterGain);
       this.uiGain.connect(this.masterGain);
-      this.voiceGain.connect(this.masterGain);
       this.masterGain.connect(this.ctx.destination);
 
       this.masterGain.gain.value = this.state.muted ? 0.0001 : this.state.masterVolume;
       this.musicGain.gain.value = 0.0001;
       this.ambientGain.gain.value = 0.0001;
       this.uiGain.gain.value = this.state.uiVolume;
-      this.voiceGain.gain.value = this.state.voiceVolume;
     }
 
     if (this.ctx.state === 'suspended') {
@@ -221,11 +212,10 @@ class IntelligentAudioEngine {
   }
 
   private applyGains(timeConstant = 0.25) {
-    if (!this.ctx || !this.masterGain || !this.musicGain || !this.ambientGain || !this.uiGain || !this.voiceGain) {
+    if (!this.ctx || !this.masterGain || !this.musicGain || !this.ambientGain || !this.uiGain) {
       return;
     }
     const now = this.ctx.currentTime;
-    const duck = this.state.voiceActive ? 0.22 : 1.0;
     const hideScale = this.hidden ? 0 : 1;
 
     this.masterGain.gain.setTargetAtTime(
@@ -234,21 +224,20 @@ class IntelligentAudioEngine {
       timeConstant,
     );
     this.musicGain.gain.setTargetAtTime(
-      this.state.musicEnabled ? Math.max(0.0001, this.state.musicVolume * 0.28 * duck) : 0.0001,
+      this.state.musicEnabled ? Math.max(0.0001, this.state.musicVolume * 0.28) : 0.0001,
       now,
-      this.state.voiceActive ? 0.22 : 0.55,
+      0.55,
     );
     this.ambientGain.gain.setTargetAtTime(
-      this.state.musicEnabled ? Math.max(0.0001, this.state.musicVolume * 0.08 * duck) : 0.0001,
+      this.state.musicEnabled ? Math.max(0.0001, this.state.musicVolume * 0.08) : 0.0001,
       now,
-      this.state.voiceActive ? 0.22 : 0.65,
+      0.65,
     );
     this.uiGain.gain.setTargetAtTime(
-      this.state.soundEnabled ? Math.max(0.0001, this.state.uiVolume * (this.state.voiceActive ? 0.35 : 1)) : 0.0001,
+      this.state.soundEnabled ? Math.max(0.0001, this.state.uiVolume) : 0.0001,
       now,
       0.12,
     );
-    this.voiceGain.gain.setTargetAtTime(Math.max(0.0001, this.state.voiceVolume), now, 0.12);
   }
 
   private getPalette(): SectionPalette {
@@ -349,16 +338,6 @@ class IntelligentAudioEngine {
       this.musicFilter.frequency.setTargetAtTime(p.filterHz, now, 1.4);
       this.ambientFilter.frequency.setTargetAtTime(p.ambientHz, now, 1.6);
     }
-  }
-
-  setVoiceActive(active: boolean) {
-    if (this.state.voiceActive === active) return;
-    this.state.voiceActive = active;
-    this.applyGains(active ? 0.22 : 0.6);
-  }
-
-  getVoiceVolume(): number {
-    return this.state.muted ? 0 : Math.min(1, Math.max(0, this.state.masterVolume * this.state.voiceVolume));
   }
 
   playUiTick(enabledOverride?: boolean, freq = 520) {

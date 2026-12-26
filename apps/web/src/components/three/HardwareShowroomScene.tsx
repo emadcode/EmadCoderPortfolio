@@ -445,19 +445,20 @@ function HardwareShowroomInner({
       />
 
       <Suspense fallback={null}>
-        <Environment preset="studio" environmentIntensity={isLight ? 1.1 : 0.92} />
+        <Environment preset="studio" environmentIntensity={isLight ? 0.9 : 0.92} />
       </Suspense>
-      <hemisphereLight args={[isLight ? '#FFFFFF' : '#E2E8F0', isLight ? '#CBD5E1' : '#1E293B', isLight ? 1.3 : 1.0]} />
+      <hemisphereLight args={[isLight ? '#FFFFFF' : '#E5E7EB', isLight ? '#C9C8C2' : '#181C24', isLight ? 1.05 : 0.85]} />
       <directionalLight
         position={[5.5, 7.5, 5.5]}
-        intensity={isLight ? 2.4 : 2.9}
-        color="#FFF9F0"
+        intensity={isLight ? 1.9 : 2.2}
+        color="#FFFDF8"
         castShadow
         shadow-mapSize={[1024, 1024]}
       />
-      <spotLight position={[-4.5, 4.2, -3.5]} intensity={2.8} angle={0.55} penumbra={0.85} color="#93C5FD" />
-      <pointLight ref={studioAccentRef} position={[3.2, 0.8, 2.5]} intensity={2.0} color="#F8FAFC" distance={9} />
-      <pointLight ref={rgbLightRef} position={[0.18, 0.35, 0.08]} intensity={3.2} color={rgbColor} distance={4.8} />
+      <directionalLight position={[-5.0, 3.8, 2.5]} intensity={isLight ? 0.88 : 0.72} color="#EEF3FA" />
+      <directionalLight position={[-2.0, 3.6, -5.2]} intensity={isLight ? 0.95 : 1.05} color="#F8FAFC" />
+      <pointLight ref={studioAccentRef} position={[3.2, 0.8, 2.5]} intensity={isLight ? 1.1 : 1.6} color="#FFFFFF" distance={9} />
+      <pointLight ref={rgbLightRef} position={[0.18, 0.35, 0.08]} intensity={rgbMode === 'off' ? 0 : 2.4} color={rgbColor} distance={4.5} />
 
       <SoftFloorShadow />
 
@@ -611,15 +612,15 @@ function HardwareShowroomInner({
                 <button
                   type="button"
                   onClick={handleSelect(h.id)}
-                  className={`flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 font-mono-tech text-[9px] font-semibold backdrop-blur-md transition ${
+                  className={`flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 font-mono-tech text-[9px] font-semibold shadow-sm backdrop-blur-md transition ${
                     active
-                      ? 'scale-105 border-[#377DFF] bg-[#377DFF] text-white shadow-md shadow-[#377DFF]/40'
+                      ? 'scale-105 border-[var(--accent)] bg-[var(--accent)] text-white shadow-md'
                       : isLight
-                        ? 'border-black/15 bg-white/90 text-[#0F172A] hover:border-[#377DFF]'
-                        : 'border-white/25 bg-[#0B0E14]/85 text-[#F5F7FA] hover:border-[#377DFF]'
+                        ? 'border-[#14171F]/20 bg-white/95 text-[#14171F] hover:border-[var(--accent)]'
+                        : 'border-white/25 bg-[#11141B]/90 text-[#F5F7FA] hover:border-[var(--accent)]'
                   }`}
                 >
-                  <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-white' : 'bg-[#38BDF8]'}`} />
+                  <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-white' : 'bg-[var(--accent)]'}`} />
                   {h.label}
                 </button>
               </Html>

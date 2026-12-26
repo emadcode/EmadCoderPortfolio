@@ -169,6 +169,14 @@ export function getRouteSeoMeta(pathname: string, lang: 'en' | 'ar'): RouteSeoMe
           description: 'Reach Emad Abdelhalim Ahmed directly for custom PC builds, hardware diagnostics, websites, or Telegram bots.',
         };
   }
+  if (clean.endsWith('/admin')) {
+    return {
+      title: isAr ? 'لوحة الإدارة | EMAD CODER' : 'Owner Administration | EMAD CODER',
+      description: isAr
+        ? 'لوحة إدارة محمية لمالك الموقع.'
+        : 'Protected owner administration console.',
+    };
+  }
   return {
     title: isAr ? 'الصفحة غير موجودة | EMAD CODER' : 'Page Not Found | EMAD CODER',
     description: isAr

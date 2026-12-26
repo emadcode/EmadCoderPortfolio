@@ -8,7 +8,6 @@ import {
 } from '@emadcoder/shared';
 import {
   Award,
-  Bot,
   Cpu,
   FileText,
   FolderGit2,
@@ -38,8 +37,7 @@ type OSAppId =
   | 'cv'
   | 'terminal'
   | 'settings'
-  | 'contact'
-  | 'assistant';
+  | 'contact';
 
 interface OSWindow {
   id: OSAppId;
@@ -65,7 +63,6 @@ const OS_APPS: Array<{ id: OSAppId; title: string; icon: any }> = [
   { id: 'terminal', title: 'Terminal', icon: Terminal },
   { id: 'settings', title: 'Settings', icon: Settings },
   { id: 'contact', title: 'Contact', icon: Mail },
-  { id: 'assistant', title: 'AI Assistant', icon: Bot },
 ];
 
 export function EmadOSPage() {
@@ -135,8 +132,8 @@ export function EmadOSPage() {
       case 'about':
         return (
           <div className="space-y-2 text-sm">
-            <h3 className="font-display text-lg font-bold">{VERIFIED_PROFILE.fullNameEn}</h3>
-            <p className="text-xs text-[#377DFF]">{VERIFIED_PROFILE.headlineEn}</p>
+            <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">{VERIFIED_PROFILE.fullNameEn}</h3>
+            <p className="text-xs font-medium text-[var(--accent-text)]">{VERIFIED_PROFILE.headlineEn}</p>
             <p className="text-[var(--text-secondary)]">{VERIFIED_PROFILE.bioEn}</p>
           </div>
         );
@@ -144,8 +141,8 @@ export function EmadOSPage() {
         return (
           <div className="space-y-2.5 text-xs">
             {VERIFIED_PROJECTS.map((p) => (
-              <div key={p.slug} className="rounded-lg border border-[var(--border-subtle)] p-3">
-                <p className="font-display text-sm font-bold text-[#377DFF]">{p.titleEn}</p>
+              <div key={p.slug} className="rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] p-3">
+                <p className="font-display text-sm font-bold text-[var(--accent-text)]">{p.titleEn}</p>
                 <p className="mt-1 text-[var(--text-secondary)]">{p.summaryEn}</p>
               </div>
             ))}
@@ -155,7 +152,7 @@ export function EmadOSPage() {
         return (
           <div className="flex flex-wrap gap-1.5">
             {VERIFIED_SKILLS.map((s) => (
-              <span key={s.slug} className="rounded border border-[var(--border-subtle)] px-2 py-1 font-mono-tech text-xs">
+              <span key={s.slug} className="rounded border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2 py-1 font-mono-tech text-xs text-[var(--text-primary)]">
                 {s.nameEn}
               </span>
             ))}
@@ -165,8 +162,8 @@ export function EmadOSPage() {
         return (
           <ul className="space-y-2 text-xs">
             {VERIFIED_SERVICES.map((s) => (
-              <li key={s.slug} className="rounded border border-[var(--border-subtle)] p-2.5">
-                <strong className="text-[#377DFF]">{s.titleEn}:</strong> {s.descriptionEn}
+              <li key={s.slug} className="rounded border border-[var(--hairline-strong)] bg-[var(--bg-primary)] p-2.5 text-[var(--text-secondary)]">
+                <strong className="text-[var(--accent-text)]">{s.titleEn}:</strong> {s.descriptionEn}
               </li>
             ))}
           </ul>
@@ -175,8 +172,8 @@ export function EmadOSPage() {
         return (
           <div className="space-y-2 text-xs">
             {VERIFIED_GAMING_LIBRARY.map((g) => (
-              <div key={g.slug} className="rounded border border-[var(--border-subtle)] p-2.5">
-                <p className="font-bold">{g.title}</p>
+              <div key={g.slug} className="rounded border border-[var(--hairline-strong)] bg-[var(--bg-primary)] p-2.5">
+                <p className="font-bold text-[var(--text-primary)]">{g.title}</p>
                 <p className="text-[var(--text-muted)]">{g.platform} • {g.genre}</p>
               </div>
             ))}
@@ -184,8 +181,8 @@ export function EmadOSPage() {
         );
       case 'github':
         return (
-          <div className="space-y-2 text-xs">
-            <p>GitHub: <a href="https://github.com/emadcode" target="_blank" rel="noreferrer" className="text-[#377DFF] underline">github.com/emadcode</a></p>
+          <div className="space-y-2 text-xs text-[var(--text-secondary)]">
+            <p>GitHub: <a href="https://github.com/emadcode" target="_blank" rel="noreferrer" className="text-[var(--accent-text)] underline">github.com/emadcode</a></p>
             <p>Featured: SmartServicesBot, LaRose.js, Noor Al-Quran, DeepVision.</p>
           </div>
         );
@@ -193,8 +190,8 @@ export function EmadOSPage() {
         return (
           <div className="space-y-2 text-xs">
             {VERIFIED_EDUCATION.map((e) => (
-              <div key={e.id} className="rounded border border-[var(--border-subtle)] p-2.5">
-                <p className="font-bold">{e.degreeEn}</p>
+              <div key={e.id} className="rounded border border-[var(--hairline-strong)] bg-[var(--bg-primary)] p-2.5">
+                <p className="font-bold text-[var(--text-primary)]">{e.degreeEn}</p>
                 <p className="text-[var(--text-muted)]">{e.institutionEn} ({e.status})</p>
               </div>
             ))}
@@ -202,24 +199,24 @@ export function EmadOSPage() {
         );
       case 'cv':
         return (
-          <div className="space-y-2 text-xs">
-            <h3 className="font-display text-base font-bold">{VERIFIED_PROFILE.fullNameEn}</h3>
+          <div className="space-y-2 text-xs text-[var(--text-secondary)]">
+            <h3 className="font-display text-base font-bold text-[var(--text-primary)]">{VERIFIED_PROFILE.fullNameEn}</h3>
             <p>Email: {VERIFIED_PROFILE.email}</p>
             <p>Education: Bachelor's Degree in Information Systems | ALX</p>
-            <p>Experience: {VERIFIED_PROFILE.hardwareYears} years Hardware & PC Building | {VERIFIED_PROFILE.programmingYears} years Programming</p>
+            <p>Experience: {VERIFIED_PROFILE.hardwareYears} years Hardware &amp; PC Building | {VERIFIED_PROFILE.programmingYears} years Programming</p>
           </div>
         );
       case 'terminal':
         return <TerminalPane embedded onExit={() => setWindows((w) => w.filter((x) => x.id !== 'terminal'))} />;
       case 'settings':
         return (
-          <div className="space-y-3 text-xs">
+          <div className="space-y-3 text-xs text-[var(--text-primary)]">
             <div className="flex items-center justify-between">
               <span>Theme</span>
               <button
                 type="button"
                 onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                className="rounded border border-[#377DFF] px-2.5 py-1 text-[#377DFF]"
+                className="rounded border border-[var(--accent)] px-2.5 py-1 font-medium text-[var(--accent-text)]"
               >
                 {theme}
               </button>
@@ -229,7 +226,7 @@ export function EmadOSPage() {
               <button
                 type="button"
                 onClick={() => setLanguage(language === 'en' ? 'ar' : 'en')}
-                className="rounded border border-[#377DFF] px-2.5 py-1 text-[#377DFF]"
+                className="rounded border border-[var(--accent)] px-2.5 py-1 font-medium text-[var(--accent-text)]"
               >
                 {language.toUpperCase()}
               </button>
@@ -239,7 +236,7 @@ export function EmadOSPage() {
               <select
                 value={qualityPreset}
                 onChange={(e) => setQualityPreset(e.target.value as any)}
-                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-1"
+                className="rounded border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2 py-1 text-[var(--text-primary)]"
               >
                 <option value="auto">Auto</option>
                 <option value="high">High</option>
@@ -250,22 +247,16 @@ export function EmadOSPage() {
         );
       case 'contact':
         return (
-          <div className="space-y-2 text-xs">
-            <p>Email: <a href={`mailto:${VERIFIED_PROFILE.email}`} className="text-[#377DFF] underline">{VERIFIED_PROFILE.email}</a></p>
-            <p>WhatsApp: <a href="https://wa.me/201028835231" target="_blank" rel="noreferrer" className="text-[#377DFF] underline">+20 102 883 5231</a></p>
+          <div className="space-y-2 text-xs text-[var(--text-secondary)]">
+            <p>Email: <a href={`mailto:${VERIFIED_PROFILE.email}`} className="text-[var(--accent-text)] underline">{VERIFIED_PROFILE.email}</a></p>
+            <p>WhatsApp: <a href="https://wa.me/201028835231" target="_blank" rel="noreferrer" className="text-[var(--accent-text)] underline">+20 102 883 5231</a></p>
           </div>
-        );
-      case 'assistant':
-        return (
-          <p className="text-xs text-[var(--text-secondary)]">
-            Use the floating AI Assistant button in the bottom-right corner for EN/AR chat and optional voice interaction.
-          </p>
         );
     }
   };
 
   return (
-    <div className="relative flex h-[calc(100vh-110px)] flex-col overflow-hidden bg-[#07090D] grid-blueprint lg:h-[calc(100vh-64px)]">
+    <div className="relative flex h-[calc(100vh-110px)] flex-col overflow-hidden bg-[var(--bg-primary)] grid-blueprint lg:h-[calc(100vh-64px)]">
       {/* Desktop Shortcuts */}
       <div className="grid grid-cols-3 gap-3 p-4 sm:flex sm:flex-col sm:flex-wrap sm:w-36">
         {OS_APPS.slice(0, 6).map((app) => {
@@ -275,9 +266,9 @@ export function EmadOSPage() {
               key={app.id}
               type="button"
               onClick={() => openApp(app.id)}
-              className="flex flex-col items-center gap-1.5 rounded-lg p-2 text-center text-xs text-[#C8CDD4] hover:bg-white/10"
+              className="flex flex-col items-center gap-1.5 rounded-lg p-2 text-center text-xs text-[var(--text-secondary)] transition hover:bg-[var(--accent-soft)] hover:text-[var(--text-primary)]"
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#23262D] bg-[#111318] text-[#377DFF]">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] text-[var(--accent-text)] shadow-sm">
                 <Icon className="h-5 w-5" />
               </span>
               <span>{app.title}</span>
@@ -301,11 +292,11 @@ export function EmadOSPage() {
                 width: w.maximized ? '100%' : w.w,
                 height: w.maximized ? 'calc(100% - 48px)' : w.h,
               }}
-              className="pointer-events-auto absolute flex flex-col overflow-hidden rounded-xl border border-[#23262D] bg-[var(--bg-surface)] shadow-2xl"
+              className="pointer-events-auto absolute flex flex-col overflow-hidden rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] shadow-2xl"
             >
               <div
                 onMouseDown={(e) => startDrag(w.id, e)}
-                className="flex cursor-move items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2"
+                className="flex cursor-move items-center justify-between border-b border-[var(--hairline)] bg-[var(--bg-elevated)] px-3 py-2 text-[var(--text-primary)]"
               >
                 <span className="font-mono-tech text-xs font-semibold">{w.title}</span>
                 <div className="flex items-center gap-1">
@@ -315,7 +306,7 @@ export function EmadOSPage() {
                     onClick={() =>
                       setWindows((prev) => prev.map((x) => (x.id === w.id ? { ...x, minimized: true } : x)))
                     }
-                    className="rounded p-1 hover:bg-white/10"
+                    className="rounded p-1 hover:bg-[var(--accent-soft)]"
                   >
                     <Minimize2 className="h-3.5 w-3.5" />
                   </button>
@@ -327,7 +318,7 @@ export function EmadOSPage() {
                         prev.map((x) => (x.id === w.id ? { ...x, maximized: !x.maximized } : x)),
                       )
                     }
-                    className="rounded p-1 hover:bg-white/10"
+                    className="rounded p-1 hover:bg-[var(--accent-soft)]"
                   >
                     <Maximize2 className="h-3.5 w-3.5" />
                   </button>
@@ -335,7 +326,7 @@ export function EmadOSPage() {
                     type="button"
                     aria-label={`Close ${w.title}`}
                     onClick={() => setWindows((prev) => prev.filter((x) => x.id !== w.id))}
-                    className="rounded p-1 hover:bg-red-500/20 hover:text-red-400"
+                    className="rounded p-1 hover:bg-[var(--status-danger-bg)] hover:text-[var(--status-danger)]"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -352,12 +343,12 @@ export function EmadOSPage() {
       <div className="flex-1 space-y-3 overflow-y-auto p-4 lg:hidden">
         {windows.map((w) => (
           <div key={w.id} className="surface-panel rounded-xl p-4">
-            <div className="mb-2 flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
-              <span className="font-mono-tech text-xs font-bold">{w.title}</span>
+            <div className="mb-2 flex items-center justify-between border-b border-[var(--hairline)] pb-2">
+              <span className="font-mono-tech text-xs font-bold text-[var(--text-primary)]">{w.title}</span>
               <button
                 type="button"
                 onClick={() => setWindows((prev) => prev.filter((x) => x.id !== w.id))}
-                className="text-xs text-[var(--text-muted)]"
+                className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
                 Close
               </button>
@@ -369,7 +360,7 @@ export function EmadOSPage() {
 
       {/* App Launcher Menu */}
       {launcherOpen && (
-        <div className="absolute bottom-14 left-3 z-50 grid w-72 grid-cols-3 gap-2 rounded-xl border border-[#23262D] bg-[#111318] p-3 shadow-2xl">
+        <div className="absolute bottom-14 start-3 z-50 grid w-72 grid-cols-3 gap-2 rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-3 shadow-2xl">
           {OS_APPS.map((app) => {
             const Icon = app.icon;
             return (
@@ -377,10 +368,10 @@ export function EmadOSPage() {
                 key={app.id}
                 type="button"
                 onClick={() => openApp(app.id)}
-                className="flex flex-col items-center gap-1 rounded-lg p-2 text-[11px] text-[#C8CDD4] hover:bg-[#377DFF]/20"
+                className="flex flex-col items-center gap-1 rounded-lg p-2 text-[11px] text-[var(--text-secondary)] transition hover:bg-[var(--accent-soft)] hover:text-[var(--text-primary)]"
               >
-                <Icon className="h-4 w-4 text-[#377DFF]" />
-                <span className="truncate w-full text-center">{app.title}</span>
+                <Icon className="h-4 w-4 text-[var(--accent-text)]" />
+                <span className="w-full truncate text-center">{app.title}</span>
               </button>
             );
           })}
@@ -388,12 +379,12 @@ export function EmadOSPage() {
       )}
 
       {/* Taskbar */}
-      <div className="mt-auto flex h-12 items-center justify-between border-t border-[#23262D] bg-[#0B0D12]/95 px-3 z-40">
+      <div className="z-40 mt-auto flex h-12 items-center justify-between border-t border-[var(--hairline-strong)] bg-[var(--bg-surface)]/95 px-3 backdrop-blur-md">
         <div className="flex items-center gap-2 overflow-x-auto">
           <button
             type="button"
             onClick={() => setLauncherOpen(!launcherOpen)}
-            className="rounded-md bg-[#377DFF] px-3 py-1.5 font-mono-tech text-xs font-bold text-white"
+            className="rounded-md bg-[var(--accent)] px-3 py-1.5 font-mono-tech text-xs font-bold text-white transition hover:bg-[var(--accent-hover)]"
           >
             EMAD OS
           </button>
@@ -406,13 +397,13 @@ export function EmadOSPage() {
                   prev.map((x) => (x.id === w.id ? { ...x, minimized: false, z: topZ + 1 } : x)),
                 )
               }
-              className="rounded-md border border-[#23262D] bg-[#161920] px-2.5 py-1 font-mono-tech text-xs text-[#C8CDD4] hover:border-[#377DFF]"
+              className="rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono-tech text-xs text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
             >
               {w.title}
             </button>
           ))}
         </div>
-        <span className="hidden font-mono-tech text-xs text-[#8B93A1] sm:inline">
+        <span className="hidden font-mono-tech text-xs text-[var(--text-muted)] sm:inline">
           {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
         </span>
       </div>

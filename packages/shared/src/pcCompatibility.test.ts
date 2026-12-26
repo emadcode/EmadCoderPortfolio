@@ -4,7 +4,6 @@ import {
   CURATED_HARDWARE_VIDEO_TOPICS,
   EGYPTIAN_MARKET_LAPTOPS,
   EUROPEAN_HARDWARE_RETAILERS,
-  EcoToolActionSchema,
   PC_BUILD_CATEGORIES,
   VERIFIED_PC_COMPONENTS,
   calculateBuildTotalEgp,
@@ -173,7 +172,7 @@ describe('validatePCCompatibility', () => {
     expect(arLapHits.every((h) => h.kind === 'laptop')).toBe(true);
   });
 
-  it('includes Intel Arc GPUs, laptop visual classifications, video topics, and new E.C.O tools', () => {
+  it('includes Intel Arc GPUs, laptop visual classifications, and video topics', () => {
     const arcB580 = byId('gpu-arc-b580');
     const arcA770 = byId('gpu-arc-a770');
     expect(arcB580?.brand).toBe('Intel');
@@ -190,20 +189,5 @@ describe('validatePCCompatibility', () => {
     expect(loq?.hasVerifiedInternals).toBe(true);
 
     expect(CURATED_HARDWARE_VIDEO_TOPICS.length).toBe(7);
-
-    expect(
-      EcoToolActionSchema.safeParse({
-        type: 'control_laptop_viewer',
-        laptopId: 'lap-loq-15irx9',
-        tab: '3d',
-        hotspot: 'cooling',
-      }).success,
-    ).toBe(true);
-    expect(
-      EcoToolActionSchema.safeParse({
-        type: 'open_hardware_detail',
-        itemId: 'gpu-arc-b580',
-      }).success,
-    ).toBe(true);
   });
 });

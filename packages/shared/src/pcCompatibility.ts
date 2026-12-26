@@ -116,9 +116,57 @@ export interface HardwareVideoTopic {
   defaultLang: 'all' | 'en' | 'ar';
 }
 
+export type LaptopGalleryAngle = 'overview' | 'front' | 'side' | 'rear' | 'ports';
+
+export interface LaptopGalleryItem {
+  url: string;
+  angle: LaptopGalleryAngle;
+  captionEn: string;
+  captionAr: string;
+  isExactSku: boolean;
+}
+
+export interface LaptopRegionalConfig {
+  sku: string;
+  regionNoteEn: string;
+  regionNoteAr: string;
+  cpu: string;
+  gpu: string;
+  gpuTgp: string;
+  ram: string;
+  storage: string;
+  display: string;
+  battery: string;
+}
+
+export interface LaptopChassisSpecs {
+  materialsEn: string;
+  materialsAr: string;
+  dimensionsMm: string;
+  ports: string;
+  cooling: string;
+  weight: string;
+}
+
+export interface LaptopInternalDetails {
+  mediaClass: 'illustrative_schematic' | 'unavailable';
+  sourceNoteEn: string;
+  sourceNoteAr: string;
+  ramDetailEn: string;
+  ramDetailAr: string;
+  ssdDetailEn: string;
+  ssdDetailAr: string;
+  batteryDetailEn: string;
+  batteryDetailAr: string;
+  coolingDetailEn: string;
+  coolingDetailAr: string;
+}
+
 export interface EgyptianLaptopProduct {
   id: string;
   modelNumber: string;
+  identifierLabelEn: string;
+  identifierLabelAr: string;
   brand: string;
   name: string;
   category: 'business' | 'gaming' | 'thin_light' | 'workstation' | 'budget' | 'refurbished';
@@ -129,6 +177,18 @@ export interface EgyptianLaptopProduct {
   photoType: LaptopPhotoType;
   photoSourceEn: string;
   photoSourceAr: string;
+  specSourceName: string;
+  verifiedDate: string;
+  gpuTgp: string;
+  panelDetails: string;
+  chassisSpecs: LaptopChassisSpecs;
+  internalDetails: LaptopInternalDetails;
+  upgradeSlots: {
+    ramSlots: string;
+    storageSlots: string;
+  };
+  regionalConfigurations: LaptopRegionalConfig[];
+  gallery: LaptopGalleryItem[];
   hasVerifiedInternals: boolean;
   verifiedHotspots: LaptopHotspotId[];
   reviewMatchType: 'exact_sku' | 'family_series';
@@ -207,6 +267,8 @@ export interface PCComponentSpec {
   priceDeltaEgp?: number | null;
   priceUpdatedNote?: string;
   priceHistory?: PCComponentPriceHistoryPoint[];
+  specSourceName?: string;
+  verifiedDate?: string;
   lastUpdated?: string;
   prosEn?: string[];
   prosAr?: string[];

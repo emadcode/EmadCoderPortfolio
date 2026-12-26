@@ -21,6 +21,7 @@ import {
 import { useEffect, useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { HardwareReviewsPanel } from '../components/HardwareReviewsPanel.js';
+import { ProductGalleryViewer } from '../components/ProductGalleryViewer.js';
 import { SplitHeading } from '../components/SplitHeading.js';
 import { useAppStore } from '../store/useAppStore.js';
 
@@ -139,10 +140,12 @@ export function HardwareDetailPage() {
   const itemName = component ? component.name : laptop!.name;
   const itemBrand = component ? component.brand : laptop!.brand;
   const itemImage = component
-    ? `${baseUrl}${component.image || getComponentFallbackImage(component.category)}`
-    : `${baseUrl}${laptop!.image}`;
+    ? component.image || getComponentFallbackImage(component.category)
+    : laptop!.image;
   const manufacturerUrl = component ? component.manufacturerUrl : laptop!.manufacturerUrl;
-  const lastUpdated = (component ? component.lastUpdated : laptop!.lastUpdated) ?? '2026-12-26';
+  const lastUpdated = (component ? component.verifiedDate || component.lastUpdated : laptop!.verifiedDate || laptop!.lastUpdated) ?? '2026-12-26';
+  const specSourceName = component ? component.specSourceName || `${component.brand} Official Specs` : laptop!.specSourceName;
+  const unavail = isAr ? 'غير متوفر' : 'Unavailable';
   const pros = component ? (isAr ? component.prosAr : component.prosEn) : isAr ? laptop!.prosAr : laptop!.prosEn;
   const cons = component ? (isAr ? component.consAr : component.consEn) : isAr ? laptop!.consAr : laptop!.consEn;
   const searchQuery = laptop ? `${laptop.name} ${laptop.modelNumber}` : component!.name;
@@ -194,18 +197,27 @@ export function HardwareDetailPage() {
         component.specs.wattage && { label: isAr ? 'القدرة الكهربائية' : 'Wattage', value: `${component.specs.wattage}W` },
         component.specs.connectors && { label: isAr ? 'الكابلات' : 'Connectors', value: component.specs.connectors },
         component.specs.maxGpuLengthMm && { label: isAr ? 'أقصى طول كرت شاشة' : 'Max GPU Clearance', value: `${component.specs.maxGpuLengthMm} mm` },
+        component.specs.maxCoolerHeightMm && { label: isAr ? 'أقصى ارتفاع مبرد هوائي' : 'Max Cooler Height', value: `${component.specs.maxCoolerHeightMm} mm` },
+        component.specs.coolerHeightMm && { label: isAr ? 'ارتفاع المبرد' : 'Cooler Height', value: `${component.specs.coolerHeightMm} mm` },
+        component.specs.radiatorMm && { label: isAr ? 'مقاس الرادياتير' : 'Radiator Size', value: `${component.specs.radiatorMm} mm` },
+        component.specs.maxRadiatorMm && { label: isAr ? 'أقصى رادياتير مدعوم' : 'Max Radiator Support', value: `${component.specs.maxRadiatorMm} mm` },
+        component.specs.supportedFormFactors && { label: isAr ? 'أحجام اللوحات المدعومة' : 'Supported Form Factors', value: component.specs.supportedFormFactors.join(', ') },
+        { label: isAr ? 'مصدر المواصفات' : 'Spec Source', value: `${specSourceName} (${lastUpdated})` },
       ].filter(Boolean) as Array<{ label: string; value: string }>)
     : [
-        { label: isAr ? 'رقم الموديل (SKU)' : 'Model Number (SKU)', value: laptop!.modelNumber },
+        { label: isAr ? laptop!.identifierLabelAr : laptop!.identifierLabelEn, value: laptop!.modelNumber },
         { label: isAr ? 'المعالج' : 'CPU', value: laptop!.specs.cpu },
         { label: isAr ? 'كرت الشاشة' : 'GPU', value: laptop!.specs.gpu },
+        { label: isAr ? 'طاقة الكرت (TGP)' : 'GPU TGP', value: laptop!.gpuTgp || unavail },
         { label: isAr ? 'الذاكرة (RAM)' : 'Memory (RAM)', value: laptop!.specs.ram },
-        { label: isAr ? 'التخزين' : 'Storage', value: laptop!.specs.storage },
-        { label: isAr ? 'الشاشة' : 'Display', value: `${laptop!.specs.display} · ${laptop!.specs.refreshRate}` },
+        { label: isAr ? 'منافذ الرام والترقية' : 'RAM Upgrade Slots', value: laptop!.upgradeSlots.ramSlots || unavail },
+        { label: isAr ? 'التخزين ومنافذه' : 'Storage & Slots', value: `${laptop!.specs.storage} · ${laptop!.upgradeSlots.storageSlots}` },
+        { label: isAr ? 'الشاشة (تفاصيل اللوحة)' : 'Display Panel', value: laptop!.panelDetails || `${laptop!.specs.display} · ${laptop!.specs.refreshRate}` },
         { label: isAr ? 'البطارية' : 'Battery', value: laptop!.specs.battery },
         { label: isAr ? 'المنافذ' : 'Ports', value: laptop!.specs.ports },
         { label: isAr ? 'نظام التبريد' : 'Cooling', value: laptop!.specs.cooling },
         { label: isAr ? 'الوزن' : 'Weight', value: laptop!.specs.weight },
+        { label: isAr ? 'مصدر المواصفات' : 'Spec Source', value: `${specSourceName} (${lastUpdated})` },
       ];
 
   const effPrice = component ? getEffectiveComponentPriceEgp(component) : null;
@@ -255,31 +267,57 @@ export function HardwareDetailPage() {
               </p>
             </div>
           ) : (
-            <img
-              src={itemImage}
-              alt={itemName}
-              className="aspect-[16/11] w-full object-cover"
+            <ProductGalleryViewer
+              title={itemName}
+              items={
+                laptop
+                  ? laptop.gallery
+                  : [
+                      {
+                        url: itemImage,
+                        angle: 'overview',
+                        captionEn: `${itemName} — ${component?.modelFidelity === 'exact_licensed' ? 'reference image + licensed 3D model' : 'reference image + 3D dimension approximation'}.`,
+                        captionAr: `${itemName} — ${component?.modelFidelity === 'exact_licensed' ? 'صورة مرجعية + مجسم 3D مرخّص' : 'صورة مرجعية + تقريب أبعاد 3D'}.`,
+                        isExactSku: false,
+                      },
+                    ]
+              }
+              isAr={isAr}
+              photoTypeLabel={
+                laptop
+                  ? laptop.visualAssetClass === 'photography_only'
+                    ? isAr ? 'صور مرجعية فقط' : 'Photography Only'
+                    : isAr ? 'صورة فئة + 3D تقريبي' : 'Reference + Approx. 3D'
+                  : component?.modelFidelity === 'exact_licensed'
+                    ? isAr ? 'مجسم 3D مرخّص' : 'Licensed 3D'
+                    : isAr ? 'تقريب أبعاد 3D' : '3D Approx.'
+              }
+              sourceName={specSourceName}
+              sourceNote={laptop ? (isAr ? laptop.photoSourceAr : laptop.photoSourceEn) : undefined}
+              verifiedDate={lastUpdated}
+              aspectClass="aspect-[16/11]"
+              onJumpTo3DPreset={
+                laptop && laptop.visualAssetClass !== 'photography_only'
+                  ? (preset) => {
+                      dispatchLaptopViewerCommand({ laptopId: laptop.id, tab: '3d', hotspot: preset });
+                      navigate('/services');
+                    }
+                  : undefined
+              }
             />
           )}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] px-4 py-2.5 font-mono-tech text-[10px] text-[var(--text-muted)]">
-            <span>
-              {laptop
-                ? laptop.visualAssetClass === 'photography_only'
-                  ? isAr ? 'صور مرجعية فقط — لا يُعرض هيكل 3D تقريبي' : 'Photography Only — no approximate 3D model'
-                  : isAr ? 'صورة فئة مرجعية + تقريب 3D للهيكل' : 'Reference photo + Approximate 3D chassis'
-                : component?.modelFidelity === 'exact_licensed'
-                  ? isAr ? 'مجسم 3D مرخّص' : 'Licensed 3D model'
-                  : isAr ? 'تقريب أبعاد 3D' : '3D Dimension Approximation'}
-            </span>
-            <span>{`${isAr ? 'تحديث' : 'Updated'}: ${lastUpdated}`}</span>
-          </div>
         </div>
 
         <div className="space-y-6 lg:col-span-7">
           <div className="space-y-2">
-            <p className="font-mono-tech text-xs font-medium text-[var(--accent-text)]">
+            <p dir={isAr ? 'rtl' : 'ltr'} className="font-mono-tech text-xs font-medium text-[var(--accent-text)]">
               {laptop
-                ? `${itemBrand} · SKU ${laptop.modelNumber}`
+                ? (
+                  <>
+                    <bdi dir="ltr">{itemBrand}</bdi> · {isAr ? laptop.identifierLabelAr : laptop.identifierLabelEn}{' '}
+                    <bdi dir="ltr">{laptop.modelNumber}</bdi>
+                  </>
+                )
                 : `${itemBrand} · ${component!.category.toUpperCase()}${component!.specs.architecture ? ` · ${component!.specs.architecture}` : ''}`}
             </p>
             <SplitHeading as="h1" trigger="mount" className="font-display text-3xl font-bold leading-tight tracking-[-0.03em] sm:text-4xl">
@@ -314,7 +352,7 @@ export function HardwareDetailPage() {
                     setOwnedPcSlot(component.category, true);
                     navigate('/hardware');
                   }}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-emerald-500/50 bg-emerald-500/10 px-4 py-2 text-xs font-semibold text-emerald-500 transition hover:bg-emerald-500/20"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-4 py-2 text-xs font-semibold text-[var(--status-success)] transition hover:opacity-90"
                 >
                   <PackageCheck className="h-4 w-4" aria-hidden="true" />
                   <span>{isAr ? 'أملكها بالفعل' : 'Already Own It'}</span>
@@ -416,6 +454,40 @@ export function HardwareDetailPage() {
           </div>
         )}
 
+        {laptop && laptop.regionalConfigurations.length > 0 && (
+          <div className="space-y-3 pt-4">
+            <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
+              {isAr ? 'التكوينات الإقليمية / أرقام الـ SKU المميزة' : 'Distinct Regional / SKU Configurations'}
+            </h3>
+            <div className="grid gap-3 md:grid-cols-2">
+              {laptop.regionalConfigurations.map((cfg) => (
+                <div
+                  key={cfg.sku}
+                  className="space-y-2 rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-4 text-xs"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-1 border-b border-[var(--hairline)] pb-2">
+                    <span dir="ltr" className="font-mono-tech font-semibold text-[var(--accent-text)]">
+                      {cfg.sku}
+                    </span>
+                    <span className="font-mono-tech text-[10px] text-[var(--text-muted)]">
+                      {cfg.battery}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    {isAr ? cfg.regionNoteAr : cfg.regionNoteEn}
+                  </p>
+                  <p dir="ltr" className="text-start text-[var(--text-primary)]">
+                    {`${cfg.cpu} · ${cfg.gpu} (${cfg.gpuTgp})`}
+                  </p>
+                  <p dir="ltr" className="text-start text-[var(--text-secondary)]">
+                    {`${cfg.ram} · ${cfg.storage} · ${cfg.display}`}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {laptop && (
           <div className="grid gap-4 pt-2 sm:grid-cols-2">
             <div className="flex items-start gap-2.5 rounded-xl border border-[var(--hairline)] bg-[var(--bg-surface)] p-4 text-xs leading-relaxed text-[var(--text-secondary)]">
@@ -440,7 +512,7 @@ export function HardwareDetailPage() {
             <ul className="space-y-2 text-sm text-[var(--text-secondary)]">
               {pros.map((p) => (
                 <li key={p} className="flex items-start gap-2">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-success)]" aria-hidden="true" />
                   <span>{p}</span>
                 </li>
               ))}
@@ -453,7 +525,7 @@ export function HardwareDetailPage() {
             <ul className="space-y-2 text-sm text-[var(--text-secondary)]">
               {cons.map((c) => (
                 <li key={c} className="flex items-start gap-2">
-                  <Minus className="mt-0.5 h-4 w-4 shrink-0 text-[#F59E0B]" aria-hidden="true" />
+                  <Minus className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-warning)]" aria-hidden="true" />
                   <span>{c}</span>
                 </li>
               ))}

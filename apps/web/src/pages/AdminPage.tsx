@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { apiFetch, hasLiveBackend } from '../lib/api.js';
 import { useAppStore } from '../store/useAppStore.js';
 
-type AdminTab = 'overview' | 'profile' | 'projects' | 'hardware' | 'gaming' | 'eco' | 'media' | 'inbox' | 'appearance' | 'preview' | 'system';
+type AdminTab = 'overview' | 'profile' | 'projects' | 'hardware' | 'gaming' | 'media' | 'inbox' | 'appearance' | 'preview' | 'system';
 
 export function AdminPage() {
   const {
@@ -66,39 +66,6 @@ export function AdminPage() {
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  // E.C.O AI settings & knowledge state
-  const [ecoSettings, setEcoSettings] = useState({
-    assistantName: 'E.C.O',
-    subtitleEn: 'Emad Cognitive Operator',
-    subtitleAr: 'المشغل المعرفي لعماد',
-    defaultVoice: 'en-male',
-    welcomeEn: "E.C.O online. Ask about Emad's hardware experience, software projects, or PC configurations.",
-    welcomeAr: 'أهلاً بك، أنا E.C.O. اسألني عن خبرة عماد في الهاردوير، المشاريع، أو استشارة تجميعة كمبيوتر.',
-  });
-  const [ecoKnowledge, setEcoKnowledge] = useState<any[]>([]);
-  const [kbDraft, setKbDraft] = useState({ topic: '', contentEn: '', contentAr: '' });
-  const [voiceStudio, setVoiceStudio] = useState({
-    assistantName: 'E.C.O',
-    voiceId: 'pNInz6obpgDQGcFmaJgB',
-    modelId: 'eleven_flash_v2_5' as 'eleven_flash_v2_5' | 'eleven_multilingual_v2',
-    stability: 0.45,
-    similarityBoost: 0.78,
-    style: 0.2,
-    speed: 1.0,
-    defaultLanguage: 'auto' as 'auto' | 'ar-EG' | 'en',
-    personalityPrompt:
-      'Calm, intelligent, concise personal portfolio guide inspired by the conversational polish of modern AI operators.',
-    welcomeEn: "E.C.O online. Ask about Emad's hardware work, public projects, or compatible PC builds.",
-    welcomeAr: 'أهلاً بك، أنا E.C.O. اسألني عن خبرة عماد في الهاردوير، مشاريعه، أو تجميعات الكمبيوتر.',
-    dailyCharLimit: 15000,
-    idleTimeoutSec: 120,
-    enabled: true,
-    portraitColorPreset: 'electric-blue' as 'electric-blue' | 'crimson' | 'ice-white' | 'emerald' | 'monochrome',
-    portraitDefaultMode: 'hybrid' as 'hybrid' | 'points' | 'wireframe' | 'photo3d' | 'original',
-  });
-  const [elevenVoices, setElevenVoices] = useState<any[]>([]);
-  const [connStatus, setConnStatus] = useState<string | null>(null);
-
   // Project form
   const [projForm, setProjForm] = useState({
     slug: '',
@@ -118,7 +85,6 @@ export function AdminPage() {
     quality_preset: 'auto',
     animation_intensity: 'normal',
     maintenance_mode: false,
-    assistant_enabled: true,
     gaming_enabled: true,
     os_enabled: true,
     experiences_3d_enabled: true,
@@ -311,7 +277,7 @@ export function AdminPage() {
     return (
       <div className="mx-auto max-w-lg px-4 py-16">
         <div className="surface-panel space-y-4 rounded-xl p-6">
-          <div className="flex items-center gap-2 text-[#F59E0B]">
+          <div className="flex items-center gap-2 text-[var(--status-warning)]">
             <Shield className="h-5 w-5" />
             <h1 className="font-display text-xl font-bold">
               {isAr ? 'لوحة الإدارة تتطلب خادماً خلفياً' : 'Backend Required for Administration'}
@@ -325,13 +291,13 @@ export function AdminPage() {
           <div className="flex flex-wrap gap-3 pt-2">
             <Link
               to="/"
-              className="rounded-lg bg-[#377DFF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#5390FF]"
+              className="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-hover)]"
             >
               {isAr ? 'العودة للرئيسية' : 'Back to Home'}
             </Link>
             <Link
               to="/hardware"
-              className="rounded-lg border border-[var(--border-subtle)] px-4 py-2 text-xs font-semibold hover:border-[#377DFF]"
+              className="rounded-lg border border-[var(--border-subtle)] px-4 py-2 text-xs font-semibold hover:border-[var(--accent)]"
             >
               {isAr ? 'مُجمّع الكمبيوتر' : 'Open PC Builder'}
             </Link>
@@ -345,7 +311,7 @@ export function AdminPage() {
     return (
       <div className="mx-auto max-w-md px-4 py-16">
         <form onSubmit={handleLogin} className="surface-panel space-y-4 rounded-xl p-6">
-          <div className="flex items-center gap-2 text-[#377DFF]">
+          <div className="flex items-center gap-2 text-[var(--accent-text)]">
             <Shield className="h-5 w-5" />
             <h1 className="font-display text-xl font-bold">
               {isAr ? 'لوحة تحكم المالك' : 'Owner Administration Login'}
@@ -376,10 +342,10 @@ export function AdminPage() {
             placeholder="Password"
             className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
           />
-          {authError && <p className="text-xs text-red-400">{authError}</p>}
+          {authError && <p className="text-xs text-[var(--status-danger)]">{authError}</p>}
           <button
             type="submit"
-            className="w-full rounded-lg bg-[#377DFF] py-2.5 text-sm font-semibold text-white hover:bg-[#5390FF]"
+            className="w-full rounded-lg bg-[var(--accent)] py-2.5 text-sm font-semibold text-white hover:bg-[var(--accent-hover)]"
           >
             {isAr ? 'تسجيل الدخول' : 'Sign In'}
           </button>
@@ -392,7 +358,7 @@ export function AdminPage() {
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
         <div>
-          <p className="font-mono-tech text-xs text-[#377DFF]">ADMINISTRATION CONSOLE</p>
+          <p className="font-mono-tech text-xs text-[var(--accent-text)]">ADMINISTRATION CONSOLE</p>
           <h1 className="font-display text-2xl font-bold">
             {isAr ? 'لوحة إدارة البورتفوليو' : 'Portfolio CMS & Operations'}
           </h1>
@@ -428,7 +394,6 @@ export function AdminPage() {
             ['media', isAr ? 'الوسائط و 3D' : 'Media & 3D'],
             ['inbox', isAr ? 'الرسائل والطلبات' : 'Inbox & Requests'],
             ['appearance', isAr ? 'المظهر و 3D' : 'Appearance & 3D'],
-            ['eco', isAr ? 'مساعد E.C.O' : 'E.C.O AI'],
             ['preview', isAr ? 'معاينة حية' : 'Live Preview'],
             ['system', isAr ? 'النظام والنسخ الاحتياطي' : 'System & Backup'],
           ] as Array<[AdminTab, string]>
@@ -439,7 +404,7 @@ export function AdminPage() {
             onClick={() => setTab(key)}
             className={`rounded-lg px-3.5 py-2 text-xs font-semibold ${
               tab === key
-                ? 'bg-[#377DFF] text-white'
+                ? 'bg-[var(--accent)] text-white'
                 : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)]'
             }`}
           >
@@ -448,7 +413,7 @@ export function AdminPage() {
         ))}
       </div>
 
-      {feedback && <p className="rounded-lg bg-[#377DFF]/15 px-4 py-2 text-xs text-[#377DFF]">{feedback}</p>}
+      {feedback && <p className="rounded-lg bg-[var(--accent-soft)] px-4 py-2 text-xs text-[var(--accent-text)]">{feedback}</p>}
 
       {tab === 'overview' && overview && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -483,7 +448,7 @@ export function AdminPage() {
               headers: { 'X-CSRF-Token': csrfToken },
               body: JSON.stringify(profileForm),
             });
-            setFeedback('Profile updated & synchronized with E.C.O knowledge base.');
+            setFeedback('Profile updated.');
           }}
           className="surface-panel grid gap-4 rounded-xl p-6 md:grid-cols-2"
         >
@@ -594,19 +559,19 @@ export function AdminPage() {
               });
               setFeedback('Synced GitHub avatar URL. Click Save Profile to persist.');
             }}
-            className="w-fit rounded-lg border border-[#377DFF] px-4 py-2 text-xs font-semibold text-[#377DFF]"
+            className="w-fit rounded-lg border border-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-text)]"
           >
             Sync GitHub Avatar
           </button>
           <button
             type="submit"
-            className="w-fit rounded-lg bg-[#377DFF] px-5 py-2 text-xs font-semibold text-white"
+            className="w-fit rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-hover)]"
           >
-            Save Profile &amp; Sync E.C.O
+            Save Profile
           </button>
 
           <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4 md:col-span-2">
-            <h3 className="font-display text-sm font-bold text-[#377DFF]">
+            <h3 className="font-display text-sm font-bold text-[var(--accent-text)]">
               Imported Public Information Review
             </h3>
             {importedItems.map((item) => (
@@ -616,7 +581,7 @@ export function AdminPage() {
                   <p className="text-[var(--text-secondary)]">{item.value}</p>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="font-mono-tech text-[10px] uppercase text-[#F59E0B]">{item.status}</span>
+                  <span className="font-mono-tech text-[10px] uppercase text-[var(--status-warning)]">{item.status}</span>
                   <button
                     type="button"
                     onClick={() =>
@@ -635,7 +600,7 @@ export function AdminPage() {
                         prev.map((x) => (x.id === item.id ? { ...x, status: 'rejected' } : x)),
                       )
                     }
-                    className="rounded border border-red-500/40 px-2 py-0.5 text-[10px] text-red-400"
+                    className="rounded border border-red-500/40 px-2 py-0.5 text-[10px] text-[var(--status-danger)]"
                   >
                     Reject
                   </button>
@@ -655,7 +620,7 @@ export function AdminPage() {
                 headers: { 'X-CSRF-Token': csrfToken },
                 body: JSON.stringify(skillDraft),
               });
-              setFeedback('Skill saved & E.C.O synchronized.');
+              setFeedback('Skill saved.');
               setSkillDraft({ slug: '', nameEn: '', nameAr: '', categorySlug: 'frontend', tier: 'project' });
               loadDashboard();
             }}
@@ -670,12 +635,12 @@ export function AdminPage() {
               <input required placeholder="Name (EN)" value={skillDraft.nameEn} onChange={(e) => setSkillDraft({ ...skillDraft, nameEn: e.target.value })} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
               <input required placeholder="Name (AR)" value={skillDraft.nameAr} onChange={(e) => setSkillDraft({ ...skillDraft, nameAr: e.target.value })} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
             </div>
-            <button type="submit" className="rounded-lg bg-[#377DFF] px-4 py-1.5 text-xs font-semibold text-white">Add / Update Skill</button>
+            <button type="submit" className="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-white">Add / Update Skill</button>
             <div className="max-h-40 divide-y divide-[var(--border-subtle)] overflow-y-auto pt-2 text-xs">
               {cmsSkills.map((sk) => (
                 <div key={sk.slug} className="flex items-center justify-between py-1.5">
                   <span>{sk.name_en} <span className="text-[var(--text-muted)]">({sk.category_slug})</span></span>
-                  <button type="button" onClick={async () => { await apiFetch(`/api/v1/admin/skills/${sk.slug}`, { method: 'DELETE', headers: { 'X-CSRF-Token': csrfToken } }); loadDashboard(); }} className="text-red-400 hover:underline">Delete</button>
+                  <button type="button" onClick={async () => { await apiFetch(`/api/v1/admin/skills/${sk.slug}`, { method: 'DELETE', headers: { 'X-CSRF-Token': csrfToken } }); loadDashboard(); }} className="text-[var(--status-danger)] hover:underline">Delete</button>
                 </div>
               ))}
             </div>
@@ -692,7 +657,7 @@ export function AdminPage() {
                   relatedTech: timelineDraft.relatedTech.split(',').map((s) => s.trim()).filter(Boolean),
                 }),
               });
-              setFeedback('Career milestone saved & E.C.O synchronized.');
+              setFeedback('Career milestone saved.');
               setTimelineDraft({ slug: '', stageLabel: '', titleEn: '', titleAr: '', descriptionEn: '', descriptionAr: '', relatedTech: '', displayOrder: 10 });
               loadDashboard();
             }}
@@ -708,12 +673,12 @@ export function AdminPage() {
             <textarea required rows={2} placeholder="Description (EN)" value={timelineDraft.descriptionEn} onChange={(e) => setTimelineDraft({ ...timelineDraft, descriptionEn: e.target.value })} className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
             <textarea required rows={2} placeholder="Description (AR)" value={timelineDraft.descriptionAr} onChange={(e) => setTimelineDraft({ ...timelineDraft, descriptionAr: e.target.value })} className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
             <input placeholder="Related tech (comma-separated)" value={timelineDraft.relatedTech} onChange={(e) => setTimelineDraft({ ...timelineDraft, relatedTech: e.target.value })} className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
-            <button type="submit" className="rounded-lg bg-[#377DFF] px-4 py-1.5 text-xs font-semibold text-white">Save Milestone</button>
+            <button type="submit" className="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-white">Save Milestone</button>
             <div className="max-h-32 divide-y divide-[var(--border-subtle)] overflow-y-auto pt-2 text-xs">
               {cmsTimeline.map((tl) => (
                 <div key={tl.slug} className="flex items-center justify-between py-1.5">
                   <span>{tl.stage_label} — {tl.title_en}</span>
-                  <button type="button" onClick={async () => { await apiFetch(`/api/v1/admin/timeline/${tl.slug}`, { method: 'DELETE', headers: { 'X-CSRF-Token': csrfToken } }); loadDashboard(); }} className="text-red-400 hover:underline">Delete</button>
+                  <button type="button" onClick={async () => { await apiFetch(`/api/v1/admin/timeline/${tl.slug}`, { method: 'DELETE', headers: { 'X-CSRF-Token': csrfToken } }); loadDashboard(); }} className="text-[var(--status-danger)] hover:underline">Delete</button>
                 </div>
               ))}
             </div>
@@ -727,7 +692,7 @@ export function AdminPage() {
                 headers: { 'X-CSRF-Token': csrfToken },
                 body: JSON.stringify(eduDraft),
               });
-              setFeedback('Education record saved & E.C.O synchronized.');
+              setFeedback('Education record saved.');
               setEduDraft({ id: '', institutionEn: '', institutionAr: '', degreeEn: '', degreeAr: '', verificationStatus: 'completed', descriptionEn: '', descriptionAr: '' });
               loadDashboard();
             }}
@@ -747,12 +712,12 @@ export function AdminPage() {
               <input required placeholder="Degree (EN)" value={eduDraft.degreeEn} onChange={(e) => setEduDraft({ ...eduDraft, degreeEn: e.target.value })} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
               <input required placeholder="Degree (AR)" value={eduDraft.degreeAr} onChange={(e) => setEduDraft({ ...eduDraft, degreeAr: e.target.value })} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
             </div>
-            <button type="submit" className="rounded-lg bg-[#377DFF] px-4 py-1.5 text-xs font-semibold text-white">Save Education</button>
+            <button type="submit" className="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-white">Save Education</button>
             <div className="divide-y divide-[var(--border-subtle)] pt-2 text-xs">
               {cmsEducation.map((ed) => (
                 <div key={ed.id} className="flex items-center justify-between py-1.5">
                   <span>{ed.degree_en}</span>
-                  <button type="button" onClick={async () => { await apiFetch(`/api/v1/admin/education/${ed.id}`, { method: 'DELETE', headers: { 'X-CSRF-Token': csrfToken } }); loadDashboard(); }} className="text-red-400 hover:underline">Delete</button>
+                  <button type="button" onClick={async () => { await apiFetch(`/api/v1/admin/education/${ed.id}`, { method: 'DELETE', headers: { 'X-CSRF-Token': csrfToken } }); loadDashboard(); }} className="text-[var(--status-danger)] hover:underline">Delete</button>
                 </div>
               ))}
             </div>
@@ -779,12 +744,12 @@ export function AdminPage() {
               <input required type="url" placeholder="https://..." value={socialDraft.url} onChange={(e) => setSocialDraft({ ...socialDraft, url: e.target.value })} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
               <input placeholder="Handle (@...)" value={socialDraft.handle} onChange={(e) => setSocialDraft({ ...socialDraft, handle: e.target.value })} className="rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs" />
             </div>
-            <button type="submit" className="rounded-lg bg-[#377DFF] px-4 py-1.5 text-xs font-semibold text-white">Save Social Link</button>
+            <button type="submit" className="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-white">Save Social Link</button>
             <div className="divide-y divide-[var(--border-subtle)] pt-2 text-xs">
               {cmsSocials.map((s) => (
                 <div key={s.id} className="flex items-center justify-between py-1.5">
                   <span>{s.platform} — {s.handle}</span>
-                  <button type="button" onClick={async () => { await apiFetch(`/api/v1/admin/social-links/${s.id}`, { method: 'DELETE', headers: { 'X-CSRF-Token': csrfToken } }); loadDashboard(); }} className="text-red-400 hover:underline">Delete</button>
+                  <button type="button" onClick={async () => { await apiFetch(`/api/v1/admin/social-links/${s.id}`, { method: 'DELETE', headers: { 'X-CSRF-Token': csrfToken } }); loadDashboard(); }} className="text-[var(--status-danger)] hover:underline">Delete</button>
                 </div>
               ))}
             </div>
@@ -847,7 +812,7 @@ export function AdminPage() {
               onChange={(e) => setProjForm({ ...projForm, summaryAr: e.target.value })}
               className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-xs"
             />
-            <button type="submit" className="rounded-lg bg-[#377DFF] px-4 py-2 text-xs font-semibold text-white">
+            <button type="submit" className="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white">
               Save Project
             </button>
           </form>
@@ -870,7 +835,7 @@ export function AdminPage() {
                     });
                     loadDashboard();
                   }}
-                  className="text-xs text-red-400 hover:underline"
+                  className="text-xs text-[var(--status-danger)] hover:underline"
                 >
                   Delete
                 </button>
@@ -893,7 +858,7 @@ export function AdminPage() {
           }}
           className="surface-panel max-w-2xl space-y-3 rounded-xl p-6"
         >
-          <div className="flex items-center gap-2 text-[#F59E0B]">
+          <div className="flex items-center gap-2 text-[var(--status-warning)]">
             <Gamepad2 className="h-5 w-5" />
             <h2 className="font-display text-lg font-bold">Gaming Library &amp; Artwork Manager</h2>
           </div>
@@ -951,7 +916,7 @@ export function AdminPage() {
               onChange={(e) => setGameForm({ ...gameForm, accentColor: e.target.value })}
             />
           </label>
-          <button type="submit" className="rounded-lg bg-[#377DFF] px-5 py-2 text-xs font-semibold text-white">
+          <button type="submit" className="rounded-lg bg-[var(--accent)] px-5 py-2 text-xs font-semibold text-white">
             Save Game Entry
           </button>
         </form>
@@ -959,7 +924,7 @@ export function AdminPage() {
 
       {tab === 'media' && (
         <div className="surface-panel max-w-2xl space-y-4 rounded-xl p-6">
-          <div className="flex items-center gap-2 text-[#377DFF]">
+          <div className="flex items-center gap-2 text-[var(--accent-text)]">
             <Upload className="h-5 w-5" />
             <h2 className="font-display text-lg font-bold">Media, Covers &amp; 3D Model (.glb) Upload</h2>
           </div>
@@ -991,7 +956,7 @@ export function AdminPage() {
             }}
             className="block w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-2 text-xs"
           />
-          {uploadStatus && <p className="font-mono-tech text-xs text-[#38BDF8]">{uploadStatus}</p>}
+          {uploadStatus && <p className="font-mono-tech text-xs text-[var(--status-info)]">{uploadStatus}</p>}
         </div>
       )}
 
@@ -1029,7 +994,7 @@ export function AdminPage() {
 
       {tab === 'appearance' && (
         <div className="surface-panel max-w-xl space-y-4 rounded-xl p-6">
-          <div className="flex items-center gap-2 text-[#377DFF]">
+          <div className="flex items-center gap-2 text-[var(--accent-text)]">
             <Sliders className="h-4 w-4" />
             <h2 className="font-display text-lg font-bold">Appearance & 3D Experience Controls</h2>
           </div>
@@ -1113,14 +1078,6 @@ export function AdminPage() {
             />
           </label>
           <label className="flex items-center justify-between text-sm">
-            <span>AI Assistant Enabled</span>
-            <input
-              type="checkbox"
-              checked={appearance.assistant_enabled}
-              onChange={(e) => setAppearance({ ...appearance, assistant_enabled: e.target.checked })}
-            />
-          </label>
-          <label className="flex items-center justify-between text-sm">
             <span>Maintenance Mode</span>
             <input
               type="checkbox"
@@ -1137,7 +1094,6 @@ export function AdminPage() {
                 body: JSON.stringify({
                   settings: {
                     maintenance_mode: appearance.maintenance_mode,
-                    assistant_enabled: appearance.assistant_enabled,
                     gaming_enabled: appearance.gaming_enabled,
                     os_enabled: appearance.os_enabled,
                     '3d_experiences_enabled': appearance.experiences_3d_enabled,
@@ -1152,7 +1108,7 @@ export function AdminPage() {
               });
               setFeedback('Settings updated.');
             }}
-            className="rounded-lg bg-[#377DFF] px-4 py-2 text-xs font-semibold text-white"
+            className="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white"
           >
             Save Settings
           </button>
@@ -1183,7 +1139,7 @@ export function AdminPage() {
                   setHwSyncOverview(res.overview);
                   setFeedback(`Sync completed: ${res.result.status} — ${res.result.message}`);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#377DFF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#5390FF]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-hover)]"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 <span>{isAr ? 'مزامنة الآن' : 'Manual Sync Now'}</span>
@@ -1193,7 +1149,7 @@ export function AdminPage() {
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
                 <p className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">Provider</p>
-                <p className="mt-1 font-display text-sm font-bold text-[#F59E0B]">
+                <p className="mt-1 font-display text-sm font-bold text-[var(--status-warning)]">
                   {hwSyncOverview?.providerConfigured ? hwSyncOverview.providerName : 'Unconfigured'}
                 </p>
               </div>
@@ -1300,7 +1256,7 @@ export function AdminPage() {
               <div className="divide-y divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)] text-[11px]">
                 {hwSyncOverview.recentLogs.slice(0, 5).map((log: any) => (
                   <div key={log.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                    <span className="font-mono-tech text-[#377DFF]">{log.triggerType.toUpperCase()} · {log.status}</span>
+                    <span className="font-mono-tech text-[var(--accent-text)]">{log.triggerType.toUpperCase()} · {log.status}</span>
                     <span className="flex-1 text-[var(--text-secondary)]">{log.message}</span>
                     <span className="font-mono-tech text-[10px] text-[var(--text-muted)]">{log.finishedAt}</span>
                   </div>
@@ -1446,7 +1402,7 @@ export function AdminPage() {
               />
               <button
                 type="submit"
-                className="rounded-lg bg-[#377DFF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#5390FF]"
+                className="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-hover)]"
               >
                 {isAr ? 'حفظ القطعة' : 'Save Component'}
               </button>
@@ -1460,7 +1416,7 @@ export function AdminPage() {
                   onClick={() => setHwCategoryFilter(cat)}
                   className={`rounded-full border px-3 py-1 font-mono-tech text-[10px] uppercase ${
                     hwCategoryFilter === cat
-                      ? 'border-[#377DFF] bg-[#377DFF]/15 text-[#377DFF]'
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
                       : 'border-[var(--border-subtle)] text-[var(--text-muted)]'
                   }`}
                 >
@@ -1500,7 +1456,7 @@ export function AdminPage() {
                             wattage: c.specs?.wattage ? String(c.specs.wattage) : '',
                           })
                         }
-                        className="text-[#377DFF] hover:underline"
+                        className="text-[var(--accent-text)] hover:underline"
                       >
                         Edit
                       </button>
@@ -1513,7 +1469,7 @@ export function AdminPage() {
                           });
                           loadDashboard();
                         }}
-                        className="text-red-400 hover:underline"
+                        className="text-[var(--status-danger)] hover:underline"
                       >
                         Delete
                       </button>
@@ -1546,7 +1502,7 @@ export function AdminPage() {
                     className="aspect-[16/10] w-full rounded-lg object-cover"
                   />
                   <p className="mt-2 font-display text-sm font-bold">{isAr ? b.titleAr : b.titleEn}</p>
-                  <p className="font-mono-tech text-[10px] text-[#377DFF]">
+                  <p className="font-mono-tech text-[10px] text-[var(--accent-text)]">
                     RGB: {RGB_PRESETS.find((r) => r.id === b.defaultRgbPreset)?.labelEn ?? b.defaultRgbPreset} · {b.gpuModelVariant.toUpperCase()} / {b.coolerModelVariant.toUpperCase()}
                   </p>
                 </div>
@@ -1567,7 +1523,7 @@ export function AdminPage() {
                 });
                 setFeedback('Hardware Showroom configuration saved.');
               }}
-              className="mt-4 rounded-lg bg-[#377DFF] px-4 py-2 text-xs font-semibold text-white"
+              className="mt-4 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-hover)]"
             >
               {isAr ? 'حفظ إعدادات المعرض' : 'Save Hardware Settings'}
             </button>
@@ -1575,345 +1531,11 @@ export function AdminPage() {
         </div>
       )}
 
-      {tab === 'eco' && (
-        <div className="space-y-6">
-          {/* ElevenLabs Voice Studio & 3D Portrait Controls */}
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              await apiFetch('/api/v1/admin/eco/studio', {
-                method: 'PUT',
-                headers: { 'X-CSRF-Token': csrfToken },
-                body: JSON.stringify(voiceStudio),
-              });
-              setFeedback('E.C.O Voice Studio & 3D Portrait settings saved.');
-            }}
-            className="surface-panel grid gap-4 rounded-xl p-6 md:grid-cols-2"
-          >
-            <div className="md:col-span-2 flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="font-display text-lg font-bold">E.C.O Voice Studio (ElevenLabs)</h2>
-                <p className="text-xs text-[var(--text-muted)]">
-                  Store API key strictly via Cloudflare Worker secret: <code className="font-mono-tech text-[#38BDF8]">npx wrangler secret put ELEVENLABS_API_KEY</code>
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const res = await apiFetch<{ ok: boolean; voices: any[] }>('/api/v1/admin/eco/voices');
-                    setElevenVoices(res.voices || []);
-                  }}
-                  className="rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold hover:border-[#38BDF8]"
-                >
-                  Load Voices
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      const res = await apiFetch<any>('/api/v1/admin/eco/test-connection', {
-                        method: 'POST',
-                        headers: { 'X-CSRF-Token': csrfToken },
-                      });
-                      setConnStatus(`Connected (${res.latencyMs}ms) · Tier: ${res.tier} · Remaining: ${res.remainingCharacters} chars`);
-                    } catch (err) {
-                      setConnStatus(err instanceof Error ? err.message : 'Not configured.');
-                    }
-                  }}
-                  className="rounded-lg bg-[#38BDF8]/15 px-3 py-1.5 text-xs font-semibold text-[#38BDF8]"
-                >
-                  Test ElevenLabs
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      const res = await apiFetch<{ ok: boolean; model?: string; message?: string }>(
-                        '/api/v1/admin/eco/test-gemini',
-                        { method: 'POST', headers: { 'X-CSRF-Token': csrfToken } },
-                      );
-                      setConnStatus(`Gemini Live: ${res.message || 'Connected'} (${res.model || ''})`);
-                    } catch (err) {
-                      setConnStatus(`Gemini Live: ${err instanceof Error ? err.message : 'Not configured.'}`);
-                    }
-                  }}
-                  className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]"
-                >
-                  Test Gemini Live
-                </button>
-              </div>
-            </div>
-            {connStatus && (
-              <p className="md:col-span-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 font-mono-tech text-xs text-[#38BDF8]">
-                {connStatus}
-              </p>
-            )}
-            <label className="space-y-1 text-xs">
-              <span className="text-[var(--text-muted)]">Model</span>
-              <select
-                value={voiceStudio.modelId}
-                onChange={(e) => setVoiceStudio({ ...voiceStudio, modelId: e.target.value as any })}
-                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
-              >
-                <option value="eleven_flash_v2_5">eleven_flash_v2_5 (Ultra-low latency multilingual)</option>
-                <option value="eleven_multilingual_v2">eleven_multilingual_v2 (High expressiveness)</option>
-              </select>
-            </label>
-            <label className="space-y-1 text-xs">
-              <span className="text-[var(--text-muted)]">ElevenLabs Voice ID</span>
-              <select
-                value={voiceStudio.voiceId}
-                onChange={(e) => setVoiceStudio({ ...voiceStudio, voiceId: e.target.value })}
-                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
-              >
-                {(elevenVoices.length > 0 ? elevenVoices : [{ id: 'pNInz6obpgDQGcFmaJgB', name: 'Adam — Calm Cinematic Guide' }, { id: 'EXAVITQu4vr4xnSDxMaL', name: 'Sarah — Warm Multilingual Female' }, { id: 'onwK4e9ZLuTAKqWW03F9', name: 'Daniel — Authoritative English Male' }]).map((v: any) => (
-                  <option key={v.id} value={v.id}>{v.name}</option>
-                ))}
-              </select>
-            </label>
-            <label className="space-y-1 text-xs">
-              <span className="text-[var(--text-muted)]">Speed ({voiceStudio.speed.toFixed(2)}×)</span>
-              <input type="range" min={0.7} max={1.2} step={0.05} value={voiceStudio.speed} onChange={(e) => setVoiceStudio({ ...voiceStudio, speed: Number(e.target.value) })} className="w-full accent-[#377DFF]" />
-            </label>
-            <label className="space-y-1 text-xs">
-              <span className="text-[var(--text-muted)]">Stability ({Math.round(voiceStudio.stability * 100)}%)</span>
-              <input type="range" min={0} max={1} step={0.05} value={voiceStudio.stability} onChange={(e) => setVoiceStudio({ ...voiceStudio, stability: Number(e.target.value) })} className="w-full accent-[#377DFF]" />
-            </label>
-            <label className="space-y-1 text-xs">
-              <span className="text-[var(--text-muted)]">Similarity ({Math.round(voiceStudio.similarityBoost * 100)}%)</span>
-              <input type="range" min={0} max={1} step={0.05} value={voiceStudio.similarityBoost} onChange={(e) => setVoiceStudio({ ...voiceStudio, similarityBoost: Number(e.target.value) })} className="w-full accent-[#377DFF]" />
-            </label>
-            {voiceStudio.modelId === 'eleven_multilingual_v2' && (
-              <label className="space-y-1 text-xs">
-                <span className="text-[var(--text-muted)]">Expressiveness / Style ({Math.round(voiceStudio.style * 100)}%)</span>
-                <input type="range" min={0} max={1} step={0.05} value={voiceStudio.style} onChange={(e) => setVoiceStudio({ ...voiceStudio, style: Number(e.target.value) })} className="w-full accent-[#377DFF]" />
-              </label>
-            )}
-            <label className="space-y-1 text-xs">
-              <span className="text-[var(--text-muted)]">Daily Character Limit</span>
-              <input type="number" min={500} max={500000} value={voiceStudio.dailyCharLimit} onChange={(e) => setVoiceStudio({ ...voiceStudio, dailyCharLimit: Number(e.target.value) })} className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm" />
-            </label>
-            <label className="space-y-1 text-xs">
-              <span className="text-[var(--text-muted)]">3D Portrait Color Preset</span>
-              <select
-                value={voiceStudio.portraitColorPreset}
-                onChange={(e) => setVoiceStudio({ ...voiceStudio, portraitColorPreset: e.target.value as any })}
-                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
-              >
-                <option value="electric-blue">Electric Blue</option>
-                <option value="crimson">Crimson</option>
-                <option value="ice-white">Ice White</option>
-                <option value="emerald">Emerald</option>
-                <option value="monochrome">Monochrome</option>
-              </select>
-            </label>
-            <label className="space-y-1 text-xs">
-              <span className="text-[var(--text-muted)]">3D Portrait Default Mode</span>
-              <select
-                value={voiceStudio.portraitDefaultMode}
-                onChange={(e) => setVoiceStudio({ ...voiceStudio, portraitDefaultMode: e.target.value as any })}
-                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
-              >
-                <option value="hybrid">Hybrid Scan (Default)</option>
-                <option value="points">Point Cloud</option>
-                <option value="wireframe">Wireframe</option>
-                <option value="photo3d">3D Photo Relief</option>
-                <option value="original">Original Photo</option>
-              </select>
-            </label>
-            <div className="md:col-span-2 flex flex-wrap gap-2">
-              <button type="submit" className="rounded-lg bg-[#377DFF] px-5 py-2 text-xs font-semibold text-white">
-                Save Voice Studio &amp; Portrait Settings
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
-                    const res = await fetch(`${apiBase}/api/v1/admin/eco/preview-voice`, {
-                      method: 'POST',
-                      credentials: 'include',
-                      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-                      body: JSON.stringify({ voiceId: voiceStudio.voiceId, modelId: voiceStudio.modelId, stability: voiceStudio.stability, similarityBoost: voiceStudio.similarityBoost, style: voiceStudio.style, speed: voiceStudio.speed }),
-                    });
-                    if (!res.ok) {
-                      setConnStatus(`Voice preview unavailable (HTTP ${res.status}) — configure ELEVENLABS_API_KEY secret.`);
-                      return;
-                    }
-                    const blob = await res.blob();
-                    const audio = new Audio(URL.createObjectURL(blob));
-                    await audio.play();
-                  } catch {
-                    setConnStatus('Preview requires live Worker backend with ELEVENLABS_API_KEY.');
-                  }
-                }}
-                className="rounded-lg border border-[var(--border-subtle)] px-4 py-2 text-xs font-semibold"
-              >
-                Preview Voice
-              </button>
-            </div>
-          </form>
-
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              await apiFetch('/api/v1/admin/assistant/settings', {
-                method: 'PUT',
-                headers: { 'X-CSRF-Token': csrfToken },
-                body: JSON.stringify(ecoSettings),
-              });
-              setFeedback('E.C.O assistant settings saved.');
-            }}
-            className="surface-panel grid gap-4 rounded-xl p-6 md:grid-cols-2"
-          >
-            <div className="md:col-span-2">
-              <h2 className="font-display text-lg font-bold">E.C.O Identity &amp; Voice Defaults</h2>
-              <p className="text-xs text-[var(--text-muted)]">
-                API keys (OPENAI_API_KEY / GEMINI_API_KEY) remain strictly server-side in Cloudflare Worker secrets.
-              </p>
-            </div>
-            <input
-              type="text"
-              placeholder="Assistant Name"
-              value={ecoSettings.assistantName}
-              onChange={(e) => setEcoSettings({ ...ecoSettings, assistantName: e.target.value })}
-              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
-            />
-            <select
-              value={ecoSettings.defaultVoice}
-              onChange={(e) => setEcoSettings({ ...ecoSettings, defaultVoice: e.target.value })}
-              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
-            >
-              <option value="ar-eg-male">Egyptian Arabic (Male)</option>
-              <option value="ar-eg-female">Egyptian Arabic (Female)</option>
-              <option value="en-male">English (Male)</option>
-              <option value="en-female">English (Female)</option>
-            </select>
-            <input
-              type="text"
-              placeholder="Subtitle EN"
-              value={ecoSettings.subtitleEn}
-              onChange={(e) => setEcoSettings({ ...ecoSettings, subtitleEn: e.target.value })}
-              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
-            />
-            <input
-              type="text"
-              placeholder="Subtitle AR"
-              value={ecoSettings.subtitleAr}
-              onChange={(e) => setEcoSettings({ ...ecoSettings, subtitleAr: e.target.value })}
-              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
-            />
-            <textarea
-              placeholder="Welcome EN"
-              value={ecoSettings.welcomeEn}
-              onChange={(e) => setEcoSettings({ ...ecoSettings, welcomeEn: e.target.value })}
-              rows={2}
-              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
-            />
-            <textarea
-              placeholder="Welcome AR"
-              value={ecoSettings.welcomeAr}
-              onChange={(e) => setEcoSettings({ ...ecoSettings, welcomeAr: e.target.value })}
-              rows={2}
-              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
-            />
-            <div className="md:col-span-2 flex gap-2">
-              <button type="submit" className="rounded-lg bg-[#377DFF] px-5 py-2 text-xs font-semibold text-white">
-                Save E.C.O Settings
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  const res = await apiFetch<{ ok: boolean; entries: any[] }>('/api/v1/admin/assistant/knowledge');
-                  setEcoKnowledge(res.entries || []);
-                }}
-                className="rounded-lg border border-[var(--border-subtle)] px-4 py-2 text-xs font-semibold"
-              >
-                Load Knowledge Base
-              </button>
-            </div>
-          </form>
-
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              await apiFetch('/api/v1/admin/assistant/knowledge', {
-                method: 'POST',
-                headers: { 'X-CSRF-Token': csrfToken },
-                body: JSON.stringify({ ...kbDraft, isActive: true }),
-              });
-              setKbDraft({ topic: '', contentEn: '', contentAr: '' });
-              setFeedback('Knowledge entry saved.');
-              const res = await apiFetch<{ ok: boolean; entries: any[] }>('/api/v1/admin/assistant/knowledge');
-              setEcoKnowledge(res.entries || []);
-            }}
-            className="surface-panel space-y-3 rounded-xl p-6"
-          >
-            <h3 className="font-display text-base font-bold">Add / Update Verified Knowledge</h3>
-            <input
-              type="text"
-              required
-              placeholder="topic-slug (e.g. hardware-pricing)"
-              value={kbDraft.topic}
-              onChange={(e) => setKbDraft({ ...kbDraft, topic: e.target.value })}
-              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
-            />
-            <div className="grid gap-3 md:grid-cols-2">
-              <textarea
-                required
-                placeholder="Verified English fact"
-                value={kbDraft.contentEn}
-                onChange={(e) => setKbDraft({ ...kbDraft, contentEn: e.target.value })}
-                rows={3}
-                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
-              />
-              <textarea
-                required
-                placeholder="Verified Arabic fact"
-                value={kbDraft.contentAr}
-                onChange={(e) => setKbDraft({ ...kbDraft, contentAr: e.target.value })}
-                rows={3}
-                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
-              />
-            </div>
-            <button type="submit" className="rounded-lg bg-[#377DFF] px-5 py-2 text-xs font-semibold text-white">
-              Save Knowledge Entry
-            </button>
-            {ecoKnowledge.length > 0 && (
-              <div className="mt-4 divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)] pt-3">
-                {ecoKnowledge.map((entry) => (
-                  <div key={entry.id} className="flex items-start justify-between gap-3 py-2 text-xs">
-                    <div>
-                      <p className="font-mono-tech font-bold text-[#377DFF]">{entry.topic}</p>
-                      <p className="text-[var(--text-secondary)]">{entry.content_en}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await apiFetch(`/api/v1/admin/assistant/knowledge/${encodeURIComponent(entry.id)}`, {
-                          method: 'DELETE',
-                          headers: { 'X-CSRF-Token': csrfToken },
-                        });
-                        setEcoKnowledge((prev) => prev.filter((x) => x.id !== entry.id));
-                      }}
-                      className="text-[#EF4444] hover:underline"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </form>
-        </div>
-      )}
-
       {tab === 'preview' && (
         <div className="surface-panel overflow-hidden rounded-xl">
           <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-2 text-xs">
-            <span className="font-mono-tech text-[#377DFF]">LIVE WEBSITE PREVIEW (/)</span>
-            <a href="/" target="_blank" rel="noreferrer" className="text-[#377DFF] hover:underline">
+            <span className="font-mono-tech text-[var(--accent-text)]">LIVE WEBSITE PREVIEW (/)</span>
+            <a href="/" target="_blank" rel="noreferrer" className="text-[var(--accent-text)] hover:underline">
               Open in New Tab ↗
             </a>
           </div>
@@ -1934,7 +1556,7 @@ export function AdminPage() {
                 setFeedback('GitHub repositories synchronized.');
                 loadDashboard();
               }}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#377DFF] px-4 py-2 text-xs font-semibold text-white"
+              className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white"
             >
               <RefreshCw className="h-4 w-4" />
               <span>Sync GitHub Now</span>
@@ -1961,7 +1583,7 @@ export function AdminPage() {
 
           <div className="surface-panel rounded-xl p-5">
             <div className="flex items-center gap-2">
-              <Database className="h-4 w-4 text-[#377DFF]" />
+              <Database className="h-4 w-4 text-[var(--accent-text)]" />
               <h2 className="font-display text-lg font-bold">Security Audit Logs</h2>
             </div>
             <div className="mt-3 max-h-72 space-y-1.5 overflow-y-auto font-mono-tech text-xs">

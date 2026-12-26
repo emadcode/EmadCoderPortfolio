@@ -712,8 +712,8 @@ export function HomePage() {
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono-tech text-[10px] font-semibold transition-all duration-200 ${
                       isFixed
-                        ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-500'
-                        : 'border-[#F59E0B]/45 bg-[#F59E0B]/12 text-[#F59E0B]'
+                        ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]'
+                        : 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]'
                     }`}
                   >
                     <span
@@ -826,7 +826,7 @@ export function HomePage() {
               >
                 <bdi dir="ltr" className="truncate">emad.abdelhalim.dev@gmail.com</bdi>
                 {copiedEmail ? (
-                  <Check className="h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
+                  <Check className="h-4 w-4 shrink-0 text-[var(--status-success)]" aria-hidden="true" />
                 ) : (
                   <Copy className="h-4 w-4 shrink-0 text-[var(--accent-text)]" aria-hidden="true" />
                 )}

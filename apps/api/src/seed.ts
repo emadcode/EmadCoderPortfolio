@@ -282,7 +282,6 @@ export async function ensureSeeded(db: D1Database, env?: EnvBindings): Promise<v
       .prepare(
         `INSERT OR IGNORE INTO site_settings (key, value_json, is_public) VALUES
          ('maintenance_mode', 'false', 1),
-         ('assistant_enabled', 'true', 1),
          ('os_enabled', 'true', 1),
          ('gaming_enabled', 'true', 1),
          ('3d_experiences_enabled', 'true', 1),
@@ -292,32 +291,14 @@ export async function ensureSeeded(db: D1Database, env?: EnvBindings): Promise<v
 
     await db
       .prepare(
-        `INSERT OR IGNORE INTO ai_knowledge_base (id, topic, language, content_en, content_ar) VALUES
-         ('kb-identity', 'identity', 'both',
-          'Emad Abdelhalim Ahmed (Emad Coder) is a 24-year-old Hardware Specialist and AI-Assisted Developer with 10 years of practical hardware experience and 3 years of programming experience. He holds a Bachelor''s degree in Information Systems and has studied with ALX.',
-          'عماد عبد الحليم أحمد (Emad Coder) عمره 24 سنة، متخصص هاردوير ومطور برمجيات مدعوم بالذكاء الاصطناعي بخبرة 10 سنوات في الهاردوير و3 سنوات في البرمجة. حاصل على بكالوريوس نظم المعلومات ودرس في ALX.'),
-         ('kb-services', 'services', 'both',
-          'Verified services include Windows installation, driver configuration, laptop and desktop troubleshooting, custom PC building, system optimization, and website/Telegram bot development.',
-          'الخدمات المتاحة تشمل تثبيت Windows، تعريفات الأجهزة، صيانة وتشخيص أعطال اللابتوب والكمبيوتر، تجميع الأجهزة الاحترافية، تحسين الأداء، وتطوير المواقع وبوتات تيليجرام.'),
-         ('kb-projects', 'projects', 'both',
-          'Featured projects include SmartServicesBot (digital services platform with Telegram bot, web UI, and admin dashboard), SmartCashGateway (private Android and cloud payment monitoring system), LaRose.js (React component library), Noor Al-Quran, and DeepVision.',
-          'أبرز المشاريع: SmartServicesBot (منصة خدمات رقمية ببوت تيليجرام وواجهة ويب ولوحة تحكم)، SmartCashGateway (نظام خاص بأندرويد والسحابة لمراقبة المدفوعات)، مكتبة LaRose.js، نور القرآن، وDeepVision.')`,
+        `INSERT OR IGNORE INTO site_settings (key, value_json, is_public) VALUES
+         ('maintenance_mode', 'false', 1),
+         ('os_enabled', 'true', 1),
+         ('gaming_enabled', 'true', 1),
+         ('3d_experiences_enabled', 'true', 1),
+         ('avatar_status', '"placeholder_neutral"', 1)`,
       )
       .run();
-  }
-
-  // Ensure E.C.O default assistant settings exist (non-destructive V5 migration)
-  try {
-    await db
-      .prepare(
-        `INSERT OR IGNORE INTO assistant_settings (id, assistant_name, subtitle_en, subtitle_ar, default_voice, welcome_en, welcome_ar)
-         VALUES ('default', 'E.C.O', 'Emad Cognitive Operator', 'المشغل المعرفي لعماد', 'en-male',
-          'E.C.O online. Ask about Emad''s hardware experience, software projects, or PC configurations.',
-          'أهلاً بك، أنا E.C.O. اسألني عن خبرة عماد في الهاردوير، المشاريع، أو استشارة تجميعة كمبيوتر.')`,
-      )
-      .run();
-  } catch {
-    // Migration 0003 not applied yet in older environments
   }
 
   // Ensure bootstrap admin exists if configured

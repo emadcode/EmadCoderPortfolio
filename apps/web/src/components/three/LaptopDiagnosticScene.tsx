@@ -1,4 +1,4 @@
-import { Environment, Html, OrbitControls } from '@react-three/drei';
+import { Environment, OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
@@ -7,6 +7,23 @@ import { useAppStore } from '../../store/useAppStore.js';
 import { HARDWARE_MODELS, NormalizedGLBPart } from './hardwareLoader.js';
 
 export type LaptopPartId = 'display' | 'keyboard' | 'ports' | 'cooling' | 'ssd' | 'ram' | 'battery';
+
+export interface LaptopHotspotMeta {
+  id: LaptopPartId;
+  label: string;
+  labelAr: string;
+  pos: [number, number, number];
+}
+
+export const LAPTOP_HOTSPOTS: LaptopHotspotMeta[] = [
+  { id: 'display', label: 'Display', labelAr: 'الشاشة', pos: [0, 1.48, -0.5] },
+  { id: 'keyboard', label: 'Keyboard', labelAr: 'الكيبورد', pos: [0.1, 0.34, 0.42] },
+  { id: 'ports', label: 'I/O Ports', labelAr: 'المنافذ', pos: [1.18, 0.24, 0.05] },
+  { id: 'cooling', label: 'Thermals', labelAr: 'التبريد', pos: [-0.95, 0.46, -0.58] },
+  { id: 'ram', label: 'SO-DIMM RAM', labelAr: 'رام SO-DIMM', pos: [-0.52, 0.36, -0.02] },
+  { id: 'ssd', label: 'M.2 NVMe', labelAr: 'قرص NVMe', pos: [0.68, 0.36, 0.2] },
+  { id: 'battery', label: 'Battery', labelAr: 'البطارية', pos: [0, 0.26, 0.92] },
+];
 
 interface LaptopDiagnosticSceneProps {
   modelVariant?: 'gaming' | 'pro';
@@ -17,6 +34,7 @@ interface LaptopDiagnosticSceneProps {
   verifiedHotspots?: LaptopPartId[];
   zoomCommand?: { dir: 'in' | 'out' | 'reset'; ts: number } | null;
   lidClosed?: boolean;
+  hotspotButtonsRef?: React.MutableRefObject<Partial<Record<LaptopPartId, HTMLButtonElement | null>>>;
 }
 
 const LAPTOP_CAMERA_VIEWS: Record<
@@ -33,16 +51,6 @@ const LAPTOP_CAMERA_VIEWS: Record<
   battery: { pos: [0.3, 1.85, 2.5], target: [0, 0.15, 0.45] },
   internals: { pos: [0.0, 3.4, 2.1], target: [0, 0.2, 0.1] },
 };
-
-const LAPTOP_HOTSPOTS: Array<{ id: LaptopPartId; label: string; labelAr: string; pos: [number, number, number] }> = [
-  { id: 'display', label: 'Display', labelAr: 'الشاشة', pos: [0, 1.48, -0.5] },
-  { id: 'keyboard', label: 'Keyboard', labelAr: 'الكيبورد', pos: [0.1, 0.34, 0.42] },
-  { id: 'ports', label: 'I/O Ports', labelAr: 'المنافذ', pos: [1.18, 0.24, 0.05] },
-  { id: 'cooling', label: 'Thermals', labelAr: 'التبريد', pos: [-0.95, 0.46, -0.58] },
-  { id: 'ram', label: 'SO-DIMM RAM', labelAr: 'رام SO-DIMM', pos: [-0.52, 0.36, -0.02] },
-  { id: 'ssd', label: 'M.2 NVMe', labelAr: 'قرص NVMe', pos: [0.68, 0.36, 0.2] },
-  { id: 'battery', label: 'Battery', labelAr: 'البطارية', pos: [0, 0.26, 0.92] },
-];
 
 function SoftLaptopFloorShadow() {
   const texture = useMemo(() => {
@@ -180,17 +188,18 @@ function LaptopInner({
   openInternals = false,
   verifiedHotspots,
   zoomCommand,
+  hotspotButtonsRef,
 }: LaptopDiagnosticSceneProps) {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const userDragging = useRef(false);
   const goalPos = useRef(new THREE.Vector3(...LAPTOP_CAMERA_VIEWS.overview.pos));
   const goalTarget = useRef(new THREE.Vector3(...LAPTOP_CAMERA_VIEWS.overview.target));
   const transitioning = useRef(true);
+  const projVec = useRef(new THREE.Vector3());
 
-  const { theme, language, reducedMotion } = useAppStore();
+  const { theme, reducedMotion } = useAppStore();
   const isLight = theme === 'light';
-  const isAr = language === 'ar';
 
   useEffect(() => {
     const viewKey = openInternals ? 'internals' : selectedPart ?? 'overview';
@@ -232,9 +241,37 @@ function LaptopInner({
         transitioning.current = false;
       }
     }
-  });
 
-  const verifiedSet = verifiedHotspots ? new Set<LaptopPartId>(verifiedHotspots) : null;
+    // Project 3D hotspot anchors directly onto native React overlay buttons (avoids drei <Html> React 19 removeChild errors)
+    const btns = hotspotButtonsRef?.current;
+    if (btns) {
+      const verifiedSet = verifiedHotspots ? new Set<LaptopPartId>(verifiedHotspots) : null;
+      for (const h of LAPTOP_HOTSPOTS) {
+        const el = btns[h.id];
+        if (!el) continue;
+        const isModeMatch = openInternals
+          ? ['cooling', 'ram', 'ssd', 'battery'].includes(h.id)
+          : ['display', 'keyboard', 'ports', 'cooling'].includes(h.id) && (!verifiedSet || verifiedSet.has(h.id));
+        const visible = showHotspots && isModeMatch;
+        if (!visible) {
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+          continue;
+        }
+        projVec.current.set(h.pos[0], h.pos[1], h.pos[2]).project(camera);
+        if (projVec.current.z > 1 || projVec.current.z < -1) {
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+          continue;
+        }
+        const x = (projVec.current.x * 0.5 + 0.5) * size.width;
+        const y = (-projVec.current.y * 0.5 + 0.5) * size.height;
+        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+        el.style.opacity = '1';
+        el.style.pointerEvents = 'auto';
+      }
+    }
+  });
 
   return (
     <>
@@ -255,11 +292,12 @@ function LaptopInner({
       />
 
       <Suspense fallback={null}>
-        <Environment preset="studio" environmentIntensity={isLight ? 1.15 : 1.0} />
+        <Environment preset="studio" environmentIntensity={isLight ? 0.92 : 0.95} />
       </Suspense>
-      <hemisphereLight args={[isLight ? '#FFFFFF' : '#E2E8F0', isLight ? '#CBD5E1' : '#1E293B', isLight ? 1.3 : 1.0]} />
-      <directionalLight position={[4.5, 6.5, 4.5]} intensity={2.6} color="#FFF9F0" castShadow />
-      <spotLight position={[-4, 3.5, -2.5]} intensity={2.6} angle={0.6} penumbra={0.8} color="#93C5FD" />
+      <hemisphereLight args={[isLight ? '#FFFFFF' : '#E5E7EB', isLight ? '#C9C8C2' : '#1B202A', isLight ? 1.05 : 0.85]} />
+      <directionalLight position={[4.5, 6.5, 4.5]} intensity={isLight ? 1.85 : 2.1} color="#FFFDF8" castShadow />
+      <directionalLight position={[-4.5, 3.2, 2.5]} intensity={isLight ? 0.88 : 0.75} color="#EEF3FA" />
+      <directionalLight position={[0, 3.5, -4.5]} intensity={isLight ? 0.95 : 1.05} color="#F8FAFC" />
 
       <SoftLaptopFloorShadow />
 
@@ -277,46 +315,6 @@ function LaptopInner({
       ) : (
         <LaptopInternalLayout visible onSelectPart={onSelectPart} />
       )}
-
-      {/* Keep all <Html> portals stably mounted to avoid drei removeChild errors on tab/model switch */}
-      {LAPTOP_HOTSPOTS.map((h) => {
-        const isModeMatch = openInternals
-          ? ['cooling', 'ram', 'ssd', 'battery'].includes(h.id)
-          : ['display', 'keyboard', 'ports', 'cooling'].includes(h.id) && (!verifiedSet || verifiedSet.has(h.id));
-        const visible = showHotspots && isModeMatch;
-        const active = selectedPart === h.id;
-        return (
-          <Html
-            key={h.id}
-            position={h.pos}
-            center
-            style={{ pointerEvents: visible ? 'auto' : 'none', display: visible ? 'block' : 'none' }}
-          >
-            <button
-              type="button"
-              tabIndex={visible ? 0 : -1}
-              aria-hidden={!visible}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (!visible) return;
-                onSelectPart?.(h.id);
-              }}
-              className={`flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 font-mono-tech text-[9px] font-semibold backdrop-blur-md transition ${
-                visible ? '' : 'hidden'
-              } ${
-                active
-                  ? 'scale-105 border-[#377DFF] bg-[#377DFF] text-white'
-                  : isLight
-                    ? 'border-black/15 bg-white/90 text-[#0F172A]'
-                    : 'border-white/25 bg-[#0B0E14]/85 text-[#F5F7FA]'
-              }`}
-            >
-              <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-white' : 'bg-[#38BDF8]'}`} />
-              {isAr ? h.labelAr : h.label}
-            </button>
-          </Html>
-        );
-      })}
     </>
   );
 }
