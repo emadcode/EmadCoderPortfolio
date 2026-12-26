@@ -4,6 +4,7 @@ import { adminRoutes } from './routes/admin.js';
 import { publicRoutes } from './routes/public.js';
 import { randomTokenHex } from './security.js';
 import { ensureSeeded } from './seed.js';
+import { runAmazonEgyptPriceSync } from './services/amazonPricing.js';
 import type { AppVariables, EnvBindings } from './types.js';
 
 export function createApp() {
@@ -49,4 +50,10 @@ export function createApp() {
 }
 
 const app = createApp();
-export default app;
+
+export default {
+  fetch: app.fetch,
+  async scheduled(_event: ScheduledEvent, env: EnvBindings, ctx: ExecutionContext) {
+    ctx.waitUntil(runAmazonEgyptPriceSync(env.DB, env, 'cron'));
+  },
+};

@@ -17,7 +17,16 @@ export type PCWorkloadId =
   | 'programming'
   | 'ai'
   | 'streaming'
-  | 'video_editing';
+  | 'video_editing'
+  | '3d_rendering';
+
+export type PCModelFidelity = 'exact_licensed' | 'dimension_approximation';
+
+export interface PCComponentPriceHistoryPoint {
+  priceEgp: number;
+  fetchedAt: string;
+  source: string;
+}
 
 export interface PCComponentSpec {
   id: string;
@@ -27,9 +36,29 @@ export interface PCComponentSpec {
   descriptionEn: string;
   descriptionAr: string;
   image?: string;
+  manufacturerUrl?: string;
+  amazonEgAsin?: string;
+  amazonEgUrl?: string;
+  modelAssetPath?: string;
+  modelFidelity?: PCModelFidelity;
+  modelAttribution?: string;
+  dimensionsMm?: {
+    length?: number;
+    width?: number;
+    height?: number;
+  };
+  /** Live synced Amazon.eg price or admin-verified snapshot. Null when unavailable. */
+  livePriceEgp?: number | null;
+  /** Optional explicit price override used by tests/custom quotes only. */
   estimatedPriceEgp?: number;
   priceType?: 'estimated_egp' | 'live_egp';
+  priceStatus?: 'live' | 'stale' | 'unavailable';
+  availability?: 'in_stock' | 'out_of_stock' | 'unavailable';
+  seller?: string;
+  lastPriceUpdatedAt?: string | null;
+  priceDeltaEgp?: number | null;
   priceUpdatedNote?: string;
+  priceHistory?: PCComponentPriceHistoryPoint[];
   specs: {
     socket?: string;
     chipset?: string;
@@ -160,8 +189,12 @@ export interface PCCompatibilityResult {
   estimatedTdpWatts: number;
   recommendedPsuWatts: number;
   estimatedTotalEgp: number;
+  pricedCount: number;
   missingPriceCount: number;
-  priceType: 'estimated_egp' | 'live_egp' | 'mixed' | 'unavailable';
+  allPriced: boolean;
+  hasStalePrices: boolean;
+  pricingAvailable: boolean;
+  priceType: 'live_egp' | 'stale_egp' | 'mixed' | 'estimated_egp' | 'unavailable';
 }
 
 export interface SelectedPCComponents {
@@ -178,34 +211,78 @@ export interface SelectedPCComponents {
   accessory?: PCComponentSpec;
 }
 
+export function getEffectiveComponentPriceEgp(part?: PCComponentSpec): {
+  price: number | null;
+  kind: 'live' | 'stale' | 'estimated' | 'unavailable';
+} {
+  if (!part || part.specs.isNoneOption) {
+    return { price: 0, kind: 'live' };
+  }
+  if (
+    typeof part.livePriceEgp === 'number' &&
+    Number.isFinite(part.livePriceEgp) &&
+    part.livePriceEgp > 0 &&
+    part.priceStatus !== 'unavailable'
+  ) {
+    return {
+      price: part.livePriceEgp,
+      kind: part.priceStatus === 'stale' ? 'stale' : 'live',
+    };
+  }
+  if (typeof part.estimatedPriceEgp === 'number' && Number.isFinite(part.estimatedPriceEgp) && part.estimatedPriceEgp > 0) {
+    return {
+      price: part.estimatedPriceEgp,
+      kind: part.priceType === 'live_egp' ? 'live' : 'estimated',
+    };
+  }
+  return { price: null, kind: 'unavailable' };
+}
+
 export function calculateBuildTotalEgp(selected: SelectedPCComponents): {
   totalEgp: number;
+  pricedCount: number;
   missingPriceCount: number;
-  priceType: 'estimated_egp' | 'live_egp' | 'mixed' | 'unavailable';
+  allPriced: boolean;
+  hasStalePrices: boolean;
+  priceType: 'live_egp' | 'stale_egp' | 'mixed' | 'estimated_egp' | 'unavailable';
 } {
   let totalEgp = 0;
+  let pricedCount = 0;
   let missingPriceCount = 0;
-  let hasEstimated = false;
   let hasLive = false;
+  let hasStale = false;
+  let hasEstimated = false;
 
   const entries = Object.values(selected).filter((part): part is PCComponentSpec => Boolean(part));
   for (const part of entries) {
     if (part.specs.isNoneOption) continue;
-    if (typeof part.estimatedPriceEgp === 'number' && Number.isFinite(part.estimatedPriceEgp)) {
-      totalEgp += part.estimatedPriceEgp;
-      if (part.priceType === 'live_egp') hasLive = true;
-      else hasEstimated = true;
+    const eff = getEffectiveComponentPriceEgp(part);
+    if (eff.price !== null) {
+      totalEgp += eff.price;
+      pricedCount += 1;
+      if (eff.kind === 'live') hasLive = true;
+      else if (eff.kind === 'stale') hasStale = true;
+      else if (eff.kind === 'estimated') hasEstimated = true;
     } else {
       missingPriceCount += 1;
     }
   }
 
-  let priceType: 'estimated_egp' | 'live_egp' | 'mixed' | 'unavailable' = 'unavailable';
-  if (hasLive && hasEstimated) priceType = 'mixed';
-  else if (hasLive) priceType = 'live_egp';
-  else if (hasEstimated) priceType = 'estimated_egp';
+  let priceType: 'live_egp' | 'stale_egp' | 'mixed' | 'estimated_egp' | 'unavailable' = 'unavailable';
+  if (pricedCount === 0) priceType = 'unavailable';
+  else if (hasEstimated && !hasLive && !hasStale) priceType = 'estimated_egp';
+  else if (hasStale && !hasLive && !hasEstimated) priceType = 'stale_egp';
+  else if (hasLive && !hasStale && !hasEstimated && missingPriceCount === 0) priceType = 'live_egp';
+  else priceType = 'mixed';
 
-  return { totalEgp, missingPriceCount, priceType };
+  return {
+    totalEgp,
+    pricedCount,
+    missingPriceCount,
+    allPriced: pricedCount > 0 && missingPriceCount === 0,
+    hasStalePrices: hasStale,
+    priceType,
+  };
 }
 
 export function validatePCCompatibility(selected: SelectedPCComponents): PCCompatibilityResult {
@@ -551,7 +628,11 @@ export function validatePCCompatibility(selected: SelectedPCComponents): PCCompa
     estimatedTdpWatts,
     recommendedPsuWatts,
     estimatedTotalEgp: pricing.totalEgp,
+    pricedCount: pricing.pricedCount,
     missingPriceCount: pricing.missingPriceCount,
+    allPriced: pricing.allPriced,
+    hasStalePrices: pricing.hasStalePrices,
+    pricingAvailable: pricing.pricedCount > 0,
     priceType: pricing.priceType,
   };
 }
@@ -593,11 +674,13 @@ export function recommendBuildByBudgetAndWorkload(
   workload: PCWorkloadId,
   components: PCComponentSpec[],
   presets: PCBuildCategoryPreset[],
+  preferUpgradePath = false,
 ): {
   preset: PCBuildCategoryPreset;
   totalEgp: number;
-  withinBudget: boolean;
-  deltaEgp: number;
+  withinBudget: boolean | null;
+  deltaEgp: number | null;
+  pricingAvailable: boolean;
   compatibility: PCCompatibilityResult;
 } {
   const byId = new Map(components.map((c) => [c.id, c]));
@@ -618,34 +701,86 @@ export function recommendBuildByBudgetAndWorkload(
     };
     const compatibility = validatePCCompatibility(selected);
     const matchesWorkload = preset.workloads?.includes(workload) ?? false;
+    const isModernUpgradePath =
+      selected.motherboard?.specs.socket === 'AM5' && selected.motherboard?.specs.ramType === 'DDR5';
     return {
       preset,
       totalEgp: compatibility.estimatedTotalEgp,
-      withinBudget: compatibility.estimatedTotalEgp <= budgetEgp,
-      deltaEgp: compatibility.estimatedTotalEgp - budgetEgp,
+      pricingAvailable: compatibility.pricingAvailable && compatibility.allPriced,
+      withinBudget:
+        compatibility.pricingAvailable && compatibility.allPriced
+          ? compatibility.estimatedTotalEgp <= budgetEgp
+          : null,
+      deltaEgp:
+        compatibility.pricingAvailable && compatibility.allPriced
+          ? compatibility.estimatedTotalEgp - budgetEgp
+          : null,
       compatibility,
       matchesWorkload,
+      isModernUpgradePath,
     };
   });
 
-  // Prefer compatible builds matching workload within budget (highest value within budget),
-  // otherwise closest workload match, otherwise closest compatible build.
   const compatible = evaluated.filter((e) => e.compatibility.compatible);
   const pool = compatible.length > 0 ? compatible : evaluated;
   const workloadPool = pool.filter((e) => e.matchesWorkload);
-  const activePool = workloadPool.length > 0 ? workloadPool : pool;
+  let activePool = workloadPool.length > 0 ? workloadPool : pool;
 
-  const within = activePool.filter((e) => e.withinBudget).sort((a, b) => b.totalEgp - a.totalEgp);
-  const best =
-    within[0] ??
-    [...activePool].sort((a, b) => Math.abs(a.deltaEgp) - Math.abs(b.deltaEgp))[0] ??
-    evaluated[0];
+  if (preferUpgradePath) {
+    const am5Pool = activePool.filter((e) => e.isModernUpgradePath);
+    if (am5Pool.length > 0) activePool = am5Pool;
+  }
+
+  const pricedPool = activePool.filter((e) => e.pricingAvailable && e.deltaEgp !== null);
+  let best = activePool[0] ?? evaluated[0];
+
+  if (pricedPool.length > 0) {
+    const within = pricedPool
+      .filter((e) => e.withinBudget === true)
+      .sort((a, b) => b.totalEgp - a.totalEgp);
+    best =
+      within[0] ??
+      [...pricedPool].sort((a, b) => Math.abs(a.deltaEgp ?? 0) - Math.abs(b.deltaEgp ?? 0))[0] ??
+      activePool[0];
+  } else {
+    // When live Amazon.eg prices are unavailable, rank honestly by workload tier vs requested budget
+    const tierOrder = [
+      'essential-office',
+      'budget-gaming',
+      'competitive-gaming',
+      'gaming-1440p',
+      'developer-workstation',
+      'creator-workstation',
+      'gaming-4k',
+      'ai-workstation',
+      'ultimate-custom',
+    ];
+    const desiredIdx =
+      budgetEgp < 40000
+        ? 0
+        : budgetEgp < 58000
+          ? 1
+          : budgetEgp < 78000
+            ? 2
+            : budgetEgp < 105000
+              ? 3
+              : budgetEgp < 140000
+                ? 5
+                : 7;
+    best =
+      [...activePool].sort((a, b) => {
+        const ia = tierOrder.indexOf(a.preset.id);
+        const ib = tierOrder.indexOf(b.preset.id);
+        return Math.abs((ia === -1 ? 3 : ia) - desiredIdx) - Math.abs((ib === -1 ? 3 : ib) - desiredIdx);
+      })[0] ?? activePool[0];
+  }
 
   return {
     preset: best.preset,
     totalEgp: best.totalEgp,
     withinBudget: best.withinBudget,
     deltaEgp: best.deltaEgp,
+    pricingAvailable: best.pricingAvailable,
     compatibility: best.compatibility,
   };
 }
@@ -661,13 +796,20 @@ export function comparePCComponents(
   partA: PCComponentSpec,
   partB: PCComponentSpec,
 ): ComponentComparisonRow[] {
+  const effA = getEffectiveComponentPriceEgp(partA);
+  const effB = getEffectiveComponentPriceEgp(partB);
+  const fmt = (eff: ReturnType<typeof getEffectiveComponentPriceEgp>) =>
+    eff.price !== null && eff.price > 0
+      ? `${eff.price.toLocaleString()} EGP (${eff.kind})`
+      : 'Live Amazon.eg price unavailable';
+
   const rows: ComponentComparisonRow[] = [
     { labelEn: 'Brand', labelAr: 'الشركة', valueA: partA.brand, valueB: partB.brand },
     {
-      labelEn: 'Estimated Price (EGP)',
-      labelAr: 'السعر التقديري (ج.م)',
-      valueA: partA.estimatedPriceEgp ? `${partA.estimatedPriceEgp.toLocaleString()} EGP` : 'Unavailable',
-      valueB: partB.estimatedPriceEgp ? `${partB.estimatedPriceEgp.toLocaleString()} EGP` : 'Unavailable',
+      labelEn: 'Amazon.eg Price (EGP)',
+      labelAr: 'سعر أمازون مصر (ج.م)',
+      valueA: fmt(effA),
+      valueB: fmt(effB),
     },
   ];
 

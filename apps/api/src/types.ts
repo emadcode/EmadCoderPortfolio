@@ -25,6 +25,12 @@ export interface EnvBindings {
   ELEVENLABS_AGENT_ID?: string;
   ELEVENLABS_VOICE_ID?: string;
   ELEVENLABS_MODEL_ID?: string;
+  // Authorized Amazon Egypt pricing API secrets (strictly server-side)
+  AMAZON_EG_PROVIDER?: string;
+  AMAZON_EG_API_KEY?: string;
+  AMAZON_EG_PARTNER_TAG?: string;
+  AMAZON_EG_ACCESS_KEY?: string;
+  AMAZON_EG_SECRET_KEY?: string;
 }
 
 export interface AppVariables {

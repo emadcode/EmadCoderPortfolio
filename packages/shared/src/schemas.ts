@@ -66,6 +66,7 @@ export type PCBuildRequestInput = z.infer<typeof PCBuildRequestSchema>;
 export const AIChatRequestSchema = z.object({
   message: z.string().trim().min(1).max(1000),
   language: LanguageSchema.optional().default('en'),
+  activeBuild: z.record(z.string(), z.string()).optional(),
   history: z
     .array(
       z.object({

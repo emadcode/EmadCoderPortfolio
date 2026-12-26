@@ -365,7 +365,7 @@ export function recommendPCBuildForQuery(query: string): EcoPCRecommendation {
     if (!/(1440p|2k|4k|ultra|custom loop)/i.test(q)) {
       targetId = budgetMatch.preset.id;
     }
-    if (!budgetMatch.withinBudget && budgetMatch.preset.id === targetId) {
+    if (budgetMatch.withinBudget === false && budgetMatch.preset.id === targetId && budgetMatch.deltaEgp !== null) {
       budgetNoteEn = ` Note: closest compatible preset is ~${budgetMatch.deltaEgp.toLocaleString()} EGP above your ${budgetEgp.toLocaleString()} EGP target.`;
       budgetNoteAr = ` ملاحظة: أقرب تجميعة متوافقة أعلى بحوالي ${budgetMatch.deltaEgp.toLocaleString()} ج.م من ميزانية ${budgetEgp.toLocaleString()} ج.م.`;
     }
@@ -399,6 +399,13 @@ export function recommendPCBuildForQuery(query: string): EcoPCRecommendation {
     name: byId.get(id)?.name ?? id,
   }));
 
+  const priceSummaryEn = compatibility.pricingAvailable
+    ? `Total: ${compatibility.estimatedTotalEgp.toLocaleString()} EGP (${compatibility.priceType}).`
+    : 'Live Amazon.eg pricing is currently unavailable — no fabricated prices are shown.';
+  const priceSummaryAr = compatibility.pricingAvailable
+    ? `الإجمالي: ${compatibility.estimatedTotalEgp.toLocaleString()} ج.م (${compatibility.priceType}).`
+    : 'أسعار أمازون مصر المباشرة غير متاحة حالياً — لا يتم اختلاق أي أسعار.';
+
   return {
     presetId: preset.id,
     titleEn: preset.titleEn,
@@ -410,9 +417,9 @@ export function recommendPCBuildForQuery(query: string): EcoPCRecommendation {
     compatibility,
     detectedBudgetEgp: budgetEgp,
     noteEn:
-      `Estimated total: ~${compatibility.estimatedTotalEgp.toLocaleString()} EGP (market estimate only, NOT a live retail price).${budgetNoteEn} Compatibility is verified via spec rules; FPS benchmarks are intentionally not fabricated.`,
+      `${priceSummaryEn}${budgetNoteEn} Compatibility is verified via spec rules; FPS benchmarks are intentionally not fabricated.`,
     noteAr:
-      `التكلفة التقديرية: ~${compatibility.estimatedTotalEgp.toLocaleString()} ج.م (تقدير سوقي وليس سعراً فورياً).${budgetNoteAr} التوافق محسوب فعلياً بمحرك التحقق الهندسي دون اختلاق معدلات إطارات.`,
+      `${priceSummaryAr}${budgetNoteAr} التوافق محسوب فعلياً بمحرك التحقق الهندسي دون اختلاق معدلات إطارات.`,
   };
 }
 

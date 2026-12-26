@@ -58,10 +58,15 @@ describe('EmadCoder Portfolio API v1', () => {
       path.resolve(import.meta.dirname, '../migrations/0004_v6_elevenlabs_portrait.sql'),
       'utf8',
     );
+    const migrationV5 = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../migrations/0005_hardware_pricing_sync.sql'),
+      'utf8',
+    );
     sqlite.exec(migrationSql);
     sqlite.exec(migrationV2);
     sqlite.exec(migrationV3);
     sqlite.exec(migrationV4);
+    sqlite.exec(migrationV5);
     env = {
       DB: createD1Adapter(sqlite),
       ENVIRONMENT: 'test',
@@ -296,6 +301,49 @@ describe('EmadCoder Portfolio API v1', () => {
       env,
     );
     expect(hwDel.status).toBe(200);
+
+    // Manual Amazon.eg sync reports unconfigured honestly when no provider secrets are set
+    const syncRes = await app.request(
+      '/api/v1/admin/hardware/sync',
+      { method: 'POST', headers: { Cookie: cookie, 'X-CSRF-Token': loginData.csrfToken } },
+      env,
+    );
+    expect(syncRes.status).toBe(200);
+    const syncJson = (await syncRes.json()) as { result: { status: string }; overview: { providerConfigured: boolean } };
+    expect(syncJson.result.status).toBe('unconfigured');
+    expect(syncJson.overview.providerConfigured).toBe(false);
+
+    // Record two verified Amazon.eg price snapshots and verify delta & history
+    const p1 = await app.request(
+      '/api/v1/admin/hardware/gpu-rtx-4070-super/price',
+      {
+        method: 'POST',
+        headers: { Cookie: cookie, 'X-CSRF-Token': loginData.csrfToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ asin: 'B0CS123456', priceEgp: 36500, availability: 'in_stock', seller: 'Amazon.eg' }),
+      },
+      env,
+    );
+    expect(p1.status).toBe(201);
+    const p2 = await app.request(
+      '/api/v1/admin/hardware/gpu-rtx-4070-super/price',
+      {
+        method: 'POST',
+        headers: { Cookie: cookie, 'X-CSRF-Token': loginData.csrfToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ asin: 'B0CS123456', priceEgp: 35900, availability: 'in_stock', seller: 'Amazon.eg' }),
+      },
+      env,
+    );
+    expect(p2.status).toBe(201);
+
+    const pubPc = await app.request('/api/v1/pc-components', {}, env);
+    expect(pubPc.status).toBe(200);
+    const pubJson = (await pubPc.json()) as {
+      components: Array<{ id: string; livePriceEgp: number | null; priceDeltaEgp: number | null; priceHistory: unknown[] }>;
+    };
+    const gpu = pubJson.components.find((c) => c.id === 'gpu-rtx-4070-super');
+    expect(gpu?.livePriceEgp).toBe(35900);
+    expect(gpu?.priceDeltaEgp).toBe(-600);
+    expect(gpu?.priceHistory.length).toBeGreaterThanOrEqual(2);
   });
 
   it('serves honest E.C.O config, SSE stream, 503 realtime-session, and admin settings CRUD', async () => {

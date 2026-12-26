@@ -7,12 +7,12 @@ import {
 } from './eco.js';
 
 describe('E.C.O shared schemas & hardware consultant', () => {
-  it('recommends verified compatible builds for workload queries', () => {
+  it('recommends verified compatible builds honestly when live prices are unavailable', () => {
     const gaming = recommendPCBuildForQuery('Need a 1440p gaming PC around 65000 EGP');
     expect(gaming.presetId).toBe('gaming-1440p');
     expect(gaming.compatibility.compatible).toBe(true);
     expect(gaming.detectedBudgetEgp).toBe(65000);
-    expect(gaming.noteEn.toLowerCase()).toContain('not a live retail price');
+    expect(gaming.noteEn.toLowerCase()).toContain('no fabricated prices');
 
     const ai = recommendPCBuildForQuery('local AI workstation for LLM workloads');
     expect(ai.presetId).toBe('ai-workstation');

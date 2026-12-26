@@ -12,7 +12,7 @@ import {
 describe('validatePCCompatibility', () => {
   const byId = (id: string) => VERIFIED_PC_COMPONENTS.find((c) => c.id === id);
 
-  it('passes for compatible AM5 DDR5 ATX build with EGP total', () => {
+  it('passes for compatible AM5 DDR5 ATX build and honestly reports unavailable live Amazon.eg prices', () => {
     const result = validatePCCompatibility({
       cpu: byId('cpu-r7-7800x3d'),
       motherboard: byId('mb-b650-tomahawk'),
@@ -27,12 +27,13 @@ describe('validatePCCompatibility', () => {
     });
     expect(result.compatible).toBe(true);
     expect(result.issues.filter((i) => i.severity === 'error')).toHaveLength(0);
-    expect(result.estimatedTotalEgp).toBeGreaterThan(80000);
-    expect(result.priceType).toBe('estimated_egp');
     expect(result.unverifiedChecks).toHaveLength(0);
+    expect(result.pricingAvailable).toBe(false);
+    expect(result.priceType).toBe('unavailable');
+    expect(result.estimatedTotalEgp).toBe(0);
   });
 
-  it('detects socket, RAM, GPU length, and radiator clearance errors', () => {
+  it('detects socket, RAM, GPU length, and radiator clearance errors without emitting mismatched BIOS advisories', () => {
     const result = validatePCCompatibility({
       cpu: byId('cpu-r7-7800x3d'), // AM5
       motherboard: byId('mb-b550m-pro'), // AM4, DDR4
@@ -49,6 +50,7 @@ describe('validatePCCompatibility', () => {
     expect(codes).toContain('GPU_CLEARANCE');
     expect(codes).toContain('RADIATOR_CLEARANCE');
     expect(codes).toContain('PSU_HEADROOM');
+    expect(codes).not.toContain('BIOS_ADVISORY');
   });
 
   it('reports incomplete verification when critical specs are missing', () => {
@@ -82,22 +84,29 @@ describe('validatePCCompatibility', () => {
     });
   });
 
-  it('recommends compatible builds by EGP budget and workload and sums totals', () => {
+  it('sums real live prices when supplied and respects unavailable prices honestly', () => {
+    const liveCpu = { ...byId('cpu-r5-5600')!, livePriceEgp: 6850, priceStatus: 'live' as const };
+    const staleGpu = { ...byId('gpu-rtx-4060')!, livePriceEgp: 17500, priceStatus: 'stale' as const };
+    const pricing = calculateBuildTotalEgp({
+      cpu: liveCpu,
+      gpu: staleGpu,
+      hdd: byId('hdd-none'),
+    });
+    expect(pricing.totalEgp).toBe(24350);
+    expect(pricing.allPriced).toBe(true);
+    expect(pricing.hasStalePrices).toBe(true);
+    expect(pricing.priceType).toBe('mixed');
+
     const rec = recommendBuildByBudgetAndWorkload(
       70000,
       'gaming',
       VERIFIED_PC_COMPONENTS,
       PC_BUILD_CATEGORIES,
+      true,
     );
     expect(rec.compatibility.compatible).toBe(true);
-    expect(rec.totalEgp).toBeGreaterThan(0);
-
-    const pricing = calculateBuildTotalEgp({
-      cpu: byId('cpu-r5-5600'),
-      hdd: byId('hdd-none'),
-    });
-    expect(pricing.totalEgp).toBe(6800);
-    expect(pricing.missingPriceCount).toBe(0);
+    expect(rec.pricingAvailable).toBe(false);
+    expect(rec.withinBudget).toBeNull();
   });
 
   it('validates all 9 PC build category presets are mutually compatible', () => {

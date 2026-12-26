@@ -1,4 +1,9 @@
 import {
+  getHardwareSyncOverview,
+  recordVerifiedAmazonPrice,
+  runAmazonEgyptPriceSync,
+} from '../services/amazonPricing.js';
+import {
   AdminLoginSchema,
   EcoKnowledgeEntrySchema,
   EcoSettingsSchema,
@@ -433,6 +438,49 @@ adminRoutes.delete('/hardware/:id', requireAdmin, async (c) => {
   await c.env.DB.prepare('DELETE FROM pc_components WHERE id = ?').bind(id).run();
   await logAudit(c.env.DB, c.get('adminUser')!.email, 'delete_hardware', 'pc_component', id);
   return c.json({ ok: true });
+});
+
+adminRoutes.get('/hardware/sync-status', requireAdmin, async (c) => {
+  const overview = await getHardwareSyncOverview(c.env.DB, c.env);
+  return c.json({ ok: true, overview });
+});
+
+adminRoutes.post('/hardware/sync', requireAdmin, async (c) => {
+  const result = await runAmazonEgyptPriceSync(c.env.DB, c.env, 'manual');
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'manual_price_sync', 'amazon_eg', 'all', {
+    status: result.status,
+    updatedCount: result.updatedCount,
+  });
+  const overview = await getHardwareSyncOverview(c.env.DB, c.env);
+  return c.json({ ok: true, result, overview });
+});
+
+adminRoutes.post('/hardware/:id/price', requireAdmin, async (c) => {
+  const id = c.req.param('id');
+  const body = (await c.req.json().catch(() => ({}))) as {
+    asin?: string;
+    priceEgp?: number;
+    availability?: 'in_stock' | 'out_of_stock';
+    seller?: string;
+    productUrl?: string;
+  };
+  if (typeof body.priceEgp !== 'number' || !Number.isFinite(body.priceEgp) || body.priceEgp <= 0) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', message: 'Valid positive priceEgp is required.' }, 400);
+  }
+  const snap = await recordVerifiedAmazonPrice(c.env.DB, {
+    componentId: id,
+    asin: body.asin,
+    priceEgp: body.priceEgp,
+    availability: body.availability === 'out_of_stock' ? 'out_of_stock' : 'in_stock',
+    seller: body.seller,
+    productUrl: body.productUrl,
+    priceSource: 'admin_verified',
+  });
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'record_amazon_price', 'pc_component', id, {
+    asin: snap.asin,
+    priceEgp: body.priceEgp,
+  });
+  return c.json({ ok: true, snapshot: snap }, 201);
 });
 
 adminRoutes.post('/skills', requireAdmin, async (c) => {

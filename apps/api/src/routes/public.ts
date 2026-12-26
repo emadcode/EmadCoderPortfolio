@@ -20,7 +20,10 @@ import {
   isElevenLabsConfigured,
   streamElevenLabsTTS,
 } from '../services/elevenlabs.js';
-import { sendOwnerNotificationEmail } from '../services/email.js';
+import {
+  getEnrichedHardwareCatalog,
+  getHardwareSyncOverview,
+} from '../services/amazonPricing.js';
 import { getGitHubMonitorData } from '../services/github.js';
 import type { AppVariables, EnvBindings } from '../types.js';
 
@@ -138,44 +141,19 @@ publicRoutes.get('/gaming', async (c) => {
   return c.json({ ok: true, games: rows.results ?? [] });
 });
 
+import { sendOwnerNotificationEmail } from '../services/email.js';
+
+publicRoutes.get('/hardware/sync-status', async (c) => {
+  const overview = await getHardwareSyncOverview(c.env.DB, c.env);
+  return c.json({ ok: true, overview });
+});
+
 publicRoutes.get('/pc-components', async (c) => {
-  const rows = await c.env.DB.prepare(
-    "SELECT * FROM pc_components WHERE status = 'published' ORDER BY display_order ASC",
-  ).all<Record<string, unknown>>();
-  const map = new Map<string, PCComponentSpec>();
-  for (const fallback of VERIFIED_PC_COMPONENTS) {
-    map.set(fallback.id, fallback);
-  }
-  for (const row of rows.results ?? []) {
-    const rawSpecs = JSON.parse(String(row.specs_json || '{}')) as Record<string, unknown>;
-    const existing = map.get(String(row.id));
-    const {
-      estimatedPriceEgp,
-      priceType,
-      priceUpdatedNote,
-      image,
-      ...specFields
-    } = rawSpecs;
-    map.set(String(row.id), {
-      id: String(row.id),
-      category: String(row.category) as PCComponentSpec['category'],
-      name: String(row.name),
-      brand: String(row.brand),
-      descriptionEn: String(row.description_en),
-      descriptionAr: String(row.description_ar),
-      image: typeof image === 'string' ? image : existing?.image,
-      estimatedPriceEgp:
-        typeof estimatedPriceEgp === 'number' ? estimatedPriceEgp : existing?.estimatedPriceEgp,
-      priceType:
-        priceType === 'live_egp' || priceType === 'estimated_egp'
-          ? priceType
-          : existing?.priceType,
-      priceUpdatedNote:
-        typeof priceUpdatedNote === 'string' ? priceUpdatedNote : existing?.priceUpdatedNote,
-      specs: { ...(existing?.specs ?? {}), ...(specFields as PCComponentSpec['specs']) },
-    });
-  }
-  return c.json({ ok: true, components: Array.from(map.values()) });
+  const [components, syncOverview] = await Promise.all([
+    getEnrichedHardwareCatalog(c.env.DB),
+    getHardwareSyncOverview(c.env.DB, c.env),
+  ]);
+  return c.json({ ok: true, components, syncOverview });
 });
 
 publicRoutes.get('/pc-build-categories', async (c) => {
