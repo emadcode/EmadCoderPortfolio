@@ -1,13 +1,15 @@
 import { LAPTOP_CATEGORIES, type LaptopCategorySpec } from '@emadcoder/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Info, Laptop, Wrench } from 'lucide-react';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { BezelPanel } from '../components/BezelPanel.js';
 import { SplitHeading } from '../components/SplitHeading.js';
-import { LaptopDiagnosticScene, type LaptopPartId } from '../components/three/LaptopDiagnosticScene.js';
-import { SceneContainer } from '../components/three/SceneContainer.js';
-import { apiFetch, fetchServicesWithFallback } from '../lib/api.js';
+import type { LaptopPartId } from '../components/three/LaptopDiagnosticScene.js';
+import { apiFetch, fetchServicesWithFallback, hasLiveBackend } from '../lib/api.js';
+import { isWeakDevice, isWebGLAvailable } from '../lib/webgl.js';
 import { useAppStore } from '../store/useAppStore.js';
+
+const LazyLaptop3DShowroom = lazy(() => import('../components/three/Laptop3DShowroom.js'));
 
 const LAPTOP_NOTES: Record<LaptopPartId, { en: string; ar: string }> = {
   display: {
@@ -41,10 +43,12 @@ const LAPTOP_NOTES: Record<LaptopPartId, { en: string; ar: string }> = {
 };
 
 export function ServicesPage() {
-  const { language, theme } = useAppStore();
+  const { language, theme, classicMode } = useAppStore();
   const isAr = language === 'ar';
   const isLight = theme === 'light';
   const baseUrl = import.meta.env.BASE_URL;
+  const isStaticMode = !hasLiveBackend();
+  const [canUse3D] = useState(() => isWebGLAvailable() && !isWeakDevice());
 
   const [selectedLaptopId, setSelectedLaptopId] = useState<LaptopCategorySpec['id']>('gaming');
   const [selectedPart, setSelectedPart] = useState<LaptopPartId | null>(null);
@@ -69,6 +73,31 @@ export function ServicesPage() {
   const submitRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting || !form.consent || !services.some((service) => String(service.slug) === form.serviceSlug)) return;
+    if (isStaticMode) {
+      const subject = encodeURIComponent(`Service Request: ${form.serviceSlug} (${form.deviceType || 'Device'})`);
+      const body = encodeURIComponent(
+        [
+          `Name: ${form.name}`,
+          `Email: ${form.email}`,
+          form.phone ? `Phone: ${form.phone}` : '',
+          `Service: ${form.serviceSlug}`,
+          `Device: ${form.deviceType}`,
+          `Preferred Contact: ${form.preferredContact}`,
+          '',
+          form.issueSummary,
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      );
+      window.location.href = `mailto:emad.abdelhalim.dev@gmail.com?subject=${subject}&body=${body}`;
+      setStatusMsg({
+        kind: 'ok',
+        text: isAr
+          ? 'تم فتح تطبيق البريد بطلب الصيانة جاهزاً للإرسال مباشرة.'
+          : 'Opened your email app with your service request ready to send directly.',
+      });
+      return;
+    }
     setSubmitting(true);
     setStatusMsg(null);
     try {
@@ -175,11 +204,10 @@ export function ServicesPage() {
                 type="button"
                 aria-pressed={selectedPart === p}
                 onClick={() => setSelectedPart(p)}
-                className={`min-h-9 rounded-full px-3.5 py-1.5 font-mono-tech text-[11px] uppercase transition ${
-                  selectedPart === p
-                    ? 'bg-[var(--accent)] font-bold text-white'
-                    : 'border border-[var(--hairline-strong)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
-                }`}
+                className={`min-h-9 rounded-full px-3.5 py-1.5 font-mono-tech text-[11px] uppercase transition ${selectedPart === p
+                  ? 'bg-[var(--accent)] font-bold text-white'
+                  : 'border border-[var(--hairline-strong)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
+                  }`}
               >
                 {p}
               </button>
@@ -202,26 +230,36 @@ export function ServicesPage() {
                   : 'radial-gradient(circle at 50% 40%, #1F2636 0%, #111622 60%, #090C12 100%)',
               }}
             >
-              <SceneContainer
-                transparent
-                fov={36}
-                className="h-[380px] w-full sm:h-[460px]"
-                cameraPosition={[3.2, 2.0, 4.1]}
-                ariaLabel="Interactive 3D Laptop Diagnostic Showroom"
-                fallback={
-                  <img
-                    src={`${baseUrl}${activeLaptop.image}`}
-                    alt={activeLaptop.titleEn}
-                    className="h-full w-full object-cover"
+              {!classicMode && canUse3D ? (
+                <Suspense
+                  fallback={
+                    <img
+                      src={`${baseUrl}${activeLaptop.image}`}
+                      alt={activeLaptop.titleEn}
+                      className="h-[380px] w-full object-cover sm:h-[460px]"
+                    />
+                  }
+                >
+                  <LazyLaptop3DShowroom
+                    modelVariant={activeLaptop.modelVariant}
+                    selectedPart={selectedPart}
+                    onSelectPart={setSelectedPart}
+                    fallback={
+                      <img
+                        src={`${baseUrl}${activeLaptop.image}`}
+                        alt={activeLaptop.titleEn}
+                        className="h-full w-full object-cover"
+                      />
+                    }
                   />
-                }
-              >
-                <LaptopDiagnosticScene
-                  modelVariant={activeLaptop.modelVariant}
-                  selectedPart={selectedPart}
-                  onSelectPart={setSelectedPart}
+                </Suspense>
+              ) : (
+                <img
+                  src={`${baseUrl}${activeLaptop.image}`}
+                  alt={activeLaptop.titleEn}
+                  className="h-[380px] w-full object-cover sm:h-[460px]"
                 />
-              </SceneContainer>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#0A0D14]/75 px-4 py-2 font-mono-tech text-[10px] text-[#94A3B8]">
                 <span>{isAr ? 'اسحب للدوران · انقر على النقاط للفحص' : 'Drag to orbit · Click hotspots to focus'}</span>
                 <bdi dir="ltr">Models: Blue Lantern / Vivien Deroche &amp; jackbaeten (CC-BY-4.0)</bdi>
@@ -248,11 +286,10 @@ export function ServicesPage() {
                   setSelectedPart(null);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className={`group overflow-hidden rounded-2xl border bg-[var(--bg-surface)] text-start transition hover:-translate-y-0.5 ${
-                  active
-                    ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/40'
-                    : 'border-[var(--hairline)] hover:border-[var(--hairline-strong)]'
-                }`}
+                className={`group overflow-hidden rounded-2xl border bg-[var(--bg-surface)] text-start transition hover:-translate-y-0.5 ${active
+                  ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/40'
+                  : 'border-[var(--hairline)] hover:border-[var(--hairline-strong)]'
+                  }`}
               >
                 <div className="aspect-[16/10] w-full overflow-hidden bg-[#0E1320]">
                   <img
@@ -433,25 +470,35 @@ export function ServicesPage() {
               </span>
             </label>
 
-            <div className="flex flex-wrap items-center gap-4">
-              <button
-                type="submit"
-                disabled={submitting || !form.consent || services.length === 0}
-                className="min-h-11 rounded-full bg-[var(--accent)] px-7 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)] disabled:opacity-50"
-              >
-                {submitting
-                  ? isAr ? 'جاري الإرسال...' : 'Submitting...'
-                  : isAr ? 'إرسال الطلب' : 'Submit Service Request'}
-              </button>
-              <p
-                role="status"
-                aria-live="polite"
-                className={`text-sm ${
-                  statusMsg?.kind === 'error' ? 'text-red-400' : 'text-[var(--accent-text)]'
-                }`}
-              >
-                {statusMsg?.text}
-              </p>
+            <div className="space-y-3">
+              {isStaticMode && (
+                <p className="rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)]/70 px-3 py-2 text-xs text-[var(--text-secondary)]">
+                  {isAr
+                    ? 'الاستضافة الحالية ثابتة (GitHub Pages): يفتح زر الإرسال طلب الصيانة في البريد الإلكتروني مباشرة.'
+                    : 'Static hosting mode (GitHub Pages): submitting opens a pre-filled email request directly — no backend required.'}
+                </p>
+              )}
+              <div className="flex flex-wrap items-center gap-4">
+                <button
+                  type="submit"
+                  disabled={submitting || !form.consent || services.length === 0}
+                  className="min-h-11 rounded-full bg-[var(--accent)] px-7 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)] disabled:opacity-50"
+                >
+                  {submitting
+                    ? isAr ? 'جاري الإرسال...' : 'Submitting...'
+                    : isStaticMode
+                      ? isAr ? 'إرسال الطلب عبر البريد' : 'Send Request via Email'
+                      : isAr ? 'إرسال الطلب' : 'Submit Service Request'}
+                </button>
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className={`text-sm ${statusMsg?.kind === 'error' ? 'text-red-400' : 'text-[var(--accent-text)]'
+                    }`}
+                >
+                  {statusMsg?.text}
+                </p>
+              </div>
             </div>
           </form>
         </BezelPanel>

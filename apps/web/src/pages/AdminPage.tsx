@@ -1,7 +1,8 @@
 import { PC_BUILD_CATEGORIES, RGB_PRESETS } from '@emadcoder/shared';
 import { Database, Download, Gamepad2, LogOut, RefreshCw, Shield, Sliders, Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { apiFetch } from '../lib/api.js';
+import { Link } from 'react-router-dom';
+import { apiFetch, hasLiveBackend } from '../lib/api.js';
 import { useAppStore } from '../store/useAppStore.js';
 
 type AdminTab = 'overview' | 'profile' | 'projects' | 'hardware' | 'gaming' | 'eco' | 'media' | 'inbox' | 'appearance' | 'preview' | 'system';
@@ -183,6 +184,7 @@ export function AdminPage() {
   };
 
   useEffect(() => {
+    if (!hasLiveBackend()) return;
     apiFetch<{ ok: boolean; user: { email: string; displayName: string; csrfToken: string } }>('/api/v1/admin/me')
       .then((res) => {
         setUser(res.user);
@@ -216,6 +218,40 @@ export function AdminPage() {
     }).catch(() => {});
     setUser(null);
   };
+
+  if (!hasLiveBackend()) {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-16">
+        <div className="surface-panel space-y-4 rounded-xl p-6">
+          <div className="flex items-center gap-2 text-[#F59E0B]">
+            <Shield className="h-5 w-5" />
+            <h1 className="font-display text-xl font-bold">
+              {isAr ? 'لوحة الإدارة تتطلب خادماً خلفياً' : 'Backend Required for Administration'}
+            </h1>
+          </div>
+          <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+            {isAr
+              ? 'هذا الإصدار مستضاف على GitHub Pages (استضافة ثابتة بدون خادم). لتشغيل لوحة الإدارة وقاعدة البيانات، اربط الواجهة بـ Cloudflare Workers API عبر المتغير VITE_API_BASE_URL.'
+              : 'This deployment is hosted statically on GitHub Pages with no backend API attached. Owner authentication, D1 database edits, and media uploads require the Cloudflare Workers API configured via VITE_API_BASE_URL.'}
+          </p>
+          <div className="flex flex-wrap gap-3 pt-2">
+            <Link
+              to="/"
+              className="rounded-lg bg-[#377DFF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#5390FF]"
+            >
+              {isAr ? 'العودة للرئيسية' : 'Back to Home'}
+            </Link>
+            <Link
+              to="/hardware"
+              className="rounded-lg border border-[var(--border-subtle)] px-4 py-2 text-xs font-semibold hover:border-[#377DFF]"
+            >
+              {isAr ? 'مُجمّع الكمبيوتر' : 'Open PC Builder'}
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!user) {
     return (

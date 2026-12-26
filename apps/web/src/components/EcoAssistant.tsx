@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiFetch } from '../lib/api.js';
+import { apiFetch, hasLiveBackend } from '../lib/api.js';
 import { audioEngine } from '../lib/audioEngine.js';
 import { executeValidatedEcoAction, runLocalVerifiedEcoQuery } from '../lib/ecoTools.js';
 import { useAppStore } from '../store/useAppStore.js';
@@ -143,8 +143,12 @@ export function EcoAssistant() {
     };
   }, [open, ecoState]);
 
-  // Fetch server-side assistant config when available (honest fallback otherwise)
+  // Fetch server-side assistant config only when a live backend exists
   useEffect(() => {
+    if (!hasLiveBackend()) {
+      setConfig(DEFAULT_CONFIG);
+      return;
+    }
     apiFetch<{ ok: boolean; config: AssistantConfig }>('/api/v1/assistant/config')
       .then((res) => {
         if (res.ok && res.config) {
@@ -711,7 +715,7 @@ export function EcoAssistant() {
           </div>
 
           {/* Honest Provider Status Bar */}
-          {!config.providerConfigured && (
+          {!config.providerConfigured && hasLiveBackend() && (
             <div className="border-b border-white/10 bg-[#111827]/90 px-3.5 py-2 text-[10px]">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[#FCD34D]">
@@ -735,6 +739,13 @@ export function EcoAssistant() {
                   ))}
                 </ul>
               )}
+            </div>
+          )}
+          {!hasLiveBackend() && (
+            <div className="border-b border-white/10 bg-[#111827]/90 px-3.5 py-1.5 text-[10px] text-[#94A3B8]">
+              {isAr
+                ? 'وضع الاستشارة المحلية الموثقة — فحص توافق القطع، مقارنات CPU/GPU، وتوصيات الميزانية بالجنيه المصري.'
+                : 'Verified Local Hardware & Portfolio Mode — compatibility checks, CPU/GPU comparisons & EGP estimates.'}
             </div>
           )}
 
@@ -832,6 +843,31 @@ export function EcoAssistant() {
               </div>
             )}
             <div ref={listEndRef} />
+          </div>
+
+          {/* Quick Hardware Prompt Chips */}
+          <div className="flex gap-1.5 overflow-x-auto border-t border-white/10 bg-[#080C14] px-3 py-2">
+            {(isAr
+              ? [
+                  'تجميعة ألعاب 65000 جنيه',
+                  'قارن RTX 4070 Super و RX 7800 XT',
+                  'ينفع أركب 7800X3D على B550؟',
+                ]
+              : [
+                  '50000 EGP programming PC',
+                  'Compare RTX 4070 Super vs RX 7800 XT',
+                  'Can I put Ryzen 7 7800X3D on B550?',
+                ]
+            ).map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => handleSend(chip)}
+                className="shrink-0 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] text-[#CBD5E1] transition hover:border-[#38BDF8] hover:text-white"
+              >
+                {chip}
+              </button>
+            ))}
           </div>
 
           {/* Input Bar */}

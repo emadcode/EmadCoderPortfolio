@@ -2,7 +2,7 @@ import { ArrowUpRight, Check, Copy, Mail, MessageSquare, Send } from 'lucide-rea
 import { useState } from 'react';
 import { BezelPanel } from '../components/BezelPanel.js';
 import { SplitHeading } from '../components/SplitHeading.js';
-import { apiFetch } from '../lib/api.js';
+import { apiFetch, hasLiveBackend } from '../lib/api.js';
 import { useAppStore } from '../store/useAppStore.js';
 
 const EMAIL = 'emad.abdelhalim.dev@gmail.com';
@@ -34,8 +34,36 @@ export function ContactPage() {
     }
   };
 
+  const isStaticMode = !hasLiveBackend();
+
+  const buildDirectBody = () =>
+    [
+      `Name: ${form.name}`,
+      `Email: ${form.email}`,
+      form.phone ? `Phone: ${form.phone}` : '',
+      `Topic: ${form.inquiryType}`,
+      '',
+      form.message,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setStatus(null);
+    if (isStaticMode) {
+      const subject = encodeURIComponent(form.subject || `Portfolio inquiry (${form.inquiryType})`);
+      const body = encodeURIComponent(buildDirectBody());
+      window.location.href = `mailto:${EMAIL}?subject=${subject}&body=${body}`;
+      setStatus({
+        kind: 'ok',
+        text: isAr
+          ? 'تم فتح تطبيق البريد برسالتك جاهزة للإرسال مباشرة إلى عماد.'
+          : 'Opened your email app with this message ready to send directly to Emad.',
+      });
+      return;
+    }
+
     setSubmitting(true);
     setStatus(null);
     try {
@@ -282,28 +310,52 @@ export function ContactPage() {
               </span>
             </label>
 
-            <div className="flex flex-wrap items-center gap-4">
-              <button
-                type="submit"
-                disabled={submitting || !form.consent}
-                className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--accent)] px-7 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)] disabled:opacity-50"
-              >
-                <span>
-                  {submitting
-                    ? isAr ? 'جاري الإرسال...' : 'Sending...'
-                    : isAr ? 'إرسال الرسالة' : 'Send Message'}
-                </span>
-                {!submitting && <Send className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />}
-              </button>
-              <p
-                role="status"
-                aria-live="polite"
-                className={`flex-1 text-sm ${
-                  status?.kind === 'error' ? 'text-red-400' : 'text-[var(--accent-text)]'
-                }`}
-              >
-                {status?.text}
-              </p>
+            <div className="space-y-3">
+              {isStaticMode && (
+                <p className="rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)]/70 px-3 py-2 text-xs text-[var(--text-secondary)]">
+                  {isAr
+                    ? 'الاستضافة الحالية ثابتة (GitHub Pages): سيتم إرسال رسالتك مباشرة عبر تطبيق البريد الإلكتروني أو WhatsApp.'
+                    : 'Static hosting mode (GitHub Pages): messages open directly in your email app or WhatsApp — no backend required.'}
+                </p>
+              )}
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="submit"
+                  disabled={submitting || !form.consent}
+                  className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--accent)] px-7 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)] disabled:opacity-50"
+                >
+                  <span>
+                    {submitting
+                      ? isAr ? 'جاري الإرسال...' : 'Sending...'
+                      : isStaticMode
+                        ? isAr ? 'إرسال عبر البريد' : 'Send via Email'
+                        : isAr ? 'إرسال الرسالة' : 'Send Message'}
+                  </span>
+                  {!submitting && <Send className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />}
+                </button>
+                {isStaticMode && (
+                  <a
+                    href={`https://wa.me/201028835231?text=${encodeURIComponent(
+                      `${form.subject ? `${form.subject}\n\n` : ''}${buildDirectBody()}`,
+                    )}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-12 items-center gap-2 rounded-full border border-[var(--hairline-strong)] px-5 text-sm font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+                  >
+                    <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                    <span>WhatsApp</span>
+                  </a>
+                )}
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className={`flex-1 text-sm ${
+                    status?.kind === 'error' ? 'text-red-400' : 'text-[var(--accent-text)]'
+                  }`}
+                >
+                  {status?.text}
+                </p>
+              </div>
             </div>
           </form>
         </BezelPanel>

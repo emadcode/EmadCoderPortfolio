@@ -2,7 +2,11 @@ import {
   EcoToolActionSchema,
   PC_BUILD_CATEGORIES,
   VERIFIED_ECO_KNOWLEDGE,
+  VERIFIED_PC_COMPONENTS,
+  compareHardwareQuery,
+  encodeBuildToQuery,
   recommendPCBuildForQuery,
+  suggestUpgradeQuery,
   type EcoToolAction,
 } from '@emadcoder/shared';
 import type { NavigateFunction } from 'react-router-dom';
@@ -103,7 +107,8 @@ export function executeValidatedEcoAction(
         titleAr: action.titleAr,
         selection: action.components,
       });
-      navigate('/hardware');
+      const qs = encodeBuildToQuery(action.components);
+      navigate(`/hardware${qs ? `?build=${qs}` : ''}`);
       return { ok: true };
     }
     case 'explain_hardware_compatibility': {
@@ -208,6 +213,38 @@ export function runLocalVerifiedEcoQuery(query: string, language: 'en' | 'ar'): 
       mode: 'local_verified_tools',
       actions: [{ type: 'reset_3d_camera', scene: 'hardware' }],
       reply: isAr ? 'يمكنني إعادة ضبط كاميرا معرض الهاردوير 3D.' : 'I can reset the 3D Hardware Showroom camera.',
+    };
+  }
+
+  // Verified CPU / GPU Specification Comparison
+  if (/(compare|versus|\bvs\.?\b|difference between|قارن|مقارنة|الفرق بين)/i.test(q)) {
+    const cmp = compareHardwareQuery(query, VERIFIED_PC_COMPONENTS);
+    if (cmp.found && cmp.partA && cmp.partB) {
+      const lines = cmp.rows
+        .map((r) => `• ${isAr ? r.labelAr : r.labelEn}: **${r.valueA}** vs **${r.valueB}**`)
+        .join('\n');
+      return {
+        mode: 'local_verified_tools',
+        reply: isAr
+          ? `مقارنة مواصفات مؤكدة: **${cmp.partA.name}** مقابل **${cmp.partB.name}**\n${lines}\n\n${cmp.noteAr}`
+          : `Verified Spec Comparison: **${cmp.partA.name}** vs **${cmp.partB.name}**\n${lines}\n\n${cmp.noteEn}`,
+        actions: [{ type: 'navigate_to', target: 'hardware', labelEn: 'Open PC Builder', labelAr: 'فتح مُجمّع PC' }],
+      };
+    }
+    return {
+      mode: 'local_verified_tools',
+      reply: isAr ? cmp.noteAr : cmp.noteEn,
+      actions: [{ type: 'navigate_to', target: 'hardware', labelEn: 'Browse PC Catalog', labelAr: 'تصفح القطع' }],
+    };
+  }
+
+  // Verified Compatibility & Upgrade Advisor
+  if (/(compatible|work with|fit on|can i put|upgrade|توافق|يركب على|ينفع أركب|ترقية|اطور|أطور)/i.test(q)) {
+    const upg = suggestUpgradeQuery(query, VERIFIED_PC_COMPONENTS);
+    return {
+      mode: 'local_verified_tools',
+      reply: isAr ? upg.noteAr : upg.noteEn,
+      actions: [{ type: 'navigate_to', target: 'hardware', labelEn: 'Verify in PC Builder', labelAr: 'فحص التوافق في المُجمّع' }],
     };
   }
 

@@ -8,7 +8,7 @@ import { Footer } from './components/Footer.js';
 import { Navbar } from './components/Navbar.js';
 import { RouteProgressBar } from './components/RouteProgressBar.js';
 import { TerminalModal } from './components/TerminalWidget.js';
-import { apiFetch } from './lib/api.js';
+import { apiFetch, hasLiveBackend } from './lib/api.js';
 import { audioEngine } from './lib/audioEngine.js';
 import { buildCanonicalUrl, DEFAULT_CANONICAL_ORIGIN, isIndexableLocation } from './lib/seo.js';
 import { useAppStore } from './store/useAppStore.js';
@@ -35,10 +35,12 @@ function RouteTracker() {
   useEffect(() => {
     window.scrollTo(0, 0);
     audioEngine.setSection(pathname);
-    apiFetch('/api/v1/analytics/event', {
-      method: 'POST',
-      body: JSON.stringify({ eventType: 'page_view', path: pathname }),
-    }).catch(() => {});
+    if (hasLiveBackend()) {
+      apiFetch('/api/v1/analytics/event', {
+        method: 'POST',
+        body: JSON.stringify({ eventType: 'page_view', path: pathname }),
+      }).catch(() => {});
+    }
   }, [pathname]);
   return null;
 }
