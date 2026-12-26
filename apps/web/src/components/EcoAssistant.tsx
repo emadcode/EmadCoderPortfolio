@@ -78,12 +78,12 @@ const VOICE_OPTIONS: Array<{ id: EcoVoiceProfile; labelEn: string; labelAr: stri
   { id: 'en-female', labelEn: 'English (Female)', labelAr: 'إنجليزي (أنثى)', lang: 'en-US', preferFemale: true },
 ];
 
-function renderFormattedText(text: string) {
+function renderFormattedText(text: string, isLight = false) {
   const parts = text.split(/(\*\*[^*]+\*\*)/g);
   return parts.map((part, i) => {
     if (part.startsWith('**') && part.endsWith('**')) {
       return (
-        <strong key={i} className="font-semibold text-white">
+        <strong key={i} className={`font-semibold ${isLight ? 'text-[var(--text-primary)]' : 'text-white'}`}>
           {part.slice(2, -2)}
         </strong>
       );
@@ -866,7 +866,7 @@ export function EcoAssistant({ defaultOpen = false }: { defaultOpen?: boolean } 
                     dir={/[\u0600-\u06FF]/.test(m.content) ? 'rtl' : 'ltr'}
                     className={`whitespace-pre-line ${/[\u0600-\u06FF]/.test(m.content) ? 'text-right' : 'text-left'}`}
                   >
-                    {renderFormattedText(m.content)}
+                    {renderFormattedText(m.content, m.role === 'assistant' && isLight)}
                   </p>
                   {m.providerLabel && (
                     <p
