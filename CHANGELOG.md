@@ -1,0 +1,13 @@
+# Changelog
+
+All notable changes are documented in this file following [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning](https://semver.org/).
+
+## [1.0.0-preview] — 2026-12-26 (Branch `redesign/v3-visual-overhaul`)
+
+### Added
+- **Egyptian Hardware Market (`050b63b`, `d946970`):** 10 verified laptop models with exact model numbers, manufacturer links, upgradeability/warranty notes, 7 Egyptian retailers (`Amazon.eg`, `2B`, `B.TECH`, `Sigma Computer`, `El Badr Group`, `Maximum Hardware`, `Compumarts`), multi-retailer lowest-price engine, exponential-backoff retries, KV-cached `GET /api/v1/market/laptops`.
+- **Interactive 3D PC & Laptop Showrooms (`72e7bea`, `1c24b4b`, `bcb1b30`):** Spinning RGB fans, braided PSU cables, 3.5" SATA HDD, Open/Close Glass, Explode/Assemble, RGB Studio, fullscreen, soft radial floor shadows, 3D laptop `Internals Cutaway` schematic, dynamic CC-BY-4.0 fidelity labels, clean icon thumbnails.
+- **OWASP Security Hardening (`3e42bf6`):** Strict CORS allowlist, CSP/CORP/HSTS/no-store headers, 64 KB/16 MB body limits, rate limiting across all public endpoints, per-account login lockout, `timingSafeEqual` CSRF, RBAC role allowlist, `escapeHtml` email escaping, magic-byte file upload checks, Egyptian retailer SSRF URL allowlist, security regression tests, and `docs/SECURITY_AND_HOSTING.md`.
+- **Performance, UX, SEO & PWA:** Lazy-loaded `EcoAssistant`, `TerminalModal`, and `CommandPalette`; 3-tier 3D quality (`Performance`/`Balanced`/`Ultra`); tab-hidden pause & `webglcontextlost` fallback; `Ctrl+K` / `Cmd+K` command palette; offline banner; custom 404 (keeping `/preview/*` → `/`); Recently Viewed laptops; dynamic route SEO + `hreflang` + `WebSite` JSON-LD; safe static-only PWA (`manifest.webmanifest`, `offline.html`, `sw.js`).
+- **Daylight Light Mode & Editorial Polish (`046a0de`, `473bfae`):** Porcelain `#f7f7f5` light palette, inline zero-theme-flash script, 3-way Dark/Light/System toggle, removed generic 44px AI gridlines & neon fog, minimal project lists (names & direct links only), Arabic RTL bidi safety & live EN↔AR `SplitHeading`.
+- **Docs & GitHub Automation:** Complete documentation suite, Mermaid architecture maps, hardened CI + CodeQL + Dependabot, GitHub profile redesign preview, and repository audit report.

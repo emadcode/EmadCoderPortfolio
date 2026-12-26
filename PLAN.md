@@ -1,0 +1,46 @@
+# Development Plan — EmadCoderPortfolio
+
+This document tracks **actual implementation status** strictly by verified evidence. Unfinished items are never marked completed.
+
+## Vision & Objectives
+Present Emad Abdelhalim Ahmed authentically as a hardware specialist and software developer — uniting a fast editorial portfolio, realistic interactive 3D PC & laptop tools tailored to the Egyptian market, honest no-fake-price transparency, optional ElevenLabs E.C.O voice assistance, and a hardened Cloudflare full-stack backend.
+
+## Target Audience
+- Clients in Egypt seeking PC builds, hardware diagnostics, laptop upgrades, websites, or Telegram bots.
+- Technical recruiters and engineering peers reviewing Emad's architecture and projects.
+- Emad (owner) managing catalog items, verified retailer snapshots, messages, and voice settings via `/admin`.
+
+## Status Matrix
+
+### Completed
+- **P0 — Core Identity & Design System:** Bilingual EN/AR RTL, Dark Carbon + dedicated Daylight Porcelain (`#f7f7f5`) Light Mode + System theme listener, zero theme-flash inline script, quiet architectural backdrop without gridline slop, single Hero personal photograph (`emad-github-avatar.jpg`).
+- **P0 — Simplified Project Presentation:** `/` `#ch-systems` and `/projects` display project names and direct links only (`Case Study`, `Live Demo`, `GitHub`); `/projects/:slug` retains full case studies.
+- **P0 — Gaming Artwork:** Official artwork loaded cleanly for *Marvel's Spider-Man 2*, *Pragmata*, *God of War*, and *Resident Evil*.
+- **P0 — 3D PC Configurator (`/hardware`):** PBR scene with licensed CC-BY-4.0 GLB assets + clearly labeled dimension approximations, spinning 120mm RGB fans, braided cables, 3.5" SATA HDD, camera presets, Open/Close Glass, Explode/Assemble, RGB Studio, fullscreen, soft radial shadow, 11-slot compatibility engine, 7 workloads, `AM5/DDR5` upgrade toggle, Save/Compare/Share/Export, clean icon thumbnails.
+- **P0 — Egyptian Hardware Market (`/services`):** 10 verified laptop models with exact model numbers, manufacturer links, upgradeability/warranty notes, 7 Egyptian retailers (`Amazon.eg`, `2B`, `B.TECH`, `Sigma`, `El Badr`, `Maximum`, `Compumarts`), multi-retailer lowest-price comparison engine, KV caching (300s), exponential-backoff retry, `Internals Cutaway` 3D schematic (no chassis clipping), service request pre-fill, Recently Viewed strip.
+- **P0 — OWASP API Security Hardening:** Strict CORS allowlist, CSP/CORP/HSTS headers, `Cache-Control: no-store` on `/admin/*` & `/assistant/*`, 64 KB/16 MB body limits, rate limits across public endpoints, per-account brute-force lockout, `timingSafeEqual` CSRF, RBAC role allowlist, `escapeHtml` email escaping, magic-byte file upload validation, Egyptian retailer SSRF URL allowlist, security regression tests.
+- **P1 — Performance, UX, SEO & Safe PWA:** Lazy-loaded `SceneContainer`, `EcoAssistant`, `TerminalModal`, `CommandPalette`; 3-tier 3D quality (`Performance`/`Balanced`/`Ultra`), tab-hidden pause & `webglcontextlost` fallback; `Ctrl+K` / `Cmd+K` palette; offline banner; custom 404 (preserving `/preview/*` → `/` redirect); live EN↔AR `SplitHeading`; dynamic route SEO metadata + `hreflang` + `WebSite`/`Person` JSON-LD; static-only `sw.js` + `offline.html` + `manifest.webmanifest`.
+- **P1 — CI/CD & Documentation:** Least-privilege GitHub Actions (`ci.yml`, `codeql.yml`, `deploy-preview.yml`), `dependabot.yml`, complete docs suite, GitHub profile redesign preview (`docs/github-profile/`), and repo improvement report (`docs/GITHUB_REPO_IMPROVEMENTS.md`).
+
+### In Progress
+- GitHub Pages preview verification of the final upgrade batch (`redesign/v3-visual-overhaul`).
+
+### Planned
+- **P1:** Upgrade `zod` to `4.6.7+` to clear `GHSA-mrhx-c7xc-m3w5` (breaking change migration & full regression suite).
+- **P1:** Expand unit/integration test coverage and add automated Playwright E2E checks in CI.
+- **P2:** Compress larger GLB assets (`spider-hero.glb` 13.5 MB, `laptop-pro.glb` 4.58 MB, `motherboard-strix.glb` 3.07 MB) via Meshopt/Draco + KTX2 textures when authoring pipeline is set up.
+- **P2:** Convert heavy raster imagery (e.g. `pragmata-hero.jpg` 1.59 MB) to responsive WebP/AVIF `<picture>` sets.
+- **P2:** Optional price-drop notification subscriptions (requires transactional email provider + double opt-in).
+
+### Blocked (External Prerequisites)
+- **Live Amazon Egypt Pricing Sync:** Awaits authorized PA-API credentials (`AMAZON_EG_ACCESS_KEY`, `AMAZON_EG_SECRET_KEY`, `AMAZON_EG_PARTNER_TAG`) or licensed feed adapter (`AMAZON_EG_PROVIDER`, `AMAZON_EG_API_KEY`). No scraping or CAPTCHA bypassing is performed.
+- **Live Local Egypt Store Feeds (2B, B.TECH, Sigma, El Badr, Maximum, Compumarts):** No public unauthenticated APIs available; relies on authorized feeds or Admin-verified snapshots.
+- **ElevenLabs Live Voice:** Remote Cloudflare Worker secret status cannot be inspected without `CLOUDFLARE_API_TOKEN`; previously pasted key in chat must be rotated and set via `npx wrangler secret put ELEVENLABS_API_KEY`.
+- **Hero Download CV Button:** Awaits owner-supplied CV PDF file.
+
+### Requires Owner Approval
+- Merging `redesign/v3-visual-overhaul` into `main` (currently untouched at `5200ea4`).
+- Publishing `docs/github-profile/README.md` and `banner.svg` to `emadcode/emadcode`.
+- Selecting a repository license (`MIT` vs proprietary/all-rights-reserved) for `LICENSE`.
+- Updating public repository descriptions/topics on GitHub and connecting custom domain `emadcoder.com`.
+- Enabling Cloudflare Access (Zero Trust MFA) in front of `/admin`.

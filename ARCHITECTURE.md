@@ -1,0 +1,169 @@
+# Architecture — EmadCoderPortfolio
+
+Documentation of the **actual implemented system**.
+
+## 1. Overall System Architecture
+
+```mermaid
+flowchart TB
+  Visitor["Visitor Browser (EN/AR, Dark/Light/System)"] --> Pages["Static Hosting (GitHub Pages Preview / Cloudflare Pages)"]
+  Visitor --> SW["Service Worker (Static Assets & Offline Only)"]
+  Pages --> SPA["React 19 + Vite 7 SPA"]
+  SPA -->|"Lazy import"| ThreeD["Three.js / R3F SceneContainer (3-Tier Quality)"]
+  SPA -->|"Lazy click"| ECO["E.C.O Assistant Widget"]
+  SPA -->|"REST / SSE"| Worker["Cloudflare Workers API (Hono)"]
+  Worker --> D1["Cloudflare D1 (SQLite)"]
+  Worker --> KV["Cloudflare KV (Cache & Rate Limits)"]
+  Worker --> R2["Cloudflare R2 (Optional Media Uploads)"]
+  Worker -->|"Server-side secret"| EL["ElevenLabs TTS / Agents API"]
+  Worker -->|"Scheduled Cron (0 */6 * * *)"| Sync["Retailer Price Sync Service"]
+  Sync --> Amz["Authorized Amazon.eg Feed (Optional)"]
+  Worker --> GH["Public GitHub API (Cached)"]
+```
+
+## 2. Frontend Component Hierarchy & Navigation
+
+```mermaid
+flowchart LR
+  App["AppShell"] --> Nav["Navbar (5 links + 3-way Theme + AR/EN + CLI)"]
+  App --> Net["NetworkStatusBanner"]
+  App --> Main["Suspense Routes"]
+  App --> Foot["Footer"]
+  App --> EcoTrig["AIAssistantWidget (Lightweight Trigger)"]
+  EcoTrig -.->|"On click"| Eco["EcoAssistant (Lazy)"]
+  App -.->|"Ctrl+K"| Cmd["CommandPalette (Lazy)"]
+  App -.->|"Ctrl+`"| Term["TerminalModal (Lazy)"]
+
+  Main --> Home["/ (Hero, Single Portrait, Minimal Projects, Gaming)"]
+  Main --> About["/about"]
+  Main --> Projects["/projects (Names & Links Only)"]
+  Main --> Detail["/projects/:slug"]
+  Main --> HW["/hardware (3D PC Configurator)"]
+  Main --> Svc["/services (Egypt Laptop Market & 3D Cutaway)"]
+  Main --> Game["/gaming"]
+  Main --> OS["/os"]
+  Main --> Contact["/contact"]
+  Main --> Admin["/admin (RBAC + CSRF Protected)"]
+  Main --> Prev["/preview/* -> Redirect /"]
+  Main --> NF["* -> NotFoundPage (404)"]
+```
+
+## 3. Database Relationships (D1 SQLite)
+
+```mermaid
+erDiagram
+  profile ||--o{ social_links : has
+  skill_categories ||--o{ skills : groups
+  projects ||--o{ project_media : contains
+  pc_components ||--o{ hardware_price_snapshots : tracks
+  admin_users ||--o{ admin_sessions : owns
+  admin_users ||--o{ audit_logs : generates
+
+  pc_components {
+    text id PK
+    text category
+    text name
+    text brand
+    text specs_json
+    text status
+  }
+  hardware_price_snapshots {
+    text id PK
+    text component_id FK
+    text retailer
+    real price_egp
+    text availability
+    text product_url
+    text fetched_at
+  }
+  admin_users {
+    text id PK
+    text email
+    text password_hash
+    text role
+    integer is_active
+  }
+  admin_sessions {
+    text id PK
+    text user_id FK
+    text token_hash
+    text csrf_token
+    text expires_at
+  }
+```
+
+## 4. API Request Lifecycle & Security Boundaries
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant W as Worker Middleware
+  participant R as Route Handler
+  participant DB as D1 / KV
+
+  C->>W: HTTP Request
+  W->>W: Assign requestId + check body size (64KB / 16MB upload)
+  W->>W: Strict CORS allowlist (no '*' with credentials)
+  W->>R: Dispatch (/api/v1/*)
+  R->>DB: Check KV rate limit (IP + account lockout on login)
+  R->>R: Validate payload with Zod / CSRF / RBAC / SSRF URL allowlist
+  R->>DB: Parameterized SQL queries
+  R-->>W: JSON / SSE response
+  W-->>C: Add CSP, HSTS, CORP, X-Frame-Options, nosniff, no-store (admin/assistant)
+```
+
+## 5. Multi-Retailer Sync & PC Compatibility Pipeline
+
+```mermaid
+flowchart LR
+  Cron["Cron (0 */6 * * *) / Admin Trigger"] --> Check{"Authorized API Secret?"}
+  Check -->|"No"| LogUn["Log 'unconfigured' (no scraping)"]
+  Check -->|"Yes"| Fetch["fetchWithRetry (exponential backoff)"]
+  Fetch --> Validate["validateRetailerUrl (HTTPS allowlist)"]
+  Validate --> Snap["Insert hardware_price_snapshots"]
+  Snap --> Enrich["getEnrichedHardwareCatalog (exact component_id)"]
+  Enrich --> Lowest["Compute lowestVerifiedPriceEgp & delta (>48h = stale)"]
+  Lowest --> Engine["validatePCCompatibility (11 slots)"]
+```
+
+## 6. 3D Asset Loading Pipeline
+
+```mermaid
+flowchart LR
+  Mount["Route Mount"] --> Check["isWebGLAvailable && !isWeakDevice && !classicMode"]
+  Check -->|"False"| Img["Static Reference Image Fallback"]
+  Check -->|"True"| Lazy["Lazy-load SceneContainer (892 kB chunk)"]
+  Lazy --> Tier["resolveQualityTier (Performance / Balanced / Ultra)"]
+  Tier --> Vis["Pause when tab hidden or offscreen"]
+  Vis --> Lost["webglcontextlost -> Static Image Fallback"]
+  Vis --> GLB["Load CC-BY-4.0 GLB + Soft Radial Floor Shadow"]
+```
+
+## 7. E.C.O Voice Assistant Pipeline
+
+```mermaid
+sequenceDiagram
+  participant U as Visitor
+  participant UI as EcoAssistant (Lazy)
+  participant API as Worker /api/v1/assistant/*
+  participant EL as ElevenLabs API
+
+  U->>UI: Click floating E.C.O button
+  U->>UI: Speak / type message (+ activePcSelection)
+  UI->>API: POST /assistant/stream (rate limited)
+  API-->>UI: SSE chunks + allowlisted actions
+  alt ElevenLabs Secret Configured
+    UI->>API: POST /assistant/speak
+    API->>EL: Stream TTS (optimize_streaming_latency=3)
+    EL-->>API: Audio stream
+    API-->>UI: Audio playback (Pause/Resume/Interrupt)
+  else Unconfigured / Static Preview
+    UI->>UI: Verified Local Tools + Browser Fallback TTS
+  end
+```
+
+## 8. Key Single Points of Failure & Mitigations
+- **Static GitHub Pages (no backend):** Public forms gracefully fall back to `mailto:`; E.C.O falls back to Verified Local Tools; `/admin` displays an honest static-host notice.
+- **External API outages (GitHub / ElevenLabs / Pricing):** Cached GitHub snapshots in D1/KV, exponential-backoff retries, graceful local fallback with explicit status labels.
+- **WebGL instability on low-end phones:** `webglcontextlost`, `WebGLErrorBoundary`, `isWeakDevice()`, and `Performance` quality tier keep every page usable without 3D.
+- **D1 Database:** Mitigated via scheduled `wrangler d1 export` backups documented in [DEPLOYMENT.md](DEPLOYMENT.md).
