@@ -62,11 +62,16 @@ describe('EmadCoder Portfolio API v1', () => {
       path.resolve(import.meta.dirname, '../migrations/0005_hardware_pricing_sync.sql'),
       'utf8',
     );
+    const migrationV6 = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../migrations/0006_about_cms.sql'),
+      'utf8',
+    );
     sqlite.exec(migrationSql);
     sqlite.exec(migrationV2);
     sqlite.exec(migrationV3);
     sqlite.exec(migrationV4);
     sqlite.exec(migrationV5);
+    sqlite.exec(migrationV6);
     env = {
       DB: createD1Adapter(sqlite),
       ENVIRONMENT: 'test',
@@ -637,5 +642,112 @@ describe('EmadCoder Portfolio API v1', () => {
     expect(videoJson.configured).toBe(false);
     expect(videoJson.videos).toHaveLength(0);
     expect(videoJson.curatedLinks.length).toBeGreaterThan(0);
+
+    // 8. About CMS Admin CRUD & live E.C.O knowledge sync
+    const adminProfileGet = await app.request('/api/v1/admin/profile', { headers: { Cookie: cookie } }, env);
+    expect(adminProfileGet.status).toBe(200);
+    const adminProfileJson = (await adminProfileGet.json()) as {
+      skills: Array<{ category_slug: string }>;
+      timeline: Array<{ slug: string }>;
+    };
+    expect(adminProfileJson.timeline.length).toBe(7);
+    expect(new Set(adminProfileJson.skills.map((s) => s.category_slug)).size).toBe(10);
+
+    const skillPost = await app.request(
+      '/api/v1/admin/skills',
+      {
+        method: 'POST',
+        headers: { Cookie: cookie, 'X-CSRF-Token': loginData.csrfToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          slug: 'playwright-e2e',
+          nameEn: 'Playwright',
+          nameAr: 'Playwright',
+          categorySlug: 'tools',
+          tier: 'learning',
+        }),
+      },
+      env,
+    );
+    expect(skillPost.status).toBe(201);
+
+    const skillDel = await app.request(
+      '/api/v1/admin/skills/playwright-e2e',
+      { method: 'DELETE', headers: { Cookie: cookie, 'X-CSRF-Token': loginData.csrfToken } },
+      env,
+    );
+    expect(skillDel.status).toBe(200);
+
+    const badSocial = await app.request(
+      '/api/v1/admin/social-links',
+      {
+        method: 'POST',
+        headers: { Cookie: cookie, 'X-CSRF-Token': loginData.csrfToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: 'soc-evil',
+          platform: 'Bad',
+          url: 'javascript:alert(1)',
+        }),
+      },
+      env,
+    );
+    expect(badSocial.status).toBe(400);
+
+    const eduPost = await app.request(
+      '/api/v1/admin/education',
+      {
+        method: 'POST',
+        headers: { Cookie: cookie, 'X-CSRF-Token': loginData.csrfToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: 'edu-is-bachelor',
+          institutionEn: 'Higher Education — Information Systems',
+          institutionAr: 'التعليم الجامعي — نظم المعلومات',
+          degreeEn: "Bachelor's Degree in Information Systems",
+          degreeAr: 'بكالوريوس في نظم المعلومات',
+          verificationStatus: 'completed',
+        }),
+      },
+      env,
+    );
+    expect(eduPost.status).toBe(201);
+
+    const tlPost = await app.request(
+      '/api/v1/admin/timeline',
+      {
+        method: 'POST',
+        headers: { Cookie: cookie, 'X-CSRF-Token': loginData.csrfToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          slug: 'computer-hardware',
+          stageLabel: 'Hardware',
+          titleEn: 'Computer Hardware Foundations',
+          titleAr: 'أساسيات هاردوير الكمبيوتر',
+          descriptionEn: 'Updated first-person description of desktop hardware foundations.',
+          descriptionAr: 'وصف محدث بضمير المتكلم عن أساسيات هاردوير الكمبيوتر.',
+          highlightsEn: ['Component roles and airflow'],
+          highlightsAr: ['وظائف القطع وتدفق الهواء'],
+          relatedTech: ['Computer Hardware'],
+          objectType: 'cpu',
+          displayOrder: 1,
+        }),
+      },
+      env,
+    );
+    expect(tlPost.status).toBe(201);
+
+    const ecoEdu = await app.request(
+      '/api/v1/assistant/chat',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: 'Tell me about Emad education and ALX', language: 'en' }),
+      },
+      env,
+    );
+    expect(ecoEdu.status).toBe(200);
+    const ecoEduJson = (await ecoEdu.json()) as {
+      reply: string;
+      actions: Array<{ type: string; section?: string }>;
+    };
+    expect(ecoEduJson.reply).toContain('Information Systems');
+    expect(ecoEduJson.actions.some((a) => a.type === 'focus_about_section' && a.section === 'education')).toBe(true);
   });
 });

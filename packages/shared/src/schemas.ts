@@ -128,8 +128,85 @@ export const ProfileUpdateSchema = z.object({
   hardwareYears: z.number().int().min(0).max(80),
   programmingYears: z.number().int().min(0).max(80),
   age: z.number().int().min(15).max(100),
+  birthDate: z
+    .string()
+    .trim()
+    .regex(/^(\d{4}-\d{2}-\d{2})?$/, 'Birth date must be YYYY-MM-DD or empty.')
+    .optional()
+    .default(''),
   avatarUrl: z.string().max(500).default(''),
-  cvUrl: z.string().max(500).default(''),
+  cvUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine(
+      (v) => !v || v.startsWith('https://') || v.startsWith('/') || v.startsWith('files/'),
+      'CV URL must be an https:// link or relative path.',
+    )
+    .default(''),
+});
+
+export const SkillCategorySchema = z.enum([
+  'hardware',
+  'operating_systems',
+  'languages',
+  'frontend',
+  'backend',
+  'databases',
+  'cloud',
+  'automation',
+  'ai',
+  'tools',
+]);
+
+export const SkillUpsertSchema = z.object({
+  slug: z.string().trim().min(2).max(80).regex(/^[a-z0-9-]+$/),
+  nameEn: z.string().trim().min(2).max(120),
+  nameAr: z.string().trim().min(2).max(120),
+  categorySlug: SkillCategorySchema,
+  tier: z.enum(['core', 'project', 'learning']).default('project'),
+  displayOrder: z.number().int().min(0).max(999).optional().default(50),
+});
+
+export const TimelineUpsertSchema = z.object({
+  slug: z.string().trim().min(2).max(80).regex(/^[a-z0-9-]+$/),
+  stageLabel: z.string().trim().min(2).max(40),
+  titleEn: z.string().trim().min(2).max(160),
+  titleAr: z.string().trim().min(2).max(160),
+  descriptionEn: z.string().trim().min(10).max(1500),
+  descriptionAr: z.string().trim().min(10).max(1500),
+  highlightsEn: z.array(z.string().trim().max(240)).max(6).optional().default([]),
+  highlightsAr: z.array(z.string().trim().max(240)).max(6).optional().default([]),
+  relatedTech: z.array(z.string().trim().max(60)).max(10).optional().default([]),
+  objectType: z.enum(['cpu', 'gpu', 'server', 'terminal', 'neural']).optional().default('cpu'),
+  displayOrder: z.number().int().min(0).max(999).optional().default(50),
+});
+
+export const EducationUpsertSchema = z.object({
+  id: z.string().trim().min(2).max(80).regex(/^[a-z0-9_-]+$/i),
+  institutionEn: z.string().trim().min(2).max(160),
+  institutionAr: z.string().trim().min(2).max(160),
+  degreeEn: z.string().trim().min(2).max(200),
+  degreeAr: z.string().trim().min(2).max(200),
+  verificationStatus: z
+    .enum(['completed', 'in_verification', 'confirmed', 'in_progress'])
+    .optional()
+    .default('confirmed'),
+  descriptionEn: z.string().trim().max(1500).optional().default(''),
+  descriptionAr: z.string().trim().max(1500).optional().default(''),
+  displayOrder: z.number().int().min(0).max(999).optional().default(50),
+});
+
+export const SocialLinkUpsertSchema = z.object({
+  id: z.string().trim().min(2).max(80).regex(/^[a-z0-9_-]+$/i),
+  platform: z.string().trim().min(1).max(60),
+  url: z
+    .string()
+    .trim()
+    .url()
+    .refine((u) => u.startsWith('https://'), 'Social URL must start with https://'),
+  handle: z.string().trim().max(120).optional().default(''),
+  displayOrder: z.number().int().min(0).max(999).optional().default(50),
 });
 
 export const AnalyticsEventSchema = z.object({

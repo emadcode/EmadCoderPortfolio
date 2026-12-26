@@ -314,6 +314,11 @@ export const EcoToolActionSchema = z.discriminatedUnion('type', [
     query: z.string().trim().min(2).max(120),
     language: z.enum(['en', 'ar', 'all']).optional(),
   }),
+  z.object({
+    type: z.literal('focus_about_section'),
+    section: z.enum(['story', 'journey', 'skills', 'education', 'social']),
+    stageSlug: z.string().regex(/^[a-z0-9-]+$/).max(80).optional(),
+  }),
 ]);
 export type EcoToolAction = z.infer<typeof EcoToolActionSchema>;
 
@@ -357,6 +362,20 @@ export const VERIFIED_ECO_KNOWLEDGE = [
       "Favorite games on PC and PlayStation: Marvel's Spider-Man 2, Pragmata, God of War, and the Resident Evil series.",
     contentAr:
       "الألعاب المفضلة على PC و PlayStation: Marvel's Spider-Man 2، Pragmata، God of War، وسلسلة Resident Evil.",
+  },
+  {
+    topic: 'skills',
+    contentEn:
+      'Verified technical skills span 10 domains: Hardware (custom PC builds, diagnostics, thermals), Operating Systems (Windows installs, drivers), Languages (JavaScript, TypeScript, Python, SQL), Frontend (React, HTML5/CSS3, Tailwind CSS, Three.js, GSAP), Backend (Node.js, Hono, REST APIs), Databases (SQLite, Cloudflare D1), Cloud (Cloudflare Workers, Pages, KV & R2), Automation (Telegram Bot API, workflows), AI (AI-assisted dev, Vibe Coding), and Tools (Git, GitHub, GitHub Actions, Vite).',
+    contentAr:
+      'المهارات المؤكدة تغطي 10 مجالات: الهاردوير، أنظمة التشغيل (Windows والتعريفات)، لغات البرمجة (JavaScript، TypeScript، Python، SQL)، تطوير الواجهات (React، HTML5/CSS3، Tailwind CSS، Three.js، GSAP)، تطوير الخلفية (Node.js، Hono، REST APIs)، قواعد البيانات (SQLite، Cloudflare D1)، السحابة (Cloudflare Workers، Pages، KV و R2)، الأتمتة (Telegram Bot API)، الذكاء الاصطناعي (Vibe Coding)، وأدوات التطوير (Git، GitHub، GitHub Actions، Vite).',
+  },
+  {
+    topic: 'education',
+    contentEn:
+      "Education: Bachelor's degree in Information Systems (completed). Additional learning: ALX (exact program name and certification status pending verification).",
+    contentAr:
+      'التعليم: بكالوريوس نظم المعلومات (مكتمل). تدريب إضافي: تجربة تعلم في ALX (اسم البرنامج وحالة الشهادة قيد التأكيد من المالك).',
   },
   {
     topic: 'contact',

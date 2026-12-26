@@ -8,8 +8,12 @@ import {
   EcoKnowledgeEntrySchema,
   EcoSettingsSchema,
   EcoVoiceStudioSchema,
+  EducationUpsertSchema,
   ProfileUpdateSchema,
   ProjectUpsertSchema,
+  SkillUpsertSchema,
+  SocialLinkUpsertSchema,
+  TimelineUpsertSchema,
 } from '@emadcoder/shared';
 import {
   getDailyUsage,
@@ -231,6 +235,92 @@ adminRoutes.get('/overview', requireAdmin, async (c) => {
   });
 });
 
+async function syncPublicKnowledgeToEco(db: D1Database) {
+  try {
+    const [profile, skillsRows, eduRows, timelineRows] = await Promise.all([
+      db.prepare('SELECT full_name_en, full_name_ar, headline_en, headline_ar, bio_en, bio_ar, hardware_years, programming_years, age FROM profile WHERE id = ?').bind('owner').first<Record<string, unknown>>(),
+      db.prepare("SELECT name_en, name_ar, category_slug FROM skills WHERE status = 'published' ORDER BY display_order ASC").all<Record<string, unknown>>(),
+      db.prepare("SELECT institution_en, institution_ar, degree_en, degree_ar, verification_status FROM education WHERE status = 'published' ORDER BY display_order ASC").all<Record<string, unknown>>(),
+      db.prepare("SELECT stage_label, title_en, title_ar FROM timeline_events WHERE status = 'published' ORDER BY display_order ASC").all<Record<string, unknown>>(),
+    ]);
+
+    if (profile) {
+      const idEn = `${profile.full_name_en} (EMAD CODER) — ${profile.headline_en}. ${profile.hardware_years} yrs hardware, ${profile.programming_years} yrs programming. ${profile.bio_en}`;
+      const idAr = `${profile.full_name_ar} (EMAD CODER) — ${profile.headline_ar}. ${profile.hardware_years} سنوات هاردوير، ${profile.programming_years} سنوات برمجة. ${profile.bio_ar}`;
+      await db
+        .prepare(
+          `INSERT INTO ai_knowledge_base (id, topic, language, content_en, content_ar, is_active)
+           VALUES ('kb-identity', 'identity', 'both', ?, ?, 1)
+           ON CONFLICT(id) DO UPDATE SET content_en = excluded.content_en, content_ar = excluded.content_ar, is_active = 1`,
+        )
+        .bind(idEn.slice(0, 3800), idAr.slice(0, 3800))
+        .run();
+    }
+
+    const skills = skillsRows.results ?? [];
+    if (skills.length > 0) {
+      const enList = skills.map((s) => `${s.name_en} (${s.category_slug})`).join(', ');
+      const arList = skills.map((s) => `${s.name_ar}`).join('، ');
+      await db
+        .prepare(
+          `INSERT INTO ai_knowledge_base (id, topic, language, content_en, content_ar, is_active)
+           VALUES ('kb-skills', 'skills', 'both', ?, ?, 1)
+           ON CONFLICT(id) DO UPDATE SET content_en = excluded.content_en, content_ar = excluded.content_ar, is_active = 1`,
+        )
+        .bind(`Verified skills: ${enList}`.slice(0, 3800), `المهارات المؤكدة: ${arList}`.slice(0, 3800))
+        .run();
+    }
+
+    const edu = eduRows.results ?? [];
+    if (edu.length > 0) {
+      const enEdu = edu.map((e) => `${e.degree_en} — ${e.institution_en} (${e.verification_status})`).join('; ');
+      const arEdu = edu.map((e) => `${e.degree_ar} — ${e.institution_ar} (${e.verification_status})`).join('؛ ');
+      await db
+        .prepare(
+          `INSERT INTO ai_knowledge_base (id, topic, language, content_en, content_ar, is_active)
+           VALUES ('kb-education', 'education', 'both', ?, ?, 1)
+           ON CONFLICT(id) DO UPDATE SET content_en = excluded.content_en, content_ar = excluded.content_ar, is_active = 1`,
+        )
+        .bind(`Education: ${enEdu}`.slice(0, 3800), `التعليم: ${arEdu}`.slice(0, 3800))
+        .run();
+    }
+
+    const tl = timelineRows.results ?? [];
+    if (tl.length > 0) {
+      const enTl = tl.map((t) => `${t.stage_label}: ${t.title_en}`).join(' → ');
+      const arTl = tl.map((t) => `${t.stage_label}: ${t.title_ar}`).join(' ← ');
+      await db
+        .prepare(
+          `INSERT INTO ai_knowledge_base (id, topic, language, content_en, content_ar, is_active)
+           VALUES ('kb-journey', 'journey', 'both', ?, ?, 1)
+           ON CONFLICT(id) DO UPDATE SET content_en = excluded.content_en, content_ar = excluded.content_ar, is_active = 1`,
+        )
+        .bind(`Career progression: ${enTl}`.slice(0, 3800), `المسار المهني: ${arTl}`.slice(0, 3800))
+        .run();
+    }
+  } catch {
+    // Non-fatal sync helper
+  }
+}
+
+adminRoutes.get('/profile', requireAdmin, async (c) => {
+  const [profile, socialLinks, skills, education, timeline] = await Promise.all([
+    c.env.DB.prepare('SELECT * FROM profile WHERE id = ?').bind('owner').first(),
+    c.env.DB.prepare('SELECT * FROM social_links ORDER BY display_order ASC').all(),
+    c.env.DB.prepare('SELECT * FROM skills ORDER BY category_slug ASC, display_order ASC').all(),
+    c.env.DB.prepare('SELECT * FROM education ORDER BY display_order ASC').all(),
+    c.env.DB.prepare('SELECT * FROM timeline_events ORDER BY display_order ASC').all(),
+  ]);
+  return c.json({
+    ok: true,
+    profile,
+    socialLinks: socialLinks.results ?? [],
+    skills: skills.results ?? [],
+    education: education.results ?? [],
+    timeline: timeline.results ?? [],
+  });
+});
+
 adminRoutes.put('/profile', requireAdmin, async (c) => {
   const body = await c.req.json().catch(() => null);
   const parsed = ProfileUpdateSchema.safeParse(body);
@@ -238,40 +328,79 @@ adminRoutes.put('/profile', requireAdmin, async (c) => {
     return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
   }
   const d = parsed.data;
-  await c.env.DB.prepare(
-    `UPDATE profile SET
-      brand_name = ?, full_name_en = ?, full_name_ar = ?,
-      tagline_primary_en = ?, tagline_primary_ar = ?,
-      tagline_secondary_en = ?, tagline_secondary_ar = ?,
-      headline_en = ?, headline_ar = ?,
-      bio_en = ?, bio_ar = ?,
-      location_en = ?, location_ar = ?,
-      email = ?, hardware_years = ?, programming_years = ?, age = ?,
-      avatar_url = ?, cv_url = ?, updated_at = datetime('now')
-     WHERE id = 'owner'`,
-  )
-    .bind(
-      d.brandName,
-      d.fullNameEn,
-      d.fullNameAr,
-      d.taglinePrimaryEn,
-      d.taglinePrimaryAr,
-      d.taglineSecondaryEn,
-      d.taglineSecondaryAr,
-      d.headlineEn,
-      d.headlineAr,
-      d.bioEn,
-      d.bioAr,
-      d.locationEn,
-      d.locationAr,
-      d.email,
-      d.hardwareYears,
-      d.programmingYears,
-      d.age,
-      d.avatarUrl,
-      d.cvUrl,
+  try {
+    await c.env.DB.prepare(
+      `UPDATE profile SET
+        brand_name = ?, full_name_en = ?, full_name_ar = ?,
+        tagline_primary_en = ?, tagline_primary_ar = ?,
+        tagline_secondary_en = ?, tagline_secondary_ar = ?,
+        headline_en = ?, headline_ar = ?,
+        bio_en = ?, bio_ar = ?,
+        location_en = ?, location_ar = ?,
+        email = ?, hardware_years = ?, programming_years = ?, age = ?,
+        birth_date = ?, avatar_url = ?, cv_url = ?, updated_at = datetime('now')
+       WHERE id = 'owner'`,
     )
-    .run();
+      .bind(
+        d.brandName,
+        d.fullNameEn,
+        d.fullNameAr,
+        d.taglinePrimaryEn,
+        d.taglinePrimaryAr,
+        d.taglineSecondaryEn,
+        d.taglineSecondaryAr,
+        d.headlineEn,
+        d.headlineAr,
+        d.bioEn,
+        d.bioAr,
+        d.locationEn,
+        d.locationAr,
+        d.email,
+        d.hardwareYears,
+        d.programmingYears,
+        d.age,
+        d.birthDate || '',
+        d.avatarUrl,
+        d.cvUrl,
+      )
+      .run();
+  } catch {
+    await c.env.DB.prepare(
+      `UPDATE profile SET
+        brand_name = ?, full_name_en = ?, full_name_ar = ?,
+        tagline_primary_en = ?, tagline_primary_ar = ?,
+        tagline_secondary_en = ?, tagline_secondary_ar = ?,
+        headline_en = ?, headline_ar = ?,
+        bio_en = ?, bio_ar = ?,
+        location_en = ?, location_ar = ?,
+        email = ?, hardware_years = ?, programming_years = ?, age = ?,
+        avatar_url = ?, cv_url = ?, updated_at = datetime('now')
+       WHERE id = 'owner'`,
+    )
+      .bind(
+        d.brandName,
+        d.fullNameEn,
+        d.fullNameAr,
+        d.taglinePrimaryEn,
+        d.taglinePrimaryAr,
+        d.taglineSecondaryEn,
+        d.taglineSecondaryAr,
+        d.headlineEn,
+        d.headlineAr,
+        d.bioEn,
+        d.bioAr,
+        d.locationEn,
+        d.locationAr,
+        d.email,
+        d.hardwareYears,
+        d.programmingYears,
+        d.age,
+        d.avatarUrl,
+        d.cvUrl,
+      )
+      .run();
+  }
+  await syncPublicKnowledgeToEco(c.env.DB);
   await logAudit(c.env.DB, c.get('adminUser')!.email, 'update_profile', 'profile', 'owner');
   return c.json({ ok: true });
 });
@@ -508,25 +637,179 @@ adminRoutes.post('/hardware/:id/price', requireAdmin, async (c) => {
 });
 
 adminRoutes.post('/skills', requireAdmin, async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as {
-    slug?: string;
-    nameEn?: string;
-    nameAr?: string;
-    categorySlug?: string;
-    tier?: 'core' | 'project' | 'learning';
-  };
-  if (!body.slug || !body.nameEn || !body.nameAr) {
-    return c.json({ ok: false, error: 'VALIDATION_ERROR' }, 400);
+  const body = await c.req.json().catch(() => null);
+  const parsed = SkillUpsertSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
   }
+  const s = parsed.data;
   await c.env.DB.prepare(
-    `INSERT INTO skills (id, slug, name_en, name_ar, category_slug, tier, status)
-     VALUES (?, ?, ?, ?, ?, ?, 'published')
-     ON CONFLICT(slug) DO UPDATE SET name_en = excluded.name_en, name_ar = excluded.name_ar, tier = excluded.tier`,
+    `INSERT INTO skills (id, slug, name_en, name_ar, category_slug, tier, display_order, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'published')
+     ON CONFLICT(slug) DO UPDATE SET
+       name_en = excluded.name_en,
+       name_ar = excluded.name_ar,
+       category_slug = excluded.category_slug,
+       tier = excluded.tier,
+       display_order = excluded.display_order,
+       updated_at = datetime('now')`,
   )
-    .bind(`sk-${body.slug}`, body.slug, body.nameEn, body.nameAr, body.categorySlug || 'core', body.tier || 'core')
+    .bind(`sk-${s.slug}`, s.slug, s.nameEn, s.nameAr, s.categorySlug, s.tier, s.displayOrder)
     .run();
-  await logAudit(c.env.DB, c.get('adminUser')!.email, 'upsert_skill', 'skill', body.slug);
+  await syncPublicKnowledgeToEco(c.env.DB);
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'upsert_skill', 'skill', s.slug);
   return c.json({ ok: true }, 201);
+});
+
+adminRoutes.delete('/skills/:slug', requireAdmin, async (c) => {
+  const slug = c.req.param('slug');
+  await c.env.DB.prepare('DELETE FROM skills WHERE slug = ?').bind(slug).run();
+  await syncPublicKnowledgeToEco(c.env.DB);
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'delete_skill', 'skill', slug);
+  return c.json({ ok: true });
+});
+
+adminRoutes.post('/timeline', requireAdmin, async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = TimelineUpsertSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
+  }
+  const t = parsed.data;
+  try {
+    await c.env.DB.prepare(
+      `INSERT INTO timeline_events (id, slug, stage_label, title_en, title_ar, description_en, description_ar, object_type, highlights_json, related_tech_json, display_order, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published')
+       ON CONFLICT(slug) DO UPDATE SET
+         stage_label = excluded.stage_label,
+         title_en = excluded.title_en,
+         title_ar = excluded.title_ar,
+         description_en = excluded.description_en,
+         description_ar = excluded.description_ar,
+         object_type = excluded.object_type,
+         highlights_json = excluded.highlights_json,
+         related_tech_json = excluded.related_tech_json,
+         display_order = excluded.display_order,
+         updated_at = datetime('now')`,
+    )
+      .bind(
+        `tl-${t.slug}`,
+        t.slug,
+        t.stageLabel,
+        t.titleEn,
+        t.titleAr,
+        t.descriptionEn,
+        t.descriptionAr,
+        t.objectType,
+        JSON.stringify({ en: t.highlightsEn, ar: t.highlightsAr }),
+        JSON.stringify(t.relatedTech),
+        t.displayOrder,
+      )
+      .run();
+  } catch {
+    await c.env.DB.prepare(
+      `INSERT INTO timeline_events (id, slug, stage_label, title_en, title_ar, description_en, description_ar, object_type, display_order, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'published')
+       ON CONFLICT(slug) DO UPDATE SET
+         stage_label = excluded.stage_label,
+         title_en = excluded.title_en,
+         title_ar = excluded.title_ar,
+         description_en = excluded.description_en,
+         description_ar = excluded.description_ar,
+         object_type = excluded.object_type,
+         display_order = excluded.display_order,
+         updated_at = datetime('now')`,
+    )
+      .bind(`tl-${t.slug}`, t.slug, t.stageLabel, t.titleEn, t.titleAr, t.descriptionEn, t.descriptionAr, t.objectType, t.displayOrder)
+      .run();
+  }
+  await syncPublicKnowledgeToEco(c.env.DB);
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'upsert_timeline', 'timeline', t.slug);
+  return c.json({ ok: true }, 201);
+});
+
+adminRoutes.delete('/timeline/:slug', requireAdmin, async (c) => {
+  const slug = c.req.param('slug');
+  await c.env.DB.prepare('DELETE FROM timeline_events WHERE slug = ?').bind(slug).run();
+  await syncPublicKnowledgeToEco(c.env.DB);
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'delete_timeline', 'timeline', slug);
+  return c.json({ ok: true });
+});
+
+adminRoutes.post('/education', requireAdmin, async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = EducationUpsertSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
+  }
+  const ed = parsed.data;
+  await c.env.DB.prepare(
+    `INSERT INTO education (id, institution_en, institution_ar, degree_en, degree_ar, verification_status, description_en, description_ar, display_order, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'published')
+     ON CONFLICT(id) DO UPDATE SET
+       institution_en = excluded.institution_en,
+       institution_ar = excluded.institution_ar,
+       degree_en = excluded.degree_en,
+       degree_ar = excluded.degree_ar,
+       verification_status = excluded.verification_status,
+       description_en = excluded.description_en,
+       description_ar = excluded.description_ar,
+       display_order = excluded.display_order,
+       updated_at = datetime('now')`,
+  )
+    .bind(
+      ed.id,
+      ed.institutionEn,
+      ed.institutionAr,
+      ed.degreeEn,
+      ed.degreeAr,
+      ed.verificationStatus,
+      ed.descriptionEn,
+      ed.descriptionAr,
+      ed.displayOrder,
+    )
+    .run();
+  await syncPublicKnowledgeToEco(c.env.DB);
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'upsert_education', 'education', ed.id);
+  return c.json({ ok: true, id: ed.id }, 201);
+});
+
+adminRoutes.delete('/education/:id', requireAdmin, async (c) => {
+  const id = c.req.param('id');
+  await c.env.DB.prepare('DELETE FROM education WHERE id = ?').bind(id).run();
+  await syncPublicKnowledgeToEco(c.env.DB);
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'delete_education', 'education', id);
+  return c.json({ ok: true });
+});
+
+adminRoutes.post('/social-links', requireAdmin, async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = SocialLinkUpsertSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
+  }
+  const s = parsed.data;
+  await c.env.DB.prepare(
+    `INSERT INTO social_links (id, platform, url, handle, display_order, status)
+     VALUES (?, ?, ?, ?, ?, 'published')
+     ON CONFLICT(id) DO UPDATE SET
+       platform = excluded.platform,
+       url = excluded.url,
+       handle = excluded.handle,
+       display_order = excluded.display_order,
+       updated_at = datetime('now')`,
+  )
+    .bind(s.id, s.platform, s.url, s.handle, s.displayOrder)
+    .run();
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'upsert_social', 'social_link', s.id);
+  return c.json({ ok: true, id: s.id }, 201);
+});
+
+adminRoutes.delete('/social-links/:id', requireAdmin, async (c) => {
+  const id = c.req.param('id');
+  await c.env.DB.prepare('DELETE FROM social_links WHERE id = ?').bind(id).run();
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'delete_social', 'social_link', id);
+  return c.json({ ok: true });
 });
 
 adminRoutes.post('/services', requireAdmin, async (c) => {

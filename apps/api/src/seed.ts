@@ -1,5 +1,6 @@
 import {
   DRAFT_PRIVATE_PROJECTS,
+  SKILL_CATEGORY_META,
   VERIFIED_EDUCATION,
   VERIFIED_GAMING_LIBRARY,
   VERIFIED_PC_COMPONENTS,
@@ -64,15 +65,8 @@ export async function ensureSeeded(db: D1Database, env?: EnvBindings): Promise<v
         .run();
     }
 
-    const categories = [
-      { slug: 'core', nameEn: 'Core Competencies', nameAr: 'المهارات الأساسية' },
-      { slug: 'hardware', nameEn: 'Hardware & Systems', nameAr: 'الهاردوير والأنظمة' },
-      { slug: 'software', nameEn: 'Software & Web', nameAr: 'البرمجة وتطوير الويب' },
-      { slug: 'cloud', nameEn: 'Cloud & Infrastructure', nameAr: 'السحابة والبنية التحتية' },
-      { slug: 'tools', nameEn: 'Developer Tools', nameAr: 'أدوات التطوير' },
-    ];
-    for (let i = 0; i < categories.length; i++) {
-      const cat = categories[i];
+    for (let i = 0; i < SKILL_CATEGORY_META.length; i++) {
+      const cat = SKILL_CATEGORY_META[i];
       await db
         .prepare(
           'INSERT OR IGNORE INTO skill_categories (id, slug, name_en, name_ar, display_order) VALUES (?, ?, ?, ?, ?)',
@@ -199,22 +193,43 @@ export async function ensureSeeded(db: D1Database, env?: EnvBindings): Promise<v
 
     for (let i = 0; i < VERIFIED_TIMELINE.length; i++) {
       const tl = VERIFIED_TIMELINE[i];
-      await db
-        .prepare(
-          'INSERT OR IGNORE INTO timeline_events (id, slug, stage_label, title_en, title_ar, description_en, description_ar, object_type, display_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        )
-        .bind(
-          `tl-${tl.slug}`,
-          tl.slug,
-          tl.stageLabel,
-          tl.titleEn,
-          tl.titleAr,
-          tl.descriptionEn,
-          tl.descriptionAr,
-          tl.objectType,
-          i + 1,
-        )
-        .run();
+      try {
+        await db
+          .prepare(
+            'INSERT OR IGNORE INTO timeline_events (id, slug, stage_label, title_en, title_ar, description_en, description_ar, object_type, highlights_json, related_tech_json, display_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          )
+          .bind(
+            `tl-${tl.slug}`,
+            tl.slug,
+            tl.stageLabel,
+            tl.titleEn,
+            tl.titleAr,
+            tl.descriptionEn,
+            tl.descriptionAr,
+            tl.objectType,
+            JSON.stringify({ en: tl.highlightsEn, ar: tl.highlightsAr }),
+            JSON.stringify(tl.relatedTech),
+            i + 1,
+          )
+          .run();
+      } catch {
+        await db
+          .prepare(
+            'INSERT OR IGNORE INTO timeline_events (id, slug, stage_label, title_en, title_ar, description_en, description_ar, object_type, display_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          )
+          .bind(
+            `tl-${tl.slug}`,
+            tl.slug,
+            tl.stageLabel,
+            tl.titleEn,
+            tl.titleAr,
+            tl.descriptionEn,
+            tl.descriptionAr,
+            tl.objectType,
+            i + 1,
+          )
+          .run();
+      }
     }
 
     for (let i = 0; i < VERIFIED_GAMING_LIBRARY.length; i++) {

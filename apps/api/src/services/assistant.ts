@@ -148,6 +148,53 @@ function buildDeterministicToolsAndReply(
     };
   }
 
+  if (/(education|degree|university|college|b\.?sc|alx|تعليم|جامعة|بكالوريوس|شهادة|دراسة)/i.test(q)) {
+    const kb = findTopic('education');
+    return {
+      reply:
+        (isAr ? kb?.content_ar : kb?.content_en) ||
+        (isAr
+          ? 'حاصل على بكالوريوس نظم المعلومات (مكتمل)، وتجربة تعليمية عبر ALX (تفاصيل البرنامج وحالة الشهادة قيد التأكيد).'
+          : "Emad holds a Bachelor's degree in Information Systems (completed) and studied with ALX (exact program and certification status pending verification)."),
+      actions: [{ type: 'focus_about_section', section: 'education' }],
+    };
+  }
+
+  if (/(skills?|stack|tech|technologies|languages|مهارات|تقنيات|لغات|أدوات|ادوات)/i.test(q)) {
+    const kb = findTopic('skills');
+    return {
+      reply:
+        (isAr ? kb?.content_ar : kb?.content_en) ||
+        (isAr
+          ? 'المهارات المؤكدة تغطي 10 مجالات: الهاردوير، أنظمة التشغيل، لغات البرمجة، الواجهات، الخلفية، قواعد البيانات، السحابة، الأتمتة، الذكاء الاصطناعي، وأدوات التطوير.'
+          : 'Verified skills span 10 domains: Hardware, Operating Systems, Languages, Frontend, Backend, Databases, Cloud, Automation, AI, and Development Tools.'),
+      actions: [{ type: 'focus_about_section', section: 'skills' }],
+    };
+  }
+
+  if (/(journey|timeline|background|story|about|bio|who is|خبرة|قصة|خلفية|عن عماد|مين عماد|رحلة|مسار)/i.test(q)) {
+    const kb = findTopic('identity');
+    const stageSlug = /(hardware|pc build|هاردوير|تجميع)/i.test(q)
+      ? 'pc-building-diagnostics'
+      : /(programming|code|web|برمجة|ويب)/i.test(q)
+        ? 'programming-web'
+        : undefined;
+    return {
+      reply:
+        (isAr ? kb?.content_ar : kb?.content_en) ||
+        (isAr
+          ? 'عماد عبد الحليم أحمد: 10 سنوات خبرة عملية في الهاردوير وتجميع الأجهزة و3 سنوات في البرمجة وتطوير الويب وبوتات تيليجرام والتطوير بالذكاء الاصطناعي.'
+          : 'Emad Abdelhalim Ahmed: 10 years of practical hardware and PC building experience, 3 years of programming, web development, Telegram bots, and AI-assisted development.'),
+      actions: [
+        {
+          type: 'focus_about_section',
+          section: stageSlug ? 'journey' : 'story',
+          ...(stageSlug ? { stageSlug } : {}),
+        },
+      ],
+    };
+  }
+
   if (/(service|repair|windows|laptop|صيانة|لابتوب|ويندوز|خدم)/i.test(q)) {
     const kb = findTopic('services');
     return {
