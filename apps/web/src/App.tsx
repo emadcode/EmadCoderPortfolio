@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AIAssistantWidget } from './components/AIAssistantWidget.js';
 import { AtmosphericCanvas } from './components/AtmosphericCanvas.js';
 import { CustomCursor } from './components/CustomCursor.js';
@@ -136,6 +136,7 @@ function AppShell() {
             <Route path="/os" element={<EmadOSPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/admin" element={<AdminPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
       </main>
