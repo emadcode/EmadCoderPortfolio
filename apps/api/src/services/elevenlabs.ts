@@ -283,7 +283,7 @@ export async function streamElevenLabsTTS(
         ok: false,
         error: 'ELEVENLABS_NOT_CONFIGURED',
         message:
-          'ElevenLabs voice is not configured yet. Set ELEVENLABS_API_KEY via `npx wrangler secret put ELEVENLABS_API_KEY` on Cloudflare Workers.',
+          'ElevenLabs voice is not configured yet. Rotate any previously exposed key and store the replacement solely via `npx wrangler secret put ELEVENLABS_API_KEY` on Cloudflare Workers.',
       },
       { status: 503 },
     );
@@ -332,7 +332,7 @@ export async function streamElevenLabsTTS(
   try {
     const started = Date.now();
     const res = await fetch(
-      `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}/stream`,
+      `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}/stream?optimize_streaming_latency=3&output_format=mp3_44100_128`,
       {
         method: 'POST',
         headers: {

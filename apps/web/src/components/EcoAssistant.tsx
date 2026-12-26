@@ -7,6 +7,8 @@ import {
   Mic,
   MicOff,
   Minimize2,
+  Pause,
+  Play,
   RotateCcw,
   Send,
   Square,
@@ -92,13 +94,26 @@ function renderFormattedText(text: string) {
 
 export function EcoAssistant() {
   const navigate = useNavigate();
-  const { language, voiceVolume, audioMuted, setEcoVisualState, setPortraitColorPreset, setPortraitDefaultMode } =
-    useAppStore();
+  const {
+    language,
+    voiceVolume,
+    audioMuted,
+    activePcSelection,
+    setEcoVisualState,
+    setPortraitColorPreset,
+    setPortraitDefaultMode,
+  } = useAppStore();
   const isAr = language === 'ar';
 
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [showSetup, setShowSetup] = useState(false);
+  const [continuousVoice, setContinuousVoice] = useState(false);
+  const [audioPaused, setAudioPaused] = useState(false);
+  const continuousVoiceRef = useRef(false);
+  useEffect(() => {
+    continuousVoiceRef.current = continuousVoice;
+  }, [continuousVoice]);
   const [config, setConfig] = useState<AssistantConfig>(DEFAULT_CONFIG);
   const [ecoState, setEcoState] = useState<EcoVisualState>('standby');
   const [audioLevel, setAudioLevel] = useState(0);
@@ -321,10 +336,19 @@ export function EcoAssistant() {
         outRafRef.current = requestAnimationFrame(pump);
       }
 
-      audio.onplay = () => setEcoState('speaking');
+      audio.onplay = () => {
+        setAudioPaused(false);
+        setEcoState('speaking');
+      };
       audio.onended = () => {
         stopSpeech();
+        setAudioPaused(false);
         setEcoState('standby');
+        if (continuousVoiceRef.current && open) {
+          window.setTimeout(() => {
+            toggleMic();
+          }, 260);
+        }
       };
       audio.onerror = () => {
         stopSpeech();
@@ -436,6 +460,7 @@ export function EcoAssistant() {
         body: JSON.stringify({
           message: trimmed,
           language: detectedLang,
+          activeBuild: Object.keys(activePcSelection).length > 0 ? activePcSelection : undefined,
           history: messages.slice(-6).map((m) => ({ role: m.role, content: m.content })),
         }),
       });
@@ -780,6 +805,38 @@ export function EcoAssistant() {
                     {isAr ? 'صوت المتصفح الاحتياطي' : 'Browser fallback TTS'}
                   </span>
                 )}
+                <button
+                  type="button"
+                  aria-pressed={continuousVoice}
+                  onClick={() => setContinuousVoice((v) => !v)}
+                  className={`rounded-full border px-2 py-0.5 font-mono-tech text-[9px] transition ${
+                    continuousVoice
+                      ? 'border-[#22D3EE] bg-[#22D3EE]/15 text-[#22D3EE]'
+                      : 'border-white/15 text-[#94A3B8] hover:text-white'
+                  }`}
+                >
+                  {isAr ? 'محادثة متصلة' : 'Continuous'}
+                </button>
+                {ecoState === 'speaking' && activeAudioRef.current && (
+                  <button
+                    type="button"
+                    aria-label={audioPaused ? 'Resume voice' : 'Pause voice'}
+                    onClick={() => {
+                      const audio = activeAudioRef.current;
+                      if (!audio) return;
+                      if (audio.paused) {
+                        audio.play().catch(() => {});
+                        setAudioPaused(false);
+                      } else {
+                        audio.pause();
+                        setAudioPaused(true);
+                      }
+                    }}
+                    className="rounded-full border border-white/15 p-1 text-[#CBD5E1] hover:border-[#38BDF8]"
+                  >
+                    {audioPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -849,13 +906,15 @@ export function EcoAssistant() {
           <div className="flex gap-1.5 overflow-x-auto border-t border-white/10 bg-[#080C14] px-3 py-2">
             {(isAr
               ? [
-                  'تجميعة ألعاب 65000 جنيه',
+                  'راجع تجميعتي الحالية',
                   'قارن RTX 4070 Super و RX 7800 XT',
+                  'تجميعة ألعاب 65000 جنيه',
                   'ينفع أركب 7800X3D على B550؟',
                 ]
               : [
-                  '50000 EGP programming PC',
+                  'Review my current PC build',
                   'Compare RTX 4070 Super vs RX 7800 XT',
+                  '50000 EGP programming PC',
                   'Can I put Ryzen 7 7800X3D on B550?',
                 ]
             ).map((chip) => (

@@ -1,6 +1,8 @@
 import {
   EcoToolActionSchema,
+  VERIFIED_PC_COMPONENTS,
   recommendPCBuildForQuery,
+  validatePCCompatibility,
   type AIChatRequestInput,
   type EcoToolAction,
   type EcoVoiceProfile,
@@ -216,6 +218,29 @@ export async function generateAssistantReply(
     .map((k) => `[${k.topic}]\nEN: ${k.content_en}\nAR: ${k.content_ar}`)
     .join('\n\n');
 
+  const byId = new Map(VERIFIED_PC_COMPONENTS.map((c) => [c.id, c]));
+  let activeBuildSummary = '';
+  if (input.activeBuild && Object.keys(input.activeBuild).length > 0) {
+    const selected = {
+      cpu: input.activeBuild.cpu ? byId.get(input.activeBuild.cpu) : undefined,
+      motherboard: input.activeBuild.motherboard ? byId.get(input.activeBuild.motherboard) : undefined,
+      gpu: input.activeBuild.gpu ? byId.get(input.activeBuild.gpu) : undefined,
+      ram: input.activeBuild.ram ? byId.get(input.activeBuild.ram) : undefined,
+      storage: input.activeBuild.storage ? byId.get(input.activeBuild.storage) : undefined,
+      hdd: input.activeBuild.hdd ? byId.get(input.activeBuild.hdd) : undefined,
+      psu: input.activeBuild.psu ? byId.get(input.activeBuild.psu) : undefined,
+      case: input.activeBuild.case ? byId.get(input.activeBuild.case) : undefined,
+      cooling: input.activeBuild.cooling ? byId.get(input.activeBuild.cooling) : undefined,
+      fans: input.activeBuild.fans ? byId.get(input.activeBuild.fans) : undefined,
+    };
+    const compat = validatePCCompatibility(selected);
+    const chosenNames = Object.values(selected)
+      .filter(Boolean)
+      .map((p) => `${p!.category.toUpperCase()}: ${p!.name}`)
+      .join(', ');
+    activeBuildSummary = `\n\nVisitor's Active PC Build: ${chosenNames}\nCompatibility Status: ${compat.verificationStatus} | Est. Load: ~${compat.estimatedTdpWatts}W | Rec. PSU: ${compat.recommendedPsuWatts}W | Errors: ${compat.issues.filter((i) => i.severity === 'error').map((i) => i.messageEn).join('; ') || 'None'}`;
+  }
+
   const systemInstruction = `You are E.C.O (Emad Cognitive Operator), the official AI assistant for Emad Coder (Emad Abdelhalim Ahmed).
 Rules:
 1. Only use verified facts from the Knowledge Base. Never fabricate qualifications, live Egyptian market prices, FPS benchmarks, or private project details.
@@ -224,7 +249,7 @@ Rules:
 4. Reply calmly and concisely in ${isAr ? 'natural Arabic (Egyptian Arabic friendly)' : 'clear concise English'}.
 
 Knowledge Base:
-${contextText}`;
+${contextText}${activeBuildSummary}`;
 
   const localResult = buildDeterministicToolsAndReply(input.message, isAr, kbItems);
 

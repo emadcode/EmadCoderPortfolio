@@ -7,6 +7,7 @@ import {
   encodeBuildToQuery,
   recommendPCBuildForQuery,
   suggestUpgradeQuery,
+  validatePCCompatibility,
   type EcoToolAction,
 } from '@emadcoder/shared';
 import type { NavigateFunction } from 'react-router-dom';
@@ -213,6 +214,52 @@ export function runLocalVerifiedEcoQuery(query: string, language: 'en' | 'ar'): 
       mode: 'local_verified_tools',
       actions: [{ type: 'reset_3d_camera', scene: 'hardware' }],
       reply: isAr ? 'يمكنني إعادة ضبط كاميرا معرض الهاردوير 3D.' : 'I can reset the 3D Hardware Showroom camera.',
+    };
+  }
+
+  // Active PC Build Review (reads the visitor's live Hardware Configurator selection)
+  if (/(my build|current pc|selected build|review.*build|تجميعتي|الجهاز اللي مختار|راجع تجميعتي|التجميعة الحالية)/i.test(q)) {
+    const activeSel = useAppStore.getState().activePcSelection;
+    if (!activeSel || Object.keys(activeSel).length === 0) {
+      return {
+        mode: 'local_verified_tools',
+        reply: isAr
+          ? 'لم تقم بتحديد تجميعة في مُجمّع الكمبيوتر بعد. افتح قسم الهاردوير واختر قطعك وسأراجع توافقها واستهلاك الطاقة فوراً.'
+          : 'No active build is loaded yet. Open the 3D PC Configurator to pick components and I will inspect compatibility and power requirements.',
+        actions: [{ type: 'navigate_to', target: 'hardware', labelEn: 'Open 3D PC Configurator', labelAr: 'فتح مُجمّع 3D' }],
+      };
+    }
+    const byId = new Map(VERIFIED_PC_COMPONENTS.map((c) => [c.id, c]));
+    const selected = {
+      cpu: activeSel.cpu ? byId.get(activeSel.cpu) : undefined,
+      motherboard: activeSel.motherboard ? byId.get(activeSel.motherboard) : undefined,
+      gpu: activeSel.gpu ? byId.get(activeSel.gpu) : undefined,
+      ram: activeSel.ram ? byId.get(activeSel.ram) : undefined,
+      storage: activeSel.storage ? byId.get(activeSel.storage) : undefined,
+      hdd: activeSel.hdd ? byId.get(activeSel.hdd) : undefined,
+      psu: activeSel.psu ? byId.get(activeSel.psu) : undefined,
+      case: activeSel.case ? byId.get(activeSel.case) : undefined,
+      cooling: activeSel.cooling ? byId.get(activeSel.cooling) : undefined,
+      fans: activeSel.fans ? byId.get(activeSel.fans) : undefined,
+    };
+    const compat = validatePCCompatibility(selected);
+    const keyList = Object.values(selected)
+      .filter((p): p is NonNullable<typeof p> => Boolean(p) && !p!.specs.isNoneOption)
+      .slice(0, 6)
+      .map((p) => `• ${p.category.toUpperCase()}: ${p.name}`)
+      .join('\n');
+    const issuesText =
+      compat.issues.length > 0
+        ? compat.issues.map((i) => `⚠ ${isAr ? i.messageAr : i.messageEn}`).join('\n')
+        : isAr
+          ? '✓ لا توجد تعارضات توافق مكتشفة.'
+          : '✓ Zero compatibility conflicts detected.';
+    return {
+      mode: 'local_verified_tools',
+      reply: isAr
+        ? `مراجعة تجميعتك الحالية (${compat.verificationStatus}):\n${keyList}\n\nالطاقة المقدّرة: ~${compat.estimatedTdpWatts}W | مزود الطاقة الموصى به: ${compat.recommendedPsuWatts}W\n${issuesText}\n\n${compat.pricingAvailable ? `الإجمالي المتاح: ${compat.estimatedTotalEgp.toLocaleString()} ج.م` : 'أسعار Amazon.eg المباشرة غير متاحة حالياً — لم يتم اختلاق أي سعر.'}`
+        : `Active Build Review (${compat.verificationStatus}):\n${keyList}\n\nEstimated Load: ~${compat.estimatedTdpWatts}W | Recommended PSU: ${compat.recommendedPsuWatts}W\n${issuesText}\n\n${compat.pricingAvailable ? `Total available price: ${compat.estimatedTotalEgp.toLocaleString()} EGP` : 'Live Amazon.eg pricing is currently unavailable — no fabricated prices shown.'}`,
+      actions: [{ type: 'navigate_to', target: 'hardware', labelEn: 'Edit in PC Builder', labelAr: 'تعديل في المُجمّع' }],
     };
   }
 

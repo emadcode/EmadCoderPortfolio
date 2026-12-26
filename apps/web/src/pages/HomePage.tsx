@@ -7,7 +7,6 @@ import {
   Copy,
   Cpu,
   Monitor,
-  ShieldCheck,
   Wrench,
 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -15,10 +14,8 @@ import { Link } from 'react-router-dom';
 import { BezelPanel } from '../components/BezelPanel.js';
 import { GamingShowcase, type ShowcaseGame } from '../components/GamingShowcase.js';
 import { GitHubSignals } from '../components/GitHubSignals.js';
-import { LaRoseLibraryVisual } from '../components/LaRoseLibraryVisual.js';
 import { Magnetic } from '../components/MagneticButton.js';
 import { ScrollHud } from '../components/ScrollHud.js';
-import { SmartCashArchitectureVisual } from '../components/SmartCashArchitectureVisual.js';
 import { SplitHeading } from '../components/SplitHeading.js';
 import { SystemArchitectureSchematic } from '../components/SystemArchitectureSchematic.js';
 import { TerminalPane } from '../components/TerminalWidget.js';
@@ -150,9 +147,6 @@ export function HomePage() {
 
   const profile = profileData?.profile;
   const projects = projectsData?.projects ?? [];
-  const featuredTicketSlugs = new Set(['smartservicesbot', 'smart-cash-gateway', 'larose-js']);
-  const primaryTickets = projects.filter((p) => featuredTicketSlugs.has(String(p.slug)));
-  const secondaryTickets = projects.filter((p) => !featuredTicketSlugs.has(String(p.slug)));
   const lab = LAB_TABS.find((x) => x.id === activeLabTab) ?? LAB_TABS[0];
 
   const showcaseGames: ShowcaseGame[] = (
@@ -679,66 +673,45 @@ export function HomePage() {
       </section>
 
       {/* ============================================================
-          SELECTED SYSTEMS — Repair Tickets (Symptom / Fix / Result)
+          SELECTED SYSTEMS — Names & Direct Links Only
          ============================================================ */}
       <section id="ch-systems" className="relative mx-auto max-w-7xl border-t border-[var(--hairline)] px-4 py-24 sm:px-6">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
-          <div className="space-y-2">
-            <SplitHeading
-              as="h2"
-              className="font-display text-3xl font-bold tracking-[-0.03em] sm:text-5xl"
-            >
-              {isAr ? 'تذاكر المشاريع والأنظمة' : 'Project Repair Tickets'}
-            </SplitHeading>
-            <p className="max-w-2xl text-sm text-[var(--text-secondary)]">
-              {isAr
-                ? 'كل مشروع موثّق بنموذج صيانة عملي: المشكلة، الحل، والنتيجة الفعلية من بيانات المشروع.'
-                : 'Each project documented like a workshop repair ticket: symptom, fix, and verified result.'}
-            </p>
-          </div>
+          <SplitHeading
+            as="h2"
+            className="font-display text-3xl font-bold tracking-[-0.03em] sm:text-5xl"
+          >
+            {isAr ? 'المشاريع' : 'Selected Projects'}
+          </SplitHeading>
           <Link
             to="/projects"
             className="inline-flex min-h-10 items-center gap-1.5 font-mono-tech text-xs font-semibold text-[var(--accent-text)] hover:underline"
           >
-            <span>{isAr ? 'كل المشاريع' : 'All case studies'}</span>
+            <span>{isAr ? 'كل المشاريع' : 'All projects'}</span>
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
 
-        {/* Featured Repair Tickets */}
-        <div className="space-y-8">
-          {primaryTickets.map((proj, idx) => {
+        <ul className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+          {projects.map((proj) => {
             const slug = String(proj.slug);
             const isPrivate = proj.visibility === 'private_showcase';
             const isFixed = Boolean(fixedTickets[slug]);
-            const techs = Array.isArray(proj.technologies) ? proj.technologies : [];
             return (
-              <article
+              <li
                 key={slug}
                 data-repair-ticket={slug}
-                className="overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] transition-transform duration-200 hover:-translate-y-0.5"
+                className="flex flex-col gap-3 py-6 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] bg-[var(--bg-elevated)] px-5 py-3">
-                  <div className="flex flex-wrap items-center gap-2.5 font-mono-tech text-xs">
-                    <span className="num font-semibold text-[var(--text-muted)]">
-                      {`TICKET #${String(idx + 1).padStart(2, '0')}`}
-                    </span>
-                    <span className="text-[var(--hairline-strong)]">·</span>
-                    <span className="font-semibold text-[var(--text-primary)]">
-                      {isAr ? String(proj.title_ar) : String(proj.title_en)}
-                    </span>
-                    {isPrivate && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-2 py-0.5 text-[10px] font-medium text-[#F59E0B]">
-                        <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                        {isAr ? 'خاص — بدون روابط خارجية' : 'Private — No External Links'}
-                      </span>
-                    )}
-                  </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <h3 className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+                    {isAr ? String(proj.title_ar) : String(proj.title_en)}
+                  </h3>
                   <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono-tech text-[11px] font-semibold transition-all duration-200 ${
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono-tech text-[10px] font-semibold transition-all duration-200 ${
                       isFixed
-                        ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-500 scale-100 opacity-100'
-                        : 'border-[#F59E0B]/45 bg-[#F59E0B]/12 text-[#F59E0B] scale-95 opacity-90'
+                        ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-500'
+                        : 'border-[#F59E0B]/45 bg-[#F59E0B]/12 text-[#F59E0B]'
                     }`}
                   >
                     <span
@@ -749,204 +722,41 @@ export function HomePage() {
                   </span>
                 </div>
 
-                <div className="grid items-stretch gap-6 p-5 sm:p-6 lg:grid-cols-12">
-                  <div className="lg:col-span-5">
-                    {slug === 'smart-cash-gateway' ? (
-                      <SmartCashArchitectureVisual />
-                    ) : slug === 'larose-js' ? (
-                      <LaRoseLibraryVisual />
-                    ) : proj.previewImage ? (
-                      <div className="overflow-hidden rounded-xl border border-[var(--hairline)] bg-[#06080C]">
-                        <img
-                          src={`${baseUrl}${String(proj.previewImage).replace(/^\//, '')}`}
-                          alt={String(proj.title_en)}
-                          loading="lazy"
-                          className="aspect-[16/10] w-full object-cover object-top"
-                        />
-                      </div>
-                    ) : (
-                      <SmartCashArchitectureVisual />
-                    )}
-                  </div>
-
-                  <div className="flex flex-col justify-between gap-5 lg:col-span-7">
-                    <dl className="grid gap-4 sm:grid-cols-3">
-                      <div className="space-y-1.5 rounded-xl border border-[var(--hairline)] bg-[var(--bg-primary)]/50 p-3.5">
-                        <dt className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[#F59E0B]">
-                          {isAr ? 'المشكلة (Symptom)' : 'Symptom'}
-                        </dt>
-                        <dd className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                          {isAr ? String(proj.problem_ar || proj.summary_ar) : String(proj.problem_en || proj.summary_en)}
-                        </dd>
-                      </div>
-                      <div className="space-y-1.5 rounded-xl border border-[var(--hairline)] bg-[var(--bg-primary)]/50 p-3.5">
-                        <dt className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--accent-text)]">
-                          {isAr ? 'الحل (Fix)' : 'Fix'}
-                        </dt>
-                        <dd className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                          {isAr ? String(proj.solution_ar || '') : String(proj.solution_en || '')}
-                        </dd>
-                      </div>
-                      <div className="space-y-1.5 rounded-xl border border-[var(--hairline)] bg-[var(--bg-primary)]/50 p-3.5">
-                        <dt className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-emerald-500">
-                          {isAr ? 'النتيجة (Result)' : 'Result'}
-                        </dt>
-                        <dd className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                          {isAr ? String(proj.results_ar || proj.summary_ar) : String(proj.results_en || proj.summary_en)}
-                        </dd>
-                      </div>
-                    </dl>
-
-                    <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--hairline)] pt-4">
-                      <p className="font-mono-tech text-[11px] text-[var(--text-muted)]">
-                        {techs.join(' · ')}
-                      </p>
-                      <div className="flex flex-wrap items-center gap-4">
-                        <Link
-                          to={`/projects/${slug}`}
-                          className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)] underline-offset-4 hover:text-[var(--accent-text)] hover:underline"
-                        >
-                          <span>{translations[language].common.viewDetails}</span>
-                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Link>
-                        {!isPrivate && proj.live_url ? (
-                          <a
-                            href={String(proj.live_url)}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-[var(--accent-text)] hover:underline"
-                          >
-                            <span>{translations[language].common.liveDemo}</span>
-                            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                          </a>
-                        ) : null}
-                        {!isPrivate && proj.repo_url ? (
-                          <a
-                            href={String(proj.repo_url)}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--accent-text)]"
-                          >
-                            <span>GitHub</span>
-                            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                          </a>
-                        ) : null}
-                      </div>
-                    </div>
-                  </div>
+                <div className="flex flex-wrap items-center gap-5 font-mono-tech text-xs">
+                  <Link
+                    to={`/projects/${slug}`}
+                    className="inline-flex min-h-10 items-center gap-1 font-semibold text-[var(--text-primary)] underline-offset-4 hover:text-[var(--accent-text)] hover:underline"
+                  >
+                    <span>{translations[language].common.viewDetails}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                  {!isPrivate && proj.live_url ? (
+                    <a
+                      href={String(proj.live_url)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-10 items-center gap-1 font-medium text-[var(--accent-text)] hover:underline"
+                    >
+                      <span>{translations[language].common.liveDemo}</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  ) : null}
+                  {!isPrivate && proj.repo_url ? (
+                    <a
+                      href={String(proj.repo_url)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-10 items-center gap-1 font-medium text-[var(--text-secondary)] hover:text-[var(--accent-text)]"
+                    >
+                      <span>GitHub</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  ) : null}
                 </div>
-              </article>
+              </li>
             );
           })}
-        </div>
-
-        {/* Secondary Compact Tickets */}
-        {secondaryTickets.length > 0 && (
-          <div className="mt-6 grid gap-6 md:grid-cols-2">
-            {secondaryTickets.map((proj, idx) => {
-              const slug = String(proj.slug);
-              const isPrivate = proj.visibility === 'private_showcase';
-              const isFixed = Boolean(fixedTickets[slug]);
-              const techs = Array.isArray(proj.technologies) ? proj.technologies : [];
-              return (
-                <article
-                  key={slug}
-                  data-repair-ticket={slug}
-                  className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-5 transition-transform duration-200 hover:-translate-y-0.5"
-                >
-                  <div className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="num font-mono-tech text-xs font-semibold text-[var(--text-muted)]">
-                        {`TICKET #${String(primaryTickets.length + idx + 1).padStart(2, '0')}`}
-                      </span>
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono-tech text-[10px] font-semibold transition-all duration-200 ${
-                          isFixed
-                            ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-500'
-                            : 'border-[#F59E0B]/45 bg-[#F59E0B]/12 text-[#F59E0B]'
-                        }`}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className={`h-1.5 w-1.5 rounded-full ${isFixed ? 'bg-emerald-500' : 'bg-[#F59E0B]'}`}
-                        />
-                        {isFixed ? (isAr ? 'تم الإصلاح' : 'Fixed') : (isAr ? 'مفتوحة' : 'Open')}
-                      </span>
-                    </div>
-
-                    {proj.previewImage ? (
-                      <div className="overflow-hidden rounded-xl border border-[var(--hairline)] bg-[#06080C]">
-                        <img
-                          src={`${baseUrl}${String(proj.previewImage).replace(/^\//, '')}`}
-                          alt={String(proj.title_en)}
-                          loading="lazy"
-                          className="aspect-[16/9] w-full object-cover object-top"
-                        />
-                      </div>
-                    ) : null}
-
-                    <h3 className="font-display text-xl font-bold text-[var(--text-primary)]">
-                      {isAr ? String(proj.title_ar) : String(proj.title_en)}
-                    </h3>
-
-                    <dl className="space-y-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-                      <div>
-                        <dt className="inline font-mono-tech text-[10px] font-semibold uppercase text-[#F59E0B]">
-                          {isAr ? 'المشكلة: ' : 'Symptom: '}
-                        </dt>
-                        <dd className="inline">
-                          {isAr ? String(proj.problem_ar || proj.summary_ar) : String(proj.problem_en || proj.summary_en)}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="inline font-mono-tech text-[10px] font-semibold uppercase text-[var(--accent-text)]">
-                          {isAr ? 'الحل: ' : 'Fix: '}
-                        </dt>
-                        <dd className="inline">
-                          {isAr ? String(proj.solution_ar || '') : String(proj.solution_en || '')}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="inline font-mono-tech text-[10px] font-semibold uppercase text-emerald-500">
-                          {isAr ? 'النتيجة: ' : 'Result: '}
-                        </dt>
-                        <dd className="inline">
-                          {isAr ? String(proj.results_ar || proj.summary_ar) : String(proj.results_en || proj.summary_en)}
-                        </dd>
-                      </div>
-                    </dl>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-3">
-                    <p className="font-mono-tech text-[10px] text-[var(--text-muted)]">
-                      {techs.slice(0, 4).join(' · ')}
-                    </p>
-                    <div className="flex items-center gap-3">
-                      <Link
-                        to={`/projects/${slug}`}
-                        className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--accent-text)]"
-                      >
-                        <span>{translations[language].common.viewDetails}</span>
-                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Link>
-                      {!isPrivate && proj.repo_url ? (
-                        <a
-                          href={String(proj.repo_url)}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--accent-text)]"
-                        >
-                          <span>GitHub</span>
-                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </a>
-                      ) : null}
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
+        </ul>
       </section>
 
       {/* ============================================================
