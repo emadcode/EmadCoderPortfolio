@@ -56,11 +56,14 @@ export function Footer() {
           <Link to="/projects" className="inline-flex min-h-9 items-center transition hover:text-[var(--accent-text)]">
             {isAr ? 'المشاريع' : 'Projects'}
           </Link>
+          <Link to="/hardware" className="inline-flex min-h-9 items-center transition hover:text-[var(--accent-text)]">
+            {isAr ? 'الهاردوير' : 'Hardware'}
+          </Link>
+          <Link to="/gaming" className="inline-flex min-h-9 items-center transition hover:text-[var(--accent-text)]">
+            {isAr ? 'الألعاب' : 'Gaming'}
+          </Link>
           <Link to="/os" className="inline-flex min-h-9 items-center transition hover:text-[var(--accent-text)]">
             EMAD OS
-          </Link>
-          <Link to="/admin" className="inline-flex min-h-9 items-center transition hover:text-[var(--accent-text)]">
-            Admin
           </Link>
           <button
             type="button"
