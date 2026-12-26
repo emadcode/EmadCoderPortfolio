@@ -139,9 +139,11 @@ export function HardwarePage() {
     gpu: 'gpu-rtx-4070-super',
     ram: 'ram-32gb-ddr5',
     storage: 'ssd-2tb-nvme',
+    hdd: 'hdd-none',
     psu: 'psu-850w-gold',
     case: 'case-airflow-atx',
     cooling: 'cool-240-aio',
+    fans: 'fans-included',
     accessory: 'acc-1440p-180',
   });
 
@@ -237,7 +239,11 @@ export function HardwarePage() {
     const preset = PC_BUILD_CATEGORIES.find((p) => p.id === presetId);
     if (!preset) return;
     setActivePresetId(presetId);
-    setSelection({ ...preset.selection });
+    setSelection({
+      ...preset.selection,
+      hdd: preset.selection.hdd ?? 'hdd-none',
+      fans: preset.selection.fans ?? 'fans-included',
+    });
     applyRgbPreset(preset.defaultRgbPreset);
     setCameraPreset('hero');
     document.getElementById(scrollTarget)?.scrollIntoView({ behavior: 'smooth', block: 'start' });

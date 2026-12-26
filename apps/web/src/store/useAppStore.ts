@@ -8,7 +8,7 @@ export interface PendingPcSelection {
   presetId: string;
   titleEn: string;
   titleAr: string;
-  selection: Record<string, string>;
+  selection: Partial<Record<string, string>>;
 }
 
 export type EcoSyncVisualState =

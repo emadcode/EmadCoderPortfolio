@@ -60,7 +60,7 @@ export function executeValidatedEcoAction(
           presetId: preset.id,
           titleEn: preset.titleEn,
           titleAr: preset.titleAr,
-          selection: preset.selection,
+          selection: { ...preset.selection },
         });
       }
       navigate('/hardware');

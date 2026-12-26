@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { validatePCCompatibility, type PCCompatibilityResult } from './pcCompatibility.js';
+import {
+  comparePCComponents,
+  validatePCCompatibility,
+  type ComponentComparisonRow,
+  type PCCompatibilityResult,
+  type PCComponentSpec,
+} from './pcCompatibility.js';
 import { PC_BUILD_CATEGORIES, VERIFIED_PC_COMPONENTS, VERIFIED_PROFILE } from './seedData.js';
 
 export const EcoVoiceProfileSchema = z.enum([
@@ -146,9 +152,11 @@ export const EcoBuildSelectionSchema = z.object({
   gpu: z.string().min(1),
   ram: z.string().min(1),
   storage: z.string().min(1),
+  hdd: z.string().optional(),
   psu: z.string().min(1),
   case: z.string().min(1),
   cooling: z.string().min(1),
+  fans: z.string().optional(),
   accessory: z.string().min(1),
 });
 
@@ -315,7 +323,11 @@ export function recommendPCBuildForQuery(query: string): EcoPCRecommendation {
     targetId = 'ai-workstation';
   } else if (/(video|edit|render|blend|3d|creator|مونتاج|تصميم|ريندر|صناع المحتوى)/i.test(q)) {
     targetId = 'creator-workstation';
+  } else if (/(stream|streaming|obs|بث|ستريم)/i.test(q)) {
+    targetId = 'creator-workstation';
   } else if (/(program|coding|dev|docker|vm|برمجة|تطوير|كود)/i.test(q)) {
+    targetId = 'developer-workstation';
+  } else if (/(workstation|محطة عمل)/i.test(q)) {
     targetId = 'developer-workstation';
   } else if (/(4k|ultra|flagship|enthusiast|custom loop|ألترا|مخصص)/i.test(q)) {
     targetId = /(custom|loop|water|مخصص)/i.test(q) ? 'ultimate-custom' : 'gaming-4k';
@@ -326,10 +338,10 @@ export function recommendPCBuildForQuery(query: string): EcoPCRecommendation {
   } else if (/(1440p|2k|gaming|لعب|جيمنج|العاب|ألعاب)/i.test(q)) {
     targetId = 'gaming-1440p';
   } else if (budgetEgp) {
-    if (budgetEgp < 22000) targetId = 'essential-office';
-    else if (budgetEgp < 38000) targetId = 'budget-gaming';
-    else if (budgetEgp < 58000) targetId = 'competitive-gaming';
-    else if (budgetEgp < 95000) targetId = 'gaming-1440p';
+    if (budgetEgp < 45000) targetId = 'essential-office';
+    else if (budgetEgp < 62000) targetId = 'budget-gaming';
+    else if (budgetEgp < 82000) targetId = 'competitive-gaming';
+    else if (budgetEgp < 110000) targetId = 'gaming-1440p';
     else targetId = 'gaming-4k';
   }
 
@@ -342,9 +354,11 @@ export function recommendPCBuildForQuery(query: string): EcoPCRecommendation {
     gpu: byId.get(preset.selection.gpu),
     ram: byId.get(preset.selection.ram),
     storage: byId.get(preset.selection.storage),
+    hdd: preset.selection.hdd ? byId.get(preset.selection.hdd) : undefined,
     psu: byId.get(preset.selection.psu),
     case: byId.get(preset.selection.case),
     cooling: byId.get(preset.selection.cooling),
+    fans: preset.selection.fans ? byId.get(preset.selection.fans) : undefined,
     accessory: byId.get(preset.selection.accessory),
   });
 
@@ -364,8 +378,121 @@ export function recommendPCBuildForQuery(query: string): EcoPCRecommendation {
     compatibility,
     detectedBudgetEgp: budgetEgp,
     noteEn:
-      'Verified hardware compatibility only. Live Egyptian retail prices (EGP) and FPS benchmarks are intentionally not fabricated — ask Emad for a current local quote.',
+      `Estimated total: ~${compatibility.estimatedTotalEgp.toLocaleString()} EGP (market estimate only, NOT a live retail price). Compatibility is verified via spec rules; FPS benchmarks are intentionally not fabricated.`,
     noteAr:
-      'التوافق محسوب فعلياً بمحرك التحقق الهندسي. الأسعار الحالية في مصر ومعدلات الإطارات غير مُختلقة عمداً — تواصل مع عماد لعرض سعر محدّث من السوق.',
+      `التكلفة التقديرية: ~${compatibility.estimatedTotalEgp.toLocaleString()} ج.م (تقدير سوقي وليس سعراً فورياً). التوافق محسوب فعلياً بمحرك التحقق الهندسي دون اختلاق معدلات إطارات.`,
+  };
+}
+
+function findMentionedComponents(query: string, components: PCComponentSpec[]): PCComponentSpec[] {
+  const q = query.toLowerCase();
+  const matches: PCComponentSpec[] = [];
+  for (const comp of components) {
+    if (comp.specs.isNoneOption) continue;
+
+    // Match motherboard chipset directly (e.g. "B550", "B650", "B760", "Z790")
+    if (comp.category === 'motherboard' && comp.specs.chipset) {
+      if (q.includes(comp.specs.chipset.toLowerCase())) {
+        if (!matches.some((m) => m.id === comp.id)) matches.push(comp);
+        continue;
+      }
+    }
+
+    const tokens = comp.name
+      .toLowerCase()
+      .replace(/[()×"-]/g, ' ')
+      .split(/\s+/)
+      .filter(
+        (t) =>
+          t.length >= 2 &&
+          !['nvidia', 'geforce', 'amd', 'radeon', 'intel', 'core', 'gaming', 'wifi', 'ddr4', 'ddr5', 'atx', 'pro', 'plus', '8gb', '12gb', '16gb', '24gb', '32gb', '64gb'].includes(t),
+      );
+    const coreCode = tokens.find((t) => /\d{3,4}/.test(t));
+    if (!coreCode) continue;
+    const hasSuper = comp.name.toLowerCase().includes('super');
+    const hasTi = /\bti\b/i.test(comp.name);
+    if (q.includes(coreCode)) {
+      if (coreCode === '4060' && hasTi !== /\bti\b/i.test(q)) continue;
+      if (coreCode === '4070' && hasSuper && !q.includes('super')) continue;
+      if (!matches.some((m) => m.id === comp.id)) matches.push(comp);
+    }
+  }
+  return matches;
+}
+
+export function compareHardwareQuery(
+  query: string,
+  components: PCComponentSpec[] = VERIFIED_PC_COMPONENTS,
+): {
+  found: boolean;
+  partA?: PCComponentSpec;
+  partB?: PCComponentSpec;
+  rows: ComponentComparisonRow[];
+  noteEn: string;
+  noteAr: string;
+} {
+  const matches = findMentionedComponents(query, components);
+  const sameCategory =
+    matches.length >= 2
+      ? matches.filter((m) => m.category === matches[0].category).slice(0, 2)
+      : [];
+
+  if (sameCategory.length < 2) {
+    return {
+      found: false,
+      rows: [],
+      noteEn:
+        'Specify two CPUs or GPUs from the catalog to compare verified specs (e.g. "Compare RTX 4070 Super vs RX 7800 XT" or "Compare Ryzen 7 7800X3D vs i7-14700K"). Live benchmarks are not fabricated.',
+      noteAr:
+        'حدد معالجين أو كرتي شاشة من القائمة لمقارنة المواصفات المؤكدة (مثال: "قارن RTX 4070 Super و RX 7800 XT"). لا يتم اختلاق أرقام أداء غير موثقة.',
+    };
+  }
+
+  const [partA, partB] = sameCategory;
+  return {
+    found: true,
+    partA,
+    partB,
+    rows: comparePCComponents(partA, partB),
+    noteEn:
+      'Verified specification comparison only (Egypt prices are estimates, and FPS benchmarks are intentionally omitted unless backed by official test data).',
+    noteAr:
+      'مقارنة مواصفات هندسية مؤكدة فقط (الأسعار في مصر تقديرية، ولا نختلق معدلات FPS بدون بيانات اختبار رسمية).',
+  };
+}
+
+export function suggestUpgradeQuery(
+  query: string,
+  components: PCComponentSpec[] = VERIFIED_PC_COMPONENTS,
+): {
+  noteEn: string;
+  noteAr: string;
+  mentioned: PCComponentSpec[];
+} {
+  const mentioned = findMentionedComponents(query, components);
+  const cpu = mentioned.find((m) => m.category === 'cpu');
+  const mb = mentioned.find((m) => m.category === 'motherboard');
+
+  if (cpu && mb) {
+    const compat = validatePCCompatibility({ cpu, motherboard: mb });
+    const issueTextEn = compat.compatible
+      ? `${cpu.name} (${cpu.specs.socket}) matches ${mb.name} (${mb.specs.socket}).`
+      : compat.issues.map((i) => i.messageEn).join(' ');
+    const issueTextAr = compat.compatible
+      ? `${cpu.name} (${cpu.specs.socket}) متوافق مع ${mb.name} (${mb.specs.socket}).`
+      : compat.issues.map((i) => i.messageAr).join(' ');
+    return {
+      mentioned,
+      noteEn: `${issueTextEn} Verify BIOS version and PSU wattage before upgrading.`,
+      noteAr: `${issueTextAr} تأكد من إصدار الـ BIOS وقدرة مزود الطاقة قبل الترقية.`,
+    };
+  }
+
+  return {
+    mentioned,
+    noteEn:
+      'Upgrade checklist: (1) Move OS to a PCIe NVMe SSD first, (2) upgrade RAM to 32GB dual-channel if multitasking, (3) verify PSU wattage & case GPU length before swapping graphics cards, and (4) confirm socket + BIOS revision before CPU upgrades. Share your current CPU, GPU, PSU, and RAM for exact checks.',
+    noteAr:
+      'أولوية الترقية الآمنة: (1) نقل النظام لقرص NVMe SSD، (2) رفع الرام إلى 32GB، (3) التأكد من قدرة الباور سبلاي وطول الكيس قبل تغيير كرت الشاشة، (4) مراجعة المقبس وBIOS قبل ترقية المعالج. ابعتلي قطع جهازك الحالية لفحص دقيق.',
   };
 }
