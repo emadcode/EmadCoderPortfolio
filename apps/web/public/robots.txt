@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /EmadCoderPortfolio/admin
 
-Sitemap: https://emadcoder.com/sitemap.xml
+Sitemap: https://emadcode.github.io/EmadCoderPortfolio/sitemap.xml

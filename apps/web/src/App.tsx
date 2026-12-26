@@ -10,6 +10,7 @@ import { RouteProgressBar } from './components/RouteProgressBar.js';
 import { TerminalModal } from './components/TerminalWidget.js';
 import { apiFetch } from './lib/api.js';
 import { audioEngine } from './lib/audioEngine.js';
+import { buildCanonicalUrl, DEFAULT_CANONICAL_ORIGIN, isIndexableLocation } from './lib/seo.js';
 import { useAppStore } from './store/useAppStore.js';
 
 const HomePage = lazy(() => import('./pages/HomePage.js').then((m) => ({ default: m.HomePage })));
@@ -67,21 +68,24 @@ function AppShell() {
   }, [language]);
 
   useEffect(() => {
-    const isProdDomain =
-      window.location.hostname === 'emadcoder.com' ||
-      window.location.hostname === 'www.emadcoder.com';
+    const indexable = isIndexableLocation(window.location.hostname, window.location.pathname);
     let meta = document.querySelector('meta[name="robots"]') as HTMLMetaElement | null;
-    if (!isProdDomain) {
-      if (!meta) {
-        meta = document.createElement('meta');
-        meta.name = 'robots';
-        document.head.appendChild(meta);
-      }
-      meta.content = 'noindex, nofollow';
-    } else if (meta) {
-      meta.content = 'index, follow';
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.name = 'robots';
+      document.head.appendChild(meta);
     }
-  }, []);
+    meta.content = indexable ? 'index, follow' : 'noindex, nofollow';
+
+    const canonicalOrigin = import.meta.env.VITE_CANONICAL_ORIGIN || DEFAULT_CANONICAL_ORIGIN;
+    let canonical = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = buildCanonicalUrl(pathname, canonicalOrigin);
+  }, [pathname]);
 
   useEffect(() => {
     const root = document.documentElement;
