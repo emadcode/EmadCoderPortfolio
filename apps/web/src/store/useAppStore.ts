@@ -52,6 +52,7 @@ interface AppState {
   terminalOpen: boolean;
   bootDismissed: boolean;
   pendingPcSelection: PendingPcSelection | null;
+  activePcSelection: Partial<Record<string, string>>;
   hardwareCameraResetTick: number;
   ecoVisualState: EcoSyncVisualState;
   portraitColorPreset: PortraitColorPresetId;
@@ -73,6 +74,7 @@ interface AppState {
   setTerminalOpen: (v: boolean) => void;
   dismissBoot: () => void;
   setPendingPcSelection: (v: PendingPcSelection | null) => void;
+  setActivePcSelection: (v: Partial<Record<string, string>>) => void;
   triggerHardwareCameraReset: () => void;
   setEcoVisualState: (s: EcoSyncVisualState) => void;
   setPortraitColorPreset: (p: PortraitColorPresetId) => void;
@@ -99,6 +101,7 @@ export const useAppStore = create<AppState>()(
       terminalOpen: false,
       bootDismissed: false,
       pendingPcSelection: null,
+      activePcSelection: {},
       hardwareCameraResetTick: 0,
       ecoVisualState: 'standby',
       portraitColorPreset: 'electric-blue',
@@ -120,6 +123,7 @@ export const useAppStore = create<AppState>()(
       setTerminalOpen: (terminalOpen) => set({ terminalOpen }),
       dismissBoot: () => set({ bootDismissed: true }),
       setPendingPcSelection: (pendingPcSelection) => set({ pendingPcSelection }),
+      setActivePcSelection: (activePcSelection) => set({ activePcSelection }),
       triggerHardwareCameraReset: () =>
         set((s) => ({ hardwareCameraResetTick: s.hardwareCameraResetTick + 1 })),
       setEcoVisualState: (ecoVisualState) => set({ ecoVisualState }),

@@ -32,7 +32,15 @@ export function AdminPage() {
   const [overview, setOverview] = useState<any>(null);
   const [projects, setProjects] = useState<any[]>([]);
   const [hardwareCatalog, setHardwareCatalog] = useState<any[]>([]);
+  const [hwSyncOverview, setHwSyncOverview] = useState<any>(null);
   const [hwCategoryFilter, setHwCategoryFilter] = useState<string>('all');
+  const [amazonSnapForm, setAmazonSnapForm] = useState({
+    componentId: 'gpu-rtx-4070-super',
+    asin: '',
+    priceEgp: '',
+    availability: 'in_stock' as 'in_stock' | 'out_of_stock',
+    seller: 'Amazon.eg',
+  });
   const [hwForm, setHwForm] = useState({
     id: '',
     category: 'gpu',
@@ -161,7 +169,7 @@ export function AdminPage() {
 
   const loadDashboard = async () => {
     try {
-      const [ov, pr, ib, lg, hw] = await Promise.all([
+      const [ov, pr, ib, lg, hw, syncOv] = await Promise.all([
         apiFetch<{ ok: boolean; metrics: any }>('/api/v1/admin/overview'),
         apiFetch<{ ok: boolean; projects: any[] }>('/api/v1/admin/projects'),
         apiFetch<{ ok: boolean; contactMessages: any[]; serviceRequests: any[]; pcBuilds: any[] }>(
@@ -172,12 +180,17 @@ export function AdminPage() {
           ok: true,
           components: [],
         })),
+        apiFetch<{ ok: boolean; overview: any }>('/api/v1/admin/hardware/sync-status').catch(() => ({
+          ok: true,
+          overview: null,
+        })),
       ]);
       setOverview(ov.metrics);
       setProjects(pr.projects);
       setInbox(ib);
       setAuditLogs(lg.logs);
       setHardwareCatalog(hw.components ?? []);
+      setHwSyncOverview(syncOv.overview ?? null);
     } catch {
       // Ignore if session expired
     }
@@ -869,6 +882,136 @@ export function AdminPage() {
 
       {tab === 'hardware' && (
         <div className="space-y-6">
+          {/* Amazon Egypt Price Sync Status, Alerts & Verified Price Snapshot Recorder */}
+          <div className="surface-panel space-y-4 rounded-xl p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-bold">
+                  {isAr ? 'مزامنة أسعار Amazon Egypt والتنبيهات' : 'Amazon Egypt Price Sync & Alerts'}
+                </h2>
+                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                  {hwSyncOverview?.setupNote ??
+                    'Scheduled Cloudflare cron runs every 6 hours when authorized Amazon Egypt API secrets are configured.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await apiFetch<{ ok: boolean; result: any; overview: any }>(
+                    '/api/v1/admin/hardware/sync',
+                    { method: 'POST', headers: { 'X-CSRF-Token': csrfToken } },
+                  );
+                  setHwSyncOverview(res.overview);
+                  setFeedback(`Sync completed: ${res.result.status} — ${res.result.message}`);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#377DFF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#5390FF]"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>{isAr ? 'مزامنة الآن' : 'Manual Sync Now'}</span>
+              </button>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
+                <p className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">Provider</p>
+                <p className="mt-1 font-display text-sm font-bold text-[#F59E0B]">
+                  {hwSyncOverview?.providerConfigured ? hwSyncOverview.providerName : 'Unconfigured'}
+                </p>
+              </div>
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
+                <p className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">Approx. 3D Models</p>
+                <p className="num mt-1 font-display text-sm font-bold">
+                  {hwSyncOverview?.alerts?.missingModelIds?.length ?? '—'}
+                </p>
+              </div>
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
+                <p className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">Unmapped ASINs</p>
+                <p className="num mt-1 font-display text-sm font-bold">
+                  {hwSyncOverview?.alerts?.unmappedAsinIds?.length ?? '—'}
+                </p>
+              </div>
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3">
+                <p className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">Stale Prices (&gt;48h)</p>
+                <p className="num mt-1 font-display text-sm font-bold">
+                  {hwSyncOverview?.alerts?.stalePriceIds?.length ?? 0}
+                </p>
+              </div>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                await apiFetch(`/api/v1/admin/hardware/${amazonSnapForm.componentId}/price`, {
+                  method: 'POST',
+                  headers: { 'X-CSRF-Token': csrfToken },
+                  body: JSON.stringify({
+                    asin: amazonSnapForm.asin.trim() || undefined,
+                    priceEgp: Number(amazonSnapForm.priceEgp),
+                    availability: amazonSnapForm.availability,
+                    seller: amazonSnapForm.seller.trim() || 'Amazon.eg',
+                  }),
+                });
+                setFeedback(`Recorded verified Amazon.eg snapshot for ${amazonSnapForm.componentId}.`);
+                setAmazonSnapForm((prev) => ({ ...prev, priceEgp: '' }));
+                loadDashboard();
+              }}
+              className="grid gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4 sm:grid-cols-2 lg:grid-cols-5"
+            >
+              <input
+                required
+                placeholder="Component ID"
+                value={amazonSnapForm.componentId}
+                onChange={(e) => setAmazonSnapForm({ ...amazonSnapForm, componentId: e.target.value })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+              />
+              <input
+                placeholder="Amazon.eg ASIN (10 chars)"
+                value={amazonSnapForm.asin}
+                onChange={(e) => setAmazonSnapForm({ ...amazonSnapForm, asin: e.target.value })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+              />
+              <input
+                required
+                type="number"
+                placeholder="Verified Price (EGP)"
+                value={amazonSnapForm.priceEgp}
+                onChange={(e) => setAmazonSnapForm({ ...amazonSnapForm, priceEgp: e.target.value })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+              />
+              <select
+                value={amazonSnapForm.availability}
+                onChange={(e) =>
+                  setAmazonSnapForm({
+                    ...amazonSnapForm,
+                    availability: e.target.value as 'in_stock' | 'out_of_stock',
+                  })
+                }
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+              >
+                <option value="in_stock">In Stock</option>
+                <option value="out_of_stock">Out of Stock</option>
+              </select>
+              <button
+                type="submit"
+                className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
+              >
+                Record Verified Price
+              </button>
+            </form>
+
+            {Array.isArray(hwSyncOverview?.recentLogs) && hwSyncOverview.recentLogs.length > 0 && (
+              <div className="divide-y divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)] text-[11px]">
+                {hwSyncOverview.recentLogs.slice(0, 5).map((log: any) => (
+                  <div key={log.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                    <span className="font-mono-tech text-[#377DFF]">{log.triggerType.toUpperCase()} · {log.status}</span>
+                    <span className="flex-1 text-[var(--text-secondary)]">{log.message}</span>
+                    <span className="font-mono-tech text-[10px] text-[var(--text-muted)]">{log.finishedAt}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           {/* Hardware Components Catalog CRUD */}
           <div className="surface-panel space-y-5 rounded-xl p-5">
             <div>

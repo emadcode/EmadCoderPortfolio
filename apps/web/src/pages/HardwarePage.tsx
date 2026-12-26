@@ -4,6 +4,7 @@ import {
   VERIFIED_PC_COMPONENTS,
   decodeBuildFromQuery,
   encodeBuildToQuery,
+  getEffectiveComponentPriceEgp,
   recommendBuildByBudgetAndWorkload,
   validatePCCompatibility,
   type PCComponentCategory,
@@ -19,15 +20,18 @@ import {
   Copy,
   Cpu,
   Download,
+  ExternalLink,
+  Eye,
   GitCompare,
   HelpCircle,
-  Layers,
   RotateCcw,
   Search,
   Share2,
   SlidersHorizontal,
   Sparkles,
   Trash2,
+  TrendingDown,
+  TrendingUp,
   X,
 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
@@ -50,27 +54,34 @@ interface SavedBuildRecord {
   selection: Record<PCComponentCategory, string>;
 }
 
-const SLOTS: Array<{ key: PCComponentCategory; labelEn: string; labelAr: string; defaultImg: string }> = [
-  { key: 'cpu', labelEn: 'Processor (CPU)', labelAr: 'المعالج (CPU)', defaultImg: 'images/hardware/parts/cpu.jpg' },
-  { key: 'motherboard', labelEn: 'Motherboard', labelAr: 'اللوحة الأم', defaultImg: 'images/hardware/parts/motherboard.jpg' },
-  { key: 'gpu', labelEn: 'Graphics Card (GPU)', labelAr: 'كرت الشاشة (GPU)', defaultImg: 'images/hardware/parts/gpu.jpg' },
-  { key: 'ram', labelEn: 'Memory (RAM)', labelAr: 'الذاكرة العشوائية (RAM)', defaultImg: 'images/hardware/parts/ram.jpg' },
-  { key: 'storage', labelEn: 'Primary SSD (NVMe / SATA)', labelAr: 'التخزين الأساسي (SSD)', defaultImg: 'images/hardware/parts/ssd.jpg' },
+const SLOTS: Array<{
+  key: PCComponentCategory;
+  labelEn: string;
+  labelAr: string;
+  defaultImg: string;
+  rigPart?: RigComponentId;
+}> = [
+  { key: 'cpu', labelEn: 'Processor (CPU)', labelAr: 'المعالج (CPU)', defaultImg: 'images/hardware/parts/cpu.jpg', rigPart: 'cpu' },
+  { key: 'motherboard', labelEn: 'Motherboard', labelAr: 'اللوحة الأم', defaultImg: 'images/hardware/parts/motherboard.jpg', rigPart: 'motherboard' },
+  { key: 'gpu', labelEn: 'Graphics Card (GPU)', labelAr: 'كرت الشاشة (GPU)', defaultImg: 'images/hardware/parts/gpu.jpg', rigPart: 'gpu' },
+  { key: 'ram', labelEn: 'Memory (RAM)', labelAr: 'الذاكرة العشوائية (RAM)', defaultImg: 'images/hardware/parts/ram.jpg', rigPart: 'ram' },
+  { key: 'storage', labelEn: 'Primary SSD (NVMe / SATA)', labelAr: 'التخزين الأساسي (SSD)', defaultImg: 'images/hardware/parts/ssd.jpg', rigPart: 'storage' },
   { key: 'hdd', labelEn: 'Secondary HDD (Optional)', labelAr: 'قرص إضافي (HDD)', defaultImg: 'images/hardware/parts/ssd.jpg' },
-  { key: 'psu', labelEn: 'Power Supply (PSU)', labelAr: 'مزود الطاقة (PSU)', defaultImg: 'images/hardware/parts/psu.jpg' },
-  { key: 'cooling', labelEn: 'CPU Cooling', labelAr: 'تبريد المعالج', defaultImg: 'images/hardware/parts/cooling.jpg' },
-  { key: 'case', labelEn: 'PC Case', labelAr: 'الصندوق (Case)', defaultImg: 'images/hardware/parts/case.jpg' },
+  { key: 'psu', labelEn: 'Power Supply (PSU)', labelAr: 'مزود الطاقة (PSU)', defaultImg: 'images/hardware/parts/psu.jpg', rigPart: 'psu' },
+  { key: 'cooling', labelEn: 'CPU Cooling', labelAr: 'تبريد المعالج', defaultImg: 'images/hardware/parts/cooling.jpg', rigPart: 'cooling' },
+  { key: 'case', labelEn: 'PC Case', labelAr: 'الصندوق (Case)', defaultImg: 'images/hardware/parts/case.jpg', rigPart: 'case' },
   { key: 'fans', labelEn: 'Case Fans (Optional)', labelAr: 'مراوح الصندوق', defaultImg: 'images/hardware/parts/cooling.jpg' },
   { key: 'accessory', labelEn: 'Monitor / Display', labelAr: 'الشاشة / الملحقات', defaultImg: 'images/hardware/builds/gaming-1440p.jpg' },
 ];
 
 const WORKLOADS: Array<{ id: PCWorkloadId; labelEn: string; labelAr: string }> = [
   { id: 'gaming', labelEn: 'Gaming', labelAr: 'ألعاب' },
-  { id: 'workstation', labelEn: 'Workstation', labelAr: 'محطة عمل' },
   { id: 'programming', labelEn: 'Programming', labelAr: 'برمجة' },
-  { id: 'ai', labelEn: 'AI / Local LLM', labelAr: 'ذكاء اصطناعي' },
-  { id: 'streaming', labelEn: 'Streaming', labelAr: 'بث مباشر' },
+  { id: 'ai', labelEn: 'AI & ML', labelAr: 'ذكاء اصطناعي' },
   { id: 'video_editing', labelEn: 'Video Editing', labelAr: 'مونتاج' },
+  { id: 'streaming', labelEn: 'Streaming', labelAr: 'بث مباشر' },
+  { id: '3d_rendering', labelEn: '3D Rendering', labelAr: 'ريندر 3D' },
+  { id: 'workstation', labelEn: 'Workstation', labelAr: 'محطة عمل' },
 ];
 
 const BUDGET_STEPS = [45000, 65000, 90000, 125000, 180000];
@@ -85,16 +96,22 @@ const DEFAULT_SELECTION: Record<PCComponentCategory, string> = {
   psu: 'psu-850w-gold',
   case: 'case-airflow-atx',
   cooling: 'cool-240-aio',
-  fans: 'fans-included',
+  fans: 'fans-3pack-120-pwm',
   accessory: 'acc-1440p-180',
 };
 
-function formatEgp(amount: number | undefined, isAr: boolean): string {
-  if (typeof amount !== 'number' || !Number.isFinite(amount)) {
-    return isAr ? 'غير متاح' : 'N/A';
+function formatPriceLabel(comp: PCComponentSpec | undefined, isAr: boolean): { text: string; tone: 'live' | 'stale' | 'included' | 'unavailable' } {
+  if (!comp || comp.specs.isNoneOption) {
+    return { text: isAr ? 'مرفق / بدون' : 'Included', tone: 'included' };
   }
-  if (amount === 0) return isAr ? 'مجاني / مرفق' : 'Included';
-  return `${amount.toLocaleString('en-US')} ${isAr ? 'ج.م' : 'EGP'}`;
+  const eff = getEffectiveComponentPriceEgp(comp);
+  if (eff.price === null) {
+    return { text: isAr ? 'سعر أمازون مصر غير متاح' : 'Live price unavailable', tone: 'unavailable' };
+  }
+  return {
+    text: `${eff.price.toLocaleString('en-US')} ${isAr ? 'ج.م' : 'EGP'}`,
+    tone: eff.kind === 'stale' ? 'stale' : 'live',
+  };
 }
 
 function summarizeSpecs(comp: PCComponentSpec): string {
@@ -128,7 +145,13 @@ function loadSavedBuilds(): SavedBuildRecord[] {
 }
 
 export function HardwarePage() {
-  const { language, classicMode, pendingPcSelection, setPendingPcSelection } = useAppStore();
+  const {
+    language,
+    classicMode,
+    pendingPcSelection,
+    setPendingPcSelection,
+    setActivePcSelection,
+  } = useAppStore();
   const isAr = language === 'ar';
   const baseUrl = import.meta.env.BASE_URL;
   const [searchParams, setSearchParams] = useSearchParams();
@@ -149,6 +172,7 @@ export function HardwarePage() {
   const [activePresetId, setActivePresetId] = useState<string>('gaming-1440p');
   const [workload, setWorkload] = useState<PCWorkloadId>('gaming');
   const [budgetEgp, setBudgetEgp] = useState<number>(90000);
+  const [preferUpgradePath, setPreferUpgradePath] = useState(true);
   const [banner, setBanner] = useState<string | null>(null);
 
   // Picker drawer state
@@ -163,14 +187,16 @@ export function HardwarePage() {
   const [showCompare, setShowCompare] = useState(false);
   const [copiedState, setCopiedState] = useState<'link' | 'md' | null>(null);
 
-  // Optional lazy-loaded 3D preview
-  const [show3D, setShow3D] = useState(false);
+  // 3D Configurator state (prominent centerpiece, lazy-loaded!)
   const [canUse3D] = useState(() => isWebGLAvailable() && !isWeakDevice());
   const [exploded, setExploded] = useState(false);
   const [glassRemoved, setGlassRemoved] = useState(true);
   const [showHotspots, setShowHotspots] = useState(true);
   const [selectedPart, setSelectedPart] = useState<RigComponentId>('gpu');
-  const [cameraPreset] = useState<CameraPresetId>('hero');
+  const [cameraPreset, setCameraPreset] = useState<CameraPresetId>('hero');
+  const [rgbColor, setRgbColor] = useState(RGB_PRESETS[2].color);
+  const [rgbMode, setRgbMode] = useState<'static' | 'breathing' | 'off'>('static');
+  const [rgbBrightness, setRgbBrightness] = useState(0.85);
 
   // Hydrate from URL ?build=... once on load
   useEffect(() => {
@@ -200,7 +226,11 @@ export function HardwarePage() {
     setPendingPcSelection(null);
   }, [pendingPcSelection, setPendingPcSelection, isAr]);
 
-  // Persist saved builds in localStorage
+  // Keep global E.C.O assistant aware of current build selection
+  useEffect(() => {
+    setActivePcSelection({ ...selection });
+  }, [selection, setActivePcSelection]);
+
   useEffect(() => {
     try {
       window.localStorage.setItem(SAVED_BUILDS_KEY, JSON.stringify(savedBuilds));
@@ -229,21 +259,63 @@ export function HardwarePage() {
     () => PC_BUILD_CATEGORIES.find((p) => p.id === activePresetId) ?? PC_BUILD_CATEGORIES[3],
     [activePresetId],
   );
-  const rgbPreset = RGB_PRESETS.find((r) => r.id === activePreset.defaultRgbPreset) ?? RGB_PRESETS[1];
+
+  // Derive live 3D visual parameters directly from selected components
+  const selectedGpu = byId.get(selection.gpu);
+  const selectedCooler = byId.get(selection.cooling);
+  const selectedHdd = byId.get(selection.hdd);
+  const selectedFans = byId.get(selection.fans);
+  const selectedCase = byId.get(selection.case);
+  const selectedRam = byId.get(selection.ram);
+
+  const gpuVariant: 'fe' | 'trio' =
+    selectedGpu?.modelAssetPath?.includes('gpu-rtx-fe') ? 'fe' : 'trio';
+  const coolerVariant: 'air' | 'aio' =
+    selectedCooler?.specs.coolerType === 'air' ? 'air' : 'aio';
+  const hasHdd = Boolean(selectedHdd && !selectedHdd.specs.isNoneOption);
+  const fanCount = selectedFans && !selectedFans.specs.isNoneOption ? selectedFans.specs.fanCount ?? 3 : 2;
+  const isCompactCase = selectedCase?.id === 'case-compact-matx';
+  const swapKey = `${selection.cpu}|${selection.gpu}|${selection.cooling}|${selection.case}|${selection.hdd}|${selection.fans}`;
+
+  const fidelitySummary = useMemo(() => {
+    const core = [
+      byId.get(selection.case),
+      byId.get(selection.motherboard),
+      byId.get(selection.cpu),
+      byId.get(selection.gpu),
+      byId.get(selection.ram),
+      byId.get(selection.storage),
+      byId.get(selection.psu),
+      byId.get(selection.cooling),
+    ].filter((x): x is PCComponentSpec => Boolean(x));
+    const exactCount = core.filter((x) => x.modelFidelity === 'exact_licensed').length;
+    return { exactCount, approxCount: core.length - exactCount };
+  }, [byId, selection]);
 
   const handleApplyRecommendation = () => {
-    const rec = recommendBuildByBudgetAndWorkload(budgetEgp, workload, components, PC_BUILD_CATEGORIES);
+    const rec = recommendBuildByBudgetAndWorkload(
+      budgetEgp,
+      workload,
+      components,
+      PC_BUILD_CATEGORIES,
+      preferUpgradePath,
+    );
     setActivePresetId(rec.preset.id);
     setSelection({
       ...DEFAULT_SELECTION,
       ...rec.preset.selection,
       hdd: rec.preset.selection.hdd ?? 'hdd-none',
-      fans: rec.preset.selection.fans ?? 'fans-included',
+      fans: rec.preset.selection.fans ?? 'fans-3pack-120-pwm',
     });
+    const budgetSuffix = rec.pricingAvailable
+      ? `(${rec.totalEgp.toLocaleString('en-US')} EGP${rec.withinBudget ? ' — within budget' : ' — closest match'})`
+      : isAr
+        ? '(أسعار أمازون مصر المباشرة غير متاحة — تم الترتيب حسب الفئة والاستخدام)'
+        : '(live Amazon.eg prices unavailable — ranked by workload tier)';
     setBanner(
       isAr
-        ? `تم اقتراح "${rec.preset.titleAr}" (~${rec.totalEgp.toLocaleString('en-US')} ج.م تقديرية${rec.withinBudget ? ' — ضمن الميزانية' : ' — أقرب خيار متوافق للميزانية'}).`
-        : `Loaded "${rec.preset.titleEn}" (~${rec.totalEgp.toLocaleString('en-US')} EGP estimated${rec.withinBudget ? ' — within budget' : ' — closest compatible match'}).`,
+        ? `تم اقتراح "${rec.preset.titleAr}" ${budgetSuffix}`
+        : `Loaded "${rec.preset.titleEn}" ${budgetSuffix}`,
     );
   };
 
@@ -255,15 +327,23 @@ export function HardwarePage() {
       ...DEFAULT_SELECTION,
       ...preset.selection,
       hdd: preset.selection.hdd ?? 'hdd-none',
-      fans: preset.selection.fans ?? 'fans-included',
+      fans: preset.selection.fans ?? 'fans-3pack-120-pwm',
     });
+    const rgb = RGB_PRESETS.find((r) => r.id === preset.defaultRgbPreset);
+    if (rgb) {
+      setRgbColor(rgb.color);
+      setRgbMode(rgb.mode);
+      setRgbBrightness(rgb.brightness);
+    }
     setBanner(isAr ? `تم تحميل التجميعة: ${preset.titleAr}` : `Loaded preset: ${preset.titleEn}`);
   };
 
   const handleSaveBuild = async () => {
     const cleanName =
       buildNameInput.trim() ||
-      (isAr ? `تجميعة ${WORKLOADS.find((w) => w.id === workload)?.labelAr ?? ''}` : `${WORKLOADS.find((w) => w.id === workload)?.labelEn ?? 'Custom'} Build`);
+      (isAr
+        ? `تجميعة ${WORKLOADS.find((w) => w.id === workload)?.labelAr ?? ''}`
+        : `${WORKLOADS.find((w) => w.id === workload)?.labelEn ?? 'Custom'} Build`);
     const record: SavedBuildRecord = {
       id: `local-${Date.now()}`,
       name: cleanName,
@@ -302,13 +382,11 @@ export function HardwarePage() {
         );
         return;
       } catch {
-        // Fall through to honest local-save message
+        // fallback cleanly
       }
     }
     setBanner(
-      isAr
-        ? `تم حفظ "${cleanName}" في متصفحك (localStorage).`
-        : `Saved "${cleanName}" in your browser.`,
+      isAr ? `تم حفظ "${cleanName}" في متصفحك.` : `Saved "${cleanName}" in your browser.`,
     );
   };
 
@@ -330,16 +408,18 @@ export function HardwarePage() {
     const lines = [
       `# EMAD CODER PC Build (${WORKLOADS.find((w) => w.id === workload)?.labelEn ?? workload})`,
       '',
-      '| Category | Component | Est. Price (EGP) |',
-      '| --- | --- | --- |',
+      '| Category | Component | Amazon.eg Price (EGP) | Link |',
+      '| --- | --- | --- | --- |',
       ...SLOTS.map((slot) => {
         const comp = byId.get(selection[slot.key]);
-        return `| ${slot.labelEn} | ${comp?.name ?? 'None'} | ${comp?.estimatedPriceEgp ? comp.estimatedPriceEgp.toLocaleString('en-US') : 'Included/N/A'} |`;
+        const p = formatPriceLabel(comp, false);
+        const link = comp?.amazonEgUrl ? `[Amazon.eg](${comp.amazonEgUrl})` : '—';
+        return `| ${slot.labelEn} | ${comp?.name ?? 'None'} | ${p.text} | ${link} |`;
       }),
       '',
-      `**Estimated Total:** ${compatibility.estimatedTotalEgp.toLocaleString('en-US')} EGP (estimate — not live retail pricing)`,
       `**Estimated Load / Recommended PSU:** ~${compatibility.estimatedTdpWatts}W / ${compatibility.recommendedPsuWatts}W`,
       `**Compatibility Status:** ${compatibility.verificationStatus}`,
+      `**Total Price:** ${compatibility.pricingAvailable ? `${compatibility.estimatedTotalEgp.toLocaleString('en-US')} EGP (${compatibility.priceType})` : 'Live Amazon.eg pricing unavailable'}`,
     ];
     try {
       await navigator.clipboard.writeText(lines.join('\n'));
@@ -356,16 +436,22 @@ export function HardwarePage() {
       format === 'json'
         ? JSON.stringify(
             {
-              generatedBy: 'EMAD CODER — PC Builder',
+              generatedBy: 'EMAD CODER — 3D PC Configurator',
               exportedAt: new Date().toISOString(),
               workload,
-              priceDisclaimer: 'Estimated Egypt market prices only — not live retail quotes.',
-              components: SLOTS.map((s) => ({
-                slot: s.labelEn,
-                id: selection[s.key],
-                name: byId.get(selection[s.key])?.name ?? null,
-                estimatedPriceEgp: byId.get(selection[s.key])?.estimatedPriceEgp ?? null,
-              })),
+              components: SLOTS.map((s) => {
+                const c = byId.get(selection[s.key]);
+                return {
+                  slot: s.labelEn,
+                  id: selection[s.key],
+                  name: c?.name ?? null,
+                  livePriceEgp: c?.livePriceEgp ?? null,
+                  priceStatus: c?.priceStatus ?? 'unavailable',
+                  amazonEgUrl: c?.amazonEgUrl ?? null,
+                  manufacturerUrl: c?.manufacturerUrl ?? null,
+                  modelFidelity: c?.modelFidelity ?? null,
+                };
+              }),
               compatibility,
             },
             null,
@@ -373,13 +459,14 @@ export function HardwarePage() {
           )
         : [
             `EMAD CODER PC BUILD — ${workload.toUpperCase()}`,
-            `Estimated Total: ${compatibility.estimatedTotalEgp.toLocaleString('en-US')} EGP (estimate only)`,
             `Power Load: ~${compatibility.estimatedTdpWatts}W | Recommended PSU: ${compatibility.recommendedPsuWatts}W`,
             `Compatibility: ${compatibility.verificationStatus}`,
+            `Total Price: ${compatibility.pricingAvailable ? `${compatibility.estimatedTotalEgp.toLocaleString('en-US')} EGP (${compatibility.priceType})` : 'Live Amazon.eg pricing unavailable'}`,
             '',
-            ...SLOTS.map(
-              (s) => `${s.labelEn}: ${byId.get(selection[s.key])?.name ?? 'None'} (${formatEgp(byId.get(selection[s.key])?.estimatedPriceEgp, false)})`,
-            ),
+            ...SLOTS.map((s) => {
+              const c = byId.get(selection[s.key]);
+              return `${s.labelEn}: ${c?.name ?? 'None'} — ${formatPriceLabel(c, false).text}${c?.amazonEgUrl ? ` (${c.amazonEgUrl})` : ''}`;
+            }),
           ].join('\n');
 
     const blob = new Blob([content], { type: format === 'json' ? 'application/json' : 'text/plain' });
@@ -437,37 +524,26 @@ export function HardwarePage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-12 px-4 py-10 sm:px-6 lg:py-14">
-      {/* Header & Purpose */}
-      <header className="flex flex-wrap items-end justify-between gap-6 border-b border-[var(--hairline)] pb-8">
-        <div className="max-w-2xl space-y-3">
+      <header className="flex flex-wrap items-end justify-between gap-6 border-b border-[var(--hairline)] pb-6">
+        <div className="max-w-2xl space-y-2.5">
           <SplitHeading as="h1" trigger="mount" className="font-display text-4xl font-bold tracking-[-0.03em] sm:text-5xl">
-            {isAr ? 'مُجمّع الكمبيوتر الذكي' : 'Interactive PC Builder'}
+            {isAr ? 'مُجمّع الكمبيوتر 3D التفاعلي' : 'Realistic 3D PC Configurator'}
           </SplitHeading>
           <p className="text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
             {isAr
-              ? 'اختر كل قطعة، افحص التوافق الفعلي (المقبس، DDR، المقاسات، الطاقة، BIOS)، وقارن التجميعات بالتكلفة التقديرية بالجنيه المصري.'
-              : 'Configure every component with live compatibility verification (socket, DDR, clearance, PSU wattage, connectors & BIOS advisories) and estimated EGP budgeting.'}
+              ? 'عاين تجميعتك ثلاثية الأبعاد بمجسمات PBR حقيقية، كابلات، مراوح RGB، وفحص توافق ومصادر تسعير Amazon Egypt الموثقة.'
+              : 'Inspect your exact PC build in interactive PBR 3D with spinning RGB fans, braided cables, live swap animations, verified compatibility checks, and direct Amazon.eg links.'}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setShowCompare((v) => !v)}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)]"
-          >
-            <GitCompare className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
-            <span>{isAr ? 'مقارنة التجميعات' : 'Compare Builds'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setShow3D((v) => !v)}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)]"
-          >
-            <Layers className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
-            <span>{show3D ? (isAr ? 'إخفاء معاينة 3D' : 'Hide 3D Preview') : (isAr ? 'معاينة 3D اختيارية' : 'Open 3D Preview')}</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setShowCompare((v) => !v)}
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)]"
+        >
+          <GitCompare className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
+          <span>{isAr ? 'مقارنة التجميعات' : 'Compare Builds'}</span>
+        </button>
       </header>
 
       {banner && (
@@ -487,10 +563,78 @@ export function HardwarePage() {
         </div>
       )}
 
-      {/* Workload & EGP Budget Configurator Bar */}
+      {/* Centerpiece Interactive 3D PC Configurator (Lazy-Loaded + Weak-Device Fallback) */}
+      <section aria-label="Interactive 3D PC Preview">
+        {!classicMode && canUse3D ? (
+          <Suspense
+            fallback={
+              <div className="overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)]">
+                <img
+                  src={`${baseUrl}${activePreset.image}`}
+                  alt={activePreset.titleEn}
+                  className="aspect-[16/9] max-h-[480px] w-full object-cover"
+                />
+              </div>
+            }
+          >
+            <LazyHardware3DShowroom
+              isAr={isAr}
+              exploded={exploded}
+              onToggleExploded={() => setExploded((v) => !v)}
+              glassRemoved={glassRemoved}
+              onToggleGlass={() => setGlassRemoved((v) => !v)}
+              showHotspots={showHotspots}
+              onToggleHotspots={() => setShowHotspots((v) => !v)}
+              selectedPart={selectedPart}
+              onSelectPart={setSelectedPart}
+              cameraPreset={cameraPreset}
+              onChangeCameraPreset={setCameraPreset}
+              rgbColor={rgbColor}
+              onChangeRgbColor={setRgbColor}
+              rgbMode={rgbMode}
+              onChangeRgbMode={setRgbMode}
+              rgbBrightness={rgbBrightness}
+              onChangeRgbBrightness={setRgbBrightness}
+              gpuVariant={gpuVariant}
+              gpuLengthMm={selectedGpu?.specs.lengthMm ?? 300}
+              coolerVariant={coolerVariant}
+              radiatorMm={selectedCooler?.specs.radiatorMm ?? 240}
+              ramModules={selectedRam?.specs.ramModules ?? 2}
+              hasHdd={hasHdd}
+              fanCount={fanCount}
+              isCompactCase={isCompactCase}
+              swapKey={swapKey}
+              chassisTone={activePreset.chassisTone}
+              fidelitySummary={fidelitySummary}
+              fallback={
+                <img
+                  src={`${baseUrl}${activePreset.image}`}
+                  alt={activePreset.titleEn}
+                  className="h-full w-full object-cover"
+                />
+              }
+            />
+          </Suspense>
+        ) : (
+          <div className="overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)]">
+            <img
+              src={`${baseUrl}${activePreset.image}`}
+              alt={activePreset.titleEn}
+              className="aspect-[16/9] max-h-[420px] w-full object-cover"
+            />
+            <p className="px-4 py-2.5 font-mono-tech text-[11px] text-[var(--text-muted)]">
+              {isAr
+                ? 'تم عرض صورة مرجعية عالية الدقة للحفاظ على سرعة هذا الجهاز.'
+                : 'Showing static reference photography on this device to preserve smoothness.'}
+            </p>
+          </div>
+        )}
+      </section>
+
+      {/* Workload, Upgrade Path & EGP Budget Configurator */}
       <section className="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-5 sm:p-6">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-2.5">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="space-y-3">
             <p className="font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               {isAr ? 'الاستخدام الأساسي' : 'Target Workload'}
             </p>
@@ -514,21 +658,36 @@ export function HardwarePage() {
                 );
               })}
             </div>
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--text-secondary)]">
+              <input
+                type="checkbox"
+                checked={preferUpgradePath}
+                onChange={(e) => setPreferUpgradePath(e.target.checked)}
+                className="h-4 w-4 accent-[var(--accent)]"
+              />
+              <span>
+                {isAr
+                  ? 'تفضيل منصة حديثة قابلة للترقية المستقبلية (AM5 / DDR5)'
+                  : 'Prefer future-ready upgrade path (AM5 / DDR5)'}
+              </span>
+            </label>
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <label className="space-y-1.5">
               <span className="block font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                {isAr ? 'الميزانية التقديرية (ج.م)' : 'Target Budget (EGP)'}
+                {isAr ? 'الميزانية (ج.م)' : 'Budget (EGP)'}
               </span>
               <input
+                id="hw-budget-input"
+                name="budgetEgp"
                 type="number"
                 min={20000}
                 max={400000}
                 step={5000}
                 value={budgetEgp}
                 onChange={(e) => setBudgetEgp(Math.max(20000, Number(e.target.value) || 0))}
-                className="num h-10 w-44 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3 font-mono-tech text-sm font-semibold text-[var(--text-primary)]"
+                className="num h-10 w-40 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3 font-mono-tech text-sm font-semibold text-[var(--text-primary)]"
               />
             </label>
             <div className="flex flex-wrap gap-1.5">
@@ -553,91 +712,11 @@ export function HardwarePage() {
               className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--accent-hover)]"
             >
               <Sparkles className="h-4 w-4" aria-hidden="true" />
-              <span>{isAr ? 'اقترح تجميعة مناسبة' : 'Recommend Build'}</span>
+              <span>{isAr ? 'اقتراح تجميعة' : 'Recommend Build'}</span>
             </button>
           </div>
         </div>
       </section>
-
-      {/* Optional Lazy-Loaded 3D PC Preview */}
-      {show3D && (
-        <section className="rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-4 sm:p-5">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="font-mono-tech text-xs font-semibold text-[var(--text-primary)]">
-              {isAr ? 'معاينة 3D تفاعلية للهيكل' : 'Optional 3D Rig Preview'}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setExploded((v) => !v)}
-                className="rounded-lg border border-[var(--hairline-strong)] px-3 py-1 font-mono-tech text-[11px] hover:border-[var(--accent)]"
-              >
-                {exploded ? (isAr ? 'تجميع' : 'Assemble') : (isAr ? 'تفكيك' : 'Explode')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setGlassRemoved((v) => !v)}
-                className="rounded-lg border border-[var(--hairline-strong)] px-3 py-1 font-mono-tech text-[11px] hover:border-[var(--accent)]"
-              >
-                {glassRemoved ? (isAr ? 'إظهار الزجاج' : 'Show Glass') : (isAr ? 'إزالة الزجاج' : 'Remove Glass')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowHotspots((v) => !v)}
-                className="rounded-lg border border-[var(--hairline-strong)] px-3 py-1 font-mono-tech text-[11px] hover:border-[var(--accent)]"
-              >
-                {showHotspots ? (isAr ? 'إخفاء النقاط' : 'Hide Hotspots') : (isAr ? 'إظهار النقاط' : 'Show Hotspots')}
-              </button>
-            </div>
-          </div>
-          {!classicMode && canUse3D ? (
-            <Suspense
-              fallback={
-                <img
-                  src={`${baseUrl}${activePreset.image}`}
-                  alt={activePreset.titleEn}
-                  className="aspect-[16/9] max-h-[420px] w-full rounded-xl object-cover"
-                />
-              }
-            >
-              <LazyHardware3DShowroom
-                exploded={exploded}
-                glassRemoved={glassRemoved}
-                showHotspots={showHotspots}
-                selectedPart={selectedPart}
-                onSelectPart={setSelectedPart}
-                cameraPreset={cameraPreset}
-                rgbColor={rgbPreset.color}
-                rgbMode={rgbPreset.mode}
-                rgbBrightness={rgbPreset.brightness}
-                gpuVariant={activePreset.gpuModelVariant}
-                coolerVariant={activePreset.coolerModelVariant}
-                chassisTone={activePreset.chassisTone}
-                fallback={
-                  <img
-                    src={`${baseUrl}${activePreset.image}`}
-                    alt={activePreset.titleEn}
-                    className="h-full w-full rounded-xl object-cover"
-                  />
-                }
-              />
-            </Suspense>
-          ) : (
-            <div className="space-y-2">
-              <img
-                src={`${baseUrl}${activePreset.image}`}
-                alt={activePreset.titleEn}
-                className="aspect-[16/9] max-h-[380px] w-full rounded-xl object-cover"
-              />
-              <p className="font-mono-tech text-[11px] text-[var(--text-muted)]">
-                {isAr
-                  ? 'تم عرض صورة عالية الدقة لتوفير الأداء على الأجهزة الخفيفة.'
-                  : 'Showing static reference photography on this device to preserve smoothness.'}
-              </p>
-            </div>
-          )}
-        </section>
-      )}
 
       {/* Side-by-Side Build Comparison Drawer */}
       {showCompare && (
@@ -649,6 +728,8 @@ export function HardwarePage() {
             </div>
             <div className="flex items-center gap-2">
               <select
+                id="hw-compare-select"
+                name="compareTarget"
                 value={compareTargetId}
                 onChange={(e) => setCompareTargetId(e.target.value)}
                 aria-label={isAr ? 'اختر التجميعة للمقارنة' : 'Select build to compare'}
@@ -703,32 +784,19 @@ export function HardwarePage() {
                       <td className="px-4 py-2.5 text-[var(--text-primary)]">
                         <div>{a?.name ?? '—'}</div>
                         <div className="num font-mono-tech text-[10px] text-[var(--text-muted)]">
-                          {formatEgp(a?.estimatedPriceEgp, isAr)}
+                          {formatPriceLabel(a, isAr).text}
                         </div>
                       </td>
                       <td className="px-4 py-2.5 text-[var(--text-secondary)]">
                         <div>{b?.name ?? '—'}</div>
                         <div className="num font-mono-tech text-[10px] text-[var(--text-muted)]">
-                          {formatEgp(b?.estimatedPriceEgp, isAr)}
+                          {formatPriceLabel(b, isAr).text}
                         </div>
                       </td>
                     </tr>
                   );
                 })}
                 <tr className="bg-[var(--bg-elevated)] font-semibold">
-                  <td className="px-4 py-3">{isAr ? 'الإجمالي التقديري' : 'Estimated Total'}</td>
-                  <td className="num px-4 py-3 font-mono-tech text-[var(--text-primary)]">
-                    {formatEgp(compatibility.estimatedTotalEgp, isAr)}
-                  </td>
-                  <td className="num px-4 py-3 font-mono-tech text-[var(--text-primary)]">
-                    {formatEgp(compareCompat.estimatedTotalEgp, isAr)}
-                    <span className="ms-2 text-[10px] text-[var(--text-muted)]">
-                      ({compatibility.estimatedTotalEgp - compareCompat.estimatedTotalEgp >= 0 ? '+' : ''}
-                      {(compatibility.estimatedTotalEgp - compareCompat.estimatedTotalEgp).toLocaleString('en-US')})
-                    </span>
-                  </td>
-                </tr>
-                <tr className="bg-[var(--bg-elevated)]">
                   <td className="px-4 py-2.5">{isAr ? 'الطاقة والتوافق' : 'Power & Compatibility'}</td>
                   <td className="num px-4 py-2.5 font-mono-tech">
                     ~{compatibility.estimatedTdpWatts}W · {compatibility.verificationStatus}
@@ -743,9 +811,8 @@ export function HardwarePage() {
         </section>
       )}
 
-      {/* Main PCPartPicker-Style Split: 11-Slot Builder + Live Summary */}
+      {/* Main Split: 11-Slot Builder + Live Compatibility & Pricing Summary */}
       <section className="grid items-start gap-8 lg:grid-cols-12">
-        {/* LEFT 8 COLS: Component Slots Table */}
         <div className="overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] lg:col-span-8">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[var(--bg-elevated)] px-5 py-3.5">
             <div className="flex items-center gap-2 font-mono-tech text-xs font-semibold">
@@ -770,6 +837,7 @@ export function HardwarePage() {
             {SLOTS.map((slot) => {
               const comp = byId.get(selection[slot.key]);
               const imgPath = comp?.image || slot.defaultImg;
+              const priceInfo = formatPriceLabel(comp, isAr);
               return (
                 <div
                   key={slot.key}
@@ -782,34 +850,104 @@ export function HardwarePage() {
                       loading="lazy"
                       className="h-12 w-16 shrink-0 rounded-lg border border-[var(--hairline)] object-cover"
                     />
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                        {isAr ? slot.labelAr : slot.labelEn}
-                      </p>
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                          {isAr ? slot.labelAr : slot.labelEn}
+                        </p>
+                        {comp && !comp.specs.isNoneOption && (
+                          <span className="rounded border border-[var(--hairline-strong)] px-1.5 py-0.5 font-mono-tech text-[9px] text-[var(--text-muted)]">
+                            {comp.modelFidelity === 'exact_licensed'
+                              ? isAr ? 'مجسم مرخّص' : 'Licensed 3D'
+                              : isAr ? 'تقريب أبعاد' : '3D Approx.'}
+                          </span>
+                        )}
+                      </div>
                       <p className="truncate font-display text-sm font-semibold text-[var(--text-primary)]">
                         {comp?.name ?? (isAr ? 'اختر قطعة' : 'Select part')}
                       </p>
-                      {comp && (
-                        <p className="truncate font-mono-tech text-[10px] text-[var(--text-secondary)]">
-                          {summarizeSpecs(comp) || comp.brand}
-                        </p>
-                      )}
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px]">
+                        {comp && (
+                          <span className="font-mono-tech text-[var(--text-secondary)]">
+                            {summarizeSpecs(comp) || comp.brand}
+                          </span>
+                        )}
+                        {comp?.amazonEgUrl && (
+                          <a
+                            href={comp.amazonEgUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-0.5 font-mono-tech font-medium text-[#F59E0B] hover:underline"
+                          >
+                            <span>Amazon.eg</span>
+                            <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+                          </a>
+                        )}
+                        {comp?.manufacturerUrl && (
+                          <a
+                            href={comp.manufacturerUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-0.5 font-mono-tech text-[var(--text-muted)] hover:text-[var(--accent-text)]"
+                          >
+                            <span>{isAr ? 'الشركة' : 'Specs'}</span>
+                            <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+                          </a>
+                        )}
+                      </div>
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
+                  <div className="flex shrink-0 items-center justify-between gap-2.5 sm:justify-end">
                     <div className="text-start sm:text-end">
-                      <p className="num font-mono-tech text-xs font-semibold text-[var(--text-primary)]">
-                        {formatEgp(comp?.estimatedPriceEgp, isAr)}
+                      <p
+                        className={`num font-mono-tech text-xs font-semibold ${
+                          priceInfo.tone === 'unavailable'
+                            ? 'text-[var(--text-muted)]'
+                            : priceInfo.tone === 'stale'
+                              ? 'text-[#F59E0B]'
+                              : 'text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {priceInfo.text}
                       </p>
-                      {!comp?.specs.isNoneOption && (
-                        <p className="font-mono-tech text-[9px] text-[var(--text-muted)]">
-                          {comp?.priceType === 'live_egp'
-                            ? isAr ? 'سعر حي' : 'Live'
-                            : isAr ? 'تقديري' : 'Est.'}
+                      {comp?.priceDeltaEgp !== null && comp?.priceDeltaEgp !== undefined && comp.priceDeltaEgp !== 0 && (
+                        <p
+                          className={`inline-flex items-center gap-0.5 font-mono-tech text-[9px] ${
+                            comp.priceDeltaEgp < 0 ? 'text-emerald-500' : 'text-red-400'
+                          }`}
+                        >
+                          {comp.priceDeltaEgp < 0 ? <TrendingDown className="h-2.5 w-2.5" /> : <TrendingUp className="h-2.5 w-2.5" />}
+                          {comp.priceDeltaEgp > 0 ? '+' : ''}
+                          {comp.priceDeltaEgp.toLocaleString('en-US')} EGP
+                        </p>
+                      )}
+                      {comp?.availability === 'in_stock' && (
+                        <p className="font-mono-tech text-[9px] text-emerald-500">
+                          {isAr ? 'متوفر' : 'In Stock'}
+                          {comp.seller ? ` · ${comp.seller}` : ''}
+                        </p>
+                      )}
+                      {comp?.availability === 'out_of_stock' && (
+                        <p className="font-mono-tech text-[9px] text-red-400">
+                          {isAr ? 'غير متوفر حالياً' : 'Out of Stock'}
                         </p>
                       )}
                     </div>
+                    {slot.rigPart && (
+                      <button
+                        type="button"
+                        aria-label={`Inspect ${slot.labelEn} in 3D`}
+                        onClick={() => {
+                          setSelectedPart(slot.rigPart!);
+                          setCameraPreset('closeup');
+                          window.scrollTo({ top: 140, behavior: 'smooth' });
+                        }}
+                        className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] p-2 text-[var(--text-muted)] transition hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+                      >
+                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -827,16 +965,20 @@ export function HardwarePage() {
           </div>
         </div>
 
-        {/* RIGHT 4 COLS: Sticky Summary, Compatibility, Save & Export */}
+        {/* Sticky Compatibility, Amazon.eg Pricing & Actions */}
         <aside className="space-y-5 lg:sticky lg:top-20 lg:col-span-4">
           <div className="space-y-4 rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                  {isAr ? 'الإجمالي التقديري' : 'Estimated Total'}
+                  {isAr ? 'الإجمالي من أمازون مصر' : 'Amazon.eg Total'}
                 </p>
-                <p className="num mt-0.5 font-display text-3xl font-bold tracking-tight text-[var(--text-primary)]">
-                  {formatEgp(compatibility.estimatedTotalEgp, isAr)}
+                <p className="num mt-0.5 font-display text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+                  {compatibility.pricingAvailable
+                    ? `${compatibility.estimatedTotalEgp.toLocaleString('en-US')} ${isAr ? 'ج.م' : 'EGP'}`
+                    : isAr
+                      ? 'السعر المباشر غير متاح'
+                      : 'Unavailable'}
                 </p>
               </div>
               <span
@@ -848,9 +990,13 @@ export function HardwarePage() {
             </div>
 
             <p className="rounded-lg border border-[var(--hairline)] bg-[var(--bg-primary)]/60 px-3 py-2 text-[11px] leading-relaxed text-[var(--text-muted)]">
-              {isAr
-                ? 'الأسعار المعروضة تقديرات تقريبية للسوق المصري وليست أسعار متاجر لحظية. تواصل مع عماد للحصول على تسعيرة اليوم.'
-                : 'Prices shown are estimated Egypt market values — not live retail quotes. Request a local quote for current pricing.'}
+              {compatibility.pricingAvailable
+                ? isAr
+                  ? `تم تسعير ${compatibility.pricedCount} قطعة (${compatibility.missingPriceCount} بدون سعر مباشر). ${compatibility.hasStalePrices ? 'توجد أسعار قديمة (>48 ساعة).' : ''}`
+                  : `${compatibility.pricedCount} part(s) priced (${compatibility.missingPriceCount} unavailable). ${compatibility.hasStalePrices ? 'Contains stale prices (>48h).' : ''}`
+                : isAr
+                  ? 'لا يتم اختلاق أسعار مباشرة أو توافر مخزون. فعّل واجهة تسعير Amazon Egypt المصرح بها عبر Cloudflare Secrets أو اضغط روابط Amazon.eg لكل قطعة.'
+                  : 'No live prices or stock status are fabricated. Configure an authorized Amazon.eg API feed in Cloudflare Secrets, or click Amazon.eg links per part.'}
             </p>
 
             <dl className="grid grid-cols-2 gap-3 border-y border-[var(--hairline)] py-3.5 font-mono-tech text-xs">
@@ -864,7 +1010,6 @@ export function HardwarePage() {
               </div>
             </dl>
 
-            {/* Compatibility Issues & Unverified Checks */}
             {(compatibility.issues.length > 0 || compatibility.unverifiedChecks.length > 0) && (
               <div className="space-y-2">
                 {compatibility.issues.map((issue) => (
@@ -906,16 +1051,10 @@ export function HardwarePage() {
               </div>
             )}
 
-            {/* Honest Workload / Benchmark Disclaimer */}
-            <p className="border-t border-[var(--hairline)] pt-3 text-[11px] text-[var(--text-muted)]">
-              {isAr
-                ? `مناسبة لـ: ${WORKLOADS.find((w) => w.id === workload)?.labelAr} — لا نعرض أرقام FPS مصطنعة بدون بيانات اختبار رسمية.`
-                : `Configured for ${WORKLOADS.find((w) => w.id === workload)?.labelEn}. FPS benchmarks are intentionally omitted without verified test data.`}
-            </p>
-
-            {/* Save Build */}
             <div className="flex gap-2 border-t border-[var(--hairline)] pt-3">
               <input
+                id="hw-build-name"
+                name="buildName"
                 type="text"
                 placeholder={isAr ? 'اسم التجميعة...' : 'Build name...'}
                 value={buildNameInput}
@@ -932,7 +1071,6 @@ export function HardwarePage() {
               </button>
             </div>
 
-            {/* Share & Export */}
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -969,7 +1107,6 @@ export function HardwarePage() {
             </div>
           </div>
 
-          {/* Saved Builds List */}
           {savedBuilds.length > 0 && (
             <div className="space-y-2.5 rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-4">
               <p className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
@@ -1019,17 +1156,15 @@ export function HardwarePage() {
 
       {/* Recommended Reference Builds Strip */}
       <section className="space-y-6 border-t border-[var(--hairline)] pt-12">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="space-y-1.5">
-            <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-              {isAr ? 'تجميعات مرجعية مقترحة (9 فئات)' : 'Recommended Reference Builds'}
-            </h2>
-            <p className="text-xs text-[var(--text-secondary)]">
-              {isAr
-                ? 'اضغط لتحميل أي تجميعة في المُجمّع أو مقارنتها مع اختيارك الحالي.'
-                : 'Load any reference preset directly into the builder or compare it side-by-side.'}
-            </p>
-          </div>
+        <div className="space-y-1.5">
+          <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+            {isAr ? 'تجميعات مرجعية مقترحة (9 فئات)' : 'Recommended Reference Builds'}
+          </h2>
+          <p className="text-xs text-[var(--text-secondary)]">
+            {isAr
+              ? 'اضغط لتحميل أي تجميعة في المعاينة ثلاثية الأبعاد أو مقارنتها مع اختيارك الحالي.'
+              : 'Load any reference preset directly into the 3D configurator or compare it side-by-side.'}
+          </p>
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -1062,8 +1197,10 @@ export function HardwarePage() {
                       <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
                         {isAr ? preset.titleAr : preset.titleEn}
                       </h3>
-                      <span className="num shrink-0 font-mono-tech text-xs font-semibold text-[var(--accent-text)]">
-                        {formatEgp(presetCompat.estimatedTotalEgp, isAr)}
+                      <span className="num shrink-0 font-mono-tech text-[10px] font-semibold text-[var(--accent-text)]">
+                        {presetCompat.pricingAvailable
+                          ? `${presetCompat.estimatedTotalEgp.toLocaleString('en-US')} EGP`
+                          : `~${presetCompat.estimatedTdpWatts}W`}
                       </span>
                     </div>
                     <p className="text-[11px] font-medium text-[var(--text-muted)]">
@@ -1076,17 +1213,20 @@ export function HardwarePage() {
                   <div className="flex gap-2">
                     <button
                       type="button"
-                      onClick={() => handleLoadPreset(preset.id)}
+                      onClick={() => {
+                        handleLoadPreset(preset.id);
+                        window.scrollTo({ top: 140, behavior: 'smooth' });
+                      }}
                       className="flex-1 rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[var(--accent-hover)]"
                     >
-                      {isAr ? 'تحميل التجميعة' : 'Load Build'}
+                      {isAr ? 'تحميل في 3D' : 'Load in 3D'}
                     </button>
                     <button
                       type="button"
                       onClick={() => {
                         setCompareTargetId(preset.id);
                         setShowCompare(true);
-                        window.scrollTo({ top: 180, behavior: 'smooth' });
+                        window.scrollTo({ top: 480, behavior: 'smooth' });
                       }}
                       className="rounded-lg border border-[var(--hairline-strong)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
                     >
@@ -1132,6 +1272,8 @@ export function HardwarePage() {
               <div className="relative min-w-[200px] flex-1">
                 <Search className="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
                 <input
+                  id="hw-picker-search"
+                  name="pickerSearch"
                   type="text"
                   autoFocus
                   value={pickerQuery}
@@ -1159,12 +1301,17 @@ export function HardwarePage() {
               ) : (
                 pickerCandidates.map(({ comp, trialCompatible, trialIssues }) => {
                   const selected = selection[pickerSlot] === comp.id;
+                  const p = formatPriceLabel(comp, isAr);
                   return (
                     <button
                       key={comp.id}
                       type="button"
                       onClick={() => {
                         setSelection((prev) => ({ ...prev, [pickerSlot]: comp.id }));
+                        const matchedSlot = SLOTS.find((s) => s.key === pickerSlot);
+                        if (matchedSlot?.rigPart) {
+                          setSelectedPart(matchedSlot.rigPart);
+                        }
                         setPickerSlot(null);
                       }}
                       className={`flex w-full items-center justify-between gap-4 rounded-xl px-3.5 py-3 text-start transition hover:bg-[var(--bg-elevated)] ${
@@ -1193,14 +1340,14 @@ export function HardwarePage() {
                       </div>
                       <div className="shrink-0 text-end">
                         <p className="num font-mono-tech text-xs font-semibold text-[var(--text-primary)]">
-                          {formatEgp(comp.estimatedPriceEgp, isAr)}
+                          {p.text}
                         </p>
                         <p
                           className={`font-mono-tech text-[10px] ${
                             trialCompatible ? 'text-emerald-500' : 'text-red-400'
                           }`}
                         >
-                          {trialCompatible ? (isAr ? 'متوافق' : 'Compatible') : (isAr ? 'تحذير توافق' : 'Conflict')}
+                          {trialCompatible ? (isAr ? 'متوافق' : 'Compatible') : (isAr ? 'تعارض' : 'Conflict')}
                         </p>
                       </div>
                     </button>
