@@ -149,7 +149,7 @@ const POINTS_FRAG = /* glsl */ `
     float silhouetteIn = mix(0.58, 1.0, smoothstep(0.0, 0.16, uProgress));
     float detailIn = smoothstep(0.10, 0.40, uProgress);
     float baseFeature = clamp(vLum * 0.76 + vEdge * 0.82, 0.08, 1.0);
-    float silhouetteAlpha = mix(0.24, 0.56, vEdge * 0.7 + vLum * 0.3) * silhouetteIn;
+    float silhouetteAlpha = mix(0.36, 0.78, vEdge * 0.7 + vLum * 0.3) * silhouetteIn;
     float fullAlpha = mix(0.18, 0.68, baseFeature);
     float stageAlpha = mix(silhouetteAlpha, fullAlpha, detailIn);
 
@@ -172,6 +172,7 @@ const POINTS_FRAG = /* glsl */ `
     }
 
     gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
+    #include <colorspace_fragment>
   }
 `;
 
@@ -248,6 +249,7 @@ const WIRE_FRAG = /* glsl */ `
     vec3 col = mix(uPrimary, uSecondary, 0.45 + vEdge * 0.4 + vPointerGlow * 0.22);
     col = mix(col, uHighlight, clamp(vScanHit * 0.92, 0.0, 1.0));
     gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
+    #include <colorspace_fragment>
   }
 `;
 
@@ -687,10 +689,12 @@ export function True3DPortrait({
           wireMat.uniforms.uHighlight.value.set(pal.highlight);
 
           if (inViewRef.current) {
-            const photoOpacity = THREE.MathUtils.smoothstep(smoothProg, 0.70, 0.94);
+            const scanEntrance = THREE.MathUtils.smoothstep(smoothProg, 0.02, 0.24);
+            const scanExit = THREE.MathUtils.smoothstep(smoothProg, 0.58, 0.88);
+            const photoOpacity = 1 - 0.68 * scanEntrance * (1 - scanExit);
             photo.style.opacity = String(photoOpacity);
             photo.style.transform = `translate3d(${camX * 18}px, ${-camY * 18}px, 0)`;
-            canvas.style.opacity = String(1 - photoOpacity);
+            canvas.style.opacity = String(scanEntrance * (1 - scanExit));
             if (photoOpacity < 1) renderer.render(scene, camera);
             if (!hasRendered) {
               hasRendered = true;
