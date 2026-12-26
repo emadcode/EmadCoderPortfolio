@@ -1,8 +1,11 @@
 import type {
   EgyptianLaptopProduct,
   EgyptianRetailerMeta,
+  HardwareRetailerMeta,
+  HardwareReviewChannel,
   LaptopCategorySpec,
   PCBuildCategoryPreset,
+  PCComponentCategory,
   PCComponentSpec,
   RGBPresetConfig,
 } from './pcCompatibility.js';
@@ -398,7 +401,7 @@ export const VERIFIED_PC_COMPONENTS: PCComponentSpec[] = [
     availability: 'unavailable',
     descriptionEn: '6-Core / 12-Thread AM4 processor for budget productivity, studying, and entry 1080p builds.',
     descriptionAr: 'معالج 6 أنوية بمقبس AM4 مثالي للدراسة والعمل اليومي وألعاب 1080p الاقتصادية.',
-    specs: { socket: 'AM4', cores: 6, tdpWatts: 65, biosNote: 'B550 boards typically ship ready; confirm AGESA version for older B450.', workloads: ['gaming', 'programming'] },
+    specs: { socket: 'AM4', cores: 6, threads: 12, l3CacheMb: 32, boostClockMhz: 4400, architecture: 'Zen 3', releaseYear: 2022, pcieInterface: 'PCIe 4.0', integratedGraphics: 'None', formVariant: 'desktop', tdpWatts: 65, biosNote: 'B550 boards typically ship ready; confirm AGESA version for older B450.', workloads: ['gaming', 'programming'] },
   },
   {
     id: 'cpu-i5-12400f',
@@ -416,7 +419,7 @@ export const VERIFIED_PC_COMPONENTS: PCComponentSpec[] = [
     availability: 'unavailable',
     descriptionEn: '6-Core / 12-Thread LGA1700 value processor suited for 1080p gaming and everyday coding.',
     descriptionAr: 'معالج 6 أنوية اقتصادي بمقبس LGA1700 لألعاب 1080p والعمل اليومي.',
-    specs: { socket: 'LGA1700', cores: 6, tdpWatts: 117, workloads: ['gaming', 'programming'] },
+    specs: { socket: 'LGA1700', cores: 6, threads: 12, l3CacheMb: 18, boostClockMhz: 4400, architecture: 'Alder Lake', releaseYear: 2022, pcieInterface: 'PCIe 5.0 / 4.0', integratedGraphics: 'None (F-series)', formVariant: 'desktop', tdpWatts: 117, workloads: ['gaming', 'programming'] },
   },
   {
     id: 'cpu-i5-13400f',
@@ -434,7 +437,7 @@ export const VERIFIED_PC_COMPONENTS: PCComponentSpec[] = [
     availability: 'unavailable',
     descriptionEn: '10-Core hybrid LGA1700 processor suited for balanced 1080p gaming and everyday coding.',
     descriptionAr: 'معالج 10 أنوية هجين بمقبس LGA1700 متوازن لألعاب 1080p والبرمجة.',
-    specs: { socket: 'LGA1700', cores: 10, tdpWatts: 148, workloads: ['gaming', 'programming', 'streaming'] },
+    specs: { socket: 'LGA1700', cores: 10, threads: 16, l3CacheMb: 20, boostClockMhz: 4600, architecture: 'Raptor Lake', releaseYear: 2023, pcieInterface: 'PCIe 5.0 / 4.0', integratedGraphics: 'None (F-series)', formVariant: 'desktop', tdpWatts: 148, workloads: ['gaming', 'programming', 'streaming'] },
   },
   {
     id: 'cpu-r5-7600',
@@ -452,7 +455,7 @@ export const VERIFIED_PC_COMPONENTS: PCComponentSpec[] = [
     availability: 'unavailable',
     descriptionEn: '6-Core / 12-Thread AM5 DDR5 processor offering a modern upgrade path at low power draw.',
     descriptionAr: 'معالج 6 أنوية بمقبس AM5 ودعم DDR5 مع قابلية ممتازة للترقية المستقبلية.',
-    specs: { socket: 'AM5', cores: 6, tdpWatts: 65, workloads: ['gaming', 'programming'] },
+    specs: { socket: 'AM5', cores: 6, threads: 12, l3CacheMb: 32, boostClockMhz: 5100, architecture: 'Zen 4', releaseYear: 2023, pcieInterface: 'PCIe 5.0', integratedGraphics: 'AMD Radeon Graphics', formVariant: 'desktop', tdpWatts: 65, workloads: ['gaming', 'programming'] },
   },
   {
     id: 'cpu-r7-7800x3d',
@@ -470,7 +473,7 @@ export const VERIFIED_PC_COMPONENTS: PCComponentSpec[] = [
     availability: 'unavailable',
     descriptionEn: '8-Core / 16-Thread AM5 processor with 3D V-Cache engineered for high-FPS gaming.',
     descriptionAr: 'معالج 8 أنوية بمقبس AM5 وذاكرة 3D V-Cache للألعاب عالية الإطارات.',
-    specs: { socket: 'AM5', cores: 8, tdpWatts: 120, biosNote: 'Update B650/X670 BIOS for latest EXPO memory stability.', workloads: ['gaming', 'streaming'] },
+    specs: { socket: 'AM5', cores: 8, threads: 16, l3CacheMb: 96, boostClockMhz: 5000, architecture: 'Zen 4 (3D V-Cache)', releaseYear: 2023, pcieInterface: 'PCIe 5.0', integratedGraphics: 'AMD Radeon Graphics', formVariant: 'desktop', tdpWatts: 120, biosNote: 'Update B650/X670 BIOS for latest EXPO memory stability.', workloads: ['gaming', 'streaming'] },
   },
   {
     id: 'cpu-i7-14700k',
@@ -488,7 +491,7 @@ export const VERIFIED_PC_COMPONENTS: PCComponentSpec[] = [
     availability: 'unavailable',
     descriptionEn: '20-Core hybrid LGA1700 CPU suited for compilation, VMs, content creation, and gaming.',
     descriptionAr: 'معالج 20 نواة بمقبس LGA1700 مناسب للبرمجة والأنظمة الافتراضية وصناعة المحتوى.',
-    specs: { socket: 'LGA1700', cores: 20, tdpWatts: 253, biosRequiresUpdateChipsets: ['Z790', 'B760'], biosNote: 'Apply latest microcode BIOS update on Z790/B760 boards.', workloads: ['workstation', 'programming', 'video_editing', '3d_rendering', 'streaming', 'gaming'] },
+    specs: { socket: 'LGA1700', cores: 20, threads: 28, l3CacheMb: 33, boostClockMhz: 5600, architecture: 'Raptor Lake Refresh', releaseYear: 2023, pcieInterface: 'PCIe 5.0 / 4.0', integratedGraphics: 'Intel UHD Graphics 770', formVariant: 'desktop', tdpWatts: 253, biosRequiresUpdateChipsets: ['Z790', 'B760'], biosNote: 'Apply latest microcode BIOS update on Z790/B760 boards.', workloads: ['workstation', 'programming', 'video_editing', '3d_rendering', 'streaming', 'gaming'] },
   },
   {
     id: 'cpu-r9-9950x',
@@ -506,7 +509,7 @@ export const VERIFIED_PC_COMPONENTS: PCComponentSpec[] = [
     availability: 'unavailable',
     descriptionEn: '16-Core / 32-Thread AM5 flagship for rendering, AI workflows, and enthusiast rigs.',
     descriptionAr: 'معالج رائد 16 نواة بمقبس AM5 للريندر وأعمال الذكاء الاصطناعي والتجميعات الاحترافية.',
-    specs: { socket: 'AM5', cores: 16, tdpWatts: 170, biosRequiresUpdateChipsets: ['B650'], biosNote: 'Requires AM5 BIOS supporting Ryzen 9000 series.', workloads: ['workstation', 'ai', 'video_editing', '3d_rendering', 'programming'] },
+    specs: { socket: 'AM5', cores: 16, threads: 32, l3CacheMb: 64, boostClockMhz: 5700, architecture: 'Zen 5', releaseYear: 2024, pcieInterface: 'PCIe 5.0', integratedGraphics: 'AMD Radeon Graphics', formVariant: 'desktop', tdpWatts: 170, biosRequiresUpdateChipsets: ['B650'], biosNote: 'Requires AM5 BIOS supporting Ryzen 9000 series.', workloads: ['workstation', 'ai', 'video_editing', '3d_rendering', 'programming'] },
   },
   // Motherboards
   {
@@ -600,7 +603,7 @@ export const VERIFIED_PC_COMPONENTS: PCComponentSpec[] = [
     availability: 'unavailable',
     descriptionEn: 'Compact, efficient GPU suited for 1080p gaming and everyday hardware acceleration.',
     descriptionAr: 'بطاقة رسوميات مدمجة منخفضة الاستهلاك مناسبة لدقة 1080p.',
-    specs: { tdpWatts: 115, vramGb: 8, lengthMm: 242, recommendedPsuWatts: 550, powerConnector: '1x 8-pin PCIe', gpuConnectors8Pin: 1, workloads: ['gaming', 'programming', 'streaming'] },
+    specs: { architecture: 'Ada Lovelace', releaseYear: 2023, memoryType: 'GDDR6', memoryBusBit: 128, memoryBandwidthGbps: 272, boostClockMhz: 2460, pcieInterface: 'PCIe 4.0 x8', displayOutputs: '3× DP 1.4a, 1× HDMI 2.1a', rayTracing: '3rd Gen RT Cores', upscalingTech: 'DLSS 3', formVariant: 'desktop', tdpWatts: 115, vramGb: 8, lengthMm: 242, recommendedPsuWatts: 550, powerConnector: '1x 8-pin PCIe', gpuConnectors8Pin: 1, workloads: ['gaming', 'programming', 'streaming'] },
   },
   {
     id: 'gpu-rtx-4060-ti',
@@ -618,7 +621,7 @@ export const VERIFIED_PC_COMPONENTS: PCComponentSpec[] = [
     availability: 'unavailable',
     descriptionEn: 'Efficient 1080p / entry 1440p GPU with NVENC encoding for streaming and creator tasks.',
     descriptionAr: 'بطاقة متوازنة لدقة 1080p والبث المباشر والمونتاج الخفيف.',
-    specs: { tdpWatts: 160, vramGb: 8, lengthMm: 265, recommendedPsuWatts: 550, powerConnector: '1x 8-pin PCIe', gpuConnectors8Pin: 1, workloads: ['gaming', 'streaming'] },
+    specs: { architecture: 'Ada Lovelace', releaseYear: 2023, memoryType: 'GDDR6', memoryBusBit: 128, memoryBandwidthGbps: 288, boostClockMhz: 2535, pcieInterface: 'PCIe 4.0 x8', displayOutputs: '3× DP 1.4a, 1× HDMI 2.1a', rayTracing: '3rd Gen RT Cores', upscalingTech: 'DLSS 3', formVariant: 'desktop', tdpWatts: 160, vramGb: 8, lengthMm: 265, recommendedPsuWatts: 550, powerConnector: '1x 8-pin PCIe', gpuConnectors8Pin: 1, workloads: ['gaming', 'streaming'] },
   },
   {
     id: 'gpu-rx-7700-xt',
@@ -636,7 +639,7 @@ export const VERIFIED_PC_COMPONENTS: PCComponentSpec[] = [
     availability: 'unavailable',
     descriptionEn: '12GB VRAM GPU geared toward high-refresh 1080p and solid 1440p gaming.',
     descriptionAr: 'بطاقة بذاكرة 12GB مناسبة لألعاب 1080p و1440p.',
-    specs: { tdpWatts: 245, vramGb: 12, lengthMm: 280, recommendedPsuWatts: 650, powerConnector: '2x 8-pin PCIe', gpuConnectors8Pin: 2, workloads: ['gaming'] },
+    specs: { architecture: 'RDNA 3', releaseYear: 2023, memoryType: 'GDDR6', memoryBusBit: 192, memoryBandwidthGbps: 432, boostClockMhz: 2544, pcieInterface: 'PCIe 4.0 x16', displayOutputs: 'DP 2.1, HDMI 2.1', rayTracing: '2nd Gen Ray Accelerators', upscalingTech: 'FSR 3', formVariant: 'desktop', tdpWatts: 245, vramGb: 12, lengthMm: 280, recommendedPsuWatts: 650, powerConnector: '2x 8-pin PCIe', gpuConnectors8Pin: 2, workloads: ['gaming'] },
   },
   {
     id: 'gpu-rx-7800-xt',
@@ -654,7 +657,7 @@ export const VERIFIED_PC_COMPONENTS: PCComponentSpec[] = [
     availability: 'unavailable',
     descriptionEn: '16GB VRAM GPU engineered for 1440p gaming and multi-monitor workstations.',
     descriptionAr: 'بطاقة بذاكرة 16GB مناسبة لدقة 1440p وتعدد الشاشات.',
-    specs: { tdpWatts: 263, vramGb: 16, lengthMm: 320, recommendedPsuWatts: 700, powerConnector: '2x 8-pin PCIe', gpuConnectors8Pin: 2, workloads: ['gaming', 'workstation', '3d_rendering'] },
+    specs: { architecture: 'RDNA 3', releaseYear: 2023, memoryType: 'GDDR6', memoryBusBit: 256, memoryBandwidthGbps: 624, boostClockMhz: 2430, pcieInterface: 'PCIe 4.0 x16', displayOutputs: 'DP 2.1, HDMI 2.1', rayTracing: '2nd Gen Ray Accelerators', upscalingTech: 'FSR 3', formVariant: 'desktop', tdpWatts: 263, vramGb: 16, lengthMm: 320, recommendedPsuWatts: 700, powerConnector: '2x 8-pin PCIe', gpuConnectors8Pin: 2, workloads: ['gaming', 'workstation', '3d_rendering'] },
   },
   {
     id: 'gpu-rtx-4070-super',
@@ -673,7 +676,7 @@ export const VERIFIED_PC_COMPONENTS: PCComponentSpec[] = [
     availability: 'unavailable',
     descriptionEn: 'Balanced 1440p gaming & 3D/creative acceleration GPU with low power draw.',
     descriptionAr: 'بطاقة عالية الكفاءة لدقة 1440p والأعمال الإبداعية.',
-    specs: { tdpWatts: 220, vramGb: 12, lengthMm: 300, recommendedPsuWatts: 650, powerConnector: '12VHPWR', workloads: ['gaming', 'streaming', 'video_editing', '3d_rendering', 'workstation'] },
+    specs: { architecture: 'Ada Lovelace', releaseYear: 2024, memoryType: 'GDDR6X', memoryBusBit: 192, memoryBandwidthGbps: 504, boostClockMhz: 2475, pcieInterface: 'PCIe 4.0 x16', displayOutputs: '3× DP 1.4a, 1× HDMI 2.1a', rayTracing: '3rd Gen RT Cores', upscalingTech: 'DLSS 3', formVariant: 'desktop', tdpWatts: 220, vramGb: 12, lengthMm: 300, recommendedPsuWatts: 650, powerConnector: '12VHPWR', workloads: ['gaming', 'streaming', 'video_editing', '3d_rendering', 'workstation'] },
   },
   {
     id: 'gpu-rtx-4090',
@@ -691,7 +694,7 @@ export const VERIFIED_PC_COMPONENTS: PCComponentSpec[] = [
     availability: 'unavailable',
     descriptionEn: '24GB VRAM flagship for local AI models, 4K gaming, and heavy 3D rendering.',
     descriptionAr: 'بطاقة رائدة بذاكرة 24GB لنماذج الذكاء الاصطناعي المحلية وألعاب 4K والريندر.',
-    specs: { tdpWatts: 450, vramGb: 24, lengthMm: 356, recommendedPsuWatts: 1000, powerConnector: '12VHPWR', workloads: ['ai', 'gaming', 'video_editing', '3d_rendering', 'workstation'] },
+    specs: { architecture: 'Ada Lovelace', releaseYear: 2022, memoryType: 'GDDR6X', memoryBusBit: 384, memoryBandwidthGbps: 1008, boostClockMhz: 2520, pcieInterface: 'PCIe 4.0 x16', displayOutputs: '3× DP 1.4a, 1× HDMI 2.1a', rayTracing: '3rd Gen RT Cores', upscalingTech: 'DLSS 3', formVariant: 'desktop', tdpWatts: 450, vramGb: 24, lengthMm: 356, recommendedPsuWatts: 1000, powerConnector: '12VHPWR', workloads: ['ai', 'gaming', 'video_editing', '3d_rendering', 'workstation'] },
   },
   // RAM
   {
@@ -1825,3 +1828,302 @@ export const PC_BUILD_CATEGORIES: PCBuildCategoryPreset[] = [
     },
   },
 ];
+
+export const EUROPEAN_HARDWARE_RETAILERS: HardwareRetailerMeta[] = [
+  {
+    id: 'amazon_de',
+    name: 'Amazon Germany',
+    shortName: 'Amazon.de',
+    domain: 'www.amazon.de',
+    country: 'DE',
+    currency: 'EUR',
+    searchUrlTemplate: 'https://www.amazon.de/s?k={QUERY}',
+    integrationStatus: 'authorized_api_ready',
+    noteEn: 'Direct European search link; live pricing requires authorized PA-API credentials.',
+    noteAr: 'رابط بحث أوروبي مباشر؛ الأسعار المباشرة تتطلب ربط PA-API رسمياً.',
+  },
+  {
+    id: 'mindfactory_de',
+    name: 'Mindfactory',
+    shortName: 'Mindfactory',
+    domain: 'www.mindfactory.de',
+    country: 'DE',
+    currency: 'EUR',
+    searchUrlTemplate: 'https://www.mindfactory.de/search_result.php?search_query={QUERY}',
+    integrationStatus: 'manual_or_feed_verified',
+    noteEn: 'Major German PC component retailer — direct search link without scraping.',
+    noteAr: 'أحد أبرز متاجر مكونات الكمبيوتر في ألمانيا — رابط بحث مباشر بدون كشط.',
+  },
+  {
+    id: 'alternate_de',
+    name: 'Alternate',
+    shortName: 'Alternate',
+    domain: 'www.alternate.de',
+    country: 'DE',
+    currency: 'EUR',
+    searchUrlTemplate: 'https://www.alternate.de/listing.xhtml?q={QUERY}',
+    integrationStatus: 'manual_or_feed_verified',
+    noteEn: 'European hardware retailer — direct search link provided for price comparison.',
+    noteAr: 'متجر هاردوير أوروبي — رابط بحث مباشر للمقارنة.',
+  },
+  {
+    id: 'caseking_de',
+    name: 'Caseking',
+    shortName: 'Caseking',
+    domain: 'www.caseking.de',
+    country: 'DE',
+    currency: 'EUR',
+    searchUrlTemplate: 'https://www.caseking.de/search?q={QUERY}',
+    integrationStatus: 'manual_or_feed_verified',
+    noteEn: 'Enthusiast PC parts & cooling specialist in Germany — direct search link.',
+    noteAr: 'متجر متخصص في تجميعات PC والتبريد في ألمانيا — رابط بحث مباشر.',
+  },
+  {
+    id: 'ldlc_fr',
+    name: 'LDLC',
+    shortName: 'LDLC',
+    domain: 'www.ldlc.com',
+    country: 'FR',
+    currency: 'EUR',
+    searchUrlTemplate: 'https://www.ldlc.com/recherche/{QUERY}/',
+    integrationStatus: 'manual_or_feed_verified',
+    noteEn: 'French/EU hardware retailer — direct search link provided without scraping.',
+    noteAr: 'متجر هاردوير فرنسي/أوروبي — رابط بحث مباشر دون كشط تلقائي.',
+  },
+];
+
+export const CURATED_HARDWARE_REVIEW_CHANNELS: HardwareReviewChannel[] = [
+  {
+    id: 'gamers-nexus',
+    name: 'Gamers Nexus',
+    language: 'en',
+    focusEn: 'Deep thermal, acoustic, and engineering hardware testing',
+    focusAr: 'اختبارات هندسية دقيقة للحرارة والتبريد والأداء',
+    searchUrlTemplate: 'https://www.youtube.com/@GamersNexus/search?query={QUERY}',
+    channelUrl: 'https://www.youtube.com/@GamersNexus',
+  },
+  {
+    id: 'hardware-unboxed',
+    name: 'Hardware Unboxed',
+    language: 'en',
+    focusEn: 'Comprehensive GPU, CPU, and monitor benchmark comparisons',
+    focusAr: 'مقارنات شاملة لكروت الشاشة والمعالجات والشاشات',
+    searchUrlTemplate: 'https://www.youtube.com/@Hardwareunboxed/search?query={QUERY}',
+    channelUrl: 'https://www.youtube.com/@Hardwareunboxed',
+  },
+  {
+    id: 'jarrods-tech',
+    name: "Jarrod'sTech",
+    language: 'en',
+    focusEn: 'In-depth gaming & creator laptop thermals, noise, and battery tests',
+    focusAr: 'مراجعات تفصيلية للابتوب الألعاب والحرارة والبطارية',
+    searchUrlTemplate: 'https://www.youtube.com/@JarrodsTech/search?query={QUERY}',
+    channelUrl: 'https://www.youtube.com/@JarrodsTech',
+  },
+  {
+    id: 'arabhardware',
+    name: 'ArabHardware',
+    language: 'ar',
+    focusEn: 'Leading Arabic hardware reviews, PC builds, and laptop guides',
+    focusAr: 'مراجعات هاردوير وتجميعات ولابتوبات باللغة العربية',
+    searchUrlTemplate: 'https://www.youtube.com/@Arabhardware/search?query={QUERY}',
+    channelUrl: 'https://www.youtube.com/@Arabhardware',
+  },
+  {
+    id: 'sankara',
+    name: 'Sankara',
+    language: 'ar',
+    focusEn: 'Arabic PC building, Egyptian market picks, and hardware breakdowns',
+    focusAr: 'محتوى عربي لتجميعات الكمبيوتر واختيارات السوق المصري',
+    searchUrlTemplate: 'https://www.youtube.com/@Sankara/search?query={QUERY}',
+    channelUrl: 'https://www.youtube.com/@Sankara',
+  },
+];
+
+export interface HardwareSearchResult {
+  kind: 'component' | 'laptop';
+  id: string;
+  category: PCComponentCategory | 'laptop';
+  name: string;
+  brand: string;
+  subtitleEn: string;
+  subtitleAr: string;
+  component?: PCComponentSpec;
+  laptop?: EgyptianLaptopProduct;
+  score: number;
+}
+
+const ARABIC_CATEGORY_ALIASES: Array<{ terms: string[]; categories: Array<PCComponentCategory | 'laptop'> }> = [
+  { terms: ['كرت شاشة', 'كرت شاشه', 'بطاقة رسوميات', 'فيجا', 'جرافيك', 'gpu', 'vga', 'graphics'], categories: ['gpu'] },
+  { terms: ['معالج', 'بروسيسور', 'cpu', 'processor'], categories: ['cpu'] },
+  { terms: ['لابتوب', 'لاب توب', 'محمول', 'laptop', 'notebook'], categories: ['laptop'] },
+  { terms: ['رام', 'رامات', 'ذاكرة', 'ذاكره', 'ram', 'memory', 'ddr4', 'ddr5'], categories: ['ram'] },
+  { terms: ['باور', 'باور سبلاي', 'مزود طاقة', 'مزود طاقه', 'psu', 'power supply'], categories: ['psu'] },
+  { terms: ['تبريد', 'مبرد', 'كولر', 'cooler', 'cooling', 'aio'], categories: ['cooling'] },
+  { terms: ['ماذربورد', 'لوحة ام', 'لوحة أم', 'بوردة', 'بورده', 'motherboard', 'mobo'], categories: ['motherboard'] },
+  { terms: ['تخزين', 'هارد', 'اس اس دي', 'ssd', 'nvme', 'hdd'], categories: ['storage', 'hdd'] },
+  { terms: ['كيس', 'كيسة', 'كيسه', 'صندوق', 'case', 'chassis'], categories: ['case'] },
+  { terms: ['مراوح', 'مروحة', 'مروحه', 'fans', 'fan'], categories: ['fans'] },
+];
+
+function compactAlnum(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, '');
+}
+
+export function searchHardwareCatalog(
+  rawQuery: string,
+  opts?: {
+    category?: PCComponentCategory | 'laptop' | 'all';
+    components?: PCComponentSpec[];
+    laptops?: EgyptianLaptopProduct[];
+    limit?: number;
+  },
+): HardwareSearchResult[] {
+  const query = rawQuery.trim().toLowerCase();
+  const qCompact = compactAlnum(query);
+  const categoryFilter = opts?.category ?? 'all';
+  const components = opts?.components ?? VERIFIED_PC_COMPONENTS;
+  const laptops = opts?.laptops ?? EGYPTIAN_MARKET_LAPTOPS;
+  const limit = opts?.limit ?? 24;
+
+  const aliasCategories = new Set<PCComponentCategory | 'laptop'>();
+  let remainingQuery = query;
+  if (query) {
+    for (const alias of ARABIC_CATEGORY_ALIASES) {
+      for (const term of alias.terms) {
+        if (query.includes(term)) {
+          for (const cat of alias.categories) aliasCategories.add(cat);
+          remainingQuery = remainingQuery.replace(term, ' ');
+        }
+      }
+    }
+  }
+
+  const cleanRemaining = compactAlnum(remainingQuery);
+  const effectiveCategoryMatch = (cat: PCComponentCategory | 'laptop') => {
+    if (categoryFilter !== 'all' && cat !== categoryFilter) return false;
+    if (aliasCategories.size > 0 && !aliasCategories.has(cat)) return false;
+    return true;
+  };
+
+  const tokens = (aliasCategories.size > 0 ? remainingQuery : query)
+    .split(/\s+/)
+    .map((t) => compactAlnum(t))
+    .filter((t) => t.length >= 2);
+
+  const results: HardwareSearchResult[] = [];
+
+  for (const comp of components) {
+    if (comp.specs.isNoneOption) continue;
+    if (!effectiveCategoryMatch(comp.category)) continue;
+
+    const haystack = [
+      comp.id,
+      comp.name,
+      comp.brand,
+      comp.category,
+      comp.descriptionEn,
+      comp.descriptionAr,
+      comp.specs.architecture ?? '',
+      comp.specs.socket ?? '',
+      comp.specs.chipset ?? '',
+      comp.specs.ramType ?? '',
+      comp.specs.memoryType ?? '',
+      comp.specs.vramGb ? `${comp.specs.vramGb}gb` : '',
+    ]
+      .join(' ')
+      .toLowerCase();
+    const hCompact = compactAlnum(haystack);
+
+    let score = 0;
+    if (!query || (aliasCategories.size > 0 && cleanRemaining.length < 2)) {
+      score = aliasCategories.has(comp.category) ? 60 : 1;
+    } else {
+      const targetCompact = aliasCategories.size > 0 ? cleanRemaining : qCompact;
+      if (targetCompact.length >= 2 && hCompact.includes(targetCompact)) score += 100;
+      if (compactAlnum(comp.name).includes(targetCompact) && targetCompact.length >= 2) score += 50;
+      for (const tok of tokens) {
+        if (hCompact.includes(tok)) score += 20;
+      }
+      if (score > 0 && aliasCategories.has(comp.category)) score += 40;
+    }
+
+    if (score > 0) {
+      const subtitlePartsEn: string[] = [comp.brand];
+      const subtitlePartsAr: string[] = [comp.brand];
+      if (comp.specs.architecture) {
+        subtitlePartsEn.push(comp.specs.architecture);
+        subtitlePartsAr.push(comp.specs.architecture);
+      }
+      if (comp.category === 'gpu' && comp.specs.vramGb) {
+        subtitlePartsEn.push(`${comp.specs.vramGb}GB ${comp.specs.memoryType ?? ''}`.trim());
+        subtitlePartsAr.push(`${comp.specs.vramGb}GB ${comp.specs.memoryType ?? ''}`.trim());
+      } else if (comp.category === 'cpu' && comp.specs.cores) {
+        subtitlePartsEn.push(`${comp.specs.cores}C / ${comp.specs.threads ?? '—'}T · ${comp.specs.socket ?? ''}`);
+        subtitlePartsAr.push(`${comp.specs.cores} أنوية · ${comp.specs.socket ?? ''}`);
+      } else if (comp.specs.socket) {
+        subtitlePartsEn.push(comp.specs.socket);
+        subtitlePartsAr.push(comp.specs.socket);
+      }
+      results.push({
+        kind: 'component',
+        id: comp.id,
+        category: comp.category,
+        name: comp.name,
+        brand: comp.brand,
+        subtitleEn: subtitlePartsEn.join(' · '),
+        subtitleAr: subtitlePartsAr.join(' · '),
+        component: comp,
+        score,
+      });
+    }
+  }
+
+  for (const lap of laptops) {
+    if (!effectiveCategoryMatch('laptop')) continue;
+    const haystack = [
+      lap.id,
+      lap.modelNumber,
+      lap.brand,
+      lap.name,
+      lap.category,
+      lap.specs.cpu,
+      lap.specs.gpu,
+      lap.specs.ram,
+      lap.specs.display,
+      'laptop لابتوب',
+    ]
+      .join(' ')
+      .toLowerCase();
+    const hCompact = compactAlnum(haystack);
+
+    let score = 0;
+    if (!query || (aliasCategories.size > 0 && cleanRemaining.length < 2)) {
+      score = aliasCategories.has('laptop') ? 60 : 1;
+    } else {
+      const targetCompact = aliasCategories.size > 0 ? cleanRemaining : qCompact;
+      if (targetCompact.length >= 2 && hCompact.includes(targetCompact)) score += 100;
+      if (compactAlnum(lap.name).includes(targetCompact) && targetCompact.length >= 2) score += 50;
+      for (const tok of tokens) {
+        if (hCompact.includes(tok)) score += 20;
+      }
+      if (score > 0 && aliasCategories.has('laptop')) score += 40;
+    }
+
+    if (score > 0) {
+      results.push({
+        kind: 'laptop',
+        id: lap.id,
+        category: 'laptop',
+        name: lap.name,
+        brand: lap.brand,
+        subtitleEn: `${lap.modelNumber} · ${lap.specs.cpu} · ${lap.specs.gpu}`,
+        subtitleAr: `${lap.modelNumber} · ${lap.specs.cpu} · ${lap.specs.gpu}`,
+        laptop: lap,
+        score,
+      });
+    }
+  }
+
+  return results.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name)).slice(0, limit);
+}

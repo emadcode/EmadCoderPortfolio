@@ -8,7 +8,9 @@ import {
   PCBuildRequestSchema,
   ServiceRequestSchema,
   VERIFIED_PC_COMPONENTS,
+  searchHardwareCatalog,
   validatePCCompatibility,
+  type PCComponentCategory,
   type PCComponentSpec,
 } from '@emadcoder/shared';
 import { Hono } from 'hono';
@@ -33,6 +35,7 @@ import {
   isGeminiLiveConfigured,
 } from '../services/geminiLive.js';
 import { getGitHubMonitorData } from '../services/github.js';
+import { fetchHardwareReviewVideos, getEurToEgpReferenceRate } from '../services/providers.js';
 import type { AppVariables, EnvBindings } from '../types.js';
 
 export const publicRoutes = new Hono<{ Bindings: EnvBindings; Variables: AppVariables }>();
@@ -165,6 +168,67 @@ publicRoutes.get('/market/laptops', async (c) => {
     await c.env.CACHE_KV.put(cacheKey, JSON.stringify(payload), { expirationTtl: 300 });
   }
   return c.json(payload);
+});
+
+publicRoutes.get('/hardware/search', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:hwsearch:${ipHash}`, 90, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Too many search requests.' }, 429);
+  }
+  const q = (c.req.query('q') ?? '').slice(0, 100);
+  const rawCategory = c.req.query('category') ?? 'all';
+  const allowedCats = new Set([
+    'all',
+    'laptop',
+    'cpu',
+    'motherboard',
+    'gpu',
+    'ram',
+    'storage',
+    'hdd',
+    'psu',
+    'case',
+    'cooling',
+    'fans',
+    'accessory',
+  ]);
+  const category = (allowedCats.has(rawCategory) ? rawCategory : 'all') as PCComponentCategory | 'laptop' | 'all';
+  const [components, laptops] = await Promise.all([
+    getEnrichedHardwareCatalog(c.env.DB),
+    getEnrichedLaptopCatalog(c.env.DB),
+  ]);
+  const results = searchHardwareCatalog(q, { category, components, laptops, limit: 30 });
+  return c.json({ ok: true, query: q, category, results });
+});
+
+publicRoutes.get('/hardware/videos', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:hwvideos:${ipHash}`, 40, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Too many video lookup requests.' }, 429);
+  }
+  const query = (c.req.query('q') ?? '').trim();
+  if (query.length < 2) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', message: 'q query parameter (min 2 chars) is required.' }, 400);
+  }
+  const rawLang = c.req.query('lang') ?? 'all';
+  const lang = rawLang === 'en' || rawLang === 'ar' ? rawLang : 'all';
+  const data = await fetchHardwareReviewVideos(c.env, query, lang);
+  return c.json(data);
+});
+
+publicRoutes.get('/market/fx', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:fx:${ipHash}`, 60, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Too many FX requests.' }, 429);
+  }
+  const fx = await getEurToEgpReferenceRate(c.env.CACHE_KV);
+  return c.json(fx);
 });
 
 publicRoutes.get('/hardware/sync-status', async (c) => {

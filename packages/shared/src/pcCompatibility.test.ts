@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CURATED_HARDWARE_REVIEW_CHANNELS,
+  EUROPEAN_HARDWARE_RETAILERS,
   PC_BUILD_CATEGORIES,
   VERIFIED_PC_COMPONENTS,
   calculateBuildTotalEgp,
   decodeBuildFromQuery,
   encodeBuildToQuery,
   recommendBuildByBudgetAndWorkload,
+  searchHardwareCatalog,
   validatePCCompatibility,
 } from './index.js';
 
@@ -126,5 +129,44 @@ describe('validatePCCompatibility', () => {
       });
       expect(result.compatible, `Preset ${preset.id} should be compatible`).toBe(true);
     }
+  });
+
+  it('excludes owned components from purchase total while still validating compatibility and wattage', () => {
+    const ownedGpu = { ...byId('gpu-rtx-4090')!, livePriceEgp: 95000, priceStatus: 'live' as const };
+    const cpu = { ...byId('cpu-r7-7800x3d')!, livePriceEgp: 22000, priceStatus: 'live' as const };
+    const result = validatePCCompatibility(
+      {
+        cpu,
+        motherboard: byId('mb-b650-tomahawk'),
+        gpu: ownedGpu,
+        case: byId('case-compact-matx'), // 310mm max vs 356mm RTX 4090
+        psu: byId('psu-650w-bronze'),
+      },
+      { ownedCategories: ['gpu'] },
+    );
+    expect(result.ownedCount).toBe(1);
+    expect(result.estimatedTotalEgp).toBe(22000);
+    expect(result.compatible).toBe(false);
+    expect(result.issues.map((i) => i.code)).toContain('GPU_CLEARANCE');
+    expect(result.issues.map((i) => i.code)).toContain('PSU_HEADROOM');
+  });
+
+  it('supports fuzzy EN and Arabic-alias hardware search plus EU retailers and review channels', () => {
+    expect(EUROPEAN_HARDWARE_RETAILERS.length).toBe(5);
+    expect(CURATED_HARDWARE_REVIEW_CHANNELS.length).toBeGreaterThanOrEqual(5);
+
+    const rtxHits = searchHardwareCatalog('rtx4070');
+    expect(rtxHits.some((h) => h.id === 'gpu-rtx-4070-super')).toBe(true);
+
+    const cpuHits = searchHardwareCatalog('7800x3d');
+    expect(cpuHits.some((h) => h.id === 'cpu-r7-7800x3d')).toBe(true);
+
+    const arGpuHits = searchHardwareCatalog('كرت شاشة');
+    expect(arGpuHits.length).toBeGreaterThan(0);
+    expect(arGpuHits.every((h) => h.category === 'gpu')).toBe(true);
+
+    const arLapHits = searchHardwareCatalog('لابتوب');
+    expect(arLapHits.length).toBeGreaterThan(0);
+    expect(arLapHits.every((h) => h.kind === 'laptop')).toBe(true);
   });
 });

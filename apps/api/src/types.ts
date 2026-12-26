@@ -21,6 +21,7 @@ export interface EnvBindings {
   OPENAI_REALTIME_MODEL?: string;
   GEMINI_API_KEY?: string;
   GEMINI_LIVE_MODEL?: string;
+  YOUTUBE_API_KEY?: string;
   // ElevenLabs secrets (strictly server-side via `npx wrangler secret put`)
   ELEVENLABS_API_KEY?: string;
   ELEVENLABS_AGENT_ID?: string;

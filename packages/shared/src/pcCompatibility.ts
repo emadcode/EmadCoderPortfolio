@@ -22,6 +22,55 @@ export type PCWorkloadId =
 
 export type PCModelFidelity = 'exact_licensed' | 'dimension_approximation';
 
+export type MarketRegion = 'eg' | 'eu';
+
+export type CurrencyCode = 'EGP' | 'EUR';
+
+export type AssetClassification =
+  | 'exact_manufacturer'
+  | 'verified_reconstruction'
+  | 'approximate_3d'
+  | 'photography_only';
+
+export type EuropeanRetailerId =
+  | 'amazon_de'
+  | 'mindfactory_de'
+  | 'alternate_de'
+  | 'caseking_de'
+  | 'ldlc_fr';
+
+export interface HardwareRetailerMeta {
+  id: EgyptianRetailerId | EuropeanRetailerId;
+  name: string;
+  shortName: string;
+  domain: string;
+  country: 'EG' | 'DE' | 'FR';
+  currency: CurrencyCode;
+  searchUrlTemplate: string;
+  integrationStatus: 'authorized_api_ready' | 'manual_or_feed_verified';
+  noteEn: string;
+  noteAr: string;
+}
+
+export interface HardwareReviewChannel {
+  id: string;
+  name: string;
+  language: 'en' | 'ar';
+  focusEn: string;
+  focusAr: string;
+  searchUrlTemplate: string;
+  channelUrl: string;
+}
+
+export interface HardwareReviewVideo {
+  videoId: string;
+  title: string;
+  channelTitle: string;
+  publishedAt: string;
+  thumbnailUrl: string;
+  url: string;
+}
+
 export type EgyptianRetailerId =
   | 'amazon_eg'
   | '2b_eg'
@@ -133,7 +182,21 @@ export interface PCComponentSpec {
     socket?: string;
     chipset?: string;
     cores?: number;
+    threads?: number;
+    l3CacheMb?: number;
     boostGhz?: number;
+    boostClockMhz?: number;
+    architecture?: string;
+    releaseYear?: number;
+    memoryType?: string;
+    memoryBusBit?: number;
+    memoryBandwidthGbps?: number;
+    pcieInterface?: string;
+    displayOutputs?: string;
+    rayTracing?: string;
+    upscalingTech?: string;
+    integratedGraphics?: string;
+    formVariant?: 'desktop' | 'laptop';
     biosNote?: string;
     biosRequiresUpdateChipsets?: string[];
     ramType?: 'DDR4' | 'DDR5';
@@ -259,6 +322,7 @@ export interface PCCompatibilityResult {
   estimatedTdpWatts: number;
   recommendedPsuWatts: number;
   estimatedTotalEgp: number;
+  ownedCount: number;
   pricedCount: number;
   missingPriceCount: number;
   allPriced: boolean;
@@ -308,24 +372,34 @@ export function getEffectiveComponentPriceEgp(part?: PCComponentSpec): {
   return { price: null, kind: 'unavailable' };
 }
 
-export function calculateBuildTotalEgp(selected: SelectedPCComponents): {
+export function calculateBuildTotalEgp(
+  selected: SelectedPCComponents,
+  ownedCategories?: Iterable<PCComponentCategory>,
+): {
   totalEgp: number;
+  ownedCount: number;
   pricedCount: number;
   missingPriceCount: number;
   allPriced: boolean;
   hasStalePrices: boolean;
   priceType: 'live_egp' | 'stale_egp' | 'mixed' | 'estimated_egp' | 'unavailable';
 } {
+  const ownedSet = new Set<PCComponentCategory>(ownedCategories ?? []);
   let totalEgp = 0;
+  let ownedCount = 0;
   let pricedCount = 0;
   let missingPriceCount = 0;
   let hasLive = false;
   let hasStale = false;
   let hasEstimated = false;
 
-  const entries = Object.values(selected).filter((part): part is PCComponentSpec => Boolean(part));
-  for (const part of entries) {
-    if (part.specs.isNoneOption) continue;
+  const entries = Object.entries(selected) as Array<[PCComponentCategory, PCComponentSpec | undefined]>;
+  for (const [slotKey, part] of entries) {
+    if (!part || part.specs.isNoneOption) continue;
+    if (ownedSet.has(slotKey) || ownedSet.has(part.category)) {
+      ownedCount += 1;
+      continue;
+    }
     const eff = getEffectiveComponentPriceEgp(part);
     if (eff.price !== null) {
       totalEgp += eff.price;
@@ -347,6 +421,7 @@ export function calculateBuildTotalEgp(selected: SelectedPCComponents): {
 
   return {
     totalEgp,
+    ownedCount,
     pricedCount,
     missingPriceCount,
     allPriced: pricedCount > 0 && missingPriceCount === 0,
@@ -355,7 +430,14 @@ export function calculateBuildTotalEgp(selected: SelectedPCComponents): {
   };
 }
 
-export function validatePCCompatibility(selected: SelectedPCComponents): PCCompatibilityResult {
+export interface PCCompatibilityOptions {
+  ownedCategories?: Iterable<PCComponentCategory>;
+}
+
+export function validatePCCompatibility(
+  selected: SelectedPCComponents,
+  options?: PCCompatibilityOptions,
+): PCCompatibilityResult {
   const issues: PCCompatibilityResult['issues'] = [];
   const unverifiedChecks: PCCompatibilityResult['unverifiedChecks'] = [];
   const recommendations: PCCompatibilityResult['recommendations'] = [];
@@ -680,7 +762,7 @@ export function validatePCCompatibility(selected: SelectedPCComponents): PCCompa
     });
   }
 
-  const pricing = calculateBuildTotalEgp(selected);
+  const pricing = calculateBuildTotalEgp(selected, options?.ownedCategories);
   const hasErrors = issues.some((i) => i.severity === 'error');
   const hasWarnings = issues.some((i) => i.severity === 'warning');
 
@@ -698,6 +780,7 @@ export function validatePCCompatibility(selected: SelectedPCComponents): PCCompa
     estimatedTdpWatts,
     recommendedPsuWatts,
     estimatedTotalEgp: pricing.totalEgp,
+    ownedCount: pricing.ownedCount,
     pricedCount: pricing.pricedCount,
     missingPriceCount: pricing.missingPriceCount,
     allPriced: pricing.allPriced,
@@ -885,15 +968,52 @@ export function comparePCComponents(
 
   if (partA.category === 'cpu' || partB.category === 'cpu') {
     rows.push(
+      { labelEn: 'Architecture', labelAr: 'المعمارية', valueA: partA.specs.architecture || 'N/A', valueB: partB.specs.architecture || 'N/A' },
       { labelEn: 'Socket', labelAr: 'المقبس', valueA: partA.specs.socket || 'N/A', valueB: partB.specs.socket || 'N/A' },
-      { labelEn: 'Cores', labelAr: 'الأنوية', valueA: partA.specs.cores ? `${partA.specs.cores}` : 'N/A', valueB: partB.specs.cores ? `${partB.specs.cores}` : 'N/A' },
+      {
+        labelEn: 'Cores / Threads',
+        labelAr: 'الأنوية / المسارات',
+        valueA: partA.specs.cores ? `${partA.specs.cores}C / ${partA.specs.threads ?? '—'}T` : 'N/A',
+        valueB: partB.specs.cores ? `${partB.specs.cores}C / ${partB.specs.threads ?? '—'}T` : 'N/A',
+      },
+      {
+        labelEn: 'Boost Clock',
+        labelAr: 'تردد التعزيز',
+        valueA: partA.specs.boostClockMhz ? `${(partA.specs.boostClockMhz / 1000).toFixed(2)} GHz` : 'N/A',
+        valueB: partB.specs.boostClockMhz ? `${(partB.specs.boostClockMhz / 1000).toFixed(2)} GHz` : 'N/A',
+      },
+      {
+        labelEn: 'L3 Cache',
+        labelAr: 'ذاكرة L3',
+        valueA: partA.specs.l3CacheMb ? `${partA.specs.l3CacheMb} MB` : 'N/A',
+        valueB: partB.specs.l3CacheMb ? `${partB.specs.l3CacheMb} MB` : 'N/A',
+      },
       { labelEn: 'TDP', labelAr: 'استهلاك الطاقة', valueA: partA.specs.tdpWatts ? `${partA.specs.tdpWatts}W` : 'N/A', valueB: partB.specs.tdpWatts ? `${partB.specs.tdpWatts}W` : 'N/A' },
     );
   }
 
   if (partA.category === 'gpu' || partB.category === 'gpu') {
     rows.push(
-      { labelEn: 'VRAM', labelAr: 'الذاكرة الرسومية', valueA: partA.specs.vramGb ? `${partA.specs.vramGb} GB` : 'N/A', valueB: partB.specs.vramGb ? `${partB.specs.vramGb} GB` : 'N/A' },
+      { labelEn: 'Architecture', labelAr: 'المعمارية', valueA: partA.specs.architecture || 'N/A', valueB: partB.specs.architecture || 'N/A' },
+      {
+        labelEn: 'VRAM',
+        labelAr: 'الذاكرة الرسومية',
+        valueA: partA.specs.vramGb ? `${partA.specs.vramGb} GB ${partA.specs.memoryType ?? ''}`.trim() : 'N/A',
+        valueB: partB.specs.vramGb ? `${partB.specs.vramGb} GB ${partB.specs.memoryType ?? ''}`.trim() : 'N/A',
+      },
+      {
+        labelEn: 'Bus / Bandwidth',
+        labelAr: 'ناقل / عرض نطاق الذاكرة',
+        valueA: partA.specs.memoryBusBit ? `${partA.specs.memoryBusBit}-bit / ${partA.specs.memoryBandwidthGbps ?? '—'} GB/s` : 'N/A',
+        valueB: partB.specs.memoryBusBit ? `${partB.specs.memoryBusBit}-bit / ${partB.specs.memoryBandwidthGbps ?? '—'} GB/s` : 'N/A',
+      },
+      {
+        labelEn: 'Boost Clock',
+        labelAr: 'تردد التعزيز',
+        valueA: partA.specs.boostClockMhz ? `${partA.specs.boostClockMhz} MHz` : 'N/A',
+        valueB: partB.specs.boostClockMhz ? `${partB.specs.boostClockMhz} MHz` : 'N/A',
+      },
+      { labelEn: 'PCIe Interface', labelAr: 'واجهة PCIe', valueA: partA.specs.pcieInterface || 'N/A', valueB: partB.specs.pcieInterface || 'N/A' },
       { labelEn: 'TDP', labelAr: 'استهلاك الطاقة', valueA: partA.specs.tdpWatts ? `${partA.specs.tdpWatts}W` : 'N/A', valueB: partB.specs.tdpWatts ? `${partB.specs.tdpWatts}W` : 'N/A' },
       { labelEn: 'Length', labelAr: 'الطول', valueA: partA.specs.lengthMm ? `${partA.specs.lengthMm} mm` : 'N/A', valueB: partB.specs.lengthMm ? `${partB.specs.lengthMm} mm` : 'N/A' },
       { labelEn: 'Recommended PSU', labelAr: 'المزود الموصى به', valueA: partA.specs.recommendedPsuWatts ? `${partA.specs.recommendedPsuWatts}W` : 'N/A', valueB: partB.specs.recommendedPsuWatts ? `${partB.specs.recommendedPsuWatts}W` : 'N/A' },

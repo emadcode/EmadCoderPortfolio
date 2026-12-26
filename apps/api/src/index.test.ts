@@ -614,5 +614,28 @@ describe('EmadCoder Portfolio API v1', () => {
       env,
     );
     expect(gemAdmin.status).toBe(503);
+
+    // 7. V5 hardware fuzzy search & honest review videos fallback
+    const searchRes = await app.request('/api/v1/hardware/search?q=rtx4070', {}, env);
+    expect(searchRes.status).toBe(200);
+    const searchJson = (await searchRes.json()) as { results: Array<{ id: string }> };
+    expect(searchJson.results.some((r) => r.id === 'gpu-rtx-4070-super')).toBe(true);
+
+    const arSearchRes = await app.request('/api/v1/hardware/search?q=%D9%85%D8%B9%D8%A7%D9%84%D8%AC', {}, env);
+    expect(arSearchRes.status).toBe(200);
+    const arSearchJson = (await arSearchRes.json()) as { results: Array<{ category: string }> };
+    expect(arSearchJson.results.length).toBeGreaterThan(0);
+    expect(arSearchJson.results.every((r) => r.category === 'cpu')).toBe(true);
+
+    const videoRes = await app.request('/api/v1/hardware/videos?q=RTX%204070%20Super&lang=en', {}, env);
+    expect(videoRes.status).toBe(200);
+    const videoJson = (await videoRes.json()) as {
+      configured: boolean;
+      videos: unknown[];
+      curatedLinks: Array<{ name: string }>;
+    };
+    expect(videoJson.configured).toBe(false);
+    expect(videoJson.videos).toHaveLength(0);
+    expect(videoJson.curatedLinks.length).toBeGreaterThan(0);
   });
 });
