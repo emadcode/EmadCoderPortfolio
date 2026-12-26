@@ -6,6 +6,10 @@ describe('Web i18n and design system', () => {
   it('provides complete English and Arabic navigation labels', () => {
     expect(translations.en.hero.status).toBe('SYSTEM ONLINE');
     expect(translations.ar.hero.status).toBe('النظام متصل');
+    expect(translations.en.nav.home).toBe('Home');
+    expect(translations.en.nav.services).toBe('Services');
+    expect(translations.ar.nav.home).toBe('الرئيسية');
+    expect(translations.ar.nav.services).toBe('الخدمات');
     expect(Object.keys(translations.en.nav)).toEqual(Object.keys(translations.ar.nav));
   });
 

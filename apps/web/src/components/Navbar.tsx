@@ -33,10 +33,7 @@ export function Navbar() {
     { to: '/', label: t.home },
     { to: '/about', label: t.about },
     { to: '/projects', label: t.projects },
-    { to: '/hardware', label: t.hardware },
     { to: '/services', label: t.services },
-    { to: '/gaming', label: t.gaming },
-    { to: '/os', label: t.os },
     { to: '/contact', label: t.contact },
   ];
 

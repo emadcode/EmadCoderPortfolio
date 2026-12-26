@@ -1,11 +1,11 @@
 export const translations = {
   en: {
     nav: {
-      home: 'System',
+      home: 'Home',
       about: 'About',
       projects: 'Projects',
       hardware: 'Hardware',
-      services: 'Lab',
+      services: 'Services',
       gaming: 'Gaming',
       os: 'EMAD OS',
       contact: 'Contact',
@@ -34,11 +34,11 @@ export const translations = {
   },
   ar: {
     nav: {
-      home: 'النظام',
+      home: 'الرئيسية',
       about: 'عني',
       projects: 'المشاريع',
       hardware: 'الهاردوير',
-      services: 'المعمل',
+      services: 'الخدمات',
       gaming: 'الألعاب',
       os: 'EMAD OS',
       contact: 'تواصل',
