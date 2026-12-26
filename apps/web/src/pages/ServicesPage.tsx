@@ -1,6 +1,6 @@
 import { LAPTOP_CATEGORIES, type LaptopCategorySpec } from '@emadcoder/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Info, Laptop, Wrench } from 'lucide-react';
+import { Info, Laptop } from 'lucide-react';
 import { useState } from 'react';
 import { LaptopDiagnosticScene, type LaptopPartId } from '../components/three/LaptopDiagnosticScene.js';
 import { SceneContainer } from '../components/three/SceneContainer.js';
@@ -55,17 +55,18 @@ export function ServicesPage() {
     name: '',
     email: '',
     phone: '',
-    serviceSlug: 'laptop-troubleshooting',
+    serviceSlug: '',
     deviceType: '',
     issueSummary: '',
     preferredContact: 'email' as 'email' | 'whatsapp' | 'phone',
-    consent: true,
+    consent: false,
   });
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const submitRequest = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting || !form.consent || !services.some((service) => String(service.slug) === form.serviceSlug)) return;
     setSubmitting(true);
     setStatusMsg(null);
     try {
@@ -73,6 +74,7 @@ export function ServicesPage() {
         '/api/v1/service-requests',
         { method: 'POST', body: JSON.stringify(form) },
       );
+      if (!res.ok || !res.id) throw new Error('Service request was not saved');
       setStatusMsg(
         res.emailDeliveryStatus === 'sent'
           ? isAr
@@ -83,8 +85,8 @@ export function ServicesPage() {
             : `Service request saved (${res.id}). Note: email provider is not configured in this environment.`,
       );
       setForm((f) => ({ ...f, deviceType: '', issueSummary: '' }));
-    } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : 'Submission failed.');
+    } catch {
+      setStatusMsg(isAr ? 'تعذر إرسال الطلب. حاول مرة تانية أو تواصل مع عماد بالبريد.' : 'Could not send your request. Try again or email Emad.');
     } finally {
       setSubmitting(false);
     }
@@ -95,21 +97,21 @@ export function ServicesPage() {
       {/* 1. Real 3D Laptop Diagnostic Showroom */}
       <section className="grid items-start gap-8 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-5">
-          <div>
-            <p className="font-mono-tech text-xs uppercase tracking-[0.2em] text-[#377DFF]">
-              LAPTOP DIAGNOSTIC LAB
-            </p>
-            <h1 className="mt-1 font-display text-3xl font-bold sm:text-4xl">
-              {isAr ? 'معمل صيانة وتشخيص اللابتوب' : 'Laptop & PC Diagnostic Lab'}
+          <div className="space-y-4">
+            <h1 className="font-display text-4xl font-bold leading-tight sm:text-5xl">
+              {isAr ? 'صيانة الكمبيوتر واللابتوب' : 'Laptop & PC support'}
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+            <p className="max-w-md text-base leading-relaxed text-[var(--text-secondary)]">
               {isAr
-                ? 'مجسمات لابتوب حقيقية مرخصة (CC-BY-4.0) مع فحص تفاعلي للمكونات وتوضيح شفاف لقابلية الترقية حسب كل فئة.'
-                : 'Real studio-lit CC-BY-4.0 laptop models covering Windows installation, driver troubleshooting, thermal care, battery diagnostics, and SSD/RAM upgrade guidance.'}
+                ? 'لو جهازك بطيء، ويندوز مش بيقلع، أو محتاج تعرف ينفع تزود الرام أو التخزين، ابعتلي موديل الجهاز ووصف المشكلة.'
+                : 'If your PC is slow, Windows won’t start, or you’re planning a memory or storage upgrade, send me the model and what you’re seeing.'}
             </p>
+            <a href="#service-request" className="inline-flex bg-[#1D4ED8] px-5 py-3 text-sm font-semibold text-white hover:bg-[#1E40AF]">
+              {isAr ? 'اطلب مساعدة' : 'Request help'}
+            </a>
           </div>
 
-          <div className="surface-panel space-y-3 rounded-xl p-4">
+          <div className="space-y-3 border-y border-[var(--border-subtle)] py-4">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 font-mono-tech text-[11px] font-semibold uppercase text-[#377DFF]">
                 <Laptop className="h-3.5 w-3.5" />
@@ -120,14 +122,14 @@ export function ServicesPage() {
                 onClick={() => setSelectedPart(null)}
                 className="font-mono-tech text-[10px] text-[var(--text-muted)] hover:text-[#377DFF]"
               >
-                Reset View
+                {isAr ? 'إلغاء تحديد القطعة' : 'Clear selected part'}
               </button>
             </div>
             <dl className="grid grid-cols-2 gap-2 font-mono-tech text-[10px]">
-              <div><dt className="text-[var(--text-muted)]">Display</dt><dd className="text-[var(--text-primary)]">{activeLaptop.specs.display}</dd></div>
-              <div><dt className="text-[var(--text-muted)]">CPU Class</dt><dd className="text-[var(--text-primary)]">{activeLaptop.specs.cpuClass}</dd></div>
+              <div><dt className="text-[var(--text-muted)]">{isAr ? 'الشاشة' : 'Display'}</dt><dd className="text-[var(--text-primary)]">{activeLaptop.specs.display}</dd></div>
+              <div><dt className="text-[var(--text-muted)]">{isAr ? 'فئة المعالج' : 'CPU class'}</dt><dd className="text-[var(--text-primary)]">{activeLaptop.specs.cpuClass}</dd></div>
               <div><dt className="text-[var(--text-muted)]">RAM</dt><dd className="text-[var(--text-primary)]">{activeLaptop.specs.ram}</dd></div>
-              <div><dt className="text-[var(--text-muted)]">Storage</dt><dd className="text-[var(--text-primary)]">{activeLaptop.specs.storage}</dd></div>
+              <div><dt className="text-[var(--text-muted)]">{isAr ? 'التخزين' : 'Storage'}</dt><dd className="text-[var(--text-primary)]">{activeLaptop.specs.storage}</dd></div>
             </dl>
             <div className="flex items-start gap-2 border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--text-secondary)]">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#F59E0B]" />
@@ -141,13 +143,14 @@ export function ServicesPage() {
                 key={p}
                 type="button"
                 onClick={() => setSelectedPart(p)}
+                aria-pressed={selectedPart === p}
                 className={`rounded-full px-3 py-1 font-mono-tech text-[10px] uppercase transition ${
                   selectedPart === p
                     ? 'bg-[#377DFF] font-bold text-white'
                     : 'border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[#377DFF]'
                 }`}
               >
-                {p}
+                {isAr ? ({ display: 'الشاشة', keyboard: 'لوحة المفاتيح', ports: 'المنافذ', cooling: 'التبريد', ssd: 'التخزين', ram: 'الذاكرة', battery: 'البطارية' })[p] : p}
               </button>
             ))}
           </div>
@@ -159,7 +162,7 @@ export function ServicesPage() {
           )}
         </div>
 
-        <div className="lg:col-span-7">
+        <div id="laptop-preview" className="min-w-0 scroll-mt-24 lg:col-span-7">
           <div
             className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] shadow-2xl"
             style={{
@@ -189,7 +192,7 @@ export function ServicesPage() {
               />
             </SceneContainer>
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#0A0D14]/70 px-4 py-2 font-mono-tech text-[10px] text-[#94A3B8]">
-              <span>Drag to orbit · Click hotspots to focus</span>
+              <span>{isAr ? 'اسحب لتدوير الجهاز واضغط على القطعة لفحصها.' : 'Drag to rotate the laptop. Select a part to inspect it.'}</span>
               <span>3D Models: Blue Lantern / Vivien Deroche &amp; jackbaeten (CC-BY-4.0)</span>
             </div>
           </div>
@@ -208,12 +211,13 @@ export function ServicesPage() {
               <button
                 key={lap.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => {
                   setSelectedLaptopId(lap.id);
                   setSelectedPart(null);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  document.getElementById('laptop-preview')?.scrollIntoView({ block: 'nearest' });
                 }}
-                className={`group overflow-hidden rounded-2xl border bg-[var(--bg-surface)] text-left transition hover:-translate-y-1 ${
+                className={`group overflow-hidden rounded-2xl border bg-[var(--bg-surface)] text-start transition ${
                   active ? 'border-[#377DFF] ring-1 ring-[#377DFF]/40' : 'border-[var(--border-subtle)]'
                 }`}
               >
@@ -243,13 +247,12 @@ export function ServicesPage() {
       {/* 3. Verified Services Grid */}
       <section className="space-y-6 border-t border-[var(--border-subtle)] pt-12">
         <h2 className="font-display text-2xl font-bold">
-          {isAr ? 'الخدمات المتاحة' : 'Verified Technical Services'}
+          {isAr ? 'الخدمات المتاحة' : 'Ways I can help'}
         </h2>
-        <div className="grid gap-5 md:grid-cols-3">
+        <div className="divide-y divide-[var(--border-subtle)]">
           {services.map((sv) => (
-            <div key={String(sv.slug)} className="surface-panel rounded-xl p-5">
-              <Wrench className="h-5 w-5 text-[#377DFF]" />
-              <h3 className="mt-3 font-display text-lg font-bold">
+            <div key={String(sv.slug)} className="grid gap-2 py-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+              <h3 className="font-display text-lg font-bold">
                 {isAr ? String(sv.title_ar) : String(sv.title_en)}
               </h3>
               <p className="mt-2 text-sm text-[var(--text-secondary)]">
@@ -261,7 +264,7 @@ export function ServicesPage() {
       </section>
 
       {/* 4. Service Request Form */}
-      <section className="border-t border-[var(--border-subtle)] pt-12">
+      <section id="service-request" className="border-t border-[var(--border-subtle)] pt-12">
         <form onSubmit={submitRequest} className="surface-panel mx-auto max-w-3xl space-y-4 rounded-2xl p-6">
           <h2 className="font-display text-2xl font-bold">
             {isAr ? 'طلب خدمة صيانة أو دعم فني' : 'Request Diagnostic / Technical Service'}
@@ -269,6 +272,7 @@ export function ServicesPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <input
               id="svc-name"
+              aria-label={isAr ? 'اسمك' : 'Name'}
               name="name"
               type="text"
               required
@@ -279,6 +283,7 @@ export function ServicesPage() {
             />
             <input
               id="svc-email"
+              aria-label={isAr ? 'البريد الإلكتروني' : 'Email'}
               name="email"
               type="email"
               required
@@ -289,6 +294,7 @@ export function ServicesPage() {
             />
             <input
               id="svc-phone"
+              aria-label={isAr ? 'رقم الهاتف' : 'Phone'}
               name="phone"
               type="text"
               value={form.phone}
@@ -299,10 +305,13 @@ export function ServicesPage() {
             <select
               id="svc-type"
               name="serviceSlug"
+              required
+              aria-label={isAr ? "الخدمة المطلوبة" : "Requested service"}
               value={form.serviceSlug}
               onChange={(e) => setForm({ ...form, serviceSlug: e.target.value })}
               className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
             >
+              <option value="">{isAr ? "اختار الخدمة" : "Choose a service"}</option>
               {services.map((s) => (
                 <option key={String(s.slug)} value={String(s.slug)}>
                   {isAr ? String(s.title_ar) : String(s.title_en)}
@@ -312,6 +321,7 @@ export function ServicesPage() {
           </div>
           <input
             id="svc-device"
+              aria-label={isAr ? 'موديل الجهاز' : 'Device model'}
             name="deviceType"
             type="text"
             required
@@ -322,6 +332,7 @@ export function ServicesPage() {
           />
           <textarea
             id="svc-issue"
+              aria-label={isAr ? 'وصف المشكلة' : 'Issue description'}
             name="issueSummary"
             rows={4}
             required
@@ -330,14 +341,18 @@ export function ServicesPage() {
             placeholder={isAr ? 'اشرح المشكلة أو المطلوب بالتفصيل...' : 'Describe the issue or technical requirement...'}
             className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
           />
+          <label className="flex items-start gap-3 text-sm">
+            <input type="checkbox" required checked={form.consent} onChange={(event) => setForm({ ...form, consent: event.target.checked })} />
+            <span>{isAr ? 'أوافق على استخدام بياناتي للرد على الطلب.' : 'I agree to be contacted about this request.'}</span>
+          </label>
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || !form.consent || services.length === 0}
             className="rounded-full bg-[#377DFF] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#5390FF] disabled:opacity-50"
           >
             {submitting ? 'Submitting...' : isAr ? 'إرسال الطلب' : 'Submit Service Request'}
           </button>
-          {statusMsg && <p className="text-sm text-[#377DFF]">{statusMsg}</p>}
+          <p role="status" className="text-sm text-[var(--text-secondary)]">{statusMsg}</p>
         </form>
       </section>
     </div>

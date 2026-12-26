@@ -56,6 +56,8 @@ jobs:
           mkdir -p _site/preview
           cp -r _main/apps/web/dist/. _site/
           cp -r _preview/apps/web/dist/. _site/preview/
+          mkdir -p _site/preview/services
+          cp _site/preview/index.html _site/preview/services/index.html
           cat <<'EOF' > _site/404.html
           <!doctype html>
           <html>
