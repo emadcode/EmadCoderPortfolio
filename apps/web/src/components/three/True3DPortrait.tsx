@@ -256,6 +256,7 @@ export function True3DPortrait({
   colorPreset,
   size = 'editorial',
 }: True3DPortraitProps) {
+  const photoRef = useRef<HTMLImageElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'fallback'>('loading');
@@ -310,7 +311,9 @@ export function True3DPortrait({
 
     const canvas = canvasRef.current;
     const host = hostRef.current;
-    if (!canvas || !host) return;
+    const photo = photoRef.current;
+    if (!canvas || !host || !photo) return;
+    setStatus('loading');
 
     let disposed = false;
     let renderer: THREE.WebGLRenderer;
@@ -325,6 +328,9 @@ export function True3DPortrait({
       setStatus('fallback');
       return;
     }
+
+    const restorePhoto = () => setStatus('fallback');
+    canvas.addEventListener('webglcontextlost', restorePhoto);
 
     const dpr = Math.min(window.devicePixelRatio || 1, qualityPreset === 'low' ? 1.25 : 2);
     const initW = Math.max(host.clientWidth, 260);
@@ -594,7 +600,7 @@ export function True3DPortrait({
         rootGroup.add(new THREE.LineSegments(wireGeom, wireMat));
         disposables.push(wireGeom, wireMat);
 
-        setStatus('ready');
+
 
         resizeHandler = () => {
           if (!host || disposed) return;
@@ -613,6 +619,7 @@ export function True3DPortrait({
         let camX = 0;
         let camY = 0;
         let lastFrameTs = performance.now();
+        let hasRendered = false;
 
         unsubPointer = pointerEngine.subscribe((snap) => {
           if (disposed) return;
@@ -680,7 +687,15 @@ export function True3DPortrait({
           wireMat.uniforms.uHighlight.value.set(pal.highlight);
 
           if (inViewRef.current) {
-            renderer.render(scene, camera);
+            const photoOpacity = THREE.MathUtils.smoothstep(smoothProg, 0.70, 0.94);
+            photo.style.opacity = String(photoOpacity);
+            photo.style.transform = `translate3d(${camX * 18}px, ${-camY * 18}px, 0)`;
+            canvas.style.opacity = String(1 - photoOpacity);
+            if (photoOpacity < 1) renderer.render(scene, camera);
+            if (!hasRendered) {
+              hasRendered = true;
+              setStatus('ready');
+            }
           }
         });
       })
@@ -693,6 +708,10 @@ export function True3DPortrait({
       unsubPointer?.();
       if (resizeHandler) window.removeEventListener('resize', resizeHandler);
       disposables.forEach((d) => d.dispose());
+      canvas.removeEventListener('webglcontextlost', restorePhoto);
+      photo.style.removeProperty('opacity');
+      photo.style.removeProperty('transform');
+      canvas.style.removeProperty('opacity');
       renderer.dispose();
     };
   }, [classicMode, reducedMotion, qualityPreset, sourceUrl, depthUrl, maskUrl, scrollProgressRef]);
@@ -704,24 +723,21 @@ export function True3DPortrait({
         ? 'h-[320px] w-full max-w-[420px] sm:h-[400px]'
         : 'h-[260px] w-full max-w-[300px]';
 
-  const useFallback = classicMode || reducedMotion || status === 'fallback';
+  const showPhoto = classicMode || reducedMotion || status !== 'ready';
 
   return (
-    <div ref={hostRef} className={`relative mx-auto ${sizeClass}`} data-cursor="3D">
-      {useFallback ? (
-        <div className="flex h-full w-full items-center justify-center">
-          <img
-            src={sourceUrl}
-            alt="Emad Abdelhalim Ahmed (Emad Coder)"
-            className="h-full w-auto max-w-full rounded-2xl object-contain"
-          />
-        </div>
-      ) : (
+    <div ref={hostRef} className={`relative mx-auto isolate ${sizeClass}`}>
+      <img
+        ref={photoRef}
+        src={sourceUrl}
+        alt="Emad Abdelhalim Ahmed (Emad Coder)"
+        className={`absolute inset-0 m-auto h-full w-full object-contain ${showPhoto ? '!opacity-100 !transform-none' : ''}`}
+      />
+      {!classicMode && !reducedMotion && (
         <canvas
           ref={canvasRef}
-          className="block h-full w-full"
-          role="img"
-          aria-label="Scroll-driven 3D reconstructed digital identity portrait of Emad Coder"
+          className={`pointer-events-none absolute inset-0 block h-full w-full ${showPhoto ? 'invisible' : ''}`}
+          aria-hidden="true"
         />
       )}
     </div>
