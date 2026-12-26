@@ -3,6 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('emadcoder-preferences');
+          var theme = raw ? (JSON.parse(raw).state || {}).theme : 'dark';
+          var isLight =
+            theme === 'light' ||
+            (theme === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches);
+          var root = document.documentElement;
+          root.classList.toggle('light', isLight);
+          root.classList.toggle('dark', !isLight);
+        } catch (e) {}
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2308090C'/%3E%3Crect x='14' y='14' width='36' height='36' rx='6' fill='none' stroke='%23377DFF' stroke-width='4'/%3E%3Ctext x='32' y='39' text-anchor='middle' font-family='monospace' font-weight='bold' font-size='18' fill='%23F5F7FA'%3EEC%3C/text%3E%3C/svg%3E" />
     <title>EMAD CODER — SYSTEM ONLINE | Hardware Specialist &amp; AI-Assisted Developer</title>
     <meta
@@ -36,7 +50,7 @@
       }
     </script>
   </head>
-  <body class="bg-[#08090C] text-[#F5F7FA] antialiased selection:bg-[#377DFF] selection:text-white">
+  <body class="antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

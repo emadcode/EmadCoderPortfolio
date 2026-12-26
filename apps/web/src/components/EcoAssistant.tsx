@@ -618,26 +618,26 @@ export function EcoAssistant() {
     error: isAr ? 'تنبيه' : 'ERROR',
   };
 
-  const renderActionLabel = (a: EcoToolAction): string => {
+  const renderActionLabel = (a: EcoToolAction, preferAr = isAr): string => {
     switch (a.type) {
       case 'suggest_pc_build':
-        return isAr ? `تطبيق تجميعة: ${a.titleAr}` : `Apply Build: ${a.titleEn}`;
+        return preferAr ? `تطبيق تجميعة: ${a.titleAr}` : `Apply Build: ${a.titleEn}`;
       case 'compare_pc_builds':
-        return isAr ? 'مقارنة التجميعات في المختبر' : 'Compare Builds in Lab';
+        return preferAr ? 'مقارنة التجميعات في المختبر' : 'Compare Builds in Lab';
       case 'navigate_to':
-        return isAr ? a.labelAr || `فتح ${a.target}` : a.labelEn || `Open ${a.target}`;
+        return preferAr ? a.labelAr || `فتح ${a.target}` : a.labelEn || `Open ${a.target}`;
       case 'open_contact_form':
-        return isAr ? 'فتح نموذج التواصل' : 'Open Contact Form';
+        return preferAr ? 'فتح نموذج التواصل' : 'Open Contact Form';
       case 'set_theme':
-        return isAr ? (a.theme === 'light' ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن') : `Switch to ${a.theme} mode`;
+        return preferAr ? (a.theme === 'light' ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن') : `Switch to ${a.theme} mode`;
       case 'set_language':
         return a.language === 'ar' ? 'التبديل للعربية' : 'Switch to English';
       case 'toggle_music':
-        return isAr ? (a.enabled ? 'تشغيل الموسيقى' : 'إيقاف الموسيقى') : a.enabled ? 'Start Music' : 'Pause Music';
+        return preferAr ? (a.enabled ? 'تشغيل الموسيقى' : 'إيقاف الموسيقى') : a.enabled ? 'Start Music' : 'Pause Music';
       case 'reset_3d_camera':
-        return isAr ? 'إعادة ضبط كاميرا 3D' : 'Reset 3D Camera';
+        return preferAr ? 'إعادة ضبط كاميرا 3D' : 'Reset 3D Camera';
       default:
-        return isAr ? 'تنفيذ الإجراء' : 'Run Action';
+        return preferAr ? 'تنفيذ الإجراء' : 'Run Action';
     }
   };
 
@@ -885,7 +885,7 @@ export function EcoAssistant() {
                           }`}
                         >
                           {action.type === 'suggest_pc_build' && <Cpu className="h-3 w-3" />}
-                          <span>{renderActionLabel(action)}</span>
+                          <span>{renderActionLabel(action, /[\u0600-\u06FF]/.test(m.content) || isAr)}</span>
                           <ArrowUpRight className="h-3 w-3" />
                         </button>
                       ))}

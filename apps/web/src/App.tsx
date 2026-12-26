@@ -91,11 +91,17 @@ function AppShell() {
 
   useEffect(() => {
     const root = document.documentElement;
-    const isLight =
-      theme === 'light' ||
-      (theme === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches);
-    root.classList.toggle('light', isLight);
-    root.classList.toggle('dark', !isLight);
+    const mq = window.matchMedia('(prefers-color-scheme: light)');
+    const apply = () => {
+      const isLight = theme === 'light' || (theme === 'system' && mq.matches);
+      root.classList.toggle('light', isLight);
+      root.classList.toggle('dark', !isLight);
+    };
+    apply();
+    if (theme === 'system') {
+      mq.addEventListener('change', apply);
+      return () => mq.removeEventListener('change', apply);
+    }
   }, [theme]);
 
   useEffect(() => {

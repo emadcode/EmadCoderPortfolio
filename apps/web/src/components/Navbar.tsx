@@ -1,4 +1,4 @@
-import { Eye, Globe, Menu, Moon, Music2, Sun, Terminal, Volume2, VolumeX, X } from 'lucide-react';
+import { Eye, Globe, Menu, Monitor, Moon, Music2, Sun, Terminal, Volume2, VolumeX, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { translations } from '../lib/i18n.js';
@@ -216,11 +216,24 @@ export function Navbar() {
 
           <button
             type="button"
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            aria-label={isAr ? 'تبديل المظهر الفاتح أو الداكن' : 'Toggle Color Theme'}
+            onClick={() => setTheme(theme === 'dark' ? 'light' : theme === 'light' ? 'system' : 'dark')}
+            title={
+              theme === 'dark'
+                ? isAr ? 'داكن (اضغط للفاتح)' : 'Dark (switch to Light)'
+                : theme === 'light'
+                  ? isAr ? 'فاتح (اضغط لتلقائي النظام)' : 'Light (switch to System)'
+                  : isAr ? 'تلقائي النظام (اضغط للداكن)' : 'System (switch to Dark)'
+            }
+            aria-label={isAr ? 'تبديل المظهر الفاتح أو الداكن أو النظام' : 'Cycle Color Theme (Dark / Light / System)'}
             className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--text-muted)] transition hover:text-[var(--text-primary)]"
           >
-            {theme === 'dark' ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+            {theme === 'dark' ? (
+              <Sun className="h-4 w-4" aria-hidden="true" />
+            ) : theme === 'light' ? (
+              <Moon className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Monitor className="h-4 w-4" aria-hidden="true" />
+            )}
           </button>
 
           <button
