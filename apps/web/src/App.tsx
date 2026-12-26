@@ -1,10 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect } from 'react';
-import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AIAssistantWidget } from './components/AIAssistantWidget.js';
 import { AtmosphericCanvas } from './components/AtmosphericCanvas.js';
 import { CustomCursor } from './components/CustomCursor.js';
+import { Footer } from './components/Footer.js';
 import { Navbar } from './components/Navbar.js';
+import { RouteProgressBar } from './components/RouteProgressBar.js';
 import { TerminalModal } from './components/TerminalWidget.js';
 import { apiFetch } from './lib/api.js';
 import { audioEngine } from './lib/audioEngine.js';
@@ -40,8 +42,24 @@ function RouteTracker() {
   return null;
 }
 
+function RouteLoader() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="mx-auto flex min-h-[42vh] max-w-7xl flex-col items-center justify-center gap-3 px-4"
+    >
+      <div className="h-[2px] w-36 overflow-hidden rounded-full bg-[var(--hairline-strong)]">
+        <div className="h-full w-1/2 animate-pulse rounded-full bg-[var(--accent)]" />
+      </div>
+      <span className="sr-only">Loading page</span>
+    </div>
+  );
+}
+
 function AppShell() {
-  const { language, theme, setTerminalOpen } = useAppStore();
+  const { pathname } = useLocation();
+  const { language, theme, reducedMotion, setTerminalOpen } = useAppStore();
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -87,17 +105,26 @@ function AppShell() {
 
   return (
     <div className="relative flex min-h-screen flex-col">
+      {/* Accessible Skip Link */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[100] focus:rounded-full focus:border focus:border-[var(--accent)] focus:bg-[var(--bg-surface)] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-[var(--text-primary)] focus:shadow-lg"
+      >
+        {language === 'ar' ? 'تخطي إلى المحتوى' : 'Skip to content'}
+      </a>
+
       <AtmosphericCanvas />
+      <RouteProgressBar />
       <RouteTracker />
       <Navbar />
-      <main className="relative z-10 flex-1">
-        <Suspense
-          fallback={
-            <div className="flex h-64 items-center justify-center font-mono-tech text-xs text-[var(--text-muted)]">
-              LOADING_MODULE...
-            </div>
-          }
-        >
+
+      <main
+        id="main-content"
+        tabIndex={-1}
+        key={pathname}
+        className={`relative z-10 flex-1 outline-none ${reducedMotion ? '' : 'route-enter'}`}
+      >
+        <Suspense fallback={<RouteLoader />}>
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/about" element={<AboutPage />} />
@@ -112,25 +139,12 @@ function AppShell() {
           </Routes>
         </Suspense>
       </main>
-      <footer className="relative z-10 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-4 py-6 pb-20 text-xs text-[var(--text-muted)] backdrop-blur sm:pb-6 sm:pe-40">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
-          <p>© {new Date().getFullYear()} Emad Abdelhalim Ahmed (EMAD CODER). I Fix. I Build. I Code.</p>
-          <div className="flex items-center gap-4">
-            <a href="https://github.com/emadcode" target="_blank" rel="noreferrer" className="hover:text-[#377DFF]">
-              GitHub
-            </a>
-            <Link to="/os" className="hover:text-[#377DFF]">
-              EMAD OS
-            </Link>
-            <Link to="/admin" className="hover:text-[#377DFF]">
-              Admin
-            </Link>
-          </div>
-        </div>
-      </footer>
+
+      <Footer />
       <TerminalModal />
       <AIAssistantWidget />
       <CustomCursor />
+      <div className="emad-grain" aria-hidden="true" />
     </div>
   );
 }

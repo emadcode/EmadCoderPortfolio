@@ -1,6 +1,7 @@
-import { ExternalLink, GitBranch, Star } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { ExternalLink, GitBranch, RefreshCw, Star } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAppStore } from '../store/useAppStore.js';
+import { BezelPanel } from './BezelPanel.js';
 
 interface GitHubSummary {
   username: string;
@@ -31,16 +32,27 @@ export function GitHubSignals() {
   const isAr = language === 'ar';
   const [data, setData] = useState<GitHubSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [retryCount, setRetryCount] = useState(0);
+
+  const retry = useCallback(() => {
+    try {
+      localStorage.removeItem(CACHE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    setLoading(true);
+    setRetryCount((c) => c + 1);
+  }, []);
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
     const load = async () => {
       try {
         const cachedRaw = localStorage.getItem(CACHE_KEY);
-        if (cachedRaw) {
+        if (cachedRaw && retryCount === 0) {
           const parsed = JSON.parse(cachedRaw) as { expiresAt: number; payload: GitHubSummary };
           if (parsed.expiresAt > Date.now()) {
-            if (active) {
+            if (!controller.signal.aborted) {
               setData({ ...parsed.payload, source: 'cache' });
               setLoading(false);
             }
@@ -53,9 +65,13 @@ export function GitHubSignals() {
 
       try {
         const [uRes, rRes, eRes] = await Promise.all([
-          fetch('https://api.github.com/users/emadcode'),
-          fetch('https://api.github.com/users/emadcode/repos?per_page=100&sort=updated'),
-          fetch('https://api.github.com/users/emadcode/events/public?per_page=20'),
+          fetch('https://api.github.com/users/emadcode', { signal: controller.signal }),
+          fetch('https://api.github.com/users/emadcode/repos?per_page=100&sort=updated', {
+            signal: controller.signal,
+          }),
+          fetch('https://api.github.com/users/emadcode/events/public?per_page=20', {
+            signal: controller.signal,
+          }),
         ]);
         if (!uRes.ok || !rRes.ok) throw new Error('GitHub API rate limit or error');
         const user = (await uRes.json()) as Record<string, unknown>;
@@ -77,7 +93,7 @@ export function GitHubSignals() {
 
         const topRepos = [...ownRepos]
           .sort((a, b) => Number(b.stargazers_count ?? 0) - Number(a.stargazers_count ?? 0))
-          .slice(0, 4)
+          .slice(0, 5)
           .map((r) => ({
             name: String(r.name ?? ''),
             description: r.description ? String(r.description) : null,
@@ -111,9 +127,9 @@ export function GitHubSignals() {
         } catch {
           // Ignore quota errors
         }
-        if (active) setData(payload);
+        if (!controller.signal.aborted) setData(payload);
       } catch {
-        if (active) {
+        if (!controller.signal.aborted) {
           setData({
             username: 'emadcode',
             publicRepos: 0,
@@ -128,139 +144,181 @@ export function GitHubSignals() {
           });
         }
       } finally {
-        if (active) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
     load();
-    return () => {
-      active = false;
-    };
-  }, []);
+    return () => controller.abort();
+  }, [retryCount]);
 
   const maxLang = Math.max(1, ...(data?.languages.map((l) => l.count) ?? [1]));
 
   return (
     <div className="space-y-10">
-      {/* Live Metric Strip */}
-      <div className="grid gap-8 border-y border-[var(--border-subtle)] py-8 sm:grid-cols-4">
+      {/* Live Hairline Metric Strip */}
+      <div className="grid grid-cols-2 gap-8 border-y border-[var(--hairline)] py-7 sm:grid-cols-4">
         <div>
-          <p className="font-display text-4xl font-bold text-[#377DFF] sm:text-5xl">
+          <p className="num font-display text-4xl font-bold text-[var(--accent-text)] sm:text-5xl">
             {loading ? '—' : data?.source === 'unavailable' ? 'N/A' : data?.publicRepos}
           </p>
-          <p className="mt-1 font-mono-tech text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-            {isAr ? 'مستودعات عامة' : 'PUBLIC REPOS'}
+          <p className="mt-1.5 text-xs text-[var(--text-muted)]">
+            {isAr ? 'مستودعات عامة' : 'Public repositories'}
           </p>
         </div>
         <div>
-          <p className="font-display text-4xl font-bold text-[var(--text-primary)] sm:text-5xl">
+          <p className="num font-display text-4xl font-bold text-[var(--text-primary)] sm:text-5xl">
             {loading ? '—' : data?.source === 'unavailable' ? 'N/A' : data?.totalStars}
           </p>
-          <p className="mt-1 font-mono-tech text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-            {isAr ? 'إجمالي النجوم' : 'PUBLIC STARS'}
+          <p className="mt-1.5 text-xs text-[var(--text-muted)]">
+            {isAr ? 'إجمالي النجوم' : 'Public stars'}
           </p>
         </div>
         <div>
-          <p className="font-display text-4xl font-bold text-[var(--text-primary)] sm:text-5xl">
+          <p className="num font-display text-4xl font-bold text-[var(--text-primary)] sm:text-5xl">
             {loading ? '—' : data?.source === 'unavailable' ? 'N/A' : data?.followers}
           </p>
-          <p className="mt-1 font-mono-tech text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-            {isAr ? 'متابعون' : 'FOLLOWERS'}
+          <p className="mt-1.5 text-xs text-[var(--text-muted)]">
+            {isAr ? 'متابعون' : 'Followers'}
           </p>
         </div>
-        <div className="flex flex-col justify-between">
+        <div className="flex flex-col justify-between gap-2">
           <a
             href="https://github.com/emadcode"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 font-mono-tech text-xs font-semibold text-[#377DFF] hover:underline"
+            className="inline-flex items-center gap-1.5 font-mono-tech text-xs font-semibold text-[var(--accent-text)] hover:underline"
           >
-            <span>github.com/emadcode</span>
-            <ExternalLink className="h-3.5 w-3.5" />
+            <bdi dir="ltr">github.com/emadcode</bdi>
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           </a>
-          <p className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">
-            {data?.source === 'live'
-              ? 'LIVE GITHUB API'
-              : data?.source === 'cache'
-                ? 'CACHED (15M TTL)'
-                : 'API TEMPORARILY UNAVAILABLE'}
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono-tech text-[11px] text-[var(--text-muted)]">
+              {loading
+                ? isAr ? 'جاري المزامنة...' : 'Syncing...'
+                : data?.source === 'live'
+                  ? isAr ? 'متصل مباشر' : 'Live API'
+                  : data?.source === 'cache'
+                    ? isAr ? 'نسخة مخبأة (15 د)' : 'Cached (15m)'
+                    : isAr ? 'غير متاح مؤقتاً' : 'Temporarily unavailable'}
+            </span>
+            {!loading && data?.source === 'unavailable' && (
+              <button
+                type="button"
+                onClick={retry}
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--hairline-strong)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] transition hover:border-[var(--accent)]"
+              >
+                <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                <span>{isAr ? 'إعادة' : 'Retry'}</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* 3D Perspective Language Tower Grid + Top Repos */}
-      <div className="grid items-center gap-10 lg:grid-cols-12">
-        <div className="lg:col-span-6">
-          <div
-            className="relative flex h-56 items-end justify-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[#090D16]/85 p-6"
-            style={{ perspective: '700px' }}
-          >
+      {/* Light/Dark-Compatible Language Chart + Repository Index */}
+      <div className="grid items-stretch gap-8 lg:grid-cols-12">
+        <BezelPanel className="lg:col-span-6" coreClassName="flex flex-col justify-between p-5 sm:p-6">
+          <div className="mb-4 flex items-center justify-between text-xs">
+            <span className="font-medium text-[var(--text-primary)]">
+              {isAr ? 'توزيع اللغات البرمجية' : 'Language distribution'}
+            </span>
+            <span className="font-mono-tech text-[11px] text-[var(--text-muted)]">
+              {isAr ? 'مستودعات أصلية' : 'Original repos'}
+            </span>
+          </div>
+
+          <div className="flex h-48 items-end justify-center gap-3">
             {data && data.languages.length > 0 ? (
               data.languages.map((lang, idx) => {
                 const heightPct = Math.max(18, Math.round((lang.count / maxLang) * 100));
                 return (
                   <div
                     key={lang.name}
-                    className="group relative flex flex-1 flex-col items-center justify-end gap-2"
-                    style={{ height: '100%' }}
+                    className="group relative flex h-full flex-1 flex-col items-center justify-end gap-2"
                   >
-                    <span className="font-mono-tech text-[10px] text-[var(--text-secondary)]">
+                    <span className="num font-mono-tech text-[11px] text-[var(--text-secondary)]">
                       {lang.count}
                     </span>
                     <div
-                      className="w-full rounded-t-sm transition-all duration-500 group-hover:brightness-125"
+                      className="w-full max-w-[44px] rounded-t-md transition-all duration-300 group-hover:brightness-110"
                       style={{
                         height: `${heightPct}%`,
                         background:
                           idx === 0
-                            ? 'linear-gradient(180deg, #38BDF8 0%, #377DFF 100%)'
+                            ? 'linear-gradient(180deg, #5A97FF 0%, #377DFF 100%)'
                             : idx === 1
                               ? 'linear-gradient(180deg, #F59E0B 0%, #B45309 100%)'
-                              : 'linear-gradient(180deg, #334155 0%, #1E293B 100%)',
-                        boxShadow: idx === 0 ? '0 0 24px rgba(55,125,255,0.4)' : 'none',
+                              : 'var(--hairline-strong)',
                       }}
                     />
-                    <span className="truncate w-full text-center font-mono-tech text-[10px] text-[var(--text-muted)]">
+                    <span className="w-full truncate text-center font-mono-tech text-[10px] text-[var(--text-muted)]">
                       {lang.name}
                     </span>
                   </div>
                 );
               })
             ) : (
-              <p className="self-center font-mono-tech text-xs text-[var(--text-muted)]">
-                {loading ? 'SYNCING PUBLIC GITHUB SIGNALS...' : 'Live GitHub rate limit reached. Visit github.com/emadcode directly.'}
-              </p>
+              <div className="flex flex-col items-center gap-3 self-center text-center">
+                <p className="font-mono-tech text-xs text-[var(--text-muted)]">
+                  {loading
+                    ? isAr ? 'جاري جلب بيانات GitHub...' : 'Syncing public GitHub signals...'
+                    : isAr
+                      ? 'تم الوصول لحد الطلبات المؤقت من GitHub.'
+                      : 'GitHub public rate limit reached.'}
+                </p>
+                {!loading && (
+                  <button
+                    type="button"
+                    onClick={retry}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline-strong)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{isAr ? 'إعادة المحاولة' : 'Try again'}</span>
+                  </button>
+                )}
+              </div>
             )}
           </div>
-        </div>
+        </BezelPanel>
 
-        <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)] lg:col-span-6">
-          {(data?.topRepos ?? []).map((repo) => (
-            <a
-              key={repo.name}
-              href={repo.htmlUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center justify-between gap-4 py-4 transition hover:bg-[var(--bg-elevated)]/40 hover:px-3"
-            >
-              <div className="min-w-0">
-                <p className="font-mono-tech text-sm font-bold text-[#377DFF]">{repo.name}</p>
-                <p className="truncate text-xs text-[var(--text-secondary)]">
-                  {repo.description || 'Public GitHub repository'}
-                </p>
-              </div>
-              <div className="flex shrink-0 items-center gap-3 font-mono-tech text-xs text-[var(--text-muted)]">
-                {repo.language && <span>{repo.language}</span>}
-                <span className="inline-flex items-center gap-1">
-                  <Star className="h-3 w-3 text-[#F59E0B]" />
-                  {repo.stars}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <GitBranch className="h-3 w-3" />
-                  {repo.forks}
-                </span>
-              </div>
-            </a>
-          ))}
+        <div className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)] lg:col-span-6">
+          {(data?.topRepos ?? []).length > 0 ? (
+            data!.topRepos.map((repo) => (
+              <a
+                key={repo.name}
+                href={repo.htmlUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="group flex items-center justify-between gap-4 py-4 transition hover:bg-[var(--accent-soft)]/50 hover:px-3"
+              >
+                <div className="min-w-0">
+                  <p className="font-mono-tech text-sm font-semibold text-[var(--accent-text)] group-hover:underline">
+                    {repo.name}
+                  </p>
+                  <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">
+                    {repo.description || (isAr ? 'مستودع مفتوح المصدر' : 'Public GitHub repository')}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-3 font-mono-tech text-xs text-[var(--text-muted)]">
+                  {repo.language && <span className="hidden sm:inline">{repo.language}</span>}
+                  <span className="num inline-flex items-center gap-1">
+                    <Star className="h-3 w-3 text-[var(--accent-secondary)]" aria-hidden="true" />
+                    {repo.stars}
+                  </span>
+                  <span className="num inline-flex items-center gap-1">
+                    <GitBranch className="h-3 w-3" aria-hidden="true" />
+                    {repo.forks}
+                  </span>
+                </div>
+              </a>
+            ))
+          ) : (
+            <div className="flex h-full min-h-[160px] items-center justify-center p-6 text-center text-xs text-[var(--text-muted)]">
+              {loading
+                ? isAr ? 'جاري تحميل أبرز المستودعات...' : 'Loading repositories...'
+                : isAr ? 'يمكنك تصفح المستودعات مباشرة على GitHub.' : 'Browse all repositories directly on github.com/emadcode.'}
+            </div>
+          )}
         </div>
       </div>
     </div>

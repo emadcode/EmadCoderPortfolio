@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useAppStore } from '../store/useAppStore.js';
 
 export type EcoVisualState =
   | 'standby'
@@ -29,11 +30,13 @@ const STATE_COLORS: Record<EcoVisualState, string> = {
 /**
  * Calm cinematic central energy core & circular waveform.
  * Strictly faithful to real state: never animates a listening waveform when mic is inactive.
+ * Pauses when document is hidden or reduced-motion is enabled.
  */
 export function EcoCoreCanvas({ state, audioLevel, size = 136 }: EcoCoreCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stateRef = useRef(state);
   const levelRef = useRef(audioLevel);
+  const reducedMotion = useAppStore((s) => s.reducedMotion);
 
   useEffect(() => {
     stateRef.current = state;
@@ -57,9 +60,9 @@ export function EcoCoreCanvas({ state, audioLevel, size = 136 }: EcoCoreCanvasPr
     let raf = 0;
     let smoothedLevel = 0;
     let t = 0;
+    let stopped = false;
 
-    const draw = () => {
-      t += 0.028;
+    const drawFrame = () => {
       const st = stateRef.current;
       const color = STATE_COLORS[st];
       const isActiveAudio = st === 'listening' || st === 'speaking';
@@ -94,7 +97,7 @@ export function EcoCoreCanvas({ state, audioLevel, size = 136 }: EcoCoreCanvasPr
             : 0;
         const barLen = isActiveAudio
           ? 2 + smoothedLevel * 18 * (0.45 + harmonic * 0.85)
-          : st === 'processing'
+          : st === 'processing' && !reducedMotion
             ? 2 + Math.max(0, Math.sin(angle * 3 - t * 3.8)) * 5
             : 1.5;
         const r0 = baseR + 9;
@@ -113,7 +116,7 @@ export function EcoCoreCanvas({ state, audioLevel, size = 136 }: EcoCoreCanvasPr
       ctx.stroke();
 
       // Processing rotating arc
-      if (st === 'processing') {
+      if (st === 'processing' && !reducedMotion) {
         ctx.strokeStyle = color;
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -122,7 +125,7 @@ export function EcoCoreCanvas({ state, audioLevel, size = 136 }: EcoCoreCanvasPr
       }
 
       // Central core orb
-      const breathe = st === 'disconnected' ? 0 : Math.sin(t * 1.4) * 1.2;
+      const breathe = st === 'disconnected' || reducedMotion ? 0 : Math.sin(t * 1.4) * 1.2;
       const coreR = baseR * 0.72 + smoothedLevel * 7 + breathe;
       const orb = ctx.createRadialGradient(cx - 4, cy - 4, 2, cx, cy, coreR);
       orb.addColorStop(0, st === 'disconnected' ? '#475569' : '#E0F2FE');
@@ -132,13 +135,28 @@ export function EcoCoreCanvas({ state, audioLevel, size = 136 }: EcoCoreCanvasPr
       ctx.beginPath();
       ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
       ctx.fill();
-
-      raf = requestAnimationFrame(draw);
     };
 
-    raf = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(raf);
-  }, [size]);
+    if (reducedMotion) {
+      drawFrame();
+      return;
+    }
+
+    const loop = () => {
+      if (stopped) return;
+      if (!document.hidden) {
+        t += 0.028;
+        drawFrame();
+      }
+      raf = requestAnimationFrame(loop);
+    };
+
+    raf = requestAnimationFrame(loop);
+    return () => {
+      stopped = true;
+      cancelAnimationFrame(raf);
+    };
+  }, [size, state, reducedMotion]);
 
   return (
     <canvas

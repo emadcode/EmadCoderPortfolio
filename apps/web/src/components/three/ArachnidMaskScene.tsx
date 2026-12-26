@@ -166,7 +166,7 @@ function ArachnidBustInner({ scrollProgress, onPulse }: ArachnidMaskSceneProps) 
 
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
-    const t = state.clock.getElapsedTime();
+    const t = state.clock.elapsedTime;
     const sens = mouseSensitivity || 1;
     const snap = pointerEngine.getSnapshot();
     const px = snap.insideViewport && !reducedMotion ? snap.sx : 0;
@@ -178,6 +178,9 @@ function ArachnidBustInner({ scrollProgress, onPulse }: ArachnidMaskSceneProps) 
     }
     const nodBoost = Math.sin(clickImpulse.current * Math.PI) * -0.12;
 
+    // Smooth initial scroll-linked transition into Identity chapter (0 -> 0.18)
+    const heroScroll = THREE.MathUtils.clamp(scrollProgress / 0.18, 0, 1);
+
     // Anatomical head limits: yaw ±20 deg (~0.35 rad), pitch ±12 deg (~0.21 rad), roll ±3 deg (~0.052 rad)
     const yaw = THREE.MathUtils.clamp(px * 0.36 * sens, -0.35, 0.35);
     const pitch = THREE.MathUtils.clamp(-py * 0.21 * sens + nodBoost, -0.22, 0.21);
@@ -186,9 +189,15 @@ function ArachnidBustInner({ scrollProgress, onPulse }: ArachnidMaskSceneProps) 
     // Pivot cleanly around (0, 0, 0) (head/upper-chest center — NEVER around feet!)
     if (rootRef.current) {
       const idleY = reducedMotion ? 0 : Math.sin(t * 1.15) * 0.012;
-      rootRef.current.position.y = THREE.MathUtils.damp(rootRef.current.position.y, idleY, 6, delta);
-      rootRef.current.position.z = THREE.MathUtils.damp(rootRef.current.position.z, proximity * 0.045, 5, delta);
-      const subtleTurn = yaw * 0.08 + scrollProgress * 0.14;
+      const scrollLiftY = reducedMotion ? 0 : heroScroll * 0.08;
+      rootRef.current.position.y = THREE.MathUtils.damp(rootRef.current.position.y, idleY + scrollLiftY, 6, delta);
+      rootRef.current.position.z = THREE.MathUtils.damp(
+        rootRef.current.position.z,
+        proximity * 0.045 - (reducedMotion ? 0 : heroScroll * 0.12),
+        5,
+        delta,
+      );
+      const subtleTurn = yaw * 0.08 + (reducedMotion ? 0 : heroScroll * 0.22);
       rootRef.current.rotation.y = THREE.MathUtils.damp(rootRef.current.rotation.y, subtleTurn, 5, delta);
     }
 

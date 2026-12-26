@@ -626,10 +626,11 @@ export function EcoAssistant() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label={`Open ${config.assistantName} Cognitive Operator`}
-          className="group flex items-center gap-2 rounded-full border border-[#38BDF8]/40 bg-[#0A0F1A]/95 p-2.5 text-sm font-semibold text-white shadow-xl shadow-[#377DFF]/20 backdrop-blur-md transition hover:border-[#38BDF8] hover:bg-[#0F172A] sm:px-4 sm:py-2.5"
+          title={`${config.assistantName} (Alt+E)`}
+          aria-label={`Open ${config.assistantName} Cognitive Operator (Alt+E)`}
+          className="group flex min-h-11 items-center gap-2 rounded-full border border-[var(--accent)]/45 bg-[#0A0F1A] px-3.5 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:border-[var(--accent)] hover:bg-[#111827] sm:px-4"
         >
-          <span className="relative flex h-3 w-3 items-center justify-center">
+          <span className="relative flex h-2.5 w-2.5 items-center justify-center">
             <span className="h-2.5 w-2.5 rounded-full bg-[#38BDF8]" />
           </span>
           <span className="hidden font-mono-tech text-xs tracking-wider sm:inline">
@@ -640,7 +641,7 @@ export function EcoAssistant() {
         <div
           role="dialog"
           aria-label={`${config.assistantName} — ${isAr ? config.subtitleAr : config.subtitleEn}`}
-          className={`flex flex-col overflow-hidden rounded-2xl border border-[#38BDF8]/25 bg-[#090D16]/95 text-[#F5F7FA] shadow-2xl shadow-black/60 backdrop-blur-xl transition-all duration-300 ${
+          className={`flex flex-col overflow-hidden rounded-[20px] border border-[var(--hairline-strong)] bg-[#090D16]/96 text-[#F5F7FA] shadow-2xl shadow-black/60 transition-all duration-300 ${
             expanded
               ? 'h-full w-full'
               : 'h-[520px] max-h-[calc(100vh-84px)] w-full sm:w-[390px]'

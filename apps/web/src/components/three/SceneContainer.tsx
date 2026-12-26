@@ -70,7 +70,7 @@ export function SceneContainer({
     >
       <WebGLErrorBoundary fallback={fallback}>
         <Canvas
-          shadows={qualityPreset !== 'low'}
+          shadows={qualityPreset !== 'low' ? 'percentage' : false}
           dpr={detectDeviceDpr(qualityPreset)}
           frameloop={!inView ? 'never' : reducedMotion ? 'demand' : 'always'}
           camera={{ position: cameraPosition, fov }}

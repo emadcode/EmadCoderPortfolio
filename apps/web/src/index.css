@@ -1,43 +1,106 @@
 @import "tailwindcss";
 @source not "../public";
 
+/* =====================================================================
+   EMAD CODER — Architectural Design System
+   Dark-first Carbon / Obsidian / Electric Blue / Warm Amber
+   Daylight Blueprint inverse for Light Mode
+   ===================================================================== */
+
 :root {
   color-scheme: dark;
-  --bg-primary: #08090c;
-  --bg-surface: #111318;
-  --bg-elevated: #1a1d24;
-  --border-subtle: #23262d;
+
+  /* Preserved semantic tokens (compatibility with existing pages & Admin) */
+  --bg-primary: #07090d;
+  --bg-surface: #0e121b;
+  --bg-elevated: #151b27;
+  --border-subtle: rgba(255, 255, 255, 0.085);
   --text-primary: #f5f7fa;
   --text-secondary: #c8cdd4;
-  --text-muted: #8b93a1;
+  --text-muted: #8e97a6;
   --accent: #377dff;
-  --accent-hover: #5390ff;
+  --accent-hover: #5a97ff;
+
+  /* Refined architectural surface & accent tokens */
+  --core: #0e121b;
+  --core-deep: #0a0d14;
+  --hairline: rgba(255, 255, 255, 0.08);
+  --hairline-strong: rgba(255, 255, 255, 0.14);
+  --bezel-shell: rgba(255, 255, 255, 0.032);
+  --bezel-highlight: rgba(255, 255, 255, 0.09);
+  --accent-text: #5a97ff;
+  --accent-soft: rgba(55, 125, 255, 0.12);
+  --accent-secondary: #f59e0b;
+  --accent-secondary-soft: rgba(245, 158, 11, 0.12);
+  --selection-bg: rgba(55, 125, 255, 0.28);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.16);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.28);
+  --grid-line: rgba(55, 125, 255, 0.055);
 }
 
 html.light {
   color-scheme: light;
-  --bg-primary: #f5f7fa;
+
+  --bg-primary: #f4f6fa;
   --bg-surface: #ffffff;
-  --bg-elevated: #e9edf3;
-  --border-subtle: #d0d7e2;
-  --text-primary: #08090c;
-  --text-secondary: #23262d;
-  --text-muted: #525b6b;
+  --bg-elevated: #eef2f8;
+  --border-subtle: rgba(15, 23, 42, 0.1);
+  --text-primary: #0b0e14;
+  --text-secondary: #2b3445;
+  --text-muted: #525d70;
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
+
+  --core: #ffffff;
+  --core-deep: #f1f5f9;
+  --hairline: rgba(15, 23, 42, 0.1);
+  --hairline-strong: rgba(15, 23, 42, 0.18);
+  --bezel-shell: rgba(15, 23, 42, 0.03);
+  --bezel-highlight: rgba(255, 255, 255, 0.92);
+  --accent-text: #1d4ed8;
+  --accent-soft: rgba(37, 99, 235, 0.1);
+  --accent-secondary: #b45309;
+  --accent-secondary-soft: rgba(180, 83, 9, 0.1);
+  --selection-bg: rgba(37, 99, 235, 0.2);
+  --scrollbar-thumb: rgba(15, 23, 42, 0.18);
+  --scrollbar-thumb-hover: rgba(15, 23, 42, 0.32);
+  --grid-line: rgba(37, 99, 235, 0.05);
 }
 
 html,
 body {
   overflow-x: clip;
   max-width: 100%;
+  width: 100%;
+}
+
+html {
+  scroll-padding-top: 84px;
 }
 
 body {
   background-color: var(--bg-primary);
   color: var(--text-primary);
   font-family: 'Inter', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  caret-color: var(--accent);
+}
+
+/* Targeted color-surface transitions only (avoids universal recalc stalls) */
+body,
+.surface-panel,
+.bezel-shell,
+.bezel-core,
+header,
+input,
+textarea,
+select {
+  transition:
+    background-color 240ms ease,
+    border-color 240ms ease,
+    color 200ms ease;
 }
 
 [dir="rtl"] body {
@@ -57,28 +120,170 @@ body {
   letter-spacing: 0;
 }
 
-*:focus-visible {
+/* Tabular numerals for specs, indices, and telemetry */
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Browser surface theming */
+::selection {
+  background: var(--selection-bg);
+  color: var(--text-primary);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+  background-clip: padding-box;
+}
+
+/* Zero-specificity accessible focus indicator so component rings still win */
+:where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
+/* SplitText line masks: preserve descenders during slide-up */
+.ap-split-line {
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+
+/* Subtle route entrance (compositor-only, fast & decisive) */
+@keyframes routeEnter {
+  from {
+    opacity: 0.01;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.route-enter {
+  animation: routeEnter 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Subtle tactile film grain — desktop fine-pointer only */
+.emad-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  opacity: 0.032;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  background-size: 140px 140px;
+}
+
+html.light .emad-grain {
+  opacity: 0.022;
+}
+
+/* Lightweight CSS ambient backdrop for mobile / coarse pointers */
+.mobile-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 85% 45% at 80% 10%, rgba(55, 125, 255, 0.14), transparent 62%),
+    radial-gradient(ellipse 75% 40% at 15% 88%, rgba(245, 158, 11, 0.08), transparent 60%),
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+  background-color: var(--bg-primary);
+}
+
+html.light .mobile-ambient {
+  background:
+    radial-gradient(ellipse 85% 45% at 80% 10%, rgba(37, 99, 235, 0.09), transparent 62%),
+    radial-gradient(ellipse 75% 40% at 15% 88%, rgba(180, 83, 9, 0.05), transparent 60%),
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+  background-color: var(--bg-primary);
+}
+
+/* Surfaces */
+.surface-panel {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--hairline);
+}
+
+.bezel-shell {
+  border-radius: 22px;
+  border: 1px solid var(--hairline);
+  background-color: var(--bezel-shell);
+  padding: 6px;
+}
+
+.bezel-core {
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--core) 0%, var(--core-deep) 100%);
+  box-shadow: inset 0 1px 0 0 var(--bezel-highlight);
+}
+
+.grid-blueprint {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Mobile polish: prevent iOS zoom on form inputs & drop grain layer */
+@media (max-width: 767px), (pointer: coarse) {
+  .emad-grain {
+    display: none;
+  }
+
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Respect OS reduced-motion preferences */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
 
-.surface-panel {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-}
+  .emad-grain {
+    display: none;
+  }
 
-.grid-blueprint {
-  background-image:
-    linear-gradient(to right, rgba(55, 125, 255, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(55, 125, 255, 0.05) 1px, transparent 1px);
-  background-size: 40px 40px;
+  .route-enter {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
 }
