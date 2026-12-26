@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { translations } from './lib/i18n.js';
 import { buildCanonicalUrl, isIndexableLocation } from './lib/seo.js';
+import { isWeakDevice } from './lib/webgl.js';
 
 describe('Web i18n and design system', () => {
   it('provides complete English and Arabic navigation labels', () => {
@@ -28,5 +29,9 @@ describe('Web i18n and design system', () => {
     expect(buildCanonicalUrl('/EmadCoderPortfolio/about')).toBe(
       'https://emadcode.github.io/EmadCoderPortfolio/about',
     );
+  });
+
+  it('returns false for isWeakDevice in non-browser test runtime', () => {
+    expect(isWeakDevice()).toBe(false);
   });
 });

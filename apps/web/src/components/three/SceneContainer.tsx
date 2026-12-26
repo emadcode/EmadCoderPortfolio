@@ -1,6 +1,6 @@
 import { Canvas } from '@react-three/fiber';
 import { Component, type ReactNode, useEffect, useRef, useState } from 'react';
-import { detectDeviceDpr, isWebGLAvailable } from '../../lib/webgl.js';
+import { detectDeviceDpr, isWeakDevice, isWebGLAvailable } from '../../lib/webgl.js';
 import { useAppStore } from '../../store/useAppStore.js';
 
 class WebGLErrorBoundary extends Component<
@@ -38,6 +38,7 @@ export function SceneContainer({
 }: SceneContainerProps) {
   const { classicMode, qualityPreset, reducedMotion, theme } = useAppStore();
   const [webglSupported] = useState(() => isWebGLAvailable());
+  const [weakDevice] = useState(() => isWeakDevice());
   const [inView, setInView] = useState(true);
   const hostRef = useRef<HTMLDivElement>(null);
   const isLight = theme === 'light';
@@ -53,7 +54,7 @@ export function SceneContainer({
     return () => obs.disconnect();
   }, []);
 
-  if (classicMode || !webglSupported) {
+  if (classicMode || !webglSupported || weakDevice) {
     return <div className={className}>{fallback}</div>;
   }
 

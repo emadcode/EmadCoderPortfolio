@@ -11,10 +11,14 @@ import {
 } from '@emadcoder/shared';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
-const IS_STATIC_GH_PAGES =
+export const IS_STATIC_GH_PAGES =
   !API_BASE &&
   typeof window !== 'undefined' &&
   window.location.hostname.endsWith('.github.io');
+
+export function hasLiveBackend(): boolean {
+  return !IS_STATIC_GH_PAGES;
+}
 
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   if (IS_STATIC_GH_PAGES) {

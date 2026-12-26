@@ -1,50 +1,26 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight, GitBranch, GraduationCap, Star } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { BezelPanel } from '../components/BezelPanel.js';
-import { InteractivePortrait } from '../components/InteractivePortrait.js';
 import { SplitHeading } from '../components/SplitHeading.js';
-import { GitHubMatrixScene } from '../components/three/GitHubMatrixScene.js';
-import { SceneContainer } from '../components/three/SceneContainer.js';
+import { SystemArchitectureSchematic } from '../components/SystemArchitectureSchematic.js';
 import {
   apiFetch,
   fetchEducationWithFallback,
   fetchProfileWithFallback,
   fetchSkillsWithFallback,
   fetchTimelineWithFallback,
+  hasLiveBackend,
 } from '../lib/api.js';
-import { registerMotion, ScrollTrigger } from '../lib/motion.js';
 import { useAppStore } from '../store/useAppStore.js';
 
 export function AboutPage() {
   const { language } = useAppStore();
   const isAr = language === 'ar';
-  const stageRef = useRef<HTMLElement>(null);
-  const portraitProgressRef = useRef(0);
-  const [stageStep, setStageStep] = useState(0);
+  const timelineRef = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
-    registerMotion();
-    const el = stageRef.current;
-    if (!el) return;
-    const st = ScrollTrigger.create({
-      trigger: el,
-      start: () => {
-        const stage = el.querySelector<HTMLElement>('[data-portrait-stage]');
-        const inset = stage ? parseFloat(getComputedStyle(stage).top) || 0 : 0;
-        return `top ${inset}px`;
-      },
-      end: 'bottom bottom',
-      scrub: true,
-      onUpdate: (self) => {
-        portraitProgressRef.current = self.progress;
-        const nextStep = self.progress < 0.2 ? 0 : self.progress < 0.5 ? 1 : self.progress < 0.78 ? 2 : 3;
-        setStageStep((prev) => (prev === nextStep ? prev : nextStep));
-      },
-    });
-    portraitProgressRef.current = st.progress;
-    setStageStep(st.progress < 0.2 ? 0 : st.progress < 0.5 ? 1 : st.progress < 0.78 ? 2 : 3);
-    return () => st.kill();
+    void timelineRef.current;
   }, []);
 
   const { data: profileData } = useQuery({ queryKey: ['profile'], queryFn: fetchProfileWithFallback });
@@ -54,16 +30,27 @@ export function AboutPage() {
   const { data: ghData } = useQuery({
     queryKey: ['github'],
     queryFn: () =>
-      apiFetch<{ ok: boolean; github: any }>('/api/v1/github').catch(() => ({
-        ok: false,
-        github: {
-          username: 'emadcode',
-          source: 'fallback',
-          languages: [],
-          repositories: [],
-          recentEvents: [],
-        },
-      })),
+      hasLiveBackend()
+        ? apiFetch<{ ok: boolean; github: any }>('/api/v1/github').catch(() => ({
+            ok: false,
+            github: {
+              username: 'emadcode',
+              source: 'fallback',
+              languages: [],
+              repositories: [],
+              recentEvents: [],
+            },
+          }))
+        : Promise.resolve({
+            ok: false,
+            github: {
+              username: 'emadcode',
+              source: 'fallback',
+              languages: [],
+              repositories: [],
+              recentEvents: [],
+            },
+          }),
   });
 
   const profile = profileData?.profile;
@@ -98,96 +85,69 @@ export function AboutPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-24 px-4 py-10 sm:px-6 lg:py-14">
-      {/* Scroll-Driven Full-Width Editorial Identity Stage (Zero Public Portrait Controls) */}
-      <section ref={stageRef} className="relative min-h-[160vh] lg:min-h-[210vh]">
-        <div
-          data-portrait-stage
-          className="sticky top-16 flex min-h-[calc(100vh-4rem)] items-center py-8 lg:top-20 lg:min-h-[calc(100vh-5rem)]"
-        >
-          <div className="grid w-full items-center gap-10 lg:grid-cols-12 lg:gap-12">
-            <div className="space-y-6 lg:col-span-6">
-              <SplitHeading
-                as="h1"
-                trigger="mount"
-                className="font-display text-4xl font-bold leading-[1.03] tracking-[-0.03em] sm:text-5xl lg:text-6xl"
-              >
-                {isAr
-                  ? String(profile?.full_name_ar || 'عماد عبد الحليم أحمد')
-                  : String(profile?.full_name_en || 'Emad Abdelhalim Ahmed')}
-              </SplitHeading>
+      {/* Editorial Identity Overview (Single Personal Photo Rule: Portrait lives in Hero only) */}
+      <section className="py-2">
+        <div className="grid w-full items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          <div className="space-y-6 lg:col-span-6">
+            <SplitHeading
+              as="h1"
+              trigger="mount"
+              className="font-display text-4xl font-bold leading-[1.03] tracking-[-0.03em] sm:text-5xl lg:text-6xl"
+            >
+              {isAr
+                ? String(profile?.full_name_ar || 'عماد عبد الحليم أحمد')
+                : String(profile?.full_name_en || 'Emad Abdelhalim Ahmed')}
+            </SplitHeading>
 
-              <p className="max-w-xl text-base leading-relaxed text-[var(--text-secondary)]">
-                {isAr ? String(profile?.bio_ar || '') : String(profile?.bio_en || '')}
-              </p>
+            <p className="max-w-xl text-base leading-relaxed text-[var(--text-secondary)]">
+              {isAr ? String(profile?.bio_ar || '') : String(profile?.bio_en || '')}
+            </p>
 
-              <dl className="flex flex-wrap gap-x-10 gap-y-4 border-y border-[var(--hairline)] py-5">
-                <div>
-                  <dt className="text-xs text-[var(--text-muted)]">{isAr ? 'العمر' : 'Age'}</dt>
-                  <dd className="num mt-0.5 font-display text-3xl font-bold">
-                    {Number(profile?.age ?? 24)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-[var(--text-muted)]">{isAr ? 'خبرة الهاردوير' : 'Hardware'}</dt>
-                  <dd className="num mt-0.5 font-display text-3xl font-bold">
-                    {Number(profile?.hardware_years ?? 10)}{' '}
-                    <span className="text-sm font-normal text-[var(--text-muted)]">
-                      {isAr ? 'سنوات' : 'yrs'}
-                    </span>
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-[var(--text-muted)]">{isAr ? 'خبرة البرمجة' : 'Programming'}</dt>
-                  <dd className="num mt-0.5 font-display text-3xl font-bold">
-                    {Number(profile?.programming_years ?? 3)}{' '}
-                    <span className="text-sm font-normal text-[var(--text-muted)]">
-                      {isAr ? 'سنوات' : 'yrs'}
-                    </span>
-                  </dd>
-                </div>
-              </dl>
-
-              {/* Scroll-synced concise chapter progression */}
-              <ol className="space-y-2.5 pt-1 text-xs">
-                {[
-                  { en: 'Curiosity in hardware & PC architecture', ar: 'شغف الطفولة بالهاردوير ومعمارية الكمبيوتر' },
-                  { en: '10 years diagnostics, Windows & custom builds', ar: '10 سنوات في التشخيص والتجميع والأنظمة' },
-                  { en: 'B.Sc. Information Systems', ar: 'بكالوريوس نظم المعلومات' },
-                  { en: 'Web platforms, automation & AI-assisted code', ar: 'تطوير الويب والأتمتة والذكاء الاصطناعي' },
-                ].map((item, idx) => (
-                  <li
-                    key={idx}
-                    className={`flex items-center gap-3 transition-colors duration-300 ${stageStep >= idx ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)] opacity-50'
-                      }`}
-                  >
-                    <span
-                      className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-300 ${stageStep >= idx ? 'bg-[var(--accent)]' : 'bg-[var(--hairline-strong)]'
-                        }`}
-                    />
-                    <span>{isAr ? item.ar : item.en}</span>
-                  </li>
-                ))}
-              </ol>
-
-              <div className="flex flex-wrap items-center gap-2 pt-2">
-                {(profileData?.socialLinks ?? []).map((s: any) => (
-                  <a
-                    key={s.platform}
-                    href={s.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--hairline-strong)] px-4 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
-                  >
-                    <span>{s.platform}</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </a>
-                ))}
+            <dl className="flex flex-wrap gap-x-10 gap-y-4 border-y border-[var(--hairline)] py-5">
+              <div>
+                <dt className="text-xs text-[var(--text-muted)]">{isAr ? 'العمر' : 'Age'}</dt>
+                <dd className="num mt-0.5 font-display text-3xl font-bold">
+                  {Number(profile?.age ?? 24)}
+                </dd>
               </div>
-            </div>
+              <div>
+                <dt className="text-xs text-[var(--text-muted)]">{isAr ? 'خبرة الهاردوير' : 'Hardware'}</dt>
+                <dd className="num mt-0.5 font-display text-3xl font-bold">
+                  {Number(profile?.hardware_years ?? 10)}{' '}
+                  <span className="text-sm font-normal text-[var(--text-muted)]">
+                    {isAr ? 'سنوات' : 'yrs'}
+                  </span>
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-[var(--text-muted)]">{isAr ? 'خبرة البرمجة' : 'Programming'}</dt>
+                <dd className="num mt-0.5 font-display text-3xl font-bold">
+                  {Number(profile?.programming_years ?? 3)}{' '}
+                  <span className="text-sm font-normal text-[var(--text-muted)]">
+                    {isAr ? 'سنوات' : 'yrs'}
+                  </span>
+                </dd>
+              </div>
+            </dl>
 
-            <div className="flex items-center justify-center lg:col-span-6">
-              <InteractivePortrait scrollProgressRef={portraitProgressRef} size="editorial" />
+            <div className="flex flex-wrap items-center gap-2 pt-2">
+              {(profileData?.socialLinks ?? []).map((s: any) => (
+                <a
+                  key={s.platform}
+                  href={s.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--hairline-strong)] px-4 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+                >
+                  <span>{s.platform}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              ))}
             </div>
+          </div>
+
+          <div className="flex items-center justify-center lg:col-span-6">
+            <SystemArchitectureSchematic isAr={isAr} />
           </div>
         </div>
       </section>
@@ -243,7 +203,7 @@ export function AboutPage() {
           {isAr ? 'الرحلة التقنية' : 'Journey'}
         </SplitHeading>
 
-        <ol className="relative space-y-0 border-s border-[var(--hairline-strong)] ps-6 sm:ps-8">
+        <ol ref={timelineRef} className="relative space-y-0 border-s border-[var(--hairline-strong)] ps-6 sm:ps-8">
           {events.map((ev) => (
             <li
               key={String(ev.slug)}
@@ -326,23 +286,48 @@ export function AboutPage() {
 
         <div className="grid gap-8 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <SceneContainer
-              className="h-[290px] w-full"
-              cameraPosition={[0, 1.8, 4.5]}
-              ariaLabel="3D GitHub Language Distribution"
-              fallback={
-                <BezelPanel coreClassName="flex h-full flex-col justify-center gap-2.5 p-5">
-                  {(github?.languages ?? []).map((l: any) => (
-                    <div key={l.name} className="flex justify-between font-mono-tech text-xs">
-                      <span>{l.name}</span>
-                      <span className="num text-[var(--accent-text)]">{l.count} repos</span>
+            <BezelPanel coreClassName="flex h-full min-h-[240px] flex-col justify-center gap-3 p-6">
+              <p className="font-mono-tech text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                {isAr ? 'توزيع اللغات البرمجية' : 'Language Distribution'}
+              </p>
+              {(github?.languages ?? []).length > 0 ? (
+                (() => {
+                  const langs = (github?.languages ?? []) as Array<{ name: string; count: number }>;
+                  const maxCount = Math.max(1, ...langs.map((x) => Number(x.count) || 0));
+                  return langs.slice(0, 6).map((l) => (
+                    <div key={l.name} className="space-y-1">
+                      <div className="flex justify-between font-mono-tech text-xs">
+                        <span className="text-[var(--text-primary)]">{l.name}</span>
+                        <span className="num text-[var(--accent-text)]">{l.count} repos</span>
+                      </div>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-[var(--hairline)]">
+                        <div
+                          className="h-full rounded-full bg-[var(--accent)]"
+                          style={{ width: `${Math.max(8, Math.round((Number(l.count) / maxCount) * 100))}%` }}
+                        />
+                      </div>
                     </div>
-                  ))}
-                </BezelPanel>
-              }
-            >
-              <GitHubMatrixScene languages={github?.languages ?? []} />
-            </SceneContainer>
+                  ));
+                })()
+              ) : (
+                <div className="space-y-2 text-xs text-[var(--text-secondary)]">
+                  <p>
+                    {isAr
+                      ? 'اعرض أحدث المستودعات والنشاط المباشر مباشرة على GitHub.'
+                      : 'Browse live repositories and recent commits directly on GitHub.'}
+                  </p>
+                  <a
+                    href="https://github.com/emadcode"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-9 items-center gap-1 font-mono-tech font-semibold text-[var(--accent-text)] hover:underline"
+                  >
+                    <span>github.com/emadcode</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                </div>
+              )}
+            </BezelPanel>
           </div>
 
           <div className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)] lg:col-span-7">

@@ -10,26 +10,26 @@ import {
   ShieldCheck,
   Wrench,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BezelPanel } from '../components/BezelPanel.js';
 import { GamingShowcase, type ShowcaseGame } from '../components/GamingShowcase.js';
 import { GitHubSignals } from '../components/GitHubSignals.js';
-import { HeroStageLoader } from '../components/HeroStageLoader.js';
-import { InteractivePortrait } from '../components/InteractivePortrait.js';
 import { LaRoseLibraryVisual } from '../components/LaRoseLibraryVisual.js';
 import { Magnetic } from '../components/MagneticButton.js';
 import { ScrollHud } from '../components/ScrollHud.js';
 import { SmartCashArchitectureVisual } from '../components/SmartCashArchitectureVisual.js';
 import { SplitHeading } from '../components/SplitHeading.js';
+import { SystemArchitectureSchematic } from '../components/SystemArchitectureSchematic.js';
 import { TerminalPane } from '../components/TerminalWidget.js';
-import { ArachnidMaskScene } from '../components/three/ArachnidMaskScene.js';
-import { SceneContainer } from '../components/three/SceneContainer.js';
-import { SiliconCoreScene, type CoreStratumId } from '../components/three/SiliconCoreScene.js';
+import type { CoreStratumId } from '../components/three/SiliconCoreScene.js';
 import { fetchGamingWithFallback, fetchProfileWithFallback, fetchProjectsWithFallback } from '../lib/api.js';
 import { translations } from '../lib/i18n.js';
-import { EMAD_DURATION, EMAD_STAGGER, gsap, registerMotion, ScrollTrigger } from '../lib/motion.js';
+import { EMAD_DURATION, EMAD_STAGGER, gsap, registerMotion } from '../lib/motion.js';
+import { isWeakDevice, isWebGLAvailable } from '../lib/webgl.js';
 import { useAppStore } from '../store/useAppStore.js';
+
+const LazyHero3DStage = lazy(() => import('../components/three/Hero3DStage.js'));
 
 const CHAPTERS = [
   { id: 'ch-boot', label: 'INTRO' },
@@ -127,15 +127,14 @@ const LAB_TABS = [
 ] as const;
 
 export function HomePage() {
-  const { language, theme, reducedMotion } = useAppStore();
+  const { language, theme, reducedMotion, classicMode } = useAppStore();
   const isAr = language === 'ar';
   const isLight = theme === 'light';
   const t = translations[language].hero;
   const baseUrl = import.meta.env.BASE_URL;
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const identityStageRef = useRef<HTMLElement>(null);
-  const identityProgressRef = useRef(0);
+  const [canRenderHero3D] = useState(() => isWebGLAvailable() && !isWeakDevice());
   const [scrollProgress, setScrollProgress] = useState(0);
   const [heroModel, setHeroModel] = useState<'mask' | 'core'>('mask');
   const [spiderSense, setSpiderSense] = useState(false);
@@ -192,24 +191,6 @@ export function HomePage() {
       if (raf) cancelAnimationFrame(raf);
       window.removeEventListener('scroll', onScroll);
     };
-  }, []);
-
-  // Scroll-driven True3DPortrait progress (0 -> 1, exact 1:1 reverse on scroll up)
-  useEffect(() => {
-    registerMotion();
-    const el = identityStageRef.current;
-    if (!el) return;
-    const st = ScrollTrigger.create({
-      trigger: el,
-      start: 'top 80px',
-      end: 'bottom 70%',
-      invalidateOnRefresh: true,
-      onUpdate: (self) => {
-        identityProgressRef.current = self.progress;
-      },
-    });
-    identityProgressRef.current = st.progress;
-    return () => st.kill();
   }, []);
 
   // Authored GSAP choreography: subtle hero exit parallax + staggered bus-trace rows
@@ -305,7 +286,7 @@ export function HomePage() {
                   href="#ch-identity"
                   className="inline-flex min-h-8 items-center font-mono-tech text-[11px] font-medium text-[var(--accent-text)] underline-offset-4 hover:underline"
                 >
-                  {isAr ? 'استكشف القصة وخاصية Depth Scan ←' : 'Read personal story & Depth Scan →'}
+                  {isAr ? 'اقرأ القصة الكاملة ←' : 'Read personal story →'}
                 </a>
                 {spiderSense && (
                   <p className="font-mono-tech text-[10px] font-bold tracking-wider text-[#EF4444]">
@@ -423,45 +404,39 @@ export function HomePage() {
               }}
             />
 
-            <div className="relative">
-              <HeroStageLoader enabled={heroModel === 'mask'} />
-              <SceneContainer
-                transparent
-                fov={heroModel === 'mask' ? 34 : 42}
-                className={`relative z-10 h-[340px] w-full sm:h-[440px] md:h-[480px] lg:h-[560px] ${
-                  heroModel === 'mask' ? '[mask-image:linear-gradient(to_bottom,black_82%,transparent_100%)]' : ''
-                }`}
-                cameraPosition={heroModel === 'mask' ? [0, 0.08, 2.55] : [0, 2.8, 7.6]}
-                ariaLabel={
-                  heroModel === 'mask'
-                    ? 'Interactive 3D Spider-Man Head and Shoulders Bust'
-                    : 'Interactive 3D Explodable Silicon Processor Core'
-                }
+            {!classicMode && canRenderHero3D ? (
+              <Suspense
                 fallback={
                   <img
                     src={`${baseUrl}images/studio-workstation.jpg`}
                     alt="Custom desktop PC workstation"
-                    className="h-full w-full rounded-2xl object-cover"
+                    className="h-[340px] w-full rounded-2xl object-cover sm:h-[440px] md:h-[480px] lg:h-[560px]"
                   />
                 }
               >
-                {heroModel === 'mask' ? (
-                  <ArachnidMaskScene
-                    scrollProgress={scrollProgress}
-                    onPulse={(clicks) => {
-                      if (clicks >= 3) setSpiderSense(true);
-                    }}
-                  />
-                ) : (
-                  <SiliconCoreScene
-                    scrollProgress={scrollProgress}
-                    exploded={exploded}
-                    selectedStratum={selectedStratum}
-                    onSelectStratum={setSelectedStratum}
-                  />
-                )}
-              </SceneContainer>
-            </div>
+                <LazyHero3DStage
+                  heroModel={heroModel}
+                  scrollProgress={scrollProgress}
+                  exploded={exploded}
+                  selectedStratum={selectedStratum}
+                  onSelectStratum={setSelectedStratum}
+                  onSpiderSense={() => setSpiderSense(true)}
+                  fallback={
+                    <img
+                      src={`${baseUrl}images/studio-workstation.jpg`}
+                      alt="Custom desktop PC workstation"
+                      className="h-full w-full rounded-2xl object-cover"
+                    />
+                  }
+                />
+              </Suspense>
+            ) : (
+              <img
+                src={`${baseUrl}images/studio-workstation.jpg`}
+                alt="Custom desktop PC workstation"
+                className="h-[340px] w-full rounded-2xl border border-[var(--hairline-strong)] object-cover sm:h-[440px] md:h-[480px] lg:h-[560px]"
+              />
+            )}
 
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 font-mono-tech text-[10px] text-[var(--text-muted)]">
               <span>
@@ -495,15 +470,13 @@ export function HomePage() {
       </section>
 
       {/* ============================================================
-          IDENTITY — Scroll-Driven 3D Point-Cloud Portrait & Bus Trace
+          IDENTITY — Verified Story, Bus Trace & Architecture Schematic
          ============================================================ */}
       <section
         id="ch-identity"
-        ref={identityStageRef}
-        className="relative mx-auto max-w-7xl scroll-mt-20 border-t border-[var(--hairline)] px-4 sm:px-6 lg:min-h-[190vh]"
+        className="relative mx-auto max-w-7xl scroll-mt-20 border-t border-[var(--hairline)] px-4 py-20 sm:px-6 lg:py-24"
       >
-        <div className="flex items-center py-8 lg:sticky lg:top-20 lg:min-h-[calc(100vh-5rem)] lg:py-12">
-          <div className="grid w-full grid-cols-1 items-center gap-12 lg:grid-cols-12">
+        <div className="grid w-full grid-cols-1 items-center gap-12 lg:grid-cols-12">
             <div className="min-w-0 space-y-6 lg:col-span-6">
               <SplitHeading
                 as="h2"
@@ -551,10 +524,9 @@ export function HomePage() {
               </Link>
             </div>
 
-            <div className="row-start-1 flex min-w-0 items-center justify-center lg:col-span-6 lg:row-auto">
-              <InteractivePortrait scrollProgressRef={identityProgressRef} size="editorial" />
+            <div className="flex min-w-0 items-center justify-center lg:col-span-6">
+              <SystemArchitectureSchematic isAr={isAr} />
             </div>
-          </div>
         </div>
       </section>
 
