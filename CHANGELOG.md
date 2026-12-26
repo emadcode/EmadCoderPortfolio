@@ -2,6 +2,14 @@
 
 All notable changes are documented in this file following [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning](https://semver.org/).
 
+## [1.6.0-wave-c] — 2026-12-26 (Branch `fix/portfolio-improvements` / preview `redesign/v3-visual-overhaul`)
+
+### Changed & Added
+- **Grounded 3D Game Shelf (`GameCase3D.tsx`, `GamingPage.tsx`):** Anchored every case group origin at `SHELF_TOP_Y` with zero vertical lift and constant scale, added a flush bottom stand bar for *Pragmata*'s slim `16:9` display frame, paired each case with a tight grounded contact shadow moving along the forward Z slide, spaced cases strictly by actual width (`gap = 0.42`), kept `Reset View` camera-only, and kept `2D Gallery` synced to the selected game.
+- **Five-Platform Social Reach (`packages/shared/src/socialReach.ts`, `apps/api/src/services/socialReach.ts`, `GitHubSignals.tsx`):** Replaced the GitHub-only follower counter with **“Total followers across platforms” / “إجمالي المتابعين عبر المنصات”** summing Instagram, Facebook Page, YouTube (`subscribers`), GitHub, and LinkedIn (`followers`) with partial totals, rounded precision (`~`), KV caching (1h), last-verified fallback during temporary failures, clickable verified profile links, and unit/API tests.
+- **Code-Managed Public Projects (`apps/web/src/data/projects.ts`):** Added a single documented source-of-truth file powering both `/#ch-systems` and `/projects` (showing only project name and direct demo link), with tests for adding, hiding, removing, and reordering entries.
+- **English GitHub Documentation:** Rewrote `README.md`, `ARCHITECTURE.md`, `PLAN.md`, and `DEPLOYMENT.md` in English with verified manifest versions, language/runtime rationale, Mermaid site-map/data-flow/deployment diagrams, project & social management guides, env var tables, and rollback steps.
+
 ## [1.5.0-final-revision] — 2026-12-26 (Branch `fix/portfolio-improvements` / preview `redesign/v3-visual-overhaul`)
 
 ### Removed

@@ -1,72 +1,96 @@
 # Development Plan — EmadCoderPortfolio
 
-This document tracks **actual implementation status** strictly by verified evidence. Unfinished items are never marked completed.
+This document tracks **actual verified implementation status**, phases, dependencies, priorities, and testable acceptance criteria. Nothing is marked completed without build, test, or browser verification.
 
-## Vision & Objectives
-Present Emad Abdelhalim Ahmed authentically as a hardware specialist and software developer — uniting a fast editorial portfolio, realistic interactive 3D PC & laptop tools tailored to the Egyptian market, honest no-fake-price transparency, and a hardened Cloudflare full-stack backend. (The E.C.O chatbot, Gemini Live, and ElevenLabs voice integrations were completely removed in the Final Revision; historical DB migrations/tables remain untouched to preserve existing records.)
+---
 
-## Target Audience
-- Clients in Egypt seeking PC builds, hardware diagnostics, laptop upgrades, websites, or Telegram bots.
-- Technical recruiters and engineering peers reviewing Emad's architecture and projects.
-- Emad (owner) managing catalog items, verified retailer snapshots, messages, and voice settings via `/admin`.
+## Current Snapshot
 
-## Status Matrix
+- **Active Development Branch:** `fix/portfolio-improvements`
+- **Deployed Preview Branch:** `redesign/v3-visual-overhaul` → `https://emadcode.github.io/EmadCoderPortfolio/preview/`
+- **Production Branch:** `main` (strictly untouched at `5200ea4`; awaits owner approval)
+- **Status Summary:** Deployed preview functionality is live and separated from planned/blocked work below.
 
-### Completed
-- **P0 — Core Identity & Design System:** Bilingual EN/AR RTL, Dark Carbon + redesigned warm off-white Light Mode (`#f7f5f0` ground, `#14171f` charcoal ink, brand blue `#377dff` / accessible `#1d4ed8` text, full `--status-*` tokens, `--focus-ring`, neutral `--studio-bg*` 3D backdrop) + System theme listener, zero theme-flash inline script, theme-aware Gaming Showcase & Emad OS, single Hero personal photograph (`emad-github-avatar.jpg`).
-- **P0 — Simplified Project Presentation:** `/` `#ch-systems` and `/projects` display project names and direct links only (`Case Study`, `Live Demo`, `GitHub`); `/projects/:slug` retains full case studies.
-- **P0 — Gaming Artwork:** Official artwork loaded cleanly for *Marvel's Spider-Man 2*, *Pragmata*, *God of War*, and *Resident Evil*.
-- **P0 — 3D PC Configurator (`/hardware`):** PBR scene with licensed CC-BY-4.0 GLB assets + clearly labeled dimension approximations, spinning 120mm RGB fans, braided cables, 3.5" SATA HDD, camera presets, Open/Close Glass, Explode/Assemble, RGB Studio, fullscreen, soft radial shadow, 11-slot compatibility engine, 7 workloads, `AM5/DDR5` upgrade toggle, Save/Compare/Share/Export, clean icon thumbnails.
-- **P0 — Egyptian Hardware Market (`/services`):** 10 verified laptop models with exact model numbers, manufacturer links, upgradeability/warranty notes, 7 Egyptian retailers (`Amazon.eg`, `2B`, `B.TECH`, `Sigma`, `El Badr`, `Maximum`, `Compumarts`), multi-retailer lowest-price comparison engine, KV caching (300s), exponential-backoff retry, `Internals Cutaway` 3D schematic (no chassis clipping), service request pre-fill, Recently Viewed strip.
-- **P0 — OWASP API Security Hardening:** Strict CORS allowlist, CSP/CORP/HSTS headers, `Cache-Control: no-store` on `/admin/*` & `/assistant/*`, 64 KB/16 MB body limits, rate limits across public endpoints, per-account brute-force lockout, `timingSafeEqual` CSRF, RBAC role allowlist, `escapeHtml` email escaping, magic-byte file upload validation, Egyptian retailer SSRF URL allowlist, security regression tests.
-- **P1 — Performance, UX, SEO & Safe PWA:** Lazy-loaded `SceneContainer`, `EcoAssistant`, `TerminalModal`, `CommandPalette`; 3-tier 3D quality (`Performance`/`Balanced`/`Ultra`), tab-hidden pause & `webglcontextlost` fallback; `Ctrl+K` / `Cmd+K` palette; offline banner; custom 404 (preserving `/preview/*` → `/` redirect); live EN↔AR `SplitHeading`; dynamic route SEO metadata + `hreflang` + `WebSite`/`Person` JSON-LD; static-only `sw.js` + `offline.html` + `manifest.webmanifest`.
-- **P1 — CI/CD & Documentation:** Least-privilege GitHub Actions (`ci.yml`, `codeql.yml`, `deploy-preview.yml`), `dependabot.yml`, complete docs suite, GitHub profile redesign preview (`docs/github-profile/`), and repo improvement report (`docs/GITHUB_REPO_IMPROVEMENTS.md`).
-- **P1 — V4 Gemini Live & Hardware Tools:** Server-side Gemini Live ephemeral token proxy (`geminiLive.ts`), multi-provider voice status & Admin `Test Gemini Live` button, light-mode adaptive E.C.O drawer, `highlight_3d_part` & `compareLaptopsQuery` E.C.O tools, Arabic 3D laptop hotspot labels, laptop search/save/compare UI, and Est. Monthly Energy estimate.
-- **P1 — V5 Real Hardware Intelligence & Reactive Control:**
-  - Honest 4-tab Visual Mode Bar on `/services` (`Product Gallery` default with zoom & fullscreen lightbox, `3D Preview (Approx.)`, `Internals Cutaway`, `Video Reviews`).
-  - Real Egyptian (`EG · EGP`, 7 retailers) & European (`EU · EUR`, 5 retailers: Amazon.de, Mindfactory, Alternate, Caseking, LDLC) market switcher with KV-cached reference-only FX conversion (`GET /api/v1/market/fx`).
-  - GPU & CPU Explorer with verified manufacturer architectural specs (`architecture`, `memoryType`, `memoryBusBit`, `memoryBandwidthGbps`, `boostClockMhz`, `pcieInterface`, `threads`, `l3CacheMb`, `integratedGraphics`) + fuzzy EN/AR search (`GET /api/v1/hardware/search`).
-  - Owned-Parts support (`I Already Own This` / per-slot `Owned` pill) excluding owned price while keeping compatibility & wattage validation active, plus PC Builder Undo/Redo history.
-  - Click-to-load `HardwareReviewsPanel` backed by optional official YouTube Data API v3 (`GET /api/v1/hardware/videos`) and curated reviewer search links (`Gamers Nexus`, `Hardware Unboxed`, `Jarrod'sTech`, `ArabHardware`, `Sankara`) with zero fabricated video IDs.
-  - Unified reactive E.C.O website control (`set_pc_component`, `toggle_owned_component`, `update_3d_view`, `set_market`, `open_review_videos`).
-- **P1 — About Section Redesign:** Natural first-person storytelling bio (EN/AR), interactive 7-stage scroll-linked journey timeline (zero invented dates), original `SiliconIdentityGraphic` SVG, 10-domain verified Technical Skills ledger with inline brand `<TechLogo />` marks (zero percentage bars), dynamic optional `computeVerifiedAge()`, honest social links + CV availability check, `focus_about_section` E.C.O tool, `0006_about_cms.sql` migration, full About CMS CRUD in `/admin`, and automatic E.C.O public knowledge sync.
-- **P1 — Hardware Viewer, Product Detail Pages & Intel Arc:** Upgraded `/services` laptop viewer (SKU header, single `Internals Cutaway` control, persistent `Approximate 3D` label, zoom/reset/keyboard controls, verified-hotspot filtering, honest `photography_only` disabling for MacBook Air M3 & Zenbook 14 OLED, multi-facet CPU/GPU/RAM filters), self-hosted Draco decoder (`public/draco/`) + isolated `<Suspense>` around `<Environment>` & GLB meshes, `/hardware/:id` `HardwareDetailPage` with `Product` JSON-LD, Intel Arc B580/A770 GPUs + brand filter, 7-topic click-to-load Hardware Video Library, `control_laptop_viewer` / `open_hardware_detail` E.C.O tools, and `docs/HARDWARE_ASSET_MATRIX.md`.
-- **P0 — Final Revision (Light Mode, Hardware Detail & Complete E.C.O Removal):**
-  - Removed E.C.O chatbot, Gemini Live, and ElevenLabs across UI, store, API routes, Worker bindings, CSP headers, and tests (13 removed routes verified `404` by regression test); preserved SQL migrations `0001`–`0006` and existing DB records without destructive drops/deletions.
-  - Redesigned Light Mode semantic tokens (`--bg-primary: #f7f5f0`, `--status-*`, `--focus-ring`, neutral `--studio-bg*`) and converted hardcoded dark slabs across `GamingShowcase`, `GamingPage`, `EmadOSPage`, `AudioMixerPopover`, `Hardware3DShowroom`, `HardwarePage`, `HomePage`, `AdminPage`, `HardwareDetailPage`, and `ServicesPage`.
-  - Tuned neutral 3-point key/fill/rim studio lighting in `SceneContainer`, `LaptopDiagnosticScene`, and `HardwareShowroomScene` (removing blue wash) for crisp black and silver hardware clarity.
-  - Added explicit `gpuTgp`, `panelDetails`, `upgradeSlots`, `specSourceName`, `verifiedDate`, `regionalConfigurations`, and honest `gallery` arrays across all 10 laptops; shared reusable `ProductGalleryViewer` across `/services` and `/hardware/:id`; added Desktop Dimensions, Connectors & Clearances readout to `/hardware` build summary.
-- **P0 — Wave B Polish (Gaming Shelf, Daylight Showcase, ThinkPad `21JK` Internals & Catalog):**
-  - Rebuilt `GameCase3D` with closer camera framing, slim matte neutral shelf (`#DCD8CE` / `#1E2430`), soft contact shadows, native 2:3 portrait & 16:9 landscape cases with subtle spines, non-overlapping spacing, keyboard arrow/`0` reset controls, and mobile single-cover fallback.
-  - Rebuilt `GamingShowcase` in warm daylight studio style: single native-aspect artwork panel (*Pragmata* `16:9` key art, updated to verified **Released · Apr 17, 2026**), single concise summary sentence, single thumbnail strip, Arabic RTL localization with LTR official titles, full-size lightbox, and mobile order Title → Artwork → Selector → Actions.
-  - Verified ThinkPad E14 Gen 5 **Machine Type `21JK`** against Lenovo PSREF (2× M.2 **2242**, anodized aluminum A/D covers, ~1.53 kg), separated **Configuration-Specific** vs **Chassis-Level** specs, added `identifierLabelEn/Ar` across all 10 laptops with RTL bidi-isolated `<bdi dir="ltr">`, consolidated `Internals` viewer badges to one label (`Illustrative diagram` / `Internal view unavailable`), and replaced `drei` `<Html>` portals with native React projected hotspot buttons (eliminating React 19 `removeChild` unmount errors).
-  - Upgraded `/services` Laptop Catalog rows with enlarged consistent thumbnails, honest `Family photo` / `Category ref` badges, `ImageOff` missing-photo fallback, inline variant dropdown, labeled `Save`/`Saved` toggle, single `View laptop` primary action, and `sessionStorage` persistence for filters/search/variants/scroll.
+---
 
-### Task Dependency Map (Graphify-Traced)
-- `packages/shared` (`pcCompatibility.ts`, `schemas.ts`, `seedData.ts`) → prerequisite for ALL builds, tests, `apps/api`, and `apps/web` (`validatePCCompatibility` impacts 21 nodes across all 3 packages).
-- `apps/api/src/routes/public.ts` & `admin.ts` → depend on `packages/shared` schemas, `apps/api/src/security.ts`, and outbound services (`amazonPricing.ts`, `providers.ts`, `github.ts`).
-- `apps/web/src/store/useAppStore.ts` → feeds `HardwarePage.tsx`, `ServicesPage.tsx`, `HardwareDetailPage.tsx`, and 3D scenes (`HardwareShowroomScene.tsx`, `LaptopDiagnosticScene.tsx`).
-- `apps/web/src/components/ProductGalleryViewer.tsx` → shared across `ServicesPage.tsx` and `HardwareDetailPage.tsx`.
-- `apps/web/public/draco/*` & `apps/web/public/_headers` → required by production build (`deploy-gh-pages.yml` / `deploy-preview.yml`) for offline Draco decoding and hosting CSP.
-- **Release Gate:** Zero open Critical/High code or dependency vulnerabilities before production cutover; infrastructure prerequisites below block custom-domain production launch.
+## Implementation Phases, Dependencies & Acceptance Criteria
 
-### In Progress
-- GitHub Pages preview verification of the final upgrade batch (`redesign/v3-visual-overhaul`).
+### Phase 1 — Core Identity, Themes & Bilingual System *(Completed — On Preview)*
+- **Priority:** P0
+- **Dependencies:** `@emadcoder/shared`, `apps/web/src/index.css`, `apps/web/src/lib/i18n.ts`
+- **Scope:** EN LTR & AR RTL (`<bdi dir="ltr">` bidi isolation), warm off-white Light Mode (`#f7f5f0`) & Dark Mode with System listener, single Hero portrait, neutral `--studio-bg*` 3D backdrop.
+- **Acceptance Criteria:**
+  - Zero horizontal overflow at `390px` and `1440px` in EN and AR RTL.
+  - WCAG-readable charcoal text (`#14171f`) and accessible blue (`#1d4ed8`) in Light Mode.
+  - Zero theme flash on load.
 
-### Planned
-- **P1:** Expand unit/integration test coverage and add automated Playwright E2E checks in CI.
-- **P2:** Compress larger GLB assets (`spider-hero.glb` 13.5 MB, `laptop-pro.glb` 4.58 MB, `motherboard-strix.glb` 3.07 MB) via Meshopt/Draco + KTX2 textures when authoring pipeline is set up.
-- **P2:** Convert heavy raster imagery (e.g. `pragmata-hero.jpg` 1.59 MB) to responsive WebP/AVIF `<picture>` sets.
-- **P2:** Optional price-drop notification subscriptions (requires transactional email provider + double opt-in).
+### Phase 2 — Hardware Platform & Honest Product Details *(Completed — On Preview)*
+- **Priority:** P0
+- **Dependencies:** `packages/shared/src/pcCompatibility.ts`, `seedData.ts`, `ProductGalleryViewer.tsx`, `SceneContainer.tsx`
+- **Scope:** 3D PC Configurator (`/hardware`) with clearances & connectors readout; 10 verified Egyptian-market laptops (`/services` & `/hardware/:id`) with separated **Configuration-Specific** vs **Chassis-Level** specs (`Machine Type 21JK` PSREF verified: 2× M.2 2242, ~1.53 kg, anodized aluminum A/D covers); honest `Illustrative diagram` / `Internal view unavailable` states; catalog thumbnails with `Family photo` / `Category ref` badges, inline variant dropdown, `Save`/`Saved` toggle, single `View laptop` CTA, and `sessionStorage` state restore; native React projected hotspot buttons replacing `drei` `<Html>` portals.
+- **Acceptance Criteria:**
+  - Switching laptops clears stale selection/media and updates specs, ports, and gallery together.
+  - Switching to MacBook Air M3 or toggling Classic 2D produces `0` `removeChild` console errors.
+  - `SceneContainer-` and Three.js stay strictly lazy-loaded (`STATIC_IMPORT=False`, `THREE_IN_INDEX=False`).
 
-### Blocked (External Prerequisites)
-- **Live Amazon Egypt Pricing Sync:** Awaits authorized PA-API credentials (`AMAZON_EG_ACCESS_KEY`, `AMAZON_EG_SECRET_KEY`, `AMAZON_EG_PARTNER_TAG`) or licensed feed adapter (`AMAZON_EG_PROVIDER`, `AMAZON_EG_API_KEY`). No scraping or CAPTCHA bypassing is performed.
-- **Live Local Egypt Store Feeds (2B, B.TECH, Sigma, El Badr, Maximum, Compumarts):** No public unauthenticated APIs available; relies on authorized feeds or Admin-verified snapshots.
+### Phase 3 — Grounded 3D Game Shelf & Daylight Showcase *(Completed — Wave C)*
+- **Priority:** P0
+- **Dependencies:** `apps/web/src/components/three/GameCase3D.tsx`, `GamingShowcase.tsx`, `GamingPage.tsx`
+- **Scope:** Single native-aspect artwork showcase (*Pragmata* `16:9` key art, verified **Released · Apr 17, 2026**; `2:3` portrait covers for the other 3 titles), full-size lightbox, AR RTL chrome with LTR titles; grounded 3D shelf anchored strictly at `SHELF_TOP_Y` with zero vertical lift, flush bottom stand bar for *Pragmata*'s slim display frame, tight contact shadows moving in lockstep on forward Z slide, width-based spacing, camera-only `Reset View`, and synced `2D Gallery`.
+- **Acceptance Criteria:**
+  - Both *Pragmata* and portrait cases sit flush on the shelf surface with tight shadows directly underneath and zero neighbor overlap.
+  - Clicking `Reset View` resets camera while keeping the active game selected.
+  - Clicking `2D Gallery` opens the artwork for that same game; mobile keeps the active cover centered above Prev/Next controls.
+
+### Phase 4 — Complete E.C.O Removal & Security Hardening *(Completed — On Preview)*
+- **Priority:** P0
+- **Dependencies:** `apps/api/src/security.ts`, `apps/api/src/routes/*`, `apps/web/public/_headers`
+- **Scope:** Deleted all 9 E.C.O / Gemini Live / ElevenLabs files, removed routes/bindings/CSP hosts (13 removed routes verified `404`), preserved SQL migrations `0001`–`0006`; OWASP hardening (CORS allowlist, rate limits, CSRF `timingSafeEqual`, RBAC, magic-byte upload checks, SSRF retailer allowlist).
+- **Acceptance Criteria:**
+  - Zero requests to `/api/v1/assistant/*`, `generativelanguage.googleapis.com`, or `api.elevenlabs.io`.
+  - `npm audit --omit=dev --audit-level=high`, CodeQL, and secret scan all pass in CI.
+
+### Phase 5 — Five-Platform Social Reach *(Completed — Wave C)*
+- **Priority:** P1
+- **Dependencies:** `packages/shared/src/socialReach.ts`, `apps/api/src/services/socialReach.ts`, `apps/web/src/components/GitHubSignals.tsx`
+- **Scope:** Replaced GitHub-only follower counter with **“Total followers across platforms” / “إجمالي المتابعين عبر المنصات”** summing Instagram, Facebook Page, YouTube (`subscribers`), GitHub, and LinkedIn (`followers`); KV-cached (1h) Worker aggregator (`GET /api/v1/social-reach`), manual verified count + date support, rounded precision (`~`), partial total & unavailable platform listing, last-verified fallback during temporary failures, and sum-across-platforms disclaimer.
+- **Acceptance Criteria:**
+  - Unit tests (`packages/shared/src/socialReach.test.ts`) verify exact totals, partial totals, rounded formatting, manual fallback, and temporary outage preservation.
+  - API test verifies `GET /api/v1/social-reach` returns structured 5-platform payload and caches in KV.
+  - Homepage shows breakdown with clickable verified links, accurate `subscribers`/`followers` units, and last-updated dates.
+
+### Phase 6 — Code-Managed Public Project List & English Docs *(Completed — Wave C)*
+- **Priority:** P1
+- **Dependencies:** `apps/web/src/data/projects.ts`, `HomePage.tsx`, `ProjectsPage.tsx`, `README.md`, `ARCHITECTURE.md`, `PLAN.md`, `DEPLOYMENT.md`
+- **Scope:** Single documented file `apps/web/src/data/projects.ts` driving `/#ch-systems` and `/projects` (showing only project name and direct demo link); full English docs covering verified tech stack, setup/build commands, project & social management guides, Mermaid diagrams, env vars, and rollback.
+- **Acceptance Criteria:**
+  - `apps/web/src/data/projects.test.ts` passes add, hide, remove, and reorder assertions.
+  - Home and `/projects` render directly from `PUBLIC_PROJECTS` without mutating GitHub repos or historical case-study data.
+
+---
+
+## In Progress
+- Deploying and visually verifying the Wave C batch on the GitHub Pages preview (`redesign/v3-visual-overhaul`).
+
+---
+
+## Planned
+- **P1:** Expand automated Playwright E2E coverage inside CI for EN/AR RTL, theme switching, and 3D shelf interactions.
+- **P2:** Compress larger GLB assets (`spider-hero.glb`, `laptop-pro.glb`, `motherboard-strix.glb`) with Meshopt/Draco + KTX2 textures.
+- **P2:** Convert heavy raster art (e.g. `pragmata-hero.jpg`) into responsive WebP/AVIF `<picture>` sources.
+- **P2:** Optional price-drop notifications once a transactional email provider is approved.
+
+---
+
+## Blocked (External Prerequisites)
+- **Verified Facebook Page & YouTube Channel URLs / API Tokens:** Needed to populate Facebook & YouTube metrics in `SOCIAL_REACH_PROFILES` or Worker secrets (never fabricated).
+- **Instagram / LinkedIn Official API Tokens (or Manual Verified Counts):** Needed to move Instagram & LinkedIn from `unavailable` into the live/manual total.
+- **Authorized Amazon Egypt & Local Retailer Feeds:** Awaits PA-API credentials (`AMAZON_EG_*`) or licensed feed adapters; zero scraping or CAPTCHA bypassing.
 - **Hero Download CV Button:** Awaits owner-supplied CV PDF file.
 
-### Requires Owner Approval
-- Merging `redesign/v3-visual-overhaul` into `main` (currently untouched at `5200ea4`).
-- Publishing `docs/github-profile/README.md` and `banner.svg` to `emadcode/emadcode`.
-- Selecting a repository license (`MIT` vs proprietary/all-rights-reserved) for `LICENSE`.
-- Updating public repository descriptions/topics on GitHub and connecting custom domain `emadcoder.com`.
-- Enabling Cloudflare Access (Zero Trust MFA) in front of `/admin`.
+---
+
+## Requires Owner Approval
+- Merging `redesign/v3-visual-overhaul` into `main` (currently untouched at `5200ea4`) for production release.
+- Connecting custom domain `emadcoder.com` and enabling Cloudflare Access (Zero Trust MFA) in front of `/admin`.
+- Choosing a repository license (`MIT` vs proprietary/all-rights-reserved).

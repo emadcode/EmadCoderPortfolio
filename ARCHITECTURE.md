@@ -1,262 +1,129 @@
 # Architecture — EmadCoderPortfolio
 
-Documentation of the **actual implemented system**.
+Technical documentation of the **actual implemented system**, verified directly against workspace manifests, source files, and GitHub Actions workflows. *(Note: `graphify-out/` was not present locally on this branch, so every module, route, and dependency below was cross-checked directly against the source tree.)*
 
-## 1. Overall System Architecture
+---
 
-```mermaid
-flowchart TB
-  Visitor["Visitor Browser (EN/AR, Dark/Light/System)"] --> Pages["Static Hosting (GitHub Pages Preview / Cloudflare Pages)"]
-  Visitor --> SW["Service Worker (Static Assets & Offline Only)"]
-  Pages --> SPA["React 19 + Vite 7 SPA"]
-  SPA -->|"Lazy import"| ThreeD["Three.js / R3F SceneContainer (Neutral Studio, 3-Tier Quality)"]
-  SPA -->|"Shared component"| Gallery["ProductGalleryViewer (Zoom, Lightbox, Honest Angles)"]
-  SPA -->|"REST"| Worker["Cloudflare Workers API (Hono)"]
-  Worker --> D1["Cloudflare D1 (SQLite)"]
-  Worker --> KV["Cloudflare KV (Cache & Rate Limits)"]
-  Worker --> R2["Cloudflare R2 (Optional Media Uploads)"]
-  Worker -->|"Scheduled Cron (0 */6 * * *)"| Sync["Retailer Price Sync Service"]
-  Sync --> Amz["Authorized Amazon.eg Feed (Optional)"]
-  Worker --> GH["Public GitHub API (Cached)"]
-```
+## 1. Languages, Frameworks & Runtimes (Where Used & Why)
 
-## 2. Frontend Component Hierarchy & Navigation
+| Language / Technology | Version / Runtime | Where Used | Why It Is Used |
+|---|---|---|---|
+| **TypeScript** | `^5.7.3` | Across `packages/shared`, `apps/api`, and `apps/web` | Shared strict types across API contracts, PC compatibility rules, hardware catalogs, and React UI |
+| **React / TSX** | `^19.0.0` | `apps/web/src/pages/*`, `apps/web/src/components/*` | Component-based SPA rendering with lazy route splitting and Suspense |
+| **Vite** | `vite build` | `apps/web/vite.config.ts` | Fast local dev server, dynamic chunk splitting, and configurable `VITE_BASE_PATH` for GitHub Pages vs custom domain |
+| **Tailwind CSS** | `^4.0.15` (`@tailwindcss/vite`) | `apps/web/src/index.css` & components | Utility styling layered on shared Light/Dark CSS custom-property tokens |
+| **Zustand** | `^5.0.3` | `apps/web/src/store/useAppStore.ts` | Lightweight persisted state for theme, language, classic 2D mode, PC Builder parts/undo-redo, market, and saved laptops |
+| **TanStack Query** | `^5.69.0` | `apps/web/src/pages/*`, `apps/web/src/lib/api.ts` | Caching and graceful static fallbacks for profile, gaming, and hardware data |
+| **React Router DOM** | `^7.4.0` | `apps/web/src/App.tsx` | Client-side routing including `/preview/*` redirect and custom 404 |
+| **Three.js / R3F / Drei** | `three ^0.174.0`, `@react-three/fiber ^9.1.2`, `@react-three/drei ^10.0.7` | `apps/web/src/components/three/*` | Lazy-loaded interactive 3D PC Configurator, laptop cutaway schematic, hero scene, and grounded game-case shelf |
+| **GSAP** | `^3.12.7` | `apps/web/src/lib/motion.ts`, `HomePage.tsx`, `AboutPage.tsx` | ScrollTrigger motion and SplitHeading reveals respecting `prefers-reduced-motion` |
+| **Zod** | `^4.6.7` | `packages/shared/src/schemas.ts`, `apps/api/src/services/socialReach.ts` | Runtime input validation shared across forms, API endpoints, and manual social override JSON |
+| **Hono** | `^4.7.5` | `apps/api/src/index.ts`, `apps/api/src/routes/*` | Fast, minimal HTTP router designed for Cloudflare Workers |
+| **Cloudflare Workers / D1 / KV / R2** | `wrangler ^4.14.0`, `nodejs_compat` | `apps/api/wrangler.toml`, `apps/api/migrations/*.sql` | Serverless edge API, SQLite relational storage, response caching/rate limiting, and optional media storage |
+| **SQL (SQLite)** | D1 migrations `0001`–`0006` | `apps/api/migrations/` | Schema definitions and preserved historical records |
+| **HTML & Service Worker JS** | ES Modules | `apps/web/index.html`, `apps/web/public/sw.js`, `offline.html` | Zero-flash inline theme boot script, static-only asset caching, and offline fallback |
+| **YAML & TOML** | GitHub Actions / Wrangler | `.github/workflows/*.yml`, `apps/api/wrangler.toml` | CI, CodeQL security scanning, preview/production deployments, and Worker configuration |
+| **Vitest + jsdom** | `vitest ^5.1.2`, `jsdom ^31.3.0` | `packages/shared`, `apps/api`, `apps/web` | Fast unit and integration tests for compatibility math, social reach, project management, SEO, and API routes |
+| **Node.js** | `>=20.0.0` (CI: `22`) | Local tooling & GitHub Actions | Monorepo workspaces (`npm`), TypeScript builds, and test execution |
 
-```mermaid
-flowchart LR
-  App["AppShell"] --> Nav["Navbar (5 links + 3-way Theme + AR/EN + CLI)"]
-  App --> Net["NetworkStatusBanner"]
-  App --> Main["Suspense Routes"]
-  App --> Foot["Footer"]
-  App -.->|"Ctrl+K"| Cmd["CommandPalette (Lazy)"]
-  App -.->|"Ctrl+`"| Term["TerminalModal (Lazy)"]
+*(All E.C.O chatbot, Gemini Live, and ElevenLabs code/bindings were removed. Historical SQL migrations `0001`–`0006` remain preserved.)*
 
-  Main --> Home["/ (Hero, Single Portrait, Minimal Projects, Gaming)"]
-  Main --> About["/about"]
-  Main --> Projects["/projects (Names & Links Only)"]
-  Main --> Detail["/projects/:slug"]
-  Main --> HW["/hardware (3D PC Configurator + Clearance Verification)"]
-  Main --> HWDetail["/hardware/:id (Shared Gallery + SKU / Clearance Details)"]
-  Main --> Svc["/services (Catalog, Variant Selector, Verified Internals & 3D Studio)"]
-  Main --> Game["/gaming (Daylight Showcase + Slim Matte 3D Shelf)"]
-  Main --> OS["/os"]
-  Main --> Contact["/contact"]
-  Main --> Admin["/admin (RBAC + CSRF Protected)"]
-  Main --> Prev["/preview/* -> Redirect /"]
-  Main --> NF["* -> NotFoundPage (404)"]
-```
+---
 
-## 3. Database Relationships (D1 SQLite)
-
-```mermaid
-erDiagram
-  profile ||--o{ social_links : has
-  skill_categories ||--o{ skills : groups
-  projects ||--o{ project_media : contains
-  pc_components ||--o{ hardware_price_snapshots : tracks
-  admin_users ||--o{ admin_sessions : owns
-  admin_users ||--o{ audit_logs : generates
-
-  pc_components {
-    text id PK
-    text category
-    text name
-    text brand
-    text specs_json
-    text status
-  }
-  hardware_price_snapshots {
-    text id PK
-    text component_id FK
-    text retailer
-    real price_egp
-    text availability
-    text product_url
-    text fetched_at
-  }
-  admin_users {
-    text id PK
-    text email
-    text password_hash
-    text role
-    integer is_active
-  }
-  admin_sessions {
-    text id PK
-    text user_id FK
-    text token_hash
-    text csrf_token
-    text expires_at
-  }
-```
-
-## 4. API Request Lifecycle & Security Boundaries
-
-```mermaid
-sequenceDiagram
-  participant C as Client
-  participant W as Worker Middleware
-  participant R as Route Handler
-  participant DB as D1 / KV
-
-  C->>W: HTTP Request
-  W->>W: Assign requestId + check body size (64KB / 16MB upload)
-  W->>W: Strict CORS allowlist (no '*' with credentials)
-  W->>R: Dispatch (/api/v1/*)
-  R->>DB: Check KV rate limit (IP + account lockout on login)
-  R->>R: Validate payload with Zod / CSRF / RBAC / SSRF URL allowlist
-  R->>DB: Parameterized SQL queries
-  R-->>W: JSON / SSE response
-  W-->>C: Add CSP, HSTS, CORP, X-Frame-Options, nosniff, no-store (admin/assistant)
-```
-
-## 5. Multi-Retailer Sync & PC Compatibility Pipeline
-
-```mermaid
-flowchart LR
-  Cron["Cron (0 */6 * * *) / Admin Trigger"] --> Check{"Authorized API Secret?"}
-  Check -->|"No"| LogUn["Log 'unconfigured' (no scraping)"]
-  Check -->|"Yes"| Fetch["fetchWithRetry (exponential backoff)"]
-  Fetch --> Validate["validateRetailerUrl (HTTPS allowlist)"]
-  Validate --> Snap["Insert hardware_price_snapshots"]
-  Snap --> Enrich["getEnrichedHardwareCatalog (exact component_id)"]
-  Enrich --> Lowest["Compute lowestVerifiedPriceEgp & delta (>48h = stale)"]
-  Lowest --> Engine["validatePCCompatibility (11 slots)"]
-```
-
-## 6. 3D Asset Loading Pipeline
-
-```mermaid
-flowchart LR
-  Mount["Route Mount"] --> Check["isWebGLAvailable && !isWeakDevice && !classicMode"]
-  Check -->|"False"| Img["Static Reference Image Fallback"]
-  Check -->|"True"| Lazy["Lazy-load SceneContainer (892 kB chunk)"]
-  Lazy --> Tier["resolveQualityTier (Performance / Balanced / Ultra)"]
-  Tier --> Vis["Pause when tab hidden or offscreen"]
-  Vis --> Lost["webglcontextlost -> Static Image Fallback"]
-  Vis --> GLB["Load CC-BY-4.0 GLB + Soft Radial Floor Shadow"]
-```
-
-## 7. E.C.O Multi-Provider Voice & Gemini Live Ephemeral Token Pipeline
-
-```mermaid
-sequenceDiagram
-  participant U as Visitor
-  participant UI as EcoAssistant (Lazy)
-  participant API as Worker /api/v1/assistant/*
-  participant GEM as Google Gemini Live API
-  participant EL as ElevenLabs TTS API
-
-  U->>UI: Click floating E.C.O button
-  U->>UI: Speak / type message (+ activePcSelection)
-  UI->>API: POST /assistant/stream (rate limited)
-  API-->>UI: SSE chunks + allowlisted tool actions
-  alt Gemini Live Configured (GEMINI_API_KEY)
-    UI->>API: POST /assistant/gemini-live-session (rate limited)
-    API->>GEM: POST /v1beta/auth_tokens (server-side key only)
-    GEM-->>API: Short-lived ephemeral token (uses=1, 15m TTL)
-    API-->>UI: token + wsUrl (never exposes GEMINI_API_KEY)
-    UI->>GEM: BidiGenerateContentConstrained WebSocket (audio)
-  else ElevenLabs Configured (ELEVENLABS_API_KEY)
-    UI->>API: POST /assistant/speak
-    API->>EL: Stream TTS (optimize_streaming_latency=3)
-    EL-->>API: Audio stream
-  else Unconfigured / Static Preview
-    UI->>UI: Verified Local Tools + Browser Fallback TTS
-  end
-```
-
-## 7b. E.C.O Allowlisted Tool Authorization
-
-```mermaid
-flowchart LR
-  Out["Assistant Action Proposal"] --> Zod{"EcoToolActionSchema.safeParse"}
-  Zod -->|"Invalid / Admin / Arbitrary"| Reject["REJECT (ACTION_REJECTED_BY_ALLOWLIST)"]
-  Zod -->|"Valid Safe Action"| Switch{"Allowed Action Type"}
-  Switch --> Nav["navigate_to / open_project"]
-  Switch --> Theme["set_theme / set_language / toggle_music"]
-  Switch --> HW["suggest_pc_build / set_pc_component / toggle_owned_component / update_3d_view / highlight_3d_part / open_review_videos"]
-  Switch --> Mkt["set_market (EG·EGP / EU·EUR)"]
-  Switch --> Deny["NO admin routes · NO DB mutations · NO secrets"]
-```
-
-## 7c. V5 Hardware Intelligence, Multi-Market & Click-to-Load Reviews
-
-```mermaid
-flowchart LR
-  UI["/services & /hardware"] --> Search["searchHardwareCatalog (Fuzzy EN/AR)"]
-  UI --> Gallery["4-Tab Visual Mode (Product Gallery Default / 3D Approx / Internals / Videos)"]
-  UI --> Market["Market Switcher (Egypt EGP / Europe EUR)"]
-  Market --> FX["GET /api/v1/market/fx (open.er-api.com, 6h KV cache, Reference Only)"]
-  UI --> Owned["Owned-Parts Toggle (Excludes Cost, Keeps Compatibility & Wattage Checks)"]
-  UI --> Rev["HardwareReviewsPanel (Click-to-Load Only)"]
-  Rev -->|"YOUTUBE_API_KEY set"| YT["GET /api/v1/hardware/videos (YouTube Data API v3, 24h KV cache)"]
-  Rev -->|"Unconfigured"| Curated["Curated Reviewer Search Links (Zero Fake IDs)"]
-```
-
-## 7d. GPU Selection → Build State → Compatibility → Pricing → 3D Viewer (Graphify-Verified)
-
-Source files:
-- [`apps/web/src/pages/HardwarePage.tsx`](apps/web/src/pages/HardwarePage.tsx) (`applySelectionWithHistory`, `toSelectedObjects`, `formatPriceLabel`)
-- [`packages/shared/src/pcCompatibility.ts`](packages/shared/src/pcCompatibility.ts) (`validatePCCompatibility`, `getEffectiveComponentPriceEgp`)
-- [`apps/web/src/store/useAppStore.ts`](apps/web/src/store/useAppStore.ts) (`activePcSelection`, `ownedPcSlots`, `hardware3DCommand`)
-- [`apps/web/src/components/three/Hardware3DShowroom.tsx`](apps/web/src/components/three/Hardware3DShowroom.tsx) → [`HardwareShowroomScene.tsx`](apps/web/src/components/three/HardwareShowroomScene.tsx) → [`hardwareLoader.tsx`](apps/web/src/components/three/hardwareLoader.tsx)
-
-```mermaid
-flowchart LR
-  Pick["User picks GPU / E.C.O set_pc_component"] --> Hist["HardwarePage.tsx: applySelectionWithHistory()"]
-  Hist --> Sel["selection.gpu & useAppStore.activePcSelection"]
-  Sel --> Compat["pcCompatibility.ts: validatePCCompatibility() (11 slots + ownedPcSlots)"]
-  Sel --> Price["getEffectiveComponentPriceEgp() -> formatPriceLabel()"]
-  Compat --> Summary["Compatibility, TDP, Rec. PSU & EG/EU Total"]
-  Price --> Summary
-  Sel --> Variant["gpuVariant ('fe'|'trio'), gpuLengthMm, swapKey"]
-  Variant --> Lazy["LazyHardware3DShowroom (Hardware3DShowroom.tsx)"]
-  Lazy --> Scene["HardwareShowroomScene.tsx (PBR + Soft Shadow)"]
-  Scene --> GLB["hardwareLoader.tsx (self-hosted public/draco/ + Meshopt)"]
-```
-
-## 7e. Public Request → Privileged Backend & Provider Security Boundaries (Graphify-Verified)
-
-Source files:
-- [`apps/api/src/index.ts`](apps/api/src/index.ts) (headers, CORS, actual-byte 64KB/16MB body limit, `no-store`)
-- [`apps/api/src/routes/public.ts`](apps/api/src/routes/public.ts) (`GET /profile` DOB omitted, `PublicSpeakRequestSchema`, SSE via `c.newResponse`, daily Gemini Live cap)
-- [`apps/api/src/routes/admin.ts`](apps/api/src/routes/admin.ts) (`requireAdmin`, case-insensitive login, Zod-validated CMS/settings/inbox/upload)
-- [`apps/api/src/services/assistant.ts`](apps/api/src/services/assistant.ts), [`elevenlabs.ts`](apps/api/src/services/elevenlabs.ts), [`geminiLive.ts`](apps/api/src/services/geminiLive.ts), [`amazonPricing.ts`](apps/api/src/services/amazonPricing.ts)
+## 2. Site Map (Mermaid)
 
 ```mermaid
 flowchart TB
-  Pub["Public Client Request"] --> MW["index.ts: Request ID + Actual-Byte Body Limit (64KB / 16MB Upload) + Strict CORS"]
-  MW --> RouteSplit{"Route Prefix"}
-  RouteSplit -->|"/api/v1/*"| PubR["public.ts: Rate Limits + Zod Schemas + Kill-Switch (assistant_enabled)"]
-  RouteSplit -->|"/api/v1/admin/*"| Auth["admin.ts: requireAdmin (Session Cookie + Role Allowlist + timingSafeEqual CSRF)"]
-  PubR --> Prov["Outbound Providers (8s Timeout, redirect: 'error', Header-Only Keys)"]
-  PubR --> D1["D1 Parameterized SQL / KV Rate Limits"]
-  Auth --> D1
-  Auth --> R2["R2 Upload (Extension + Traversal + Actual Size + Magic Bytes)"]
-  Auth --> Sync["amazonPricing.ts: validateRetailerUrl (HTTPS EG Allowlist)"]
-  Cron["Scheduled Cron (0 */6 * * *)"] --> Sync
-  MW --> Hdr["CSP, HSTS, CORP, X-Frame-Options, nosniff, no-store (admin/assistant)"]
+  Root["AppShell (apps/web/src/App.tsx)"]
+  Root --> Nav["Navbar (5 links, Dark/Light/System, AR/EN, Classic 2D, CLI)"]
+  Root --> Foot["Footer (public links only)"]
+  Root -.->|"Ctrl+K"| Cmd["CommandPalette (lazy)"]
+  Root -.->|"Ctrl+`"| Term["TerminalModal (lazy)"]
+
+  Root --> Home["/ — HomePage (Hero, Single Portrait, Selected Projects, Social Reach, Gaming Showcase)"]
+  Root --> About["/about — AboutPage (Story, Journey, Silicon SVG, 10-Domain Skills)"]
+  Root --> Projects["/projects — ProjectsPage (Code-managed name + direct demo link)"]
+  Root --> ProjDetail["/projects/:slug — ProjectDetailPage (Preserved case studies)"]
+  Root --> Hardware["/hardware — HardwarePage (3D PC Configurator & Clearances)"]
+  Root --> HWDetail["/hardware/:id — HardwareDetailPage (Shared Gallery & SKU specs)"]
+  Root --> Services["/services — ServicesPage (Egypt Laptop Catalog, Variant Selector, Internals & 3D)"]
+  Root --> Gaming["/gaming — GamingPage (Daylight Showcase & Grounded 3D Shelf)"]
+  Root --> OS["/os — EmadOSPage (Virtual Desktop)"]
+  Root --> Contact["/contact — ContactPage"]
+  Root --> Admin["/admin — AdminPage (Protected RBAC + CSRF)"]
+  Root --> Preview["/preview/* -> Redirect /"]
+  Root --> NotFound["* -> NotFoundPage (404)"]
 ```
 
-## 7f. Preview & Production Deployment Workflows
+---
 
-- [`.github/workflows/ci.yml`](.github/workflows/ci.yml): `typecheck`, `lint`, `test`, `build`, `SceneContainer` lazy-load gate, blocking `npm audit --omit=dev --audit-level=high`, tracked secret scan.
-- [`.github/workflows/codeql.yml`](.github/workflows/codeql.yml): JavaScript/TypeScript static analysis (`security-events: write`).
-- [`.github/workflows/deploy-gh-pages.yml`](.github/workflows/deploy-gh-pages.yml): Preserves `main` at `/` and deploys `redesign/v3-visual-overhaul` at `/preview/`.
-- [`.github/workflows/deploy-preview.yml`](.github/workflows/deploy-preview.yml): Cloudflare D1 migrations + Worker staging + Pages deploy (gated by `vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'`).
-- [`apps/web/public/_headers`](apps/web/public/_headers): Cloudflare Pages CSP (`'wasm-unsafe-eval'` for self-hosted Draco), HSTS/XFO/nosniff/Permissions-Policy.
+## 3. Core Subsystems & Source Paths
+
+### Routing, Code-Managed Projects & State
+- **Router & shell:** [`apps/web/src/App.tsx`](apps/web/src/App.tsx) lazily loads routes and isolates heavy 3D/modal bundles.
+- **Code-managed public projects:** [`apps/web/src/data/projects.ts`](apps/web/src/data/projects.ts) is the single source of truth for both `/#ch-systems` ([`HomePage.tsx`](apps/web/src/pages/HomePage.tsx)) and `/projects` ([`ProjectsPage.tsx`](apps/web/src/pages/ProjectsPage.tsx)), showing only the project name and direct demo link.
+- **Global state:** [`apps/web/src/store/useAppStore.ts`](apps/web/src/store/useAppStore.ts) manages language, theme (`dark` / `light` / `system`), classic 2D mode, PC Builder selections with undo/redo, market (`eg` / `eu`), and saved laptops.
+
+### Bilingual Arabic RTL / English LTR & Themes
+- **Design tokens:** [`apps/web/src/index.css`](apps/web/src/index.css) defines semantic tokens for warm off-white Light Mode (`#f7f5f0` ground, `#14171f` charcoal ink, `#377dff` / `#1d4ed8` brand blue), Dark Mode, `--status-*` colors, `--focus-ring`, and neutral `--studio-bg*` 3D studio gradients.
+- **Translations & RTL bidi safety:** [`apps/web/src/lib/i18n.ts`](apps/web/src/lib/i18n.ts) sets `dir="rtl"` / `lang="ar"` when Arabic is active; mixed Latin identifiers (`21JK`, `83DV`, `FA507NU`) are isolated with `<bdi dir="ltr">`.
+- **SEO & canonical routing:** [`apps/web/src/lib/seo.ts`](apps/web/src/lib/seo.ts) keeps preview builds `noindex`, emits route-specific titles/descriptions, and handles `hreflang` and `WebSite`/`Person`/`Product` JSON-LD.
+
+### Hardware Catalog, PC Builder & 3D Viewers
+- **Shared catalogs & compatibility:** [`packages/shared/src/pcCompatibility.ts`](packages/shared/src/pcCompatibility.ts) and [`packages/shared/src/seedData.ts`](packages/shared/src/seedData.ts) hold verified PC components, 10 laptops with `identifierLabelEn/Ar`, **Configuration-Specific** vs **Chassis-Level** specs (`chassisSpecs`), and **Internals** breakdown (`internalDetails`, including Lenovo PSREF ThinkPad E14 Gen 5 `21JK` 2× M.2 2242 slots).
+- **Shared Product Gallery:** [`apps/web/src/components/ProductGalleryViewer.tsx`](apps/web/src/components/ProductGalleryViewer.tsx) powers both `/services` and `/hardware/:id`.
+- **Lazy 3D Isolation:** [`apps/web/src/components/three/SceneContainer.tsx`](apps/web/src/components/three/SceneContainer.tsx) is dynamically imported so `three` never enters the main `index-*.js` bundle. It provides 3 quality tiers (`performance` / `balanced` / `ultra`), neutral 3-point studio lighting, tab-hidden pausing, and `webglcontextlost` fallback.
+- **3D Scenes:**
+  - [`HardwareShowroomScene.tsx`](apps/web/src/components/three/HardwareShowroomScene.tsx) & [`Hardware3DShowroom.tsx`](apps/web/src/components/three/Hardware3DShowroom.tsx) — interactive PC configurator.
+  - [`LaptopDiagnosticScene.tsx`](apps/web/src/components/three/LaptopDiagnosticScene.tsx) & [`Laptop3DShowroom.tsx`](apps/web/src/components/three/Laptop3DShowroom.tsx) — laptop preview & schematic cutaway using native React projected hotspot buttons (avoiding React 19 `drei` `<Html>` unmount errors).
+  - [`GameCase3D.tsx`](apps/web/src/components/three/GameCase3D.tsx) — grounded 3D game-case shelf anchored flush on `SHELF_TOP_Y` with tight sliding contact shadows, native 2:3 portrait cases, and a slim display frame for *Pragmata*'s 16:9 key art.
+
+### Integrations
+- **GitHub Public Activity:** Client fetch (15m `localStorage` cache) in [`GitHubSignals.tsx`](apps/web/src/components/GitHubSignals.tsx) + server KV/D1 cache in [`apps/api/src/services/github.ts`](apps/api/src/services/github.ts).
+- **Five-Platform Social Reach:** Pure math in [`packages/shared/src/socialReach.ts`](packages/shared/src/socialReach.ts), KV-cached (1h) aggregator in [`apps/api/src/services/socialReach.ts`](apps/api/src/services/socialReach.ts) (`GET /api/v1/social-reach`), and static preview fallback in [`apps/web/src/lib/api.ts`](apps/web/src/lib/api.ts).
+- **Hardware Review Videos & FX:** Optional YouTube Data API v3 and reference EUR→EGP FX rate in [`apps/api/src/services/providers.ts`](apps/api/src/services/providers.ts).
+- **Retailer Price Sync (Cron `0 */6 * * *`):** [`apps/api/src/services/amazonPricing.ts`](apps/api/src/services/amazonPricing.ts) with strict SSRF host allowlist; displays honest unavailable states until authorized retailer API keys are provisioned.
+
+---
+
+## 4. Data Flows (Mermaid)
 
 ```mermaid
 flowchart LR
-  Push["Push to fix/** or redesign/**"] --> CI["ci.yml (Typecheck, Test, Build, Audit Gate, Secret Scan)"]
-  Push --> CQL["codeql.yml (CodeQL JS/TS)"]
-  Push -->|"redesign/v3-visual-overhaul"| GHP["deploy-gh-pages.yml (main -> /, preview -> /preview/)"]
-  Push -->|"main/develop + CLOUDFLARE_DEPLOY_ENABLED"| CF["deploy-preview.yml (D1 Migrate -> Worker -> Pages)"]
+  CodeProjects["apps/web/src/data/projects.ts"] --> HomeProj["/#ch-systems & /projects (name + demo link)"]
+  SharedSeed["packages/shared/src/seedData.ts"] --> HardwareUI["/hardware, /services, /hardware/:id, /gaming"]
+  SharedSocial["packages/shared/src/socialReach.ts"] --> ClientFallback["Static Preview Fallback (localStorage last-verified)"]
+  SharedSocial --> ApiSocial["Worker GET /api/v1/social-reach (KV 1h cache)"]
+  ApiSocial --> Providers["GitHub, YouTube, Instagram, Facebook, LinkedIn APIs / Manual Overrides"]
+  ClientFallback --> SignalsUI["GitHubSignals.tsx (Total across 5 platforms)"]
+  ApiSocial --> SignalsUI
+  GH["api.github.com/users/emadcode"] --> SignalsUI
+  HardwareUI --> Gallery["ProductGalleryViewer"]
+  HardwareUI -.->|"Lazy import"| ThreeD["SceneContainer (3D Viewers)"]
 ```
 
-## 8. Key Single Points of Failure & Mitigations
-- **Static GitHub Pages (no backend):** Public forms gracefully fall back to `mailto:`; E.C.O falls back to Verified Local Tools; `/admin` displays an honest static-host notice.
-- **External API outages (GitHub / ElevenLabs / Pricing):** Cached GitHub snapshots in D1/KV, exponential-backoff retries, graceful local fallback with explicit status labels.
-- **WebGL instability on low-end phones:** `webglcontextlost`, `WebGLErrorBoundary`, `isWeakDevice()`, and `Performance` quality tier keep every page usable without 3D.
-- **D1 Database:** Mitigated via scheduled `wrangler d1 export` backups documented in [DEPLOYMENT.md](DEPLOYMENT.md).
+---
+
+## 5. Hosting & Preview Deployment Pipeline (Mermaid)
+
+```mermaid
+flowchart TB
+  Dev["Branch: fix/portfolio-improvements"] -->|"PR / fast-forward"| PreviewBranch["Branch: redesign/v3-visual-overhaul"]
+  PreviewBranch --> CI["ci.yml (typecheck, lint, test, build, lazy 3D check, npm audit, secret scan)"]
+  PreviewBranch --> CodeQL["codeql.yml (SAST)"]
+  PreviewBranch --> GHDeploy["deploy-gh-pages.yml"]
+  MainBranch["Branch: main (preserved at 5200ea4)"] --> GHDeploy
+  GHDeploy --> Site["_site/ -> main at /, preview at /preview/ + smart 404.html"]
+  Site --> GHPages["GitHub Pages (emadcode.github.io/EmadCoderPortfolio/preview/)"]
+  MainBranch -.->|"Gated: CLOUDFLARE_DEPLOY_ENABLED=true"| CFDeploy["deploy-preview.yml -> D1 migrations + Worker + Pages"]
+```
+
+---
+
+## 6. Security Notes
+
+- Public endpoints enforce rate limiting via `CACHE_KV` (`apps/api/src/security.ts`).
+- Admin endpoints require session auth, RBAC role checks, and `timingSafeEqual` CSRF tokens, with `Cache-Control: no-store`.
+- Contact and service forms escape HTML (`escapeHtml`) and validate strictly with Zod.
+- CSP in [`apps/web/public/_headers`](apps/web/public/_headers) allows only required origins; all legacy Gemini/ElevenLabs origins have been removed.
+- See [SECURITY.md](SECURITY.md) for the disclosure policy and full checklist.

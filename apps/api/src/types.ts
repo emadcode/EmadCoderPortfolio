@@ -14,6 +14,17 @@ export interface EnvBindings {
   CONTACT_RECIPIENT_EMAIL?: string;
   CONTACT_FROM_EMAIL?: string;
   YOUTUBE_API_KEY?: string;
+  // Optional 5-platform Social Reach API credentials & manual overrides (strictly server-side)
+  YOUTUBE_CHANNEL_ID?: string;
+  YOUTUBE_CHANNEL_URL?: string;
+  INSTAGRAM_ACCESS_TOKEN?: string;
+  INSTAGRAM_USER_ID?: string;
+  FACEBOOK_ACCESS_TOKEN?: string;
+  FACEBOOK_PAGE_ID?: string;
+  FACEBOOK_PAGE_URL?: string;
+  LINKEDIN_ACCESS_TOKEN?: string;
+  LINKEDIN_PERSON_URN?: string;
+  SOCIAL_REACH_MANUAL_JSON?: string;
   // Authorized Amazon Egypt pricing API secrets (strictly server-side)
   AMAZON_EG_PROVIDER?: string;
   AMAZON_EG_API_KEY?: string;

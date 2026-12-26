@@ -736,4 +736,59 @@ describe('EmadCoder Portfolio API v1', () => {
     expect(badName.status).toBe(400);
     expect(((await badName.json()) as { error: string }).error).toBe('INVALID_FILENAME');
   });
+
+  it('serves 5-platform social reach summary with manual overrides and KV caching', async () => {
+    const kvStore = new Map<string, string>();
+    const kv = {
+      get: async (key: string, type?: string) => {
+        const val = kvStore.get(key) ?? null;
+        if (val && type === 'json') return JSON.parse(val);
+        return val;
+      },
+      put: async (key: string, value: string) => {
+        kvStore.set(key, value);
+      },
+      delete: async (key: string) => {
+        kvStore.delete(key);
+      },
+      list: async () => ({ keys: [], list_complete: true, cacheStatus: null }),
+    } as unknown as KVNamespace;
+
+    const socialEnv: EnvBindings = {
+      ...env,
+      CACHE_KV: kv,
+      SOCIAL_REACH_MANUAL_JSON: JSON.stringify({
+        github: { count: 20, precision: 'exact', verifiedAt: '2026-12-26' },
+        linkedin: { count: 350, precision: 'exact', verifiedAt: '2026-12-26' },
+        youtube: { count: 1200, precision: 'rounded', verifiedAt: '2026-12-26' },
+      }),
+    };
+
+    const res = await app.request('/api/v1/social-reach', {}, socialEnv);
+    expect(res.status).toBe(200);
+    const json = (await res.json()) as {
+      ok: boolean;
+      socialReach: {
+        totalCount: number | null;
+        isPartial: boolean;
+        hasRoundedValues: boolean;
+        totalPlatforms: number;
+        unavailablePlatforms: string[];
+        platforms: Array<{ platform: string; count: number | null; unitEn: string }>;
+      };
+    };
+    expect(json.ok).toBe(true);
+    expect(json.socialReach.totalPlatforms).toBe(5);
+    expect(json.socialReach.isPartial).toBe(true);
+    expect(json.socialReach.hasRoundedValues).toBe(true);
+    expect(json.socialReach.unavailablePlatforms).toContain('facebook');
+    expect(json.socialReach.unavailablePlatforms).toContain('instagram');
+    expect(json.socialReach.platforms.find((p) => p.platform === 'youtube')?.unitEn).toBe('subscribers');
+    expect(json.socialReach.platforms.find((p) => p.platform === 'linkedin')?.unitEn).toBe('followers');
+    expect(kvStore.has('social-reach:v1')).toBe(true);
+
+    // Second request serves from KV cache
+    const res2 = await app.request('/api/v1/social-reach', {}, socialEnv);
+    expect(res2.status).toBe(200);
+  });
 });

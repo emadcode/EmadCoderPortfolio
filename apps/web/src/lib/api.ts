@@ -1,4 +1,5 @@
 import {
+  SOCIAL_REACH_PROFILES,
   VERIFIED_EDUCATION,
   VERIFIED_GAMING_LIBRARY,
   VERIFIED_PC_COMPONENTS,
@@ -8,6 +9,10 @@ import {
   VERIFIED_SKILLS,
   VERIFIED_SOCIAL_LINKS,
   VERIFIED_TIMELINE,
+  computeSocialReachSummary,
+  resolvePlatformMetric,
+  type SocialLastVerifiedEntry,
+  type SocialReachSummary,
 } from '@emadcoder/shared';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
@@ -218,4 +223,80 @@ export async function fetchPCComponentsWithFallback() {
   } catch {
     return { ok: true, components: VERIFIED_PC_COMPONENTS };
   }
+}
+
+const SOCIAL_LAST_VERIFIED_KEY = 'emadcoder-social-last-verified-v1';
+
+export async function fetchSocialReachWithFallback(options?: {
+  githubFollowers?: number | null;
+  githubVerifiedAt?: string | null;
+  githubFailed?: boolean;
+}): Promise<SocialReachSummary> {
+  if (hasLiveBackend()) {
+    try {
+      const res = await apiFetch<{ ok: boolean; socialReach: SocialReachSummary }>('/api/v1/social-reach');
+      if (res.socialReach && Array.isArray(res.socialReach.platforms)) {
+        return res.socialReach;
+      }
+    } catch {
+      // Fall through to client-side fallback using last verified values
+    }
+  }
+
+  let storedGithub: SocialLastVerifiedEntry | null = null;
+  try {
+    const raw = localStorage.getItem(SOCIAL_LAST_VERIFIED_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { github?: SocialLastVerifiedEntry };
+      if (parsed.github && typeof parsed.github.count === 'number') {
+        storedGithub = parsed.github;
+      }
+    }
+  } catch {
+    storedGithub = null;
+  }
+
+  if (
+    !options?.githubFailed &&
+    typeof options?.githubFollowers === 'number' &&
+    Number.isFinite(options.githubFollowers)
+  ) {
+    storedGithub = {
+      count: Math.floor(options.githubFollowers),
+      precision: 'exact',
+      verifiedAt: options.githubVerifiedAt || new Date().toISOString(),
+    };
+    try {
+      localStorage.setItem(SOCIAL_LAST_VERIFIED_KEY, JSON.stringify({ github: storedGithub }));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  const metrics = SOCIAL_REACH_PROFILES.map((profile) => {
+    if (profile.platform === 'github') {
+      if (options?.githubFailed) {
+        return resolvePlatformMetric(
+          profile,
+          { ok: false, error: 'GitHub API temporarily unavailable' },
+          storedGithub,
+        );
+      }
+      if (typeof options?.githubFollowers === 'number' && Number.isFinite(options.githubFollowers)) {
+        return resolvePlatformMetric(
+          profile,
+          {
+            ok: true,
+            count: options.githubFollowers,
+            precision: 'exact',
+            verifiedAt: options.githubVerifiedAt || new Date().toISOString(),
+          },
+          storedGithub,
+        );
+      }
+    }
+    return resolvePlatformMetric(profile);
+  });
+
+  return computeSocialReachSummary(metrics, new Date().toISOString());
 }

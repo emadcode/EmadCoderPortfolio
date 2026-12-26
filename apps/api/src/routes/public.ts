@@ -21,6 +21,7 @@ import {
 } from '../services/amazonPricing.js';
 import { getGitHubMonitorData } from '../services/github.js';
 import { fetchHardwareReviewVideos, getEurToEgpReferenceRate } from '../services/providers.js';
+import { getSocialReachSummary } from '../services/socialReach.js';
 import type { AppVariables, EnvBindings } from '../types.js';
 
 export const publicRoutes = new Hono<{ Bindings: EnvBindings; Variables: AppVariables }>();
@@ -295,6 +296,16 @@ publicRoutes.post('/pc-builder/validate', async (c) => {
 publicRoutes.get('/github', async (c) => {
   const data = await getGitHubMonitorData(c.env.DB, c.env, false);
   return c.json({ ok: true, github: data });
+});
+
+publicRoutes.get('/social-reach', async (c) => {
+  const ipHash = await hashIp(getClientIp(c));
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:social:${ipHash}`, 30, 60);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Too many requests.' }, 429);
+  }
+  const summary = await getSocialReachSummary(c.env);
+  return c.json({ ok: true, socialReach: summary });
 });
 
 publicRoutes.get('/settings/public', async (c) => {

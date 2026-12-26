@@ -14,20 +14,56 @@ export interface GameCaseItem {
 }
 
 const SHELF_TOP_Y = -0.78;
+const CASE_DEPTH = 0.11;
+const PORTRAIT_W = 1.02;
+const PORTRAIT_H = 1.53;
+const LANDSCAPE_W = 1.56;
+const LANDSCAPE_H = 0.88;
 
-function SoftContactShadow({ width, depth, isLight }: { width: number; depth: number; isLight: boolean }) {
+function TightContactShadow({
+  width,
+  depth,
+  isLight,
+}: {
+  width: number;
+  depth: number;
+  isLight: boolean;
+}) {
   const texture = useMemo(() => {
     const canvas = document.createElement('canvas');
-    canvas.width = 128;
-    canvas.height = 64;
+    canvas.width = 256;
+    canvas.height = 128;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      const grad = ctx.createRadialGradient(64, 32, 6, 64, 32, 60);
-      grad.addColorStop(0, isLight ? 'rgba(20,23,31,0.32)' : 'rgba(0,0,0,0.62)');
-      grad.addColorStop(0.6, isLight ? 'rgba(20,23,31,0.12)' : 'rgba(0,0,0,0.24)');
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 128, 64);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Soft outer penumbra
+      ctx.save();
+      ctx.translate(128, 64);
+      ctx.scale(1.0, 0.5);
+      const outer = ctx.createRadialGradient(0, 0, 26, 0, 0, 122);
+      outer.addColorStop(0, isLight ? 'rgba(18, 21, 28, 0.58)' : 'rgba(0, 0, 0, 0.78)');
+      outer.addColorStop(0.45, isLight ? 'rgba(18, 21, 28, 0.28)' : 'rgba(0, 0, 0, 0.42)');
+      outer.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = outer;
+      ctx.beginPath();
+      ctx.arc(0, 0, 122, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Tight dark crease right along the case footprint so base feels welded to the shelf
+      ctx.save();
+      ctx.translate(128, 64);
+      ctx.scale(1.0, 0.24);
+      const core = ctx.createRadialGradient(0, 0, 10, 0, 0, 114);
+      core.addColorStop(0, isLight ? 'rgba(12, 15, 22, 0.82)' : 'rgba(0, 0, 0, 0.92)');
+      core.addColorStop(0.75, isLight ? 'rgba(12, 15, 22, 0.56)' : 'rgba(0, 0, 0, 0.70)');
+      core.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = core;
+      ctx.beginPath();
+      ctx.arc(0, 0, 114, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
     const tex = new THREE.CanvasTexture(canvas);
     tex.needsUpdate = true;
@@ -37,7 +73,7 @@ function SoftContactShadow({ width, depth, isLight }: { width: number; depth: nu
   useEffect(() => () => texture.dispose(), [texture]);
 
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, SHELF_TOP_Y + 0.004, 0]}>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, 0]} renderOrder={2}>
       <planeGeometry args={[width, depth]} />
       <meshBasicMaterial map={texture} transparent depthWrite={false} />
     </mesh>
@@ -76,52 +112,83 @@ function SingleGameCase3D({
   }, [texture]);
 
   const isLandscape = item.artworkOrientation === 'landscape';
-  // Native aspect ratio physical cases: 2:3 portrait (600x900) vs 16:9 collector landscape (1438x810)
-  const caseW = isLandscape ? 1.54 : 1.02;
-  const caseH = isLandscape ? 0.87 : 1.53;
-  const caseD = 0.11;
-  const baseY = SHELF_TOP_Y + caseH / 2 + 0.006;
+  // Native aspect ratios: 2:3 portrait (600x900) vs 16:9 slim display frame (1438x810)
+  const caseW = isLandscape ? LANDSCAPE_W : PORTRAIT_W;
+  const caseH = isLandscape ? LANDSCAPE_H : PORTRAIT_H;
 
   useFrame((_, rawDelta) => {
     if (!ref.current) return;
     const k = reducedMotion ? 1 : 1 - Math.exp(-8 * Math.min(rawDelta, 0.05));
-    const goalY = active ? baseY + (reducedMotion ? 0.03 : 0.05) : baseY;
-    const goalScale = visibleOnMobile ? (active ? 1.06 : 0.94) : 0.001;
+    // Always keep base strictly flush on SHELF_TOP_Y — slide forward along Z only.
     ref.current.position.x = THREE.MathUtils.lerp(ref.current.position.x, targetX, k);
-    ref.current.position.y = THREE.MathUtils.lerp(ref.current.position.y, goalY, k);
+    ref.current.position.y = SHELF_TOP_Y;
     ref.current.position.z = THREE.MathUtils.lerp(ref.current.position.z, targetZ, k);
     ref.current.rotation.y = THREE.MathUtils.lerp(ref.current.rotation.y, rotY, k);
-    ref.current.scale.setScalar(THREE.MathUtils.lerp(ref.current.scale.x, goalScale, k));
+    ref.current.scale.setScalar(visibleOnMobile ? 1 : 0.001);
   });
 
   const shellColor = isLight
-    ? active ? '#2C313D' : '#3C424F'
-    : active ? '#2A3140' : '#1E2430';
+    ? active ? '#252A36' : '#3A404E'
+    : active ? '#2B3344' : '#1E2430';
+
+  const standColor = isLight ? '#1E232D' : '#151A24';
 
   return (
     <group visible={visibleOnMobile || active}>
+      {/* Group origin is strictly bottom-center on SHELF_TOP_Y */}
       <group
         ref={ref}
-        position={[targetX, baseY, targetZ]}
+        position={[targetX, SHELF_TOP_Y, targetZ]}
         rotation={[0, rotY, 0]}
         onClick={(e) => {
           e.stopPropagation();
           onClick();
         }}
       >
-        {/* Physical Matte Case Body with Depth & Spine */}
-        <RoundedBox args={[caseW, caseH, caseD]} radius={0.018} smoothness={3} castShadow receiveShadow>
+        {/* Physical Matte Case Body (or Slim Display Frame for landscape art) */}
+        <RoundedBox
+          args={[caseW, caseH, CASE_DEPTH]}
+          radius={0.018}
+          smoothness={3}
+          position={[0, caseH / 2, 0]}
+          castShadow
+          receiveShadow
+        >
           <meshStandardMaterial color={shellColor} metalness={0.18} roughness={0.62} />
         </RoundedBox>
 
-        {/* Subtle Colored Spine Accent Strip (left edge) */}
-        <mesh position={[-caseW / 2 - 0.002, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
-          <planeGeometry args={[caseD * 0.72, caseH * 0.88]} />
+        {/* Flush bottom stand bar for landscape slim display frame */}
+        {isLandscape && (
+          <RoundedBox
+            args={[caseW + 0.04, 0.022, CASE_DEPTH + 0.05]}
+            radius={0.006}
+            smoothness={2}
+            position={[0, 0.011, 0]}
+            castShadow
+            receiveShadow
+          >
+            <meshStandardMaterial color={standColor} metalness={0.28} roughness={0.55} />
+          </RoundedBox>
+        )}
+
+        {/* Consistent Left Spine Accent Strip */}
+        <mesh position={[-caseW / 2 - 0.002, caseH / 2, 0]} rotation={[0, -Math.PI / 2, 0]}>
+          <planeGeometry args={[CASE_DEPTH * 0.72, caseH * 0.88]} />
           <meshStandardMaterial color={item.accentColor} roughness={0.55} metalness={0.1} />
         </mesh>
 
-        {/* Front Cover Art — native aspect ratio, color-accurate, low-glare satin */}
-        <mesh position={[0, 0, caseD / 2 + 0.003]}>
+        {/* Subtle Top Edge Highlight Detail */}
+        <mesh position={[0, caseH + 0.001, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[caseW - 0.06, CASE_DEPTH * 0.6]} />
+          <meshStandardMaterial
+            color={active ? (isLight ? '#4A5266' : '#475569') : (isLight ? '#525A6D' : '#2C3545')}
+            roughness={0.48}
+            metalness={0.15}
+          />
+        </mesh>
+
+        {/* Front Cover Art — native aspect ratio, color-accurate, satin finish */}
+        <mesh position={[0, caseH / 2, CASE_DEPTH / 2 + 0.003]}>
           <planeGeometry args={[caseW - 0.055, caseH - 0.055]} />
           <meshStandardMaterial
             map={texture}
@@ -130,12 +197,14 @@ function SingleGameCase3D({
             toneMapped={false}
           />
         </mesh>
+
+        {/* Tight Grounded Contact Shadow moving in lockstep with the case */}
+        <TightContactShadow
+          width={caseW * 1.08}
+          depth={CASE_DEPTH * 2.5}
+          isLight={isLight}
+        />
       </group>
-      {visibleOnMobile && (
-        <group position={[targetX, 0, targetZ]}>
-          <SoftContactShadow width={caseW * 1.18} depth={0.58} isLight={isLight} />
-        </group>
-      )}
     </group>
   );
 }
@@ -163,10 +232,10 @@ export function GameCaseShelf3D({
   const transitioning = useRef(false);
 
   const defaultCamPos = useMemo(
-    () => (isMobile ? new THREE.Vector3(0, 0.16, 2.75) : new THREE.Vector3(0, 0.24, 3.95)),
+    () => (isMobile ? new THREE.Vector3(0, 0.14, 2.85) : new THREE.Vector3(0, 0.18, 4.15)),
     [isMobile],
   );
-  const defaultTarget = useMemo(() => new THREE.Vector3(0, -0.04, 0), []);
+  const defaultTarget = useMemo(() => new THREE.Vector3(0, -0.06, 0.06), []);
 
   useEffect(() => {
     transitioning.current = true;
@@ -186,15 +255,15 @@ export function GameCaseShelf3D({
     }
   });
 
-  // Compute balanced desktop layout (selected case leads slightly forward; neighbors sit beside it without overlapping)
   const activeIdx = Math.max(
     0,
     games.findIndex((g) => g.slug === selectedSlug),
   );
 
+  // Space cases strictly using their real widths; selected case glides forward across the shelf surface
   const desktopPositions = useMemo(() => {
-    const gap = 0.38;
-    const widths = games.map((g) => (g.artworkOrientation === 'landscape' ? 1.54 : 1.02));
+    const gap = 0.42;
+    const widths = games.map((g) => (g.artworkOrientation === 'landscape' ? LANDSCAPE_W : PORTRAIT_W));
     const totalW = widths.reduce((sum, w) => sum + w, 0) + gap * Math.max(0, games.length - 1);
     let cursorX = -totalW / 2;
     return games.map((g, i) => {
@@ -205,15 +274,15 @@ export function GameCaseShelf3D({
       const rel = i - activeIdx;
       return {
         x,
-        z: isActive ? 0.22 : -Math.abs(rel) * 0.06,
-        rotY: isActive ? 0 : Math.max(-0.2, Math.min(0.2, -rel * 0.09)),
+        z: isActive ? 0.28 : -0.06,
+        rotY: isActive ? 0 : Math.max(-0.18, Math.min(0.18, -rel * 0.07)),
         width: w,
       };
     });
   }, [games, activeIdx]);
 
-  const shelfColor = isLight ? '#DCD8CE' : '#1E2430';
-  const shelfWidth = isMobile ? 2.6 : 6.5;
+  const shelfColor = isLight ? '#CFCAC0' : '#1E2430';
+  const shelfWidth = isMobile ? 2.6 : 6.8;
 
   return (
     <>
@@ -221,10 +290,10 @@ export function GameCaseShelf3D({
         ref={controlsRef}
         enableZoom={false}
         enablePan={false}
-        minPolarAngle={1.2}
-        maxPolarAngle={1.68}
-        minAzimuthAngle={-0.65}
-        maxAzimuthAngle={0.65}
+        minPolarAngle={1.22}
+        maxPolarAngle={1.66}
+        minAzimuthAngle={-0.62}
+        maxAzimuthAngle={0.62}
         onStart={() => {
           userDragging.current = true;
           transitioning.current = false;
@@ -262,7 +331,7 @@ export function GameCaseShelf3D({
                 key={game.slug}
                 item={game}
                 targetX={isMobile ? 0 : dPos.x}
-                targetZ={isMobile ? (isActive ? 0.12 : -0.6) : dPos.z}
+                targetZ={isMobile ? (isActive ? 0.16 : -0.45) : dPos.z}
                 rotY={isMobile ? 0 : dPos.rotY}
                 active={isActive}
                 isLight={isLight}
@@ -273,9 +342,9 @@ export function GameCaseShelf3D({
             );
           })}
 
-          {/* Slim Matte Display Shelf */}
-          <mesh position={[0, SHELF_TOP_Y - 0.022, 0.06]} receiveShadow>
-            <boxGeometry args={[shelfWidth, 0.044, 1.32]} />
+          {/* Slim Matte Display Shelf — top surface sits exactly at SHELF_TOP_Y (-0.78), Z spans -0.56 to +0.74 */}
+          <mesh position={[0, SHELF_TOP_Y - 0.022, 0.09]} receiveShadow>
+            <boxGeometry args={[shelfWidth, 0.044, 1.3]} />
             <meshStandardMaterial color={shelfColor} roughness={0.92} metalness={0.04} />
           </mesh>
         </group>

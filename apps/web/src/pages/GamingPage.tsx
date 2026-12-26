@@ -285,7 +285,7 @@ export function GamingPage() {
                 transparent
                 className="h-[300px] w-full rounded-none border-0 sm:h-[340px]"
                 fov={34}
-                cameraPosition={isMobile ? [0, 0.16, 2.75] : [0, 0.24, 3.95]}
+                cameraPosition={isMobile ? [0, 0.14, 2.85] : [0, 0.18, 4.15]}
                 ariaLabel={isAr ? 'رف الألعاب ثلاثي الأبعاد' : 'Interactive 3D Game Case Shelf'}
                 fallback={fallbackGallery}
               >

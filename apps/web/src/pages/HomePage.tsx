@@ -20,7 +20,8 @@ import { SplitHeading } from '../components/SplitHeading.js';
 import { SystemArchitectureSchematic } from '../components/SystemArchitectureSchematic.js';
 import { TerminalPane } from '../components/TerminalWidget.js';
 import type { CoreStratumId } from '../components/three/SiliconCoreScene.js';
-import { fetchGamingWithFallback, fetchProfileWithFallback, fetchProjectsWithFallback } from '../lib/api.js';
+import { PUBLIC_PROJECTS, getVisibleProjects } from '../data/projects.js';
+import { fetchGamingWithFallback, fetchProfileWithFallback } from '../lib/api.js';
 import { translations } from '../lib/i18n.js';
 import { EMAD_DURATION, EMAD_STAGGER, gsap, registerMotion, ScrollTrigger } from '../lib/motion.js';
 import { isWeakDevice, isWebGLAvailable } from '../lib/webgl.js';
@@ -138,15 +139,13 @@ export function HomePage() {
   const [exploded, setExploded] = useState(false);
   const [selectedStratum, setSelectedStratum] = useState<CoreStratumId | null>('gpu');
   const [activeLabTab, setActiveLabTab] = useState<'pc' | 'laptop' | 'os'>('pc');
-  const [fixedTickets, setFixedTickets] = useState<Record<string, boolean>>({});
   const [copiedEmail, setCopiedEmail] = useState(false);
 
   const { data: profileData } = useQuery({ queryKey: ['profile'], queryFn: fetchProfileWithFallback });
-  const { data: projectsData } = useQuery({ queryKey: ['projects'], queryFn: fetchProjectsWithFallback });
   const { data: gamingData } = useQuery({ queryKey: ['gaming'], queryFn: fetchGamingWithFallback });
 
   const profile = profileData?.profile;
-  const projects = projectsData?.projects ?? [];
+  const visibleProjects = getVisibleProjects(PUBLIC_PROJECTS);
   const lab = LAB_TABS.find((x) => x.id === activeLabTab) ?? LAB_TABS[0];
 
   const showcaseGames: ShowcaseGame[] = (
@@ -259,44 +258,6 @@ export function HomePage() {
 
     return () => mm.revert();
   }, [isAr, reducedMotion]);
-
-  // Repair ticket Open -> Fixed scroll transition (respects reduced motion)
-  useEffect(() => {
-    if (projects.length === 0) return;
-    const prefersReduced =
-      reducedMotion ||
-      (typeof window !== 'undefined' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-
-    if (prefersReduced) {
-      const allFixed: Record<string, boolean> = {};
-      for (const p of projects) allFixed[String(p.slug)] = true;
-      setFixedTickets(allFixed);
-      return;
-    }
-
-    registerMotion();
-    const root = containerRef.current;
-    if (!root) return;
-    const triggers: ScrollTrigger[] = [];
-    const cards = root.querySelectorAll<HTMLElement>('[data-repair-ticket]');
-    cards.forEach((card) => {
-      const slug = card.dataset.repairTicket;
-      if (!slug) return;
-      const st = ScrollTrigger.create({
-        trigger: card,
-        start: 'top 80%',
-        once: true,
-        onEnter: () => {
-          setFixedTickets((prev) => (prev[slug] ? prev : { ...prev, [slug]: true }));
-        },
-      });
-      triggers.push(st);
-    });
-    return () => {
-      triggers.forEach((st) => st.kill());
-    };
-  }, [projects, reducedMotion]);
 
   const copyEmail = () => {
     navigator.clipboard?.writeText('emad.abdelhalim.dev@gmail.com').catch(() => {});
@@ -695,66 +656,32 @@ export function HomePage() {
         </div>
 
         <ul className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
-          {projects.map((proj) => {
-            const slug = String(proj.slug);
-            const isPrivate = proj.visibility === 'private_showcase';
-            const isFixed = Boolean(fixedTickets[slug]);
+          {visibleProjects.map((proj) => {
+            const displayName = isAr ? proj.nameAr || proj.name : proj.name;
             return (
               <li
-                key={slug}
-                data-repair-ticket={slug}
+                key={proj.id}
                 className="flex flex-col gap-3 py-6 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div className="flex flex-wrap items-center gap-3">
-                  <h3 className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
-                    {isAr ? String(proj.title_ar) : String(proj.title_en)}
-                  </h3>
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono-tech text-[10px] font-semibold transition-all duration-200 ${
-                      isFixed
-                        ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]'
-                        : 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]'
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`h-1.5 w-1.5 rounded-full ${isFixed ? 'bg-emerald-500' : 'bg-[#F59E0B]'}`}
-                    />
-                    {isFixed ? (isAr ? 'تم الإصلاح' : 'Fixed') : (isAr ? 'مفتوحة' : 'Open')}
-                  </span>
-                </div>
+                <h3 className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+                  {displayName}
+                </h3>
 
-                <div className="flex flex-wrap items-center gap-5 font-mono-tech text-xs">
-                  <Link
-                    to={`/projects/${slug}`}
-                    className="inline-flex min-h-10 items-center gap-1 font-semibold text-[var(--text-primary)] underline-offset-4 hover:text-[var(--accent-text)] hover:underline"
+                {proj.demoUrl ? (
+                  <a
+                    href={proj.demoUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-10 items-center gap-1.5 font-mono-tech text-xs font-semibold text-[var(--accent-text)] underline-offset-4 hover:underline"
                   >
-                    <span>{translations[language].common.viewDetails}</span>
+                    <span>{isAr ? 'رابط مباشر' : 'Live demo'}</span>
                     <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                  {!isPrivate && proj.live_url ? (
-                    <a
-                      href={String(proj.live_url)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex min-h-10 items-center gap-1 font-medium text-[var(--accent-text)] hover:underline"
-                    >
-                      <span>{translations[language].common.liveDemo}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
-                  ) : null}
-                  {!isPrivate && proj.repo_url ? (
-                    <a
-                      href={String(proj.repo_url)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex min-h-10 items-center gap-1 font-medium text-[var(--text-secondary)] hover:text-[var(--accent-text)]"
-                    >
-                      <span>GitHub</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
-                  ) : null}
-                </div>
+                  </a>
+                ) : (
+                  <span className="font-mono-tech text-xs text-[var(--text-muted)]">
+                    {isAr ? 'لا يوجد رابط عام' : 'No public link'}
+                  </span>
+                )}
               </li>
             );
           })}
