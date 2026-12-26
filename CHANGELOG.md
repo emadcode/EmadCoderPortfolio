@@ -2,6 +2,16 @@
 
 All notable changes are documented in this file following [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning](https://semver.org/).
 
+## [1.2.0-v5-preview] — 2026-12-26 (Branch `redesign/v3-visual-overhaul`)
+
+### Added
+- **Honest Product-First Laptop Gallery (`/services`):** Replaced always-on approximate 3D laptop preview with a 4-tab Visual Mode Bar (`Product Gallery` default with click-zoom & fullscreen lightbox, `3D Preview (Approx.)`, `Internals Cutaway`, `Video Reviews`).
+- **Egyptian & European Market Switcher (`EG · EGP` ↔ `EU · EUR`):** Added 5 European hardware retailers (`Amazon.de`, `Mindfactory`, `Alternate`, `Caseking`, `LDLC`), persisted `market`/`currency` state, regional warranty notes, and KV-cached reference FX conversion via `GET /api/v1/market/fx` (`open.er-api.com`, labeled reference-only).
+- **GPU & CPU Explorer + Fuzzy EN/AR Search Engine:** Added verified architectural specs across all CPUs & GPUs, `searchHardwareCatalog()` supporting compact/fuzzy queries (`rtx4070`, `7800x3d`) and Arabic aliases (`كرت شاشة`, `معالج`, `لابتوب`, `رام`, `باور`, `تبريد`), and rate-limited `GET /api/v1/hardware/search`.
+- **Owned-Parts Support & Undo/Redo History:** Added per-slot `Owned` toggle pills and Explorer `Own It` button (excludes cost from purchase total while keeping full compatibility & wattage validation active), plus Undo/Redo history stack in PC Builder.
+- **Click-to-Load Hardware Review Videos:** Added `HardwareReviewsPanel` + `GET /api/v1/hardware/videos` with optional official YouTube Data API v3 (`YOUTUBE_API_KEY`, 24h KV cache) and curated EN/AR reviewer search links (`Gamers Nexus`, `Hardware Unboxed`, `Jarrod'sTech`, `ArabHardware`, `Sankara`) — zero fabricated video IDs and zero auto-loading iframes.
+- **Unified E.C.O Live Website Control:** Added Zod-validated tools `set_pc_component`, `toggle_owned_component`, `update_3d_view`, `set_market`, and `open_review_videos` with natural EN & Egyptian Arabic intents wired to the live 3D PC viewer, builder slots, market switcher, and review panel.
+
 ## [1.1.0-v4-preview] — 2026-12-26 (Branch `redesign/v3-visual-overhaul`)
 
 ### Added

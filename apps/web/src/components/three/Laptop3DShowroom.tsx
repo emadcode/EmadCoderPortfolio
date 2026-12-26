@@ -1,5 +1,5 @@
 import { Eye, Layers, MapPin } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { LaptopDiagnosticScene, type LaptopPartId } from './LaptopDiagnosticScene.js';
 import { SceneContainer } from './SceneContainer.js';
 
@@ -9,6 +9,7 @@ export interface Laptop3DShowroomProps {
   onSelectPart: (part: LaptopPartId | null) => void;
   fallback: ReactNode;
   isAr?: boolean;
+  defaultInternals?: boolean;
 }
 
 const CAMERA_BAR: Array<{ id: LaptopPartId | null; en: string; ar: string }> = [
@@ -25,9 +26,14 @@ export default function Laptop3DShowroom({
   onSelectPart,
   fallback,
   isAr = false,
+  defaultInternals = false,
 }: Laptop3DShowroomProps) {
-  const [openInternals, setOpenInternals] = useState(false);
+  const [openInternals, setOpenInternals] = useState(defaultInternals);
   const [showHotspots, setShowHotspots] = useState(true);
+
+  useEffect(() => {
+    setOpenInternals(defaultInternals);
+  }, [defaultInternals]);
 
   return (
     <div className="space-y-0">

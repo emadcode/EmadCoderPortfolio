@@ -1,4 +1,5 @@
 import {
+  EUROPEAN_HARDWARE_RETAILERS,
   PC_BUILD_CATEGORIES,
   RGB_PRESETS,
   VERIFIED_PC_COMPONENTS,
@@ -6,6 +7,7 @@ import {
   encodeBuildToQuery,
   getEffectiveComponentPriceEgp,
   recommendBuildByBudgetAndWorkload,
+  searchHardwareCatalog,
   validatePCCompatibility,
   type PCComponentCategory,
   type PCComponentSpec,
@@ -27,6 +29,8 @@ import {
   HardDrive,
   HelpCircle,
   Monitor,
+  PackageCheck,
+  Redo2,
   RotateCcw,
   Search,
   Share2,
@@ -35,10 +39,13 @@ import {
   Trash2,
   TrendingDown,
   TrendingUp,
+  Undo2,
+  Video,
   X,
 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { HardwareReviewsPanel } from '../components/HardwareReviewsPanel.js';
 import { SplitHeading } from '../components/SplitHeading.js';
 import type { CameraPresetId, RigComponentId } from '../components/three/HardwareShowroomScene.js';
 import { apiFetch, fetchPCComponentsWithFallback, hasLiveBackend } from '../lib/api.js';
@@ -151,11 +158,22 @@ export function HardwarePage() {
   const {
     language,
     classicMode,
+    market,
+    setMarket,
+    ownedPcSlots,
+    toggleOwnedPcSlot,
+    setOwnedPcSlot,
     pendingPcSelection,
     setPendingPcSelection,
+    pendingComponentChange,
+    clearPendingComponentChange,
     setActivePcSelection,
     highlighted3DPart,
     setHighlighted3DPart,
+    hardware3DCommand,
+    clearHardware3DCommand,
+    reviewVideoQuery,
+    setReviewVideoQuery,
   } = useAppStore();
   const isAr = language === 'ar';
   const baseUrl = import.meta.env.BASE_URL;
@@ -167,6 +185,22 @@ export function HardwarePage() {
     [data],
   );
 
+  // Reference-only EUR->EGP rate (cached 6h in KV on live backend)
+  const { data: fxData } = useQuery({
+    queryKey: ['market-fx'],
+    queryFn: async () => {
+      if (!hasLiveBackend()) return null;
+      try {
+        return await apiFetch<{ ok: boolean; rate: number | null; source: string; updatedAt: string | null }>(
+          '/api/v1/market/fx',
+        );
+      } catch {
+        return null;
+      }
+    },
+    staleTime: 1000 * 60 * 30,
+  });
+
   const byId = useMemo(() => {
     const map = new Map<string, PCComponentSpec>();
     for (const c of components) map.set(c.id, c);
@@ -174,6 +208,48 @@ export function HardwarePage() {
   }, [components]);
 
   const [selection, setSelection] = useState<Record<PCComponentCategory, string>>(DEFAULT_SELECTION);
+  const [pastHistory, setPastHistory] = useState<Array<Record<PCComponentCategory, string>>>([]);
+  const [futureHistory, setFutureHistory] = useState<Array<Record<PCComponentCategory, string>>>([]);
+
+  const applySelectionWithHistory = (
+    next:
+      | Record<PCComponentCategory, string>
+      | ((prev: Record<PCComponentCategory, string>) => Record<PCComponentCategory, string>),
+  ) => {
+    setSelection((prev) => {
+      const resolved = typeof next === 'function' ? next(prev) : next;
+      if (JSON.stringify(resolved) === JSON.stringify(prev)) return prev;
+      setPastHistory((h) => [...h.slice(-19), prev]);
+      setFutureHistory([]);
+      return resolved;
+    });
+  };
+
+  const handleUndo = () => {
+    setPastHistory((h) => {
+      if (h.length === 0) return h;
+      const previous = h[h.length - 1];
+      setFutureHistory((f) => [selection, ...f.slice(0, 19)]);
+      setSelection(previous);
+      return h.slice(0, -1);
+    });
+  };
+
+  const handleRedo = () => {
+    setFutureHistory((f) => {
+      if (f.length === 0) return f;
+      const next = f[0];
+      setPastHistory((h) => [...h.slice(-19), selection]);
+      setSelection(next);
+      return f.slice(1);
+    });
+  };
+
+  // GPU & CPU Explorer + Fuzzy Search state
+  const [explorerTab, setExplorerTab] = useState<'gpu' | 'cpu' | 'all'>('gpu');
+  const [explorerQuery, setExplorerQuery] = useState('');
+  const [openReviewId, setOpenReviewId] = useState<string | null>(null);
+  const [activeReviewPanelQuery, setActiveReviewPanelQuery] = useState<string | null>(null);
   const [activePresetId, setActivePresetId] = useState<string>('gaming-1440p');
   const [workload, setWorkload] = useState<PCWorkloadId>('gaming');
   const [budgetEgp, setBudgetEgp] = useState<number>(90000);
@@ -245,6 +321,78 @@ export function HardwarePage() {
     setHighlighted3DPart(null);
   }, [highlighted3DPart, setHighlighted3DPart]);
 
+  // Respond to E.C.O live 3D controls (open/close glass, explode/assemble, camera, RGB)
+  useEffect(() => {
+    if (!hardware3DCommand) return;
+    const cmd = hardware3DCommand;
+    switch (cmd.action) {
+      case 'open_glass':
+        setGlassRemoved(true);
+        setBanner(isAr ? 'E.C.O: تم فتح الزجاج الجانبي.' : 'E.C.O: Side glass panel opened.');
+        break;
+      case 'close_glass':
+        setGlassRemoved(false);
+        setBanner(isAr ? 'E.C.O: تم إغلاق الزجاج الجانبي.' : 'E.C.O: Side glass panel closed.');
+        break;
+      case 'explode':
+        setExploded(true);
+        setBanner(isAr ? 'E.C.O: تم تفعيل وضع التفكيك 3D.' : 'E.C.O: Exploded 3D view enabled.');
+        break;
+      case 'assemble':
+        setExploded(false);
+        setBanner(isAr ? 'E.C.O: تم إعادة تجميع الجهاز 3D.' : 'E.C.O: 3D PC reassembled.');
+        break;
+      case 'set_camera': {
+        const presetMap: Record<string, CameraPresetId> = {
+          iso: 'hero',
+          front: 'front',
+          internal: 'side',
+          rear: 'rear',
+          top: 'top',
+        };
+        setCameraPreset(presetMap[cmd.preset ?? 'iso'] ?? 'hero');
+        break;
+      }
+      case 'set_rgb':
+        if (cmd.rgbColor) setRgbColor(cmd.rgbColor);
+        if (cmd.rgbMode) setRgbMode(cmd.rgbMode);
+        setBanner(isAr ? 'E.C.O: تم تحديث إضاءة RGB.' : 'E.C.O: RGB lighting updated.');
+        break;
+      case 'reset_camera':
+        setCameraPreset('hero');
+        break;
+    }
+    window.scrollTo({ top: 100, behavior: 'smooth' });
+    clearHardware3DCommand();
+  }, [hardware3DCommand, clearHardware3DCommand, isAr]);
+
+  // Respond to E.C.O set_pc_component action
+  useEffect(() => {
+    if (!pendingComponentChange) return;
+    const { category, componentId } = pendingComponentChange;
+    const target = byId.get(componentId);
+    if (target) {
+      applySelectionWithHistory((prev) => ({ ...prev, [category]: componentId }));
+      const matchedSlot = SLOTS.find((s) => s.key === category);
+      if (matchedSlot?.rigPart) setSelectedPart(matchedSlot.rigPart);
+      setBanner(
+        isAr ? `E.C.O: تم تحديث ${category.toUpperCase()} إلى ${target.name}.` : `E.C.O: Updated ${category.toUpperCase()} to ${target.name}.`,
+      );
+    }
+    clearPendingComponentChange();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingComponentChange, byId, clearPendingComponentChange, isAr]);
+
+  // Respond to E.C.O open_review_videos action
+  useEffect(() => {
+    if (!reviewVideoQuery) return;
+    setActiveReviewPanelQuery(reviewVideoQuery.query);
+    setReviewVideoQuery(null);
+    window.setTimeout(() => {
+      document.getElementById('hw-explorer-section')?.scrollIntoView({ behavior: 'smooth' });
+    }, 80);
+  }, [reviewVideoQuery, setReviewVideoQuery]);
+
   useEffect(() => {
     try {
       window.localStorage.setItem(SAVED_BUILDS_KEY, JSON.stringify(savedBuilds));
@@ -267,7 +415,21 @@ export function HardwarePage() {
     accessory: byId.get(sel.accessory),
   });
 
-  const compatibility = useMemo(() => validatePCCompatibility(toSelectedObjects(selection)), [byId, selection]);
+  const compatibility = useMemo(
+    () => validatePCCompatibility(toSelectedObjects(selection), { ownedCategories: ownedPcSlots }),
+    [byId, selection, ownedPcSlots],
+  );
+
+  const explorerResults = useMemo(() => {
+    return searchHardwareCatalog(explorerQuery, {
+      category: explorerTab === 'all' ? 'all' : explorerTab,
+      components,
+      laptops: [],
+      limit: 16,
+    })
+      .filter((r) => r.kind === 'component' && r.component)
+      .map((r) => r.component!);
+  }, [explorerQuery, explorerTab, components]);
 
   const activePreset = useMemo(
     () => PC_BUILD_CATEGORIES.find((p) => p.id === activePresetId) ?? PC_BUILD_CATEGORIES[3],
@@ -550,14 +712,42 @@ export function HardwarePage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowCompare((v) => !v)}
-          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)]"
-        >
-          <GitCompare className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
-          <span>{isAr ? 'مقارنة التجميعات' : 'Compare Builds'}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label={isAr ? 'السوق والعملة' : 'Market and currency'}
+            className="inline-flex min-h-10 overflow-hidden rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)]"
+          >
+            <button
+              type="button"
+              aria-pressed={market === 'eg'}
+              onClick={() => setMarket('eg', 'EGP')}
+              className={`px-3 font-mono-tech text-xs font-semibold transition ${
+                market === 'eg' ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {isAr ? 'مصر · EGP' : 'Egypt · EGP'}
+            </button>
+            <button
+              type="button"
+              aria-pressed={market === 'eu'}
+              onClick={() => setMarket('eu', 'EUR')}
+              className={`px-3 font-mono-tech text-xs font-semibold transition ${
+                market === 'eu' ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {isAr ? 'أوروبا · EUR' : 'Europe · EUR'}
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowCompare((v) => !v)}
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)]"
+          >
+            <GitCompare className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
+            <span>{isAr ? 'مقارنة التجميعات' : 'Compare Builds'}</span>
+          </button>
+        </div>
       </header>
 
       {banner && (
@@ -835,18 +1025,42 @@ export function HardwarePage() {
               <Cpu className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
               <span>{isAr ? 'قائمة القطع (11 خانة)' : 'Component List (11 Slots)'}</span>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setSelection(DEFAULT_SELECTION);
-                setActivePresetId('gaming-1440p');
-                setBanner(isAr ? 'تمت إعادة ضبط التجميعة.' : 'Build reset to default 1440p configuration.');
-              }}
-              className="inline-flex items-center gap-1 font-mono-tech text-[11px] text-[var(--text-muted)] hover:text-[var(--accent-text)]"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{isAr ? 'إعادة ضبط' : 'Reset'}</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleUndo}
+                disabled={pastHistory.length === 0}
+                aria-label={isAr ? 'تراجع' : 'Undo'}
+                title={isAr ? 'تراجع' : 'Undo'}
+                className="inline-flex items-center gap-1 rounded border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2 py-1 font-mono-tech text-[10px] text-[var(--text-secondary)] transition hover:border-[var(--accent)] disabled:opacity-40"
+              >
+                <Undo2 className="h-3 w-3" aria-hidden="true" />
+                <span>{isAr ? 'تراجع' : 'Undo'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleRedo}
+                disabled={futureHistory.length === 0}
+                aria-label={isAr ? 'إعادة' : 'Redo'}
+                title={isAr ? 'إعادة' : 'Redo'}
+                className="inline-flex items-center gap-1 rounded border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2 py-1 font-mono-tech text-[10px] text-[var(--text-secondary)] transition hover:border-[var(--accent)] disabled:opacity-40"
+              >
+                <Redo2 className="h-3 w-3" aria-hidden="true" />
+                <span>{isAr ? 'إعادة' : 'Redo'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  applySelectionWithHistory(DEFAULT_SELECTION);
+                  setActivePresetId('gaming-1440p');
+                  setBanner(isAr ? 'تمت إعادة ضبط التجميعة.' : 'Build reset to default 1440p configuration.');
+                }}
+                className="inline-flex items-center gap-1 font-mono-tech text-[11px] text-[var(--text-muted)] hover:text-[var(--accent-text)]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{isAr ? 'إعادة ضبط' : 'Reset'}</span>
+              </button>
+            </div>
           </div>
 
           <div className="divide-y divide-[var(--hairline)]">
@@ -953,14 +1167,18 @@ export function HardwarePage() {
                     <div className="text-start sm:text-end">
                       <p
                         className={`num font-mono-tech text-xs font-semibold ${
-                          priceInfo.tone === 'unavailable'
-                            ? 'text-[var(--text-muted)]'
-                            : priceInfo.tone === 'stale'
-                              ? 'text-[#F59E0B]'
-                              : 'text-[var(--text-primary)]'
+                          ownedPcSlots.includes(slot.key)
+                            ? 'text-emerald-500'
+                            : priceInfo.tone === 'unavailable'
+                              ? 'text-[var(--text-muted)]'
+                              : priceInfo.tone === 'stale'
+                                ? 'text-[#F59E0B]'
+                                : 'text-[var(--text-primary)]'
                         }`}
                       >
-                        {priceInfo.text}
+                        {ownedPcSlots.includes(slot.key)
+                          ? isAr ? 'مملوكة (0 ج.م)' : 'Owned (excluded)'
+                          : priceInfo.text}
                       </p>
                       {comp?.priceDeltaEgp !== null && comp?.priceDeltaEgp !== undefined && comp.priceDeltaEgp !== 0 && (
                         <p
@@ -985,6 +1203,22 @@ export function HardwarePage() {
                         </p>
                       )}
                     </div>
+                    {comp && !comp.specs.isNoneOption && (
+                      <button
+                        type="button"
+                        aria-pressed={ownedPcSlots.includes(slot.key)}
+                        title={isAr ? 'أملك هذه القطعة بالفعل (تُستبعد من السعر ويبقى فحص التوافق)' : 'Already own this part (excluded from price, still validated)'}
+                        onClick={() => toggleOwnedPcSlot(slot.key)}
+                        className={`inline-flex min-h-9 items-center gap-1 rounded-lg border px-2 font-mono-tech text-[10px] font-semibold transition ${
+                          ownedPcSlots.includes(slot.key)
+                            ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-500'
+                            : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-muted)] hover:border-emerald-500/50 hover:text-emerald-500'
+                        }`}
+                      >
+                        <PackageCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{isAr ? 'مملوكة' : 'Owned'}</span>
+                      </button>
+                    )}
                     {!classicMode && canUse3D && slot.rigPart && (
                       <button
                         type="button"
@@ -1022,15 +1256,27 @@ export function HardwarePage() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                  {isAr ? 'الإجمالي من أمازون مصر' : 'Amazon.eg Total'}
+                  {market === 'eu'
+                    ? isAr ? 'إجمالي السوق الأوروبي' : 'Europe Market Total'
+                    : isAr ? 'الإجمالي من أمازون مصر' : 'Amazon.eg Total'}
                 </p>
                 <p className="num mt-0.5 font-display text-2xl font-bold tracking-tight text-[var(--text-primary)]">
                   {compatibility.pricingAvailable
-                    ? `${compatibility.estimatedTotalEgp.toLocaleString('en-US')} ${isAr ? 'ج.م' : 'EGP'}`
+                    ? market === 'eu' && fxData?.ok && fxData.rate
+                      ? `~€${Math.round(compatibility.estimatedTotalEgp / fxData.rate).toLocaleString('en-US')} EUR`
+                      : `${compatibility.estimatedTotalEgp.toLocaleString('en-US')} ${isAr ? 'ج.م' : 'EGP'}`
                     : isAr
                       ? 'السعر المباشر غير متاح'
                       : 'Unavailable'}
                 </p>
+                {compatibility.ownedCount > 0 && (
+                  <p className="mt-1 inline-flex items-center gap-1 font-mono-tech text-[10px] text-emerald-500">
+                    <PackageCheck className="h-3 w-3" aria-hidden="true" />
+                    {isAr
+                      ? `${compatibility.ownedCount} قطعة مملوكة مستبعدة من التكلفة`
+                      : `${compatibility.ownedCount} owned part(s) excluded from total`}
+                  </p>
+                )}
               </div>
               <span
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono-tech text-[10px] font-semibold ${statusTone.cls}`}
@@ -1039,6 +1285,33 @@ export function HardwarePage() {
                 {isAr ? statusTone.labelAr : statusTone.labelEn}
               </span>
             </div>
+
+            {market === 'eu' && (
+              <div className="space-y-1.5 rounded-lg border border-[var(--hairline)] bg-[var(--bg-primary)]/60 p-3 text-[10px]">
+                <p className="font-mono-tech font-semibold text-[var(--text-primary)]">
+                  {isAr ? 'متاجر أوروبا المرجعية' : 'European Retailers'}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {EUROPEAN_HARDWARE_RETAILERS.map((r) => (
+                    <a
+                      key={r.id}
+                      href={r.searchUrlTemplate.replace('{QUERY}', encodeURIComponent(byId.get(selection.gpu)?.name || 'RTX 4070 SUPER'))}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-0.5 rounded border border-[var(--hairline-strong)] px-1.5 py-0.5 font-mono-tech text-[9px] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+                    >
+                      <span>{r.shortName}</span>
+                      <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+                    </a>
+                  ))}
+                </div>
+                {fxData?.ok && fxData.rate && (
+                  <p className="text-[var(--text-muted)]">
+                    {`Reference FX only: 1 EUR ≈ ${fxData.rate} EGP (${fxData.source}). Not a live retailer price.`}
+                  </p>
+                )}
+              </div>
+            )}
 
             <p className="rounded-lg border border-[var(--hairline)] bg-[var(--bg-primary)]/60 px-3 py-2 text-[11px] leading-relaxed text-[var(--text-muted)]">
               {compatibility.pricingAvailable
@@ -1213,6 +1486,172 @@ export function HardwarePage() {
         </aside>
       </section>
 
+      {/* GPU & CPU Explorer + Fuzzy Search Engine (V5) */}
+      <section id="hw-explorer-section" className="space-y-6 border-t border-[var(--hairline)] pt-12">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+              {isAr ? 'مستكشف المعالجات وكروت الشاشة + البحث الذكي' : 'GPU & CPU Explorer'}
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              {isAr
+                ? 'مواصفات معمارية مؤكدة من الشركات المصنّعة مع بحث مرن (مثال: rtx4070، 7800x3d، كرت شاشة، معالج).'
+                : 'Verified manufacturer architecture specs with fuzzy EN/AR search (try "rtx4070", "7800x3d", or "كرت شاشة").'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div role="tablist" aria-label="Explorer category" className="inline-flex rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-0.5">
+              {([
+                { id: 'gpu' as const, en: 'GPUs', ar: 'كروت الشاشة' },
+                { id: 'cpu' as const, en: 'CPUs', ar: 'المعالجات' },
+                { id: 'all' as const, en: 'All Parts', ar: 'كل القطع' },
+              ]).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={explorerTab === t.id}
+                  onClick={() => setExplorerTab(t.id)}
+                  className={`rounded-md px-3 py-1.5 font-mono-tech text-[11px] font-semibold transition ${
+                    explorerTab === t.id ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {isAr ? t.ar : t.en}
+                </button>
+              ))}
+            </div>
+            <div className="relative">
+              <Search className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
+              <input
+                id="hw-explorer-search"
+                name="explorerSearch"
+                type="search"
+                value={explorerQuery}
+                onChange={(e) => setExplorerQuery(e.target.value)}
+                placeholder={isAr ? 'ابحث: rtx4070, 7800x3d, كرت...' : 'Search: rtx4070, 7800x3d...'}
+                className="h-9 w-56 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] ps-8 pe-3 text-xs text-[var(--text-primary)]"
+              />
+            </div>
+          </div>
+        </div>
+
+        {activeReviewPanelQuery && (
+          <div className="space-y-2">
+            <div className="flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => setActiveReviewPanelQuery(null)}
+                className="font-mono-tech text-[10px] text-[var(--text-muted)] hover:text-[var(--accent-text)]"
+              >
+                {isAr ? 'إغلاق مراجعات E.C.O' : 'Close review panel'}
+              </button>
+            </div>
+            <HardwareReviewsPanel query={activeReviewPanelQuery} isAr={isAr} />
+          </div>
+        )}
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {explorerResults.map((part) => {
+            const isOwnedSelected = selection[part.category] === part.id && ownedPcSlots.includes(part.category);
+            const reviewOpen = openReviewId === part.id;
+            return (
+              <article
+                key={part.id}
+                className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-4"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-mono-tech text-[10px] uppercase text-[var(--accent-text)]">
+                        {`${part.brand} · ${part.specs.architecture ?? part.category.toUpperCase()}${part.specs.releaseYear ? ` (${part.specs.releaseYear})` : ''}`}
+                      </p>
+                      <h3 className="font-display text-base font-bold text-[var(--text-primary)]">{part.name}</h3>
+                    </div>
+                  </div>
+
+                  <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 border-y border-[var(--hairline)] py-2.5 font-mono-tech text-[10px]">
+                    {part.category === 'gpu' && (
+                      <>
+                        <div><dt className="text-[var(--text-muted)]">VRAM</dt><dd dir="ltr" className="text-start text-[var(--text-primary)]">{`${part.specs.vramGb ?? '—'}GB ${part.specs.memoryType ?? ''}`}</dd></div>
+                        <div><dt className="text-[var(--text-muted)]">Bus / BW</dt><dd dir="ltr" className="text-start text-[var(--text-primary)]">{part.specs.memoryBusBit ? `${part.specs.memoryBusBit}-bit / ${part.specs.memoryBandwidthGbps}GB/s` : '—'}</dd></div>
+                        <div><dt className="text-[var(--text-muted)]">Boost</dt><dd dir="ltr" className="text-start text-[var(--text-primary)]">{part.specs.boostClockMhz ? `${part.specs.boostClockMhz} MHz` : '—'}</dd></div>
+                        <div><dt className="text-[var(--text-muted)]">PCIe / TDP</dt><dd dir="ltr" className="text-start text-[var(--text-primary)]">{`${part.specs.pcieInterface ?? '—'} · ${part.specs.tdpWatts ?? '—'}W`}</dd></div>
+                        {part.specs.upscalingTech && (
+                          <div className="col-span-2"><dt className="text-[var(--text-muted)]">Features</dt><dd dir="ltr" className="text-start text-[var(--text-secondary)]">{`${part.specs.rayTracing ?? ''} · ${part.specs.upscalingTech}`}</dd></div>
+                        )}
+                      </>
+                    )}
+                    {part.category === 'cpu' && (
+                      <>
+                        <div><dt className="text-[var(--text-muted)]">Cores / Thr</dt><dd dir="ltr" className="text-start text-[var(--text-primary)]">{`${part.specs.cores ?? '—'}C / ${part.specs.threads ?? '—'}T`}</dd></div>
+                        <div><dt className="text-[var(--text-muted)]">L3 Cache</dt><dd dir="ltr" className="text-start text-[var(--text-primary)]">{part.specs.l3CacheMb ? `${part.specs.l3CacheMb} MB` : '—'}</dd></div>
+                        <div><dt className="text-[var(--text-muted)]">Boost</dt><dd dir="ltr" className="text-start text-[var(--text-primary)]">{part.specs.boostClockMhz ? `${(part.specs.boostClockMhz / 1000).toFixed(2)} GHz` : '—'}</dd></div>
+                        <div><dt className="text-[var(--text-muted)]">Socket / TDP</dt><dd dir="ltr" className="text-start text-[var(--text-primary)]">{`${part.specs.socket ?? '—'} · ${part.specs.tdpWatts ?? '—'}W`}</dd></div>
+                        <div className="col-span-2"><dt className="text-[var(--text-muted)]">iGPU</dt><dd dir="ltr" className="text-start text-[var(--text-secondary)]">{part.specs.integratedGraphics ?? '—'}</dd></div>
+                      </>
+                    )}
+                    {part.category !== 'gpu' && part.category !== 'cpu' && (
+                      <div className="col-span-2 text-[var(--text-secondary)]">{summarizeSpecs(part) || part.descriptionEn}</div>
+                    )}
+                  </dl>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        applySelectionWithHistory((prev) => ({ ...prev, [part.category]: part.id }));
+                        setOwnedPcSlot(part.category, false);
+                        setBanner(isAr ? `تمت إضافة ${part.name} للتجميعة.` : `Added ${part.name} to your build.`);
+                      }}
+                      className="flex-1 rounded-lg bg-[var(--accent)] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[var(--accent-hover)]"
+                    >
+                      {isAr ? 'أضف للتجميعة' : 'Add to Build'}
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={isOwnedSelected}
+                      onClick={() => {
+                        applySelectionWithHistory((prev) => ({ ...prev, [part.category]: part.id }));
+                        setOwnedPcSlot(part.category, true);
+                        setBanner(
+                          isAr
+                            ? `تم تحديد ${part.name} كقطعة مملوكة (مُستبعدة من الإجمالي).`
+                            : `Marked ${part.name} as Already Owned (excluded from price, still validated).`,
+                        );
+                      }}
+                      className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                        isOwnedSelected
+                          ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-500'
+                          : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-emerald-500/50 hover:text-emerald-500'
+                      }`}
+                    >
+                      <PackageCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{isAr ? 'أملكه' : 'Own It'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-expanded={reviewOpen}
+                      aria-label={`Review videos for ${part.name}`}
+                      onClick={() => setOpenReviewId((cur) => (cur === part.id ? null : part.id))}
+                      className={`inline-flex items-center justify-center rounded-lg border px-2 py-1.5 transition ${
+                        reviewOpen
+                          ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                          : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
+                      }`}
+                    >
+                      <Video className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                  {reviewOpen && <HardwareReviewsPanel query={part.name} isAr={isAr} compact />}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
       {/* Recommended Reference Builds Strip */}
       <section className="space-y-6 border-t border-[var(--hairline)] pt-12">
         <div className="space-y-1.5">
@@ -1366,7 +1805,7 @@ export function HardwarePage() {
                       key={comp.id}
                       type="button"
                       onClick={() => {
-                        setSelection((prev) => ({ ...prev, [pickerSlot]: comp.id }));
+                        applySelectionWithHistory((prev) => ({ ...prev, [pickerSlot]: comp.id }));
                         const matchedSlot = SLOTS.find((s) => s.key === pickerSlot);
                         if (matchedSlot?.rigPart) {
                           setSelectedPart(matchedSlot.rigPart);

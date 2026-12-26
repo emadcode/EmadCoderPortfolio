@@ -22,6 +22,13 @@ Present Emad Abdelhalim Ahmed authentically as a hardware specialist and softwar
 - **P1 — Performance, UX, SEO & Safe PWA:** Lazy-loaded `SceneContainer`, `EcoAssistant`, `TerminalModal`, `CommandPalette`; 3-tier 3D quality (`Performance`/`Balanced`/`Ultra`), tab-hidden pause & `webglcontextlost` fallback; `Ctrl+K` / `Cmd+K` palette; offline banner; custom 404 (preserving `/preview/*` → `/` redirect); live EN↔AR `SplitHeading`; dynamic route SEO metadata + `hreflang` + `WebSite`/`Person` JSON-LD; static-only `sw.js` + `offline.html` + `manifest.webmanifest`.
 - **P1 — CI/CD & Documentation:** Least-privilege GitHub Actions (`ci.yml`, `codeql.yml`, `deploy-preview.yml`), `dependabot.yml`, complete docs suite, GitHub profile redesign preview (`docs/github-profile/`), and repo improvement report (`docs/GITHUB_REPO_IMPROVEMENTS.md`).
 - **P1 — V4 Gemini Live & Hardware Tools:** Server-side Gemini Live ephemeral token proxy (`geminiLive.ts`), multi-provider voice status & Admin `Test Gemini Live` button, light-mode adaptive E.C.O drawer, `highlight_3d_part` & `compareLaptopsQuery` E.C.O tools, Arabic 3D laptop hotspot labels, laptop search/save/compare UI, and Est. Monthly Energy estimate.
+- **P1 — V5 Real Hardware Intelligence & Reactive Control:**
+  - Honest 4-tab Visual Mode Bar on `/services` (`Product Gallery` default with zoom & fullscreen lightbox, `3D Preview (Approx.)`, `Internals Cutaway`, `Video Reviews`).
+  - Real Egyptian (`EG · EGP`, 7 retailers) & European (`EU · EUR`, 5 retailers: Amazon.de, Mindfactory, Alternate, Caseking, LDLC) market switcher with KV-cached reference-only FX conversion (`GET /api/v1/market/fx`).
+  - GPU & CPU Explorer with verified manufacturer architectural specs (`architecture`, `memoryType`, `memoryBusBit`, `memoryBandwidthGbps`, `boostClockMhz`, `pcieInterface`, `threads`, `l3CacheMb`, `integratedGraphics`) + fuzzy EN/AR search (`GET /api/v1/hardware/search`).
+  - Owned-Parts support (`I Already Own This` / per-slot `Owned` pill) excluding owned price while keeping compatibility & wattage validation active, plus PC Builder Undo/Redo history.
+  - Click-to-load `HardwareReviewsPanel` backed by optional official YouTube Data API v3 (`GET /api/v1/hardware/videos`) and curated reviewer search links (`Gamers Nexus`, `Hardware Unboxed`, `Jarrod'sTech`, `ArabHardware`, `Sankara`) with zero fabricated video IDs.
+  - Unified reactive E.C.O website control (`set_pc_component`, `toggle_owned_component`, `update_3d_view`, `set_market`, `open_review_videos`).
 
 ### In Progress
 - GitHub Pages preview verification of the final upgrade batch (`redesign/v3-visual-overhaul`).

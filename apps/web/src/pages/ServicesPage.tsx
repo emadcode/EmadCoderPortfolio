@@ -1,11 +1,13 @@
 import {
   EGYPTIAN_HARDWARE_RETAILERS,
   EGYPTIAN_MARKET_LAPTOPS,
+  EUROPEAN_HARDWARE_RETAILERS,
   type EgyptianLaptopProduct,
 } from '@emadcoder/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Bookmark, ExternalLink, GitCompare, HardDrive, Info, Search, ShieldCheck, Wrench } from 'lucide-react';
+import { Bookmark, Box, ExternalLink, GitCompare, HardDrive, Image as ImageIcon, Info, Layers, Maximize2, Search, ShieldCheck, Video, Wrench, X, ZoomIn } from 'lucide-react';
 import { lazy, Suspense, useMemo, useState } from 'react';
+import { HardwareReviewsPanel } from '../components/HardwareReviewsPanel.js';
 import { SplitHeading } from '../components/SplitHeading.js';
 import type { LaptopPartId } from '../components/three/LaptopDiagnosticScene.js';
 import { apiFetch, fetchServicesWithFallback, hasLiveBackend } from '../lib/api.js';
@@ -59,12 +61,15 @@ const CATEGORY_TABS: Array<{ id: CategoryFilter; en: string; ar: string }> = [
 ];
 
 export function ServicesPage() {
-  const { language, theme, classicMode } = useAppStore();
+  const { language, theme, classicMode, market, setMarket } = useAppStore();
   const isAr = language === 'ar';
   const isLight = theme === 'light';
   const baseUrl = import.meta.env.BASE_URL;
   const isStaticMode = !hasLiveBackend();
   const [canUse3D] = useState(() => isWebGLAvailable() && !isWeakDevice());
+  const [visualMode, setVisualMode] = useState<'gallery' | '3d' | 'internals' | 'videos'>('gallery');
+  const [galleryZoomed, setGalleryZoomed] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [laptopSearch, setLaptopSearch] = useState('');
@@ -135,7 +140,8 @@ export function ServicesPage() {
   });
 
   const allLaptops = marketData?.laptops ?? EGYPTIAN_MARKET_LAPTOPS;
-  const retailers = marketData?.retailers ?? EGYPTIAN_HARDWARE_RETAILERS;
+  const egRetailers = marketData?.retailers ?? EGYPTIAN_HARDWARE_RETAILERS;
+  const activeRetailers = market === 'eu' ? EUROPEAN_HARDWARE_RETAILERS : egRetailers;
 
   const filteredLaptops = useMemo(() => {
     const base =
@@ -352,65 +358,193 @@ export function ServicesPage() {
         </div>
 
         <div className="space-y-4 lg:col-span-7">
-          <div
-            className="overflow-hidden rounded-xl border border-[var(--hairline-strong)]"
-            style={{
-              background: isLight
-                ? 'radial-gradient(circle at 50% 42%, #FFFFFF 0%, #E7E9EE 72%, #D7DCE5 100%)'
-                : 'radial-gradient(circle at 50% 40%, #1B212E 0%, #0E121B 64%, #080A0F 100%)',
-            }}
-          >
-            {!classicMode && canUse3D ? (
-              <Suspense
-                fallback={
+          {/* 4-Tab Visual Mode Bar (Honest Product-First Default) */}
+          <div className="overflow-hidden rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)]">
+            <div
+              role="tablist"
+              aria-label={isAr ? 'وضع معاينة الجهاز' : 'Device visual mode'}
+              className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[var(--bg-elevated)] px-3 py-2"
+            >
+              <div className="flex flex-wrap items-center gap-1">
+                {([
+                  { id: 'gallery' as const, en: 'Product Gallery', ar: 'معرض المنتج', Icon: ImageIcon },
+                  { id: '3d' as const, en: '3D Preview (Approx.)', ar: 'معاينة 3D (تقريبي)', Icon: Box },
+                  { id: 'internals' as const, en: 'Internals Cutaway', ar: 'المخطط الداخلي', Icon: Layers },
+                  { id: 'videos' as const, en: 'Video Reviews', ar: 'مراجعات الفيديو', Icon: Video },
+                ]).map((tab) => {
+                  const active = visualMode === tab.id;
+                  const TabIcon = tab.Icon;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => {
+                        setVisualMode(tab.id);
+                        setGalleryZoomed(false);
+                      }}
+                      className={`inline-flex min-h-8 items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono-tech text-[10px] font-medium transition ${
+                        active
+                          ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                          : 'border-transparent text-[var(--text-secondary)] hover:border-[var(--hairline-strong)] hover:bg-[var(--bg-surface)]'
+                      }`}
+                    >
+                      <TabIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{isAr ? tab.ar : tab.en}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="rounded border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2 py-0.5 font-mono-tech text-[9px] text-[var(--text-muted)]">
+                {visualMode === 'gallery'
+                  ? isAr ? 'صورة مرجعية' : 'Reference Photo'
+                  : visualMode === 'videos'
+                    ? isAr ? 'تحميل عند الضغط' : 'Click-to-Load'
+                    : isAr ? 'تقريب 3D' : 'Approx. 3D'}
+              </span>
+            </div>
+
+            {visualMode === 'gallery' && (
+              <div className="relative bg-[var(--bg-primary)]">
+                <div className="relative h-[360px] w-full overflow-hidden sm:h-[440px]">
+                  <img
+                    src={`${baseUrl}${activeLaptop.image}`}
+                    alt={`${activeLaptop.name} (${activeLaptop.modelNumber})`}
+                    onClick={() => setGalleryZoomed((z) => !z)}
+                    className={`h-full w-full cursor-zoom-in object-cover transition-transform duration-300 ${
+                      galleryZoomed ? 'scale-150 cursor-zoom-out' : 'scale-100'
+                    }`}
+                  />
+                  <div className="absolute bottom-3 end-3 flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setGalleryZoomed((z) => !z)}
+                      aria-label={galleryZoomed ? 'Reset zoom' : 'Zoom image'}
+                      className="inline-flex h-9 items-center gap-1 rounded-lg border border-white/20 bg-black/65 px-2.5 text-[11px] font-medium text-white backdrop-blur transition hover:bg-black/80"
+                    >
+                      <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{galleryZoomed ? '1×' : '1.5×'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLightboxOpen(true)}
+                      aria-label={isAr ? 'عرض بملء الشاشة' : 'Open fullscreen gallery'}
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-black/65 text-white backdrop-blur transition hover:bg-black/80"
+                    >
+                      <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-[var(--bg-surface)] px-4 py-2 font-mono-tech text-[10px] text-[var(--text-muted)]">
+                  <span>
+                    {isAr
+                      ? `${activeLaptop.brand} ${activeLaptop.modelNumber} · صورة فئة مرجعية (تحقق من مظهر الـ SKU لدى البائع)`
+                      : `${activeLaptop.brand} ${activeLaptop.modelNumber} · Category reference photography — exact OEM chassis varies by SKU`}
+                  </span>
+                  <span>{isAr ? 'انقر للتكبير' : 'Click image to zoom'}</span>
+                </div>
+              </div>
+            )}
+
+            {(visualMode === '3d' || visualMode === 'internals') && (
+              <div
+                style={{
+                  background: isLight
+                    ? 'radial-gradient(circle at 50% 42%, #FFFFFF 0%, #E7E9EE 72%, #D7DCE5 100%)'
+                    : 'radial-gradient(circle at 50% 40%, #1B212E 0%, #0E121B 64%, #080A0F 100%)',
+                }}
+              >
+                {!classicMode && canUse3D ? (
+                  <Suspense
+                    fallback={
+                      <img
+                        src={`${baseUrl}${activeLaptop.image}`}
+                        alt={activeLaptop.name}
+                        className="h-[360px] w-full object-cover sm:h-[440px]"
+                      />
+                    }
+                  >
+                    <LazyLaptop3DShowroom
+                      isAr={isAr}
+                      modelVariant={activeLaptop.modelVariant}
+                      selectedPart={selectedPart}
+                      onSelectPart={setSelectedPart}
+                      defaultInternals={visualMode === 'internals'}
+                      fallback={
+                        <img
+                          src={`${baseUrl}${activeLaptop.image}`}
+                          alt={activeLaptop.name}
+                          className="h-full w-full object-cover"
+                        />
+                      }
+                    />
+                  </Suspense>
+                ) : (
                   <img
                     src={`${baseUrl}${activeLaptop.image}`}
                     alt={activeLaptop.name}
                     className="h-[360px] w-full object-cover sm:h-[440px]"
                   />
-                }
-              >
-                <LazyLaptop3DShowroom
-                  isAr={isAr}
-                  modelVariant={activeLaptop.modelVariant}
-                  selectedPart={selectedPart}
-                  onSelectPart={setSelectedPart}
-                  fallback={
-                    <img
-                      src={`${baseUrl}${activeLaptop.image}`}
-                      alt={activeLaptop.name}
-                      className="h-full w-full object-cover"
-                    />
-                  }
-                />
-              </Suspense>
-            ) : (
-              <img
-                src={`${baseUrl}${activeLaptop.image}`}
-                alt={activeLaptop.name}
-                className="h-[360px] w-full object-cover sm:h-[440px]"
-              />
+                )}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-[var(--bg-surface)] px-4 py-2 font-mono-tech text-[10px] text-[var(--text-muted)]">
+                  <span>
+                    {isAr
+                      ? 'تقريب 3D للهيكل (CC-BY-4.0) · لا يُعرض كنموذج رسمي مطابق للشركة'
+                      : 'Chassis 3D Approximation (CC-BY-4.0) · Not an exact OEM CAD model'}
+                  </span>
+                  {!classicMode && canUse3D && (
+                    <span>{isAr ? 'اسحب للدوران 360°' : 'Drag to orbit 360°'}</span>
+                  )}
+                </div>
+              </div>
             )}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-[var(--bg-surface)] px-4 py-2 font-mono-tech text-[10px] text-[var(--text-muted)]">
-              <span>
-                {isAr
-                  ? 'تقريب 3D للهيكل · راجع المواصفات الدقيقة للموديل بجانب العرض'
-                  : 'Chassis 3D Approximation (CC-BY-4.0) · Exact model specs listed beside viewer'}
-              </span>
-              {!classicMode && canUse3D && (
-                <span>{isAr ? 'اسحب للدوران 360°' : 'Drag to orbit 360°'}</span>
-              )}
-            </div>
+
+            {visualMode === 'videos' && (
+              <div className="p-4">
+                <HardwareReviewsPanel query={activeLaptop.name} isAr={isAr} compact />
+              </div>
+            )}
           </div>
 
-          {/* Egyptian Market Multi-Retailer Availability & Links */}
+          {/* Multi-Market Retailer Availability & Links (Egypt EGP <-> Europe EUR) */}
           <div className="rounded-xl border border-[var(--hairline)] bg-[var(--bg-surface)] p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <p className="font-mono-tech text-[11px] font-semibold text-[var(--text-primary)]">
-                {isAr ? 'روابط متاجر السوق المصري الموثوقة' : 'Egyptian Market Retailers'}
-              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-mono-tech text-[11px] font-semibold text-[var(--text-primary)]">
+                  {market === 'eu'
+                    ? isAr ? 'متاجر السوق الأوروبي (EUR)' : 'European Retailers (EUR)'
+                    : isAr ? 'روابط متاجر السوق المصري (EGP)' : 'Egyptian Market Retailers (EGP)'}
+                </p>
+                <div
+                  role="group"
+                  aria-label={isAr ? 'اختيار السوق' : 'Market region'}
+                  className="inline-flex overflow-hidden rounded-md border border-[var(--hairline-strong)]"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={market === 'eg'}
+                    onClick={() => setMarket('eg', 'EGP')}
+                    className={`px-2 py-0.5 font-mono-tech text-[10px] font-semibold transition ${
+                      market === 'eg' ? 'bg-[var(--accent)] text-white' : 'bg-[var(--bg-primary)] text-[var(--text-muted)]'
+                    }`}
+                  >
+                    EG · EGP
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={market === 'eu'}
+                    onClick={() => setMarket('eu', 'EUR')}
+                    className={`px-2 py-0.5 font-mono-tech text-[10px] font-semibold transition ${
+                      market === 'eu' ? 'bg-[var(--accent)] text-white' : 'bg-[var(--bg-primary)] text-[var(--text-muted)]'
+                    }`}
+                  >
+                    EU · EUR
+                  </button>
+                </div>
+              </div>
               <span className="text-[11px] text-[var(--text-muted)]">
-                {activeLaptop.lowestVerifiedPriceEgp
+                {market === 'eg' && activeLaptop.lowestVerifiedPriceEgp
                   ? `${isAr ? 'أقل سعر موثق' : 'Lowest verified'}: ${activeLaptop.lowestVerifiedPriceEgp.toLocaleString('en-US')} EGP (${activeLaptop.lowestVerifiedRetailer})`
                   : isAr
                     ? 'السعر المباشر غير متاح — تحقق من المتجر'
@@ -418,8 +552,8 @@ export function ServicesPage() {
               </span>
             </div>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {retailers.map((r) => {
-                const offer = activeLaptop.retailerOffers?.find((o) => o.retailer === r.id);
+              {activeRetailers.map((r) => {
+                const offer = market === 'eg' ? activeLaptop.retailerOffers?.find((o) => o.retailer === r.id) : undefined;
                 const href =
                   offer?.productUrl ||
                   r.searchUrlTemplate.replace(
@@ -449,6 +583,13 @@ export function ServicesPage() {
                 );
               })}
             </div>
+            {market === 'eu' && (
+              <p className="mt-2.5 text-[10px] text-[var(--text-muted)]">
+                {isAr
+                  ? 'ملاحظة: الأسعار الأوروبية باليورو تخضع لضريبة القيمة المضافة المحلية، وعند الشحن لمصر قد تُضاف جمارك وتكاليف شحن وتختلف شروط الضمان.'
+                  : 'Note: EU listings reflect European VAT and 2-year statutory warranty; shipping, customs duties, and local warranty differ if importing to Egypt.'}
+              </p>
+            )}
           </div>
         </div>
       </section>
@@ -862,6 +1003,35 @@ export function ServicesPage() {
           </form>
         </div>
       </section>
+      {/* Fullscreen Product Gallery Lightbox */}
+      {lightboxOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={activeLaptop.name}
+          onClick={() => setLightboxOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(false)}
+            aria-label={isAr ? 'إغلاق' : 'Close fullscreen view'}
+            className="absolute end-5 top-5 flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white hover:bg-white/15"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <figure onClick={(e) => e.stopPropagation()} className="max-h-[90vh] max-w-5xl space-y-3">
+            <img
+              src={`${baseUrl}${activeLaptop.image}`}
+              alt={`${activeLaptop.name} (${activeLaptop.modelNumber})`}
+              className="max-h-[80vh] w-auto rounded-xl border border-white/15 object-contain"
+            />
+            <figcaption className="text-center font-mono-tech text-xs text-white/80">
+              {`${activeLaptop.name} (${activeLaptop.modelNumber}) — ${activeLaptop.specs.cpu} · ${activeLaptop.specs.gpu}`}
+            </figcaption>
+          </figure>
+        </div>
+      )}
     </div>
   );
 }

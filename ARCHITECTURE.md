@@ -177,8 +177,23 @@ flowchart LR
   Zod -->|"Valid Safe Action"| Switch{"Allowed Action Type"}
   Switch --> Nav["navigate_to / open_project"]
   Switch --> Theme["set_theme / set_language / toggle_music"]
-  Switch --> HW["suggest_pc_build (requires click) / highlight_3d_part / reset_3d_camera"]
+  Switch --> HW["suggest_pc_build / set_pc_component / toggle_owned_component / update_3d_view / highlight_3d_part / open_review_videos"]
+  Switch --> Mkt["set_market (EG·EGP / EU·EUR)"]
   Switch --> Deny["NO admin routes · NO DB mutations · NO secrets"]
+```
+
+## 7c. V5 Hardware Intelligence, Multi-Market & Click-to-Load Reviews
+
+```mermaid
+flowchart LR
+  UI["/services & /hardware"] --> Search["searchHardwareCatalog (Fuzzy EN/AR)"]
+  UI --> Gallery["4-Tab Visual Mode (Product Gallery Default / 3D Approx / Internals / Videos)"]
+  UI --> Market["Market Switcher (Egypt EGP / Europe EUR)"]
+  Market --> FX["GET /api/v1/market/fx (open.er-api.com, 6h KV cache, Reference Only)"]
+  UI --> Owned["Owned-Parts Toggle (Excludes Cost, Keeps Compatibility & Wattage Checks)"]
+  UI --> Rev["HardwareReviewsPanel (Click-to-Load Only)"]
+  Rev -->|"YOUTUBE_API_KEY set"| YT["GET /api/v1/hardware/videos (YouTube Data API v3, 24h KV cache)"]
+  Rev -->|"Unconfigured"| Curated["Curated Reviewer Search Links (Zero Fake IDs)"]
 ```
 
 ## 8. Key Single Points of Failure & Mitigations
