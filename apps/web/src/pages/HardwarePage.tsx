@@ -333,7 +333,7 @@ export function HardwarePage() {
       {/* =================================================================
           1. STUDIO HARDWARE SHOWROOM (Real CC-BY-4.0 GLB Assembly)
          ================================================================= */}
-      <section id="showroom" className="space-y-6">
+      <section id="showroom" className="scroll-mt-24 space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-2">
             <p className="font-mono-tech text-xs uppercase tracking-[0.2em] text-[#377DFF]">
@@ -350,10 +350,25 @@ export function HardwarePage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-mono-tech text-[11px] text-[var(--text-secondary)]">
-              Active Build: <strong className="text-[var(--text-primary)]">{isAr ? activeBuild.titleAr : activeBuild.titleEn}</strong>
+              {isAr ? 'التجميعة المختارة' : 'Selected build'} <strong className="text-[var(--text-primary)]">{isAr ? activeBuild.titleAr : activeBuild.titleEn}</strong>
             </span>
           </div>
         </div>
+
+        <figure className="relative isolate overflow-hidden bg-[#111622] text-white">
+          <img
+            key={activeBuild.id}
+            src={`${baseUrl}${activeBuild.image}`}
+            alt=""
+            className="aspect-[5/4] w-full object-cover sm:aspect-[2/1] lg:aspect-[8/3]"
+          />
+          <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/75 to-transparent px-5 pb-5 pt-16 sm:px-8 sm:pb-8">
+            <p className="text-sm text-white/80">{isAr ? 'صورة توضيحية للتجميعة' : 'Illustrative build photo'}</p>
+            <p className="font-display text-2xl font-bold sm:text-4xl">
+              {isAr ? activeBuild.titleAr : activeBuild.titleEn}
+            </p>
+          </figcaption>
+        </figure>
 
         {/* Main Showroom Grid: 8-Col Real 3D Stage + 4-Col Component Inspector */}
         <div className="grid gap-6 lg:grid-cols-12">
