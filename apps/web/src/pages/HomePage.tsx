@@ -18,10 +18,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { GamingShowcase, type ShowcaseGame } from '../components/GamingShowcase.js';
 import { GitHubSignals } from '../components/GitHubSignals.js';
-import { HeroStageLoader } from '../components/HeroStageLoader.js';
 import { InteractivePortrait } from '../components/InteractivePortrait.js';
 import { LaRoseLibraryVisual } from '../components/LaRoseLibraryVisual.js';
-import { Magnetic } from '../components/MagneticButton.js';
 import { ScrollHud } from '../components/ScrollHud.js';
 import { SmartCashArchitectureVisual } from '../components/SmartCashArchitectureVisual.js';
 import { TerminalPane } from '../components/TerminalWidget.js';
@@ -130,9 +128,8 @@ const LAB_TABS = [
 ] as const;
 
 export function HomePage() {
-  const { language, theme, reducedMotion, setClassicMode, setTerminalOpen } = useAppStore();
+  const { language, reducedMotion, setClassicMode, setTerminalOpen } = useAppStore();
   const isAr = language === 'ar';
-  const isLight = theme === 'light';
   const t = translations[language].hero;
   const baseUrl = import.meta.env.BASE_URL;
 
@@ -140,6 +137,7 @@ export function HomePage() {
   const identityStageRef = useRef<HTMLElement>(null);
   const identityProgressRef = useRef(0);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const [modelsOpen, setModelsOpen] = useState(false);
   const [heroModel, setHeroModel] = useState<'mask' | 'core'>('mask');
   const [spiderSense, setSpiderSense] = useState(false);
   const [exploded, setExploded] = useState(false);
@@ -246,137 +244,71 @@ export function HomePage() {
         className="relative mx-auto flex min-h-[540px] max-w-7xl items-center px-4 py-8 sm:px-6 lg:min-h-[min(calc(100vh-64px),840px)] lg:px-8 lg:py-10"
       >
         <div className="grid w-full min-w-0 grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
-          {/* LEFT 7 COLS: Prominent Real Portrait Card + Editorial Type + Minimal CTAs */}
-          <div className="min-w-0 space-y-6 lg:col-span-7">
-            {/* Prominent Personal Portrait Identity Card on Screen #1 */}
-            <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-5">
-              <div
-                className="group relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-[#377DFF]/40 bg-[#0E1320] shadow-xl shadow-[#377DFF]/10 transition-transform duration-300 hover:-translate-y-0.5 hover:scale-[1.03] sm:h-32 sm:w-32 lg:h-36 lg:w-36"
-                data-cursor="VIEW"
-              >
-                <img
-                  src={`${baseUrl}images/emad-github-avatar.jpg`}
-                  alt="Emad Abdelhalim Ahmed official portrait"
-                  className="h-full w-full object-cover object-top"
-                />
-                <span
-                  aria-hidden="true"
-                  className="absolute bottom-2 right-2 h-3 w-3 rounded-full border-2 border-[#08090C] bg-[#10B981]"
-                />
-              </div>
-              <div className="min-w-0 max-w-full space-y-1">
-                <p
-                  className={`font-mono-tech text-xs font-semibold text-[var(--text-primary)] ${
-                    isAr ? 'tracking-normal' : 'uppercase tracking-widest'
-                  }`}
-                >
-                  {isAr ? 'عماد عبد الحليم أحمد' : 'Emad Abdelhalim Ahmed'}
-                </p>
-                <p className="break-words text-xs text-[var(--text-muted)] sm:text-sm">
-                  {isAr
-                    ? 'القاهرة، مصر · متخصص هاردوير ومطور بالذكاء الاصطناعي'
-                    : 'Cairo, Egypt · Hardware Specialist & AI-Assisted Developer'}
-                </p>
-                <a
-                  href="#ch-identity"
-                  className="inline-block pt-1 font-mono-tech text-[11px] font-medium text-[#377DFF] underline-offset-4 hover:underline"
-                >
-                  {isAr ? 'استكشف القصة وخاصية Depth Scan ←' : 'Read personal story & Depth Scan →'}
-                </a>
-                {spiderSense && (
-                  <p className="pt-0.5 font-mono-tech text-[10px] font-bold tracking-wider text-[#EF4444]">
-                    SPIDER-SENSE ONLINE
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {/* Monumental Editorial Display Heading */}
-            <div className="space-y-3">
-              <h1
-                className="font-display font-bold leading-[0.95] tracking-[-0.04em]"
-                style={{ fontSize: 'clamp(2.5rem, 5.5vw, 5.1rem)' }}
-              >
-                <span className="text-[var(--text-primary)]">Emad</span>{' '}
-                <span className="text-[#377DFF]">Coder</span>
+          <div className="min-w-0 space-y-7 lg:col-span-7">
+            <div className="space-y-4">
+              <h1 className="font-display text-[clamp(2.8rem,7vw,6.4rem)] font-bold leading-[0.94] tracking-tight">
+                <bdi>Emad Coder</bdi>
               </h1>
-              <p className="font-display text-lg font-medium tracking-tight text-[var(--text-secondary)] sm:text-2xl">
-                {isAr
-                  ? String(profile?.tagline_primary_ar || 'أُصلِح. أبني. أُبرمج.')
-                  : String(profile?.tagline_primary_en || 'I Fix. I Build. I Code.')}
+              <p className="max-w-xl text-xl font-medium leading-snug text-[var(--text-primary)] sm:text-3xl">
+                {isAr ? 'بجمّع أجهزة، بحل مشاكلها، وبطوّر مواقع.' : 'I build PCs, troubleshoot hardware, and develop websites.'}
               </p>
-              <p className="max-w-xl text-sm leading-relaxed text-[var(--text-muted)] sm:text-[15px]">
+              <p className="max-w-lg text-base leading-relaxed text-[var(--text-secondary)]">
                 {isAr
-                  ? 'أجمع بين 10 سنوات من الخبرة العملية في الهاردوير وتجميع الأجهزة و3 سنوات في تطوير الويب والأنظمة المدعومة بالذكاء الاصطناعي.'
-                  : 'Combining 10 years of hands-on PC hardware and diagnostics with 3 years of building web platforms, Telegram bots, and interactive digital worlds.'}
+                  ? 'أنا عماد. بقالي 10 سنين بشتغل في الهاردوير، ومن 3 سنين بدأت أطور مواقع وبوتات تليجرام.'
+                  : 'I’m Emad. I’ve spent 10 years working with PC hardware and three years building websites and Telegram bots.'}
               </p>
             </div>
 
-            {/* Minimal Rounded-Full Editorial CTAs */}
-            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-              <Magnetic>
-                <a
-                  href="#ch-systems"
-                  className="inline-flex max-w-full items-center gap-2 rounded-full bg-[#F5F7FA] px-4 py-2.5 text-sm font-semibold text-[#08090C] transition hover:bg-white sm:px-6 sm:py-3 dark:bg-[#F5F7FA] dark:text-[#08090C]"
-                  style={isLight ? { backgroundColor: '#08090C', color: '#F5F7FA' } : undefined}
-                >
-                  <span>{t.exploreBtn}</span>
-                  <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" />
-                </a>
-              </Magnetic>
-
-              <Magnetic>
-                <Link
-                  to="/contact"
-                  className="inline-flex max-w-full items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-transparent px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] transition hover:border-[#377DFF] sm:px-6 sm:py-3"
-                >
-                  <span>{t.contactBtn}</span>
-                </Link>
-              </Magnetic>
-
-              <button
-                type="button"
-                onClick={() => setHeroModel(heroModel === 'mask' ? 'core' : 'mask')}
-                className="px-2 py-2 font-mono-tech text-[11px] text-[var(--text-muted)] underline-offset-4 transition hover:text-[#377DFF] hover:underline"
-              >
-                {heroModel === 'mask'
-                  ? isAr ? 'عرض نواة المعالج 3D' : 'View Silicon Core'
-                  : isAr ? 'عرض المجسم الرئيسي 3D' : 'View 3D Hero Bust'}
-              </button>
-
-              {heroModel === 'core' && (
-                <button
-                  type="button"
-                  onClick={() => setExploded(!exploded)}
-                  className="px-2 py-2 font-mono-tech text-[11px] text-[#F59E0B] underline-offset-4 hover:underline"
-                >
-                  {exploded ? t.assembleBtn : t.explodeBtn}
-                </button>
-              )}
-            </div>
-
-            {/* Clean Hairline Spec Pills (translated cleanly in Arabic RTL, zero bidi reversal) */}
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[var(--border-subtle)] pt-4 font-mono-tech text-[11px] text-[var(--text-muted)]">
-              {isAr ? (
-                <>
-                  <span><strong className="text-[var(--text-primary)]">10 سنوات</strong> هاردوير</span>
-                  <span><strong className="text-[var(--text-primary)]">3 سنوات</strong> برمجة</span>
-                  <span><strong className="text-[var(--text-primary)]">بكالوريوس</strong> نظم المعلومات</span>
-                  <span dir="ltr">ALX</span>
-                </>
-              ) : (
-                <>
-                  <span><strong className="text-[var(--text-primary)]">10 yrs</strong> Hardware</span>
-                  <span><strong className="text-[var(--text-primary)]">3 yrs</strong> Programming</span>
-                  <span><strong className="text-[var(--text-primary)]">B.Sc.</strong> Information Systems</span>
-                  <span>ALX</span>
-                </>
-              )}
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+              <Link to="/hardware" className="inline-flex bg-[var(--text-primary)] px-5 py-3 text-sm font-semibold text-[var(--bg-primary)] transition-opacity hover:opacity-80">
+                {isAr ? 'استكشف التجميعات' : 'Explore PC builds'}
+              </Link>
+              <a href="#ch-systems" className="py-3 text-sm font-semibold underline decoration-[var(--border-subtle)] underline-offset-4 hover:decoration-current">
+                {isAr ? 'شوف المشاريع' : 'View projects'}
+              </a>
+              <Link to="/contact" className="py-3 text-sm text-[var(--text-secondary)] hover:underline">
+                {isAr ? 'تواصل معايا' : 'Contact me'}
+              </Link>
             </div>
           </div>
 
-          {/* RIGHT 5 COLS: Dedicated Unobstructed Aspect-Aware 3D Bust Stage */}
-          <div className="relative mx-auto w-full min-w-0 max-w-md lg:col-span-5 lg:max-w-none" data-cursor="3D">
+          <figure className="mx-auto w-full max-w-sm lg:col-span-5 lg:max-w-none">
+            <a href="#ch-identity" className="group block overflow-hidden bg-[var(--bg-surface)]" aria-label={isAr ? 'شوف قصتي وصورتي التفاعلية' : 'Read my story and see the interactive portrait'}>
+              <img
+                src={`${baseUrl}images/portrait/emad-source.jpg`}
+                alt={isAr ? 'صورة عماد' : 'Portrait of Emad'}
+                fetchPriority="high"
+                className="aspect-square w-full object-cover object-center motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.025]"
+              />
+            </a>
+            <figcaption className="pt-3 text-sm text-[var(--text-secondary)]">
+              <a href="#ch-identity" className="underline underline-offset-4">
+                {isAr ? 'عنّي وتجربة الصورة التفاعلية' : 'About me and the interactive portrait'}
+              </a>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <details onToggle={(event) => setModelsOpen(event.currentTarget.open)} className="border-y border-[var(--border-subtle)]">
+          <summary className="cursor-pointer py-4 text-sm font-semibold">
+            {isAr ? 'جرّب المجسمات ثلاثية الأبعاد' : 'Explore the 3D models'}
+          </summary>
+          <div className="flex flex-wrap items-center gap-4 pb-4">
+            <button type="button" onClick={() => setHeroModel(heroModel === 'mask' ? 'core' : 'mask')} className="text-sm underline underline-offset-4">
+              {heroModel === 'mask' ? (isAr ? 'عرض نواة المعالج' : 'View silicon core') : (isAr ? 'عرض مجسم سبايدر مان' : 'View Spider-Man bust')}
+            </button>
+            {heroModel === 'core' && (
+              <button type="button" onClick={() => setExploded(!exploded)} className="text-sm underline underline-offset-4">
+                {exploded ? t.assembleBtn : t.explodeBtn}
+              </button>
+            )}
+            {spiderSense && <span role="status" className="text-sm">{isAr ? 'تم تفعيل تفاعل المجسم' : 'Model reaction activated'}</span>}
+          </div>
+
+          {modelsOpen && (
+          <div className="relative mx-auto w-full min-w-0 max-w-2xl" data-cursor="3D">
             {/* Soft Studio Backlight Glow */}
             <div
               aria-hidden="true"
@@ -390,7 +322,6 @@ export function HomePage() {
             />
 
             <div className="relative">
-              <HeroStageLoader enabled={heroModel === 'mask'} />
               <SceneContainer
                 transparent
                 fov={heroModel === 'mask' ? 34 : 42}
@@ -457,7 +388,8 @@ export function HomePage() {
               )}
             </div>
           </div>
-        </div>
+          )}
+        </details>
       </section>
 
       {/* ============================================================
