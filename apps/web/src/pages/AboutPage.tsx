@@ -60,12 +60,7 @@ export function AboutPage() {
         github: {
           username: 'emadcode',
           source: 'fallback',
-          languages: [
-            { name: 'JavaScript', count: 10 },
-            { name: 'HTML', count: 6 },
-            { name: 'CSS', count: 4 },
-            { name: 'Python', count: 2 },
-          ],
+          languages: [],
           repositories: [],
           recentEvents: [],
         },
@@ -133,7 +128,7 @@ export function AboutPage() {
                 {[
                   { en: '01 · Curiosity in hardware & PC architecture', ar: '01 · شغف الطفولة بالهاردوير ومعمارية الكمبيوتر' },
                   { en: '02 · 10 years diagnostics, Windows & custom builds', ar: '02 · 10 سنوات في التشخيص والتجميع والأنظمة' },
-                  { en: '03 · B.Sc. Information Systems & ALX software track', ar: '03 · بكالوريوس نظم المعلومات ومسار ALX' },
+                  { en: '03 · B.Sc. Information Systems', ar: '03 · بكالوريوس نظم المعلومات' },
                   { en: '04 · Web platforms, automation & AI-assisted code', ar: '04 · تطوير الويب والأتمتة والذكاء الاصطناعي' },
                 ].map((item, idx) => (
                   <p
