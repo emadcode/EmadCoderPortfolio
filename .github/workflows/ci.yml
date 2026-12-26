@@ -2,9 +2,16 @@ name: CI & Security Verification
 
 on:
   push:
-    branches: [main, develop, 'redesign/**']
+    branches: [main, develop, 'redesign/**', 'fix/**']
   pull_request:
-    branches: [main, develop, 'redesign/**']
+    branches: [main, develop, 'redesign/**', 'fix/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   verify:
@@ -18,6 +25,24 @@ jobs:
       - run: npm ci
       - run: npm run build --workspace=packages/shared
       - run: npm run typecheck
+      - run: npm run lint
       - run: npm run test
       - run: npm run build
-      - run: npm audit --audit-level=high || true
+      - name: Verify Three.js SceneContainer is strictly lazy-loaded
+        run: |
+          for f in apps/web/dist/assets/index-*.js apps/web/dist/assets/HomePage-*.js apps/web/dist/assets/AboutPage-*.js apps/web/dist/assets/ServicesPage-*.js apps/web/dist/assets/HardwarePage-*.js; do
+            if [ -f "$f" ] && grep -qE 'from"\./SceneContainer-|import[^;]{0,60}SceneContainer-' "$f"; then
+              echo "::error::Static SceneContainer import found in $f"
+              exit 1
+            fi
+          done
+          echo "SceneContainer lazy-load check passed."
+      - name: Production Dependency Audit (non-blocking report)
+        run: npm audit --omit=dev --audit-level=high || true
+      - name: Basic Tracked Secret Scan
+        run: |
+          if git grep -n -E "(sk_[a-zA-Z0-9]{20,}|AKIA[0-9A-Z]{16}|ghp_[a-zA-Z0-9]{30,}|-----BEGIN (RSA|EC|OPENSSH) PRIVATE KEY)" -- . ":(exclude)package-lock.json"; then
+            echo "::error::Potential secret detected in tracked files!"
+            exit 1
+          fi
+          echo "Secret scan clean."
