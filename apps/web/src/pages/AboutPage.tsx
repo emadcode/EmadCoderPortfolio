@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ExternalLink, GitBranch, GraduationCap, Star } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { InteractivePortrait } from '../components/InteractivePortrait.js';
-import { AvatarPlaceholderScene } from '../components/three/AvatarPlaceholderScene.js';
 import { GitHubMatrixScene } from '../components/three/GitHubMatrixScene.js';
 import { SceneContainer } from '../components/three/SceneContainer.js';
 import {
@@ -14,11 +15,34 @@ import {
 } from '../lib/api.js';
 import { useAppStore } from '../store/useAppStore.js';
 
+gsap.registerPlugin(ScrollTrigger);
+
 export function AboutPage() {
   const { language } = useAppStore();
   const isAr = language === 'ar';
-  const [pose, setPose] = useState<'idle' | 'wave' | 'focus'>('idle');
-  const [show3DPlaceholder, setShow3DPlaceholder] = useState(false);
+  const stageRef = useRef<HTMLElement>(null);
+  const portraitProgressRef = useRef(0);
+  const [stageStep, setStageStep] = useState(0);
+
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const st = ScrollTrigger.create({
+      trigger: el,
+      start: 'top top',
+      end: 'bottom bottom',
+      scrub: true,
+      onUpdate: (self) => {
+        portraitProgressRef.current = self.progress;
+        const nextStep = self.progress < 0.2 ? 0 : self.progress < 0.5 ? 1 : self.progress < 0.78 ? 2 : 3;
+        setStageStep((prev) => (prev === nextStep ? prev : nextStep));
+      },
+    });
+    // Sync immediately from current scroll position (supports direct navigation / refresh)
+    portraitProgressRef.current = st.progress;
+    setStageStep(st.progress < 0.2 ? 0 : st.progress < 0.5 ? 1 : st.progress < 0.78 ? 2 : 3);
+    return () => st.kill();
+  }, []);
 
   const { data: profileData } = useQuery({ queryKey: ['profile'], queryFn: fetchProfileWithFallback });
   const { data: skillsData } = useQuery({ queryKey: ['skills'], queryFn: fetchSkillsWithFallback });
@@ -52,104 +76,93 @@ export function AboutPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-16 px-4 py-12 sm:px-6">
-      {/* Borderless Editorial Identity Section + True 3D Depth Portrait Reconstruction */}
-      <section className="grid items-center gap-10 py-6 lg:grid-cols-12 lg:gap-12">
-        <div className="space-y-6 lg:col-span-6">
-          <p className="font-mono-tech text-xs uppercase tracking-[0.22em] text-[#377DFF]">
-            {isAr ? '01 / الهوية الشخصية' : '01 / SYSTEM IDENTITY'}
-          </p>
-          <h1 className="font-display text-4xl font-bold leading-[1.02] tracking-tight sm:text-5xl lg:text-6xl">
-            {isAr
-              ? String(profile?.full_name_ar || 'عماد عبد الحليم أحمد')
-              : String(profile?.full_name_en || 'Emad Abdelhalim Ahmed')}
-          </h1>
-          <p className="max-w-xl text-base leading-relaxed text-[var(--text-secondary)]">
-            {isAr ? String(profile?.bio_ar || '') : String(profile?.bio_en || '')}
-          </p>
+      {/* Scroll-Driven Full-Width Editorial Identity Stage (Zero Public Portrait Controls) */}
+      <section ref={stageRef} className="relative min-h-[160vh] lg:min-h-[210vh]">
+        <div className="sticky top-16 flex min-h-[calc(100vh-4rem)] items-center py-8 lg:top-20 lg:min-h-[calc(100vh-5rem)]">
+          <div className="grid w-full items-center gap-10 lg:grid-cols-12 lg:gap-12">
+            <div className="space-y-6 lg:col-span-6">
+              <p className="font-mono-tech text-xs uppercase tracking-[0.22em] text-[#377DFF]">
+                {isAr ? '01 / الهوية الشخصية' : '01 / IDENTITY'}
+              </p>
+              <h1 className="font-display text-4xl font-bold leading-[1.02] tracking-tight sm:text-5xl lg:text-6xl">
+                {isAr
+                  ? String(profile?.full_name_ar || 'عماد عبد الحليم أحمد')
+                  : String(profile?.full_name_en || 'Emad Abdelhalim Ahmed')}
+              </h1>
+              <p className="max-w-xl text-base leading-relaxed text-[var(--text-secondary)]">
+                {isAr ? String(profile?.bio_ar || '') : String(profile?.bio_en || '')}
+              </p>
 
-          <div className="flex flex-wrap gap-x-8 gap-y-4 border-y border-[var(--border-subtle)] py-5">
-            <div>
-              <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                {isAr ? 'العمر' : 'Age'}
-              </p>
-              <p className="mt-0.5 font-display text-2xl font-bold">{Number(profile?.age ?? 24)}</p>
-            </div>
-            <div>
-              <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                {isAr ? 'خبرة الهاردوير' : 'Hardware'}
-              </p>
-              <p className="mt-0.5 font-display text-2xl font-bold">
-                {Number(profile?.hardware_years ?? 10)} <span className="text-sm font-normal text-[var(--text-muted)]">{isAr ? 'سنوات' : 'yrs'}</span>
-              </p>
-            </div>
-            <div>
-              <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                {isAr ? 'خبرة البرمجة' : 'Programming'}
-              </p>
-              <p className="mt-0.5 font-display text-2xl font-bold">
-                {Number(profile?.programming_years ?? 3)} <span className="text-sm font-normal text-[var(--text-muted)]">{isAr ? 'سنوات' : 'yrs'}</span>
-              </p>
-            </div>
-          </div>
+              <div className="flex flex-wrap gap-x-8 gap-y-4 border-y border-[var(--border-subtle)] py-5">
+                <div>
+                  <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                    {isAr ? 'العمر' : 'Age'}
+                  </p>
+                  <p className="mt-0.5 font-display text-2xl font-bold">{Number(profile?.age ?? 24)}</p>
+                </div>
+                <div>
+                  <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                    {isAr ? 'خبرة الهاردوير' : 'Hardware'}
+                  </p>
+                  <p className="mt-0.5 font-display text-2xl font-bold">
+                    {Number(profile?.hardware_years ?? 10)}{' '}
+                    <span className="text-sm font-normal text-[var(--text-muted)]">
+                      {isAr ? 'سنوات' : 'yrs'}
+                    </span>
+                  </p>
+                </div>
+                <div>
+                  <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                    {isAr ? 'خبرة البرمجة' : 'Programming'}
+                  </p>
+                  <p className="mt-0.5 font-display text-2xl font-bold">
+                    {Number(profile?.programming_years ?? 3)}{' '}
+                    <span className="text-sm font-normal text-[var(--text-muted)]">
+                      {isAr ? 'سنوات' : 'yrs'}
+                    </span>
+                  </p>
+                </div>
+              </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {(profileData?.socialLinks ?? []).map((s: any) => (
-              <a
-                key={s.platform}
-                href={s.url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] px-3.5 py-1.5 text-xs font-medium transition hover:border-[#377DFF] hover:text-[#377DFF]"
-              >
-                <span>{s.platform}</span>
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            ))}
-            <button
-              type="button"
-              onClick={() => setShow3DPlaceholder(!show3DPlaceholder)}
-              className="rounded-full border border-[var(--border-subtle)] px-3.5 py-1.5 font-mono-tech text-[10px] text-[var(--text-muted)] hover:border-[#38BDF8] hover:text-[#38BDF8]"
-            >
-              {show3DPlaceholder
-                ? isAr ? 'العودة للبورتريه 3D' : 'Show 3D Portrait'
-                : isAr ? 'معاينة الأفاتار المؤقت' : 'Preview 3D Avatar'}
-            </button>
-          </div>
-        </div>
-
-        <div className="lg:col-span-6">
-          {!show3DPlaceholder ? (
-            <InteractivePortrait size="editorial" />
-          ) : (
-            <div className="space-y-3">
-              <div className="flex justify-center gap-1.5">
-                {(['idle', 'wave', 'focus'] as const).map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => setPose(p)}
-                    className={`rounded-full px-3 py-1 font-mono-tech text-xs uppercase ${
-                      pose === p ? 'bg-[#377DFF] text-white' : 'border border-[var(--border-subtle)]'
+              {/* Scroll-synced concise chapter highlights */}
+              <div className="space-y-2 pt-1 font-mono-tech text-[11px]">
+                {[
+                  { en: '01 · Curiosity in hardware & PC architecture', ar: '01 · شغف الطفولة بالهاردوير ومعمارية الكمبيوتر' },
+                  { en: '02 · 10 years diagnostics, Windows & custom builds', ar: '02 · 10 سنوات في التشخيص والتجميع والأنظمة' },
+                  { en: '03 · B.Sc. Information Systems & ALX software track', ar: '03 · بكالوريوس نظم المعلومات ومسار ALX' },
+                  { en: '04 · Web platforms, automation & AI-assisted code', ar: '04 · تطوير الويب والأتمتة والذكاء الاصطناعي' },
+                ].map((item, idx) => (
+                  <p
+                    key={idx}
+                    className={`transition-colors duration-300 ${
+                      stageStep >= idx ? 'text-[#38BDF8]' : 'text-[var(--text-muted)] opacity-50'
                     }`}
                   >
-                    {p}
-                  </button>
+                    {isAr ? item.ar : item.en}
+                  </p>
                 ))}
               </div>
-              <SceneContainer
-                className="h-[420px] w-full"
-                cameraPosition={[0, 1.1, 3.6]}
-                ariaLabel="Neutral 3D Avatar Placeholder"
-                fallback={
-                  <div className="surface-panel flex h-full items-center justify-center rounded-xl p-6 text-center text-sm text-[var(--text-secondary)]">
-                    Temporary neutral avatar placeholder.
-                  </div>
-                }
-              >
-                <AvatarPlaceholderScene pose={pose} />
-              </SceneContainer>
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {(profileData?.socialLinks ?? []).map((s: any) => (
+                  <a
+                    key={s.platform}
+                    href={s.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] px-3.5 py-1.5 text-xs font-medium transition hover:border-[#377DFF] hover:text-[#377DFF]"
+                  >
+                    <span>{s.platform}</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                ))}
+              </div>
             </div>
-          )}
+
+            <div className="flex items-center justify-center lg:col-span-6">
+              <InteractivePortrait scrollProgressRef={portraitProgressRef} size="editorial" />
+            </div>
+          </div>
         </div>
       </section>
 

@@ -137,6 +137,8 @@ export function HomePage() {
   const baseUrl = import.meta.env.BASE_URL;
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const identityStageRef = useRef<HTMLElement>(null);
+  const identityProgressRef = useRef(0);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [heroModel, setHeroModel] = useState<'mask' | 'core'>('mask');
   const [spiderSense, setSpiderSense] = useState(false);
@@ -184,6 +186,22 @@ export function HomePage() {
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    const el = identityStageRef.current;
+    if (!el) return;
+    const st = ScrollTrigger.create({
+      trigger: el,
+      start: 'top 65%',
+      end: 'bottom 45%',
+      scrub: true,
+      onUpdate: (self) => {
+        identityProgressRef.current = self.progress;
+      },
+    });
+    identityProgressRef.current = st.progress;
+    return () => st.kill();
   }, []);
 
   useEffect(() => {
@@ -445,8 +463,13 @@ export function HomePage() {
       {/* ============================================================
           02 / IDENTITY — Hardware-to-Code Bus Trace + Real Workstation Photo
          ============================================================ */}
-      <section id="ch-identity" className="reveal-chapter relative mx-auto max-w-7xl scroll-mt-20 border-t border-[var(--border-subtle)] px-4 py-24 sm:px-6">
-        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+      <section
+        id="ch-identity"
+        ref={identityStageRef}
+        className="relative mx-auto min-h-[145vh] max-w-7xl scroll-mt-20 border-t border-[var(--border-subtle)] px-4 sm:px-6 lg:min-h-[190vh]"
+      >
+        <div className="sticky top-16 flex min-h-[calc(100vh-4rem)] items-center py-12 lg:top-20 lg:min-h-[calc(100vh-5rem)]">
+        <div className="grid w-full grid-cols-1 items-center gap-12 lg:grid-cols-12">
           <div className="min-w-0 space-y-6 lg:col-span-6">
             <p className={`font-mono-tech text-xs text-[#377DFF] ${isAr ? 'tracking-normal' : 'uppercase tracking-widest'}`}>
               02 / 07 · {isAr ? 'الهوية والمسار' : 'IDENTITY & TRACE'}
@@ -487,8 +510,9 @@ export function HomePage() {
           </div>
 
           <div className="flex items-center justify-center lg:col-span-6">
-            <InteractivePortrait size="editorial" />
+            <InteractivePortrait scrollProgressRef={identityProgressRef} size="editorial" />
           </div>
+        </div>
         </div>
       </section>
 
