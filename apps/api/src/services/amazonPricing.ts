@@ -1,5 +1,5 @@
 import { VERIFIED_PC_COMPONENTS, type PCComponentSpec } from '@emadcoder/shared';
-import { randomTokenHex } from '../security.js';
+import { randomTokenHex, validateRetailerUrl } from '../security.js';
 import type { EnvBindings } from '../types.js';
 
 const STALE_AFTER_MS = 48 * 60 * 60 * 1000; // 48 hours
@@ -135,7 +135,7 @@ export async function getEnrichedHardwareCatalog(db: D1Database): Promise<PCComp
         `SELECT component_id, asin, price_egp, availability, seller, product_url, price_source, fetched_at
          FROM hardware_price_snapshots
          WHERE retailer = 'amazon_eg'
-         ORDER BY fetched_at DESC, created_at DESC
+         ORDER BY fetched_at DESC, rowid DESC
          LIMIT 500`,
       )
       .all<Record<string, unknown>>();
@@ -206,9 +206,17 @@ export async function recordVerifiedAmazonPrice(
   const id = `snap-${randomTokenHex(8)}`;
   const fetchedAt = new Date().toISOString();
   const asin = (input.asin || '').trim().toUpperCase();
-  const productUrl =
+  const rawProductUrl =
     input.productUrl?.trim() ||
     (asin && /^[A-Z0-9]{10}$/.test(asin) ? `https://www.amazon.eg/dp/${asin}` : '');
+  let productUrl = '';
+  if (rawProductUrl) {
+    const check = validateRetailerUrl(rawProductUrl);
+    if (!check.ok) {
+      throw new Error(check.error || 'Invalid retailer URL.');
+    }
+    productUrl = check.normalized!;
+  }
 
   await db
     .prepare(

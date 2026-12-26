@@ -10,7 +10,7 @@ import {
   type PCComponentSpec,
 } from '@emadcoder/shared';
 import { Hono } from 'hono';
-import { checkRateLimit, getClientIp, hashIp, randomTokenHex, verifyTurnstile } from '../security.js';
+import { checkRateLimit, escapeHtml, getClientIp, hashIp, randomTokenHex, verifyTurnstile } from '../security.js';
 import { generateAssistantReply, getAssistantPublicConfig } from '../services/assistant.js';
 import {
   getDailyUsage,
@@ -161,6 +161,12 @@ publicRoutes.get('/pc-build-categories', async (c) => {
 });
 
 publicRoutes.post('/pc-builder/validate', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:pcval:${ipHash}`, 60, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Too many validation requests.' }, 429);
+  }
   const body = (await c.req.json().catch(() => null)) as { components?: Record<string, string> } | null;
   if (!body?.components) {
     return c.json({ ok: false, error: 'VALIDATION_ERROR', message: 'components map is required.' }, 400);
@@ -243,14 +249,14 @@ publicRoutes.post('/contact', async (c) => {
   }
 
   const emailRes = await sendOwnerNotificationEmail(c.env, {
-    subject: `[Portfolio Contact] ${parsed.data.inquiryType}: ${parsed.data.subject}`,
+    subject: `[Portfolio Contact] ${escapeHtml(parsed.data.inquiryType)}: ${escapeHtml(parsed.data.subject)}`,
     replyTo: parsed.data.email,
     html: `<h2>New Portfolio Contact</h2>
-      <p><strong>Name:</strong> ${parsed.data.name}</p>
-      <p><strong>Email:</strong> ${parsed.data.email}</p>
-      <p><strong>Phone:</strong> ${parsed.data.phone || 'N/A'}</p>
-      <p><strong>Type:</strong> ${parsed.data.inquiryType}</p>
-      <p><strong>Message:</strong></p><p>${parsed.data.message.replace(/</g, '&lt;')}</p>`,
+      <p><strong>Name:</strong> ${escapeHtml(parsed.data.name)}</p>
+      <p><strong>Email:</strong> ${escapeHtml(parsed.data.email)}</p>
+      <p><strong>Phone:</strong> ${escapeHtml(parsed.data.phone || 'N/A')}</p>
+      <p><strong>Type:</strong> ${escapeHtml(parsed.data.inquiryType)}</p>
+      <p><strong>Message:</strong></p><p>${escapeHtml(parsed.data.message)}</p>`,
   });
 
   const id = `msg-${randomTokenHex(8)}`;
@@ -303,16 +309,16 @@ publicRoutes.post('/service-requests', async (c) => {
   }
 
   const emailRes = await sendOwnerNotificationEmail(c.env, {
-    subject: `[Diagnostic Lab] ${parsed.data.serviceSlug} - ${parsed.data.deviceType}`,
+    subject: `[Diagnostic Lab] ${escapeHtml(parsed.data.serviceSlug)} - ${escapeHtml(parsed.data.deviceType)}`,
     replyTo: parsed.data.email,
     html: `<h2>New Service Request</h2>
-      <p><strong>Name:</strong> ${parsed.data.name}</p>
-      <p><strong>Email:</strong> ${parsed.data.email}</p>
-      <p><strong>Phone:</strong> ${parsed.data.phone || 'N/A'}</p>
-      <p><strong>Service:</strong> ${parsed.data.serviceSlug}</p>
-      <p><strong>Device:</strong> ${parsed.data.deviceType}</p>
-      <p><strong>Preferred Contact:</strong> ${parsed.data.preferredContact}</p>
-      <p><strong>Issue:</strong></p><p>${parsed.data.issueSummary.replace(/</g, '&lt;')}</p>`,
+      <p><strong>Name:</strong> ${escapeHtml(parsed.data.name)}</p>
+      <p><strong>Email:</strong> ${escapeHtml(parsed.data.email)}</p>
+      <p><strong>Phone:</strong> ${escapeHtml(parsed.data.phone || 'N/A')}</p>
+      <p><strong>Service:</strong> ${escapeHtml(parsed.data.serviceSlug)}</p>
+      <p><strong>Device:</strong> ${escapeHtml(parsed.data.deviceType)}</p>
+      <p><strong>Preferred Contact:</strong> ${escapeHtml(parsed.data.preferredContact)}</p>
+      <p><strong>Issue:</strong></p><p>${escapeHtml(parsed.data.issueSummary)}</p>`,
   });
 
   const id = `srvreq-${randomTokenHex(8)}`;
@@ -337,6 +343,12 @@ publicRoutes.post('/service-requests', async (c) => {
 });
 
 publicRoutes.post('/pc-configurations', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:pccfg:${ipHash}`, 15, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Too many build saves. Please wait.' }, 429);
+  }
   const body = await c.req.json().catch(() => null);
   const parsed = PCBuildRequestSchema.safeParse(body);
   if (!parsed.success) {
@@ -401,13 +413,13 @@ publicRoutes.post('/pc-configurations', async (c) => {
 
   if (parsed.data.requestBuildQuote && parsed.data.email) {
     await sendOwnerNotificationEmail(c.env, {
-      subject: `[PC Builder Request] ${shareCode}`,
+      subject: `[PC Builder Request] ${escapeHtml(shareCode)}`,
       replyTo: parsed.data.email,
-      html: `<h2>Custom PC Build Request (${shareCode})</h2>
-        <p><strong>Name:</strong> ${parsed.data.name || 'N/A'}</p>
-        <p><strong>Email:</strong> ${parsed.data.email}</p>
-        <p><strong>Notes:</strong> ${parsed.data.notes || 'None'}</p>
-        <pre>${JSON.stringify(comp, null, 2)}</pre>`,
+      html: `<h2>Custom PC Build Request (${escapeHtml(shareCode)})</h2>
+        <p><strong>Name:</strong> ${escapeHtml(parsed.data.name || 'N/A')}</p>
+        <p><strong>Email:</strong> ${escapeHtml(parsed.data.email)}</p>
+        <p><strong>Notes:</strong> ${escapeHtml(parsed.data.notes || 'None')}</p>
+        <pre>${escapeHtml(JSON.stringify(comp, null, 2))}</pre>`,
     });
   }
 
@@ -472,6 +484,11 @@ publicRoutes.post('/assistant/speak', async (c) => {
   if (!rl.allowed) {
     return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Voice synthesis rate limit reached.' }, 429);
   }
+  const setting = await c.env.DB.prepare("SELECT value_json FROM site_settings WHERE key = 'assistant_enabled'")
+    .first<{ value_json: string }>();
+  if (setting && JSON.parse(setting.value_json) === false) {
+    return c.json({ ok: false, error: 'ASSISTANT_DISABLED', message: 'AI Assistant is currently disabled.' }, 503);
+  }
   const body = (await c.req.json().catch(() => null)) as {
     text?: string;
     voiceId?: string;
@@ -493,6 +510,11 @@ publicRoutes.post('/assistant/elevenlabs-session', async (c) => {
   const rl = await checkRateLimit(c.env.CACHE_KV, `rl:el_sess:${ipHash}`, 10, 300);
   if (!rl.allowed) {
     return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Too many voice session requests.' }, 429);
+  }
+  const setting = await c.env.DB.prepare("SELECT value_json FROM site_settings WHERE key = 'assistant_enabled'")
+    .first<{ value_json: string }>();
+  if (setting && JSON.parse(setting.value_json) === false) {
+    return c.json({ ok: false, error: 'ASSISTANT_DISABLED', message: 'AI Assistant is currently disabled.' }, 503);
   }
   const res = await getElevenLabsSignedUrl(c.env);
   if (!res.ok) {
@@ -545,6 +567,11 @@ publicRoutes.post('/assistant/stream', async (c) => {
   if (!rl.allowed) {
     return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Assistant rate limit reached.' }, 429);
   }
+  const setting = await c.env.DB.prepare("SELECT value_json FROM site_settings WHERE key = 'assistant_enabled'")
+    .first<{ value_json: string }>();
+  if (setting && JSON.parse(setting.value_json) === false) {
+    return c.json({ ok: false, error: 'ASSISTANT_DISABLED', message: 'AI Assistant is currently disabled.' }, 503);
+  }
 
   const body = await c.req.json().catch(() => null);
   const parsed = AIChatRequestSchema.safeParse(body);
@@ -586,6 +613,12 @@ publicRoutes.post('/assistant/stream', async (c) => {
 });
 
 publicRoutes.post('/assistant/realtime-session', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:rt:${ipHash}`, 10, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Too many realtime session requests.' }, 429);
+  }
   const apiKey = c.env.OPENAI_API_KEY || (c.env.AI_PROVIDER === 'openai' ? c.env.AI_API_KEY : undefined);
   if (!apiKey) {
     return c.json(
@@ -623,6 +656,12 @@ publicRoutes.post('/assistant/realtime-session', async (c) => {
 });
 
 publicRoutes.post('/analytics/event', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:ev:${ipHash}`, 120, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED' }, 429);
+  }
   const body = await c.req.json().catch(() => null);
   const parsed = AnalyticsEventSchema.safeParse(body);
   if (!parsed.success) {

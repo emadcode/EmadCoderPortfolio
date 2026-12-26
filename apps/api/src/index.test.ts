@@ -487,4 +487,74 @@ describe('EmadCoder Portfolio API v1', () => {
     const connText = await connRes.text();
     expect(connText).not.toContain('xi-api-key');
   });
+
+  it('enforces OWASP security controls: CORS allowlist, CSP/no-store headers, payload limit, CSRF, and SSRF URL allowlist', async () => {
+    // 1. Untrusted CORS origin is NOT echoed back or turned into '*'
+    const badCors = await app.request(
+      '/api/v1/health',
+      { headers: { Origin: 'https://evil.example.com' } },
+      env,
+    );
+    expect(badCors.headers.get('access-control-allow-origin') || '').not.toBe('*');
+    expect(badCors.headers.get('access-control-allow-origin') || '').not.toBe('https://evil.example.com');
+    expect(badCors.headers.get('content-security-policy')).toContain("default-src 'none'");
+    expect(badCors.headers.get('cross-origin-resource-policy')).toBe('same-site');
+
+    // 2. Oversized non-upload body returns 413
+    const bigRes = await app.request(
+      '/api/v1/contact',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': '100000' },
+        body: '{}',
+      },
+      env,
+    );
+    expect(bigRes.status).toBe(413);
+
+    // 3. Admin responses carry Cache-Control: no-store
+    const unauthAdmin = await app.request('/api/v1/admin/me', {}, env);
+    expect(unauthAdmin.status).toBe(401);
+    expect(unauthAdmin.headers.get('cache-control')).toContain('no-store');
+
+    // 4. Reject invalid CSRF and untrusted retailer URLs (SSRF prevention)
+    const loginRes = await app.request(
+      '/api/v1/admin/login',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'emad.abdelhalim.dev@gmail.com',
+          password: 'TestStrongPassword!2026',
+        }),
+      },
+      env,
+    );
+    const cookie = loginRes.headers.get('set-cookie')?.split(';')[0] ?? '';
+    const loginData = (await loginRes.json()) as { csrfToken: string };
+
+    const badCsrf = await app.request(
+      '/api/v1/admin/hardware/sync',
+      { method: 'POST', headers: { Cookie: cookie, 'X-CSRF-Token': 'wrong-token' } },
+      env,
+    );
+    expect(badCsrf.status).toBe(403);
+
+    const ssrfRes = await app.request(
+      '/api/v1/admin/hardware/gpu-rtx-4070-super/price',
+      {
+        method: 'POST',
+        headers: { Cookie: cookie, 'X-CSRF-Token': loginData.csrfToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          priceEgp: 35000,
+          availability: 'in_stock',
+          productUrl: 'http://169.254.169.254/latest/meta-data/',
+        }),
+      },
+      env,
+    );
+    expect(ssrfRes.status).toBe(400);
+    const ssrfJson = (await ssrfRes.json()) as { error: string };
+    expect(ssrfJson.error).toBe('INVALID_RETAILER_URL');
+  });
 });

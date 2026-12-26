@@ -26,6 +26,8 @@ import {
   hashIp,
   randomTokenHex,
   sha256Hex,
+  timingSafeEqual,
+  validateRetailerUrl,
   verifyPassword,
 } from '../security.js';
 import { getGitHubMonitorData } from '../services/github.js';
@@ -80,9 +82,13 @@ const requireAdmin: MiddlewareHandler<{ Bindings: EnvBindings; Variables: AppVar
     return c.json({ ok: false, error: 'UNAUTHORIZED', message: 'Invalid or expired session.' }, 401);
   }
 
+  if (!['owner', 'admin'].includes(session.role)) {
+    return c.json({ ok: false, error: 'FORBIDDEN', message: 'Insufficient permissions.' }, 403);
+  }
+
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.req.method)) {
-    const csrfHeader = c.req.header('X-CSRF-Token');
-    if (!csrfHeader || csrfHeader !== session.csrf_token) {
+    const csrfHeader = c.req.header('X-CSRF-Token') || '';
+    if (!csrfHeader || !timingSafeEqual(csrfHeader, session.csrf_token)) {
       return c.json({ ok: false, error: 'CSRF_INVALID', message: 'Invalid CSRF token.' }, 403);
     }
   }
@@ -110,6 +116,13 @@ adminRoutes.post('/login', async (c) => {
   const parsed = AdminLoginSchema.safeParse(body);
   if (!parsed.success) {
     return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
+  }
+
+  // Per-account brute-force lockout alongside per-IP rate limiting
+  const acctHash = (await sha256Hex(`acct:${parsed.data.email.toLowerCase()}`)).slice(0, 16);
+  const acctRl = await checkRateLimit(c.env.CACHE_KV, `rl:login:acct:${acctHash}`, 6, 600);
+  if (!acctRl.allowed) {
+    return c.json({ ok: false, error: 'ACCOUNT_LOCKED', message: 'Too many attempts for this account. Try again later.' }, 429);
   }
 
   const user = await c.env.DB.prepare(
@@ -467,6 +480,13 @@ adminRoutes.post('/hardware/:id/price', requireAdmin, async (c) => {
   if (typeof body.priceEgp !== 'number' || !Number.isFinite(body.priceEgp) || body.priceEgp <= 0) {
     return c.json({ ok: false, error: 'VALIDATION_ERROR', message: 'Valid positive priceEgp is required.' }, 400);
   }
+  if (body.productUrl) {
+    const check = validateRetailerUrl(body.productUrl);
+    if (!check.ok) {
+      return c.json({ ok: false, error: 'INVALID_RETAILER_URL', message: check.error }, 400);
+    }
+    body.productUrl = check.normalized;
+  }
   const snap = await recordVerifiedAmazonPrice(c.env.DB, {
     componentId: id,
     asin: body.asin,
@@ -668,24 +688,50 @@ adminRoutes.post('/media/upload', requireAdmin, async (c) => {
   if (!file || typeof file === 'string' || typeof file.arrayBuffer !== 'function') {
     return c.json({ ok: false, error: 'NO_FILE', message: 'File is required.' }, 400);
   }
-  const allowedTypes = [
-    'image/png',
-    'image/jpeg',
-    'image/webp',
-    'application/pdf',
-    'model/gltf-binary',
-    'application/octet-stream',
-  ];
-  if (!allowedTypes.includes(file.type) && !file.name.endsWith('.glb')) {
-    return c.json({ ok: false, error: 'INVALID_MIME', message: 'Unsupported file type.' }, 400);
+  const allowedExts: Record<string, string[]> = {
+    'image/png': ['.png'],
+    'image/jpeg': ['.jpg', '.jpeg'],
+    'image/webp': ['.webp'],
+    'application/pdf': ['.pdf'],
+    'model/gltf-binary': ['.glb'],
+    'application/octet-stream': ['.glb'],
+  };
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  if (safeName.includes('..') || file.name.includes('/') || file.name.includes('\\')) {
+    return c.json({ ok: false, error: 'INVALID_FILENAME', message: 'Invalid file name.' }, 400);
+  }
+  const lowerName = safeName.toLowerCase();
+  const matchingExts = allowedExts[file.type] ?? (lowerName.endsWith('.glb') ? ['.glb'] : undefined);
+  if (!matchingExts || !matchingExts.some((ext) => lowerName.endsWith(ext))) {
+    return c.json({ ok: false, error: 'INVALID_MIME', message: 'Unsupported file type or extension mismatch.' }, 400);
   }
   if (file.size > 15 * 1024 * 1024) {
     return c.json({ ok: false, error: 'FILE_TOO_LARGE', message: 'Max file size is 15MB.' }, 400);
   }
 
-  const key = `uploads/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+  const buffer = await file.arrayBuffer();
+  const head = new Uint8Array(buffer.slice(0, 12));
+  const isPng = head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47;
+  const isJpg = head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
+  const isWebp =
+    head[0] === 0x52 && head[1] === 0x49 && head[2] === 0x46 && head[3] === 0x46 &&
+    head[8] === 0x57 && head[9] === 0x45 && head[10] === 0x42 && head[11] === 0x50;
+  const isPdf = head[0] === 0x25 && head[1] === 0x50 && head[2] === 0x44 && head[3] === 0x46;
+  const isGlb = head[0] === 0x67 && head[1] === 0x6c && head[2] === 0x54 && head[3] === 0x46;
+
+  const validSig =
+    (file.type === 'image/png' && isPng) ||
+    (file.type === 'image/jpeg' && isJpg) ||
+    (file.type === 'image/webp' && isWebp) ||
+    (file.type === 'application/pdf' && isPdf) ||
+    (lowerName.endsWith('.glb') && isGlb);
+  if (!validSig) {
+    return c.json({ ok: false, error: 'INVALID_SIGNATURE', message: 'File contents do not match declared type.' }, 400);
+  }
+
+  const key = `uploads/${Date.now()}-${safeName}`;
   if (c.env.MEDIA_BUCKET) {
-    await c.env.MEDIA_BUCKET.put(key, await file.arrayBuffer(), {
+    await c.env.MEDIA_BUCKET.put(key, buffer, {
       httpMetadata: { contentType: file.type || 'application/octet-stream' },
     });
   }
