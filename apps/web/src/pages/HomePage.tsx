@@ -279,17 +279,13 @@ export function HomePage() {
           <div data-hero-copy className="min-w-0 space-y-7 lg:col-span-7">
             <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-5">
               <div
-                className="group relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-[#0E1320] shadow-xl transition-transform duration-300 hover:-translate-y-0.5 hover:scale-[1.03] sm:h-32 sm:w-32 lg:h-36 lg:w-36"
+                className="group relative aspect-[4/5] w-28 shrink-0 overflow-hidden rounded-2xl border border-[var(--hairline-strong)] shadow-xl transition-transform duration-300 hover:-translate-y-0.5 sm:w-32 lg:w-36"
                 data-cursor="VIEW"
               >
                 <img
                   src={`${baseUrl}images/emad-github-avatar.jpg`}
-                  alt="Emad Abdelhalim Ahmed official portrait"
+                  alt="Emad Abdelhalim Ahmed"
                   className="h-full w-full object-cover object-top"
-                />
-                <span
-                  aria-hidden="true"
-                  className="absolute bottom-2 end-2 h-3 w-3 rounded-full border-2 border-[#08090C] bg-[#10B981]"
                 />
               </div>
               <div className="min-w-0 max-w-full space-y-1">
@@ -347,8 +343,8 @@ export function HomePage() {
 
               <p className="max-w-xl text-sm leading-relaxed text-[var(--text-muted)] sm:text-[15px]">
                 {isAr
-                  ? 'أجمع بين 10 سنوات من الخبرة العملية في الهاردوير وتجميع الأجهزة و3 سنوات في تطوير الويب والأنظمة المدعومة بالذكاء الاصطناعي.'
-                  : 'Combining 10 years of hands-on PC hardware and diagnostics with 3 years of building web platforms, Telegram bots, and interactive digital worlds.'}
+                  ? 'أُصلِح وأُجمّع أجهزة الكمبيوتر، وأبني المواقع وبوتات تيليجرام.'
+                  : 'I repair and build PCs, and I make websites and Telegram bots.'}
               </p>
             </div>
 
