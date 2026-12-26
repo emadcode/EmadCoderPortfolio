@@ -32,14 +32,14 @@ const LAPTOP_CAMERA_VIEWS: Record<
   internals: { pos: [0.0, 3.4, 2.1], target: [0, 0.2, 0.1] },
 };
 
-const LAPTOP_HOTSPOTS: Array<{ id: LaptopPartId; label: string; pos: [number, number, number] }> = [
-  { id: 'display', label: 'Display', pos: [0, 1.48, -0.5] },
-  { id: 'keyboard', label: 'Keyboard', pos: [0.1, 0.34, 0.42] },
-  { id: 'ports', label: 'I/O Ports', pos: [1.18, 0.24, 0.05] },
-  { id: 'cooling', label: 'Thermals', pos: [-0.95, 0.46, -0.58] },
-  { id: 'ram', label: 'SO-DIMM RAM', pos: [-0.52, 0.36, -0.02] },
-  { id: 'ssd', label: 'M.2 NVMe', pos: [0.68, 0.36, 0.2] },
-  { id: 'battery', label: 'Battery', pos: [0, 0.26, 0.92] },
+const LAPTOP_HOTSPOTS: Array<{ id: LaptopPartId; label: string; labelAr: string; pos: [number, number, number] }> = [
+  { id: 'display', label: 'Display', labelAr: 'الشاشة', pos: [0, 1.48, -0.5] },
+  { id: 'keyboard', label: 'Keyboard', labelAr: 'الكيبورد', pos: [0.1, 0.34, 0.42] },
+  { id: 'ports', label: 'I/O Ports', labelAr: 'المنافذ', pos: [1.18, 0.24, 0.05] },
+  { id: 'cooling', label: 'Thermals', labelAr: 'التبريد', pos: [-0.95, 0.46, -0.58] },
+  { id: 'ram', label: 'SO-DIMM RAM', labelAr: 'رام SO-DIMM', pos: [-0.52, 0.36, -0.02] },
+  { id: 'ssd', label: 'M.2 NVMe', labelAr: 'قرص NVMe', pos: [0.68, 0.36, 0.2] },
+  { id: 'battery', label: 'Battery', labelAr: 'البطارية', pos: [0, 0.26, 0.92] },
 ];
 
 function SoftLaptopFloorShadow() {
@@ -184,8 +184,9 @@ function LaptopInner({
   const goalTarget = useRef(new THREE.Vector3(...LAPTOP_CAMERA_VIEWS.overview.target));
   const transitioning = useRef(true);
 
-  const { theme, reducedMotion } = useAppStore();
+  const { theme, language, reducedMotion } = useAppStore();
   const isLight = theme === 'light';
+  const isAr = language === 'ar';
 
   useEffect(() => {
     const viewKey = openInternals ? 'internals' : selectedPart ?? 'overview';
@@ -282,7 +283,7 @@ function LaptopInner({
                 }`}
               >
                 <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-white' : 'bg-[#38BDF8]'}`} />
-                {h.label}
+                {isAr ? h.labelAr : h.label}
               </button>
             </Html>
           );

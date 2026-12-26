@@ -4,6 +4,7 @@ import {
   VERIFIED_ECO_KNOWLEDGE,
   VERIFIED_PC_COMPONENTS,
   compareHardwareQuery,
+  compareLaptopsQuery,
   encodeBuildToQuery,
   recommendPCBuildForQuery,
   suggestUpgradeQuery,
@@ -125,6 +126,11 @@ export function executeValidatedEcoAction(
       }
       return { ok: true };
     }
+    case 'highlight_3d_part': {
+      store.setHighlighted3DPart(action.part);
+      navigate('/hardware');
+      return { ok: true };
+    }
     default:
       return { ok: false, reason: 'UNSUPPORTED_ACTION' };
   }
@@ -217,6 +223,32 @@ export function runLocalVerifiedEcoQuery(query: string, language: 'en' | 'ar'): 
     };
   }
 
+  // Highlight specific 3D PC component
+  const partMatch = q.match(/(highlight|zoom|focus|inspect|show me|وريني|حدد|ركز على)\s+(the\s+)?(cpu|gpu|graphics card|motherboard|mobo|ram|memory|ssd|nvme|storage|psu|power supply|case|cooler|cooling|المعالج|كرت الشاشة|كارت الشاشة|الماذربورد|الرام|الهارد|التخزين|الباور|الكيس|التبريد)/i);
+  if (partMatch) {
+    const rawPart = partMatch[3].toLowerCase();
+    const mapPart: Record<string, 'cpu' | 'gpu' | 'motherboard' | 'ram' | 'storage' | 'psu' | 'case' | 'cooling'> = {
+      cpu: 'cpu', 'المعالج': 'cpu',
+      gpu: 'gpu', 'graphics card': 'gpu', 'كرت الشاشة': 'gpu', 'كارت الشاشة': 'gpu',
+      motherboard: 'motherboard', mobo: 'motherboard', 'الماذربورد': 'motherboard',
+      ram: 'ram', memory: 'ram', 'الرام': 'ram',
+      ssd: 'storage', nvme: 'storage', storage: 'storage', 'الهارد': 'storage', 'التخزين': 'storage',
+      psu: 'psu', 'power supply': 'psu', 'الباور': 'psu',
+      case: 'case', 'الكيس': 'case',
+      cooler: 'cooling', cooling: 'cooling', 'التبريد': 'cooling',
+    };
+    const part = mapPart[rawPart];
+    if (part) {
+      return {
+        mode: 'local_verified_tools',
+        actions: [{ type: 'highlight_3d_part', part }],
+        reply: isAr
+          ? `جاهز — اضغط لتكبير وتحديد (${part.toUpperCase()}) داخل مجسم الكمبيوتر 3D.`
+          : `Ready — click below to focus and highlight the ${part.toUpperCase()} inside the 3D PC Configurator.`,
+      };
+    }
+  }
+
   // Active PC Build Review (reads the visitor's live Hardware Configurator selection)
   if (/(my build|current pc|selected build|review.*build|تجميعتي|الجهاز اللي مختار|راجع تجميعتي|التجميعة الحالية)/i.test(q)) {
     const activeSel = useAppStore.getState().activePcSelection;
@@ -270,8 +302,21 @@ export function runLocalVerifiedEcoQuery(query: string, language: 'en' | 'ar'): 
     };
   }
 
-  // Verified CPU / GPU Specification Comparison
+  // Verified CPU / GPU or Laptop Specification Comparison
   if (/(compare|versus|\bvs\.?\b|difference between|قارن|مقارنة|الفرق بين)/i.test(q)) {
+    const lapCmp = compareLaptopsQuery(query);
+    if (lapCmp.found && lapCmp.laptopA && lapCmp.laptopB) {
+      const lines = lapCmp.rows
+        .map((r) => `• ${isAr ? r.labelAr : r.labelEn}: **${r.valueA}** vs **${r.valueB}**`)
+        .join('\n');
+      return {
+        mode: 'local_verified_tools',
+        reply: isAr
+          ? `مقارنة مواصفات لابتوب مؤكدة: **${lapCmp.laptopA.name}** مقابل **${lapCmp.laptopB.name}**\n${lines}\n\n${lapCmp.noteAr}`
+          : `Verified Laptop Comparison: **${lapCmp.laptopA.name}** vs **${lapCmp.laptopB.name}**\n${lines}\n\n${lapCmp.noteEn}`,
+        actions: [{ type: 'navigate_to', target: 'services', labelEn: 'Compare Laptops', labelAr: 'مقارنة أجهزة اللابتوب' }],
+      };
+    }
     const cmp = compareHardwareQuery(query, VERIFIED_PC_COMPONENTS);
     if (cmp.found && cmp.partA && cmp.partB) {
       const lines = cmp.rows

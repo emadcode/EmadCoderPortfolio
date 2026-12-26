@@ -4,7 +4,7 @@ import {
   type EgyptianLaptopProduct,
 } from '@emadcoder/shared';
 import { useQuery } from '@tanstack/react-query';
-import { ExternalLink, HardDrive, Info, ShieldCheck, Wrench } from 'lucide-react';
+import { Bookmark, ExternalLink, GitCompare, HardDrive, Info, Search, ShieldCheck, Wrench } from 'lucide-react';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { SplitHeading } from '../components/SplitHeading.js';
 import type { LaptopPartId } from '../components/three/LaptopDiagnosticScene.js';
@@ -45,10 +45,11 @@ const LAPTOP_NOTES: Record<LaptopPartId, { en: string; ar: string }> = {
   },
 };
 
-type CategoryFilter = 'all' | EgyptianLaptopProduct['category'];
+type CategoryFilter = 'all' | 'saved' | EgyptianLaptopProduct['category'];
 
 const CATEGORY_TABS: Array<{ id: CategoryFilter; en: string; ar: string }> = [
   { id: 'all', en: 'All Models', ar: 'الكل' },
+  { id: 'saved', en: 'Saved', ar: 'المحفوظة' },
   { id: 'business', en: 'Business', ar: 'أعمال' },
   { id: 'gaming', en: 'Gaming', ar: 'ألعاب' },
   { id: 'thin_light', en: 'Thin & Light', ar: 'نحيف وخفيف' },
@@ -66,6 +67,29 @@ export function ServicesPage() {
   const [canUse3D] = useState(() => isWebGLAvailable() && !isWeakDevice());
 
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
+  const [laptopSearch, setLaptopSearch] = useState('');
+  const [showCompare, setShowCompare] = useState(false);
+  const [compareA, setCompareA] = useState(EGYPTIAN_MARKET_LAPTOPS[2].id);
+  const [compareB, setCompareB] = useState(EGYPTIAN_MARKET_LAPTOPS[3].id);
+  const [savedLaptopIds, setSavedLaptopIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('emadcoder_saved_laptops_v1');
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const toggleSavedLaptop = (id: string) => {
+    setSavedLaptopIds((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      try {
+        localStorage.setItem('emadcoder_saved_laptops_v1', JSON.stringify(next));
+      } catch {
+        // ignore quota
+      }
+      return next;
+    });
+  };
   const [selectedLaptopId, setSelectedLaptopId] = useState<string>(EGYPTIAN_MARKET_LAPTOPS[2].id); // LOQ 15IRX9
   const [selectedPart, setSelectedPart] = useState<LaptopPartId | null>(null);
   const [recentLaptopIds, setRecentLaptopIds] = useState<string[]>(() => {
@@ -113,10 +137,27 @@ export function ServicesPage() {
   const allLaptops = marketData?.laptops ?? EGYPTIAN_MARKET_LAPTOPS;
   const retailers = marketData?.retailers ?? EGYPTIAN_HARDWARE_RETAILERS;
 
-  const filteredLaptops = useMemo(
-    () => (categoryFilter === 'all' ? allLaptops : allLaptops.filter((l) => l.category === categoryFilter)),
-    [allLaptops, categoryFilter],
-  );
+  const filteredLaptops = useMemo(() => {
+    const base =
+      categoryFilter === 'all'
+        ? allLaptops
+        : categoryFilter === 'saved'
+          ? allLaptops.filter((l) => savedLaptopIds.includes(l.id))
+          : allLaptops.filter((l) => l.category === categoryFilter);
+    const q = laptopSearch.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter(
+      (l) =>
+        l.name.toLowerCase().includes(q) ||
+        l.modelNumber.toLowerCase().includes(q) ||
+        l.brand.toLowerCase().includes(q) ||
+        l.specs.cpu.toLowerCase().includes(q) ||
+        l.specs.gpu.toLowerCase().includes(q),
+    );
+  }, [allLaptops, categoryFilter, laptopSearch, savedLaptopIds]);
+
+  const cmpModelA = allLaptops.find((l) => l.id === compareA) ?? allLaptops[0];
+  const cmpModelB = allLaptops.find((l) => l.id === compareB) ?? allLaptops[1];
 
   const activeLaptop = allLaptops.find((l) => l.id === selectedLaptopId) ?? allLaptops[0];
 
@@ -418,28 +459,113 @@ export function ServicesPage() {
           <SplitHeading as="h2" className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
             {isAr ? 'موديلات لابتوب متداولة في مصر' : 'Egyptian Market Laptop Catalog'}
           </SplitHeading>
-          <div role="tablist" aria-label={isAr ? 'فئة اللابتوب' : 'Laptop category'} className="flex flex-wrap gap-1.5">
-            {CATEGORY_TABS.map((tab) => {
-              const active = categoryFilter === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setCategoryFilter(tab.id)}
-                  className={`min-h-9 rounded-lg border px-3 text-xs font-medium transition ${
-                    active
-                      ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
-                      : 'border-[var(--hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--hairline-strong)]'
-                  }`}
-                >
-                  {isAr ? tab.ar : tab.en}
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
+              <input
+                id="svc-laptop-search"
+                name="laptopSearch"
+                type="search"
+                value={laptopSearch}
+                onChange={(e) => setLaptopSearch(e.target.value)}
+                placeholder={isAr ? 'ابحث بالموديل أو المعالج...' : 'Search model, CPU, GPU...'}
+                className="h-9 w-52 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] ps-8 pe-3 text-xs text-[var(--text-primary)]"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowCompare((v) => !v)}
+              aria-pressed={showCompare}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition ${
+                showCompare
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                  : 'border-[var(--hairline-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent)]'
+              }`}
+            >
+              <GitCompare className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{isAr ? 'مقارنة موديلين' : 'Compare Laptops'}</span>
+            </button>
           </div>
         </div>
+
+        <div role="tablist" aria-label={isAr ? 'فئة اللابتوب' : 'Laptop category'} className="flex flex-wrap gap-1.5">
+          {CATEGORY_TABS.map((tab) => {
+            const active = categoryFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setCategoryFilter(tab.id)}
+                className={`min-h-9 rounded-lg border px-3 text-xs font-medium transition ${
+                  active
+                    ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                    : 'border-[var(--hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--hairline-strong)]'
+                }`}
+              >
+                {tab.id === 'saved' ? `${isAr ? tab.ar : tab.en} (${savedLaptopIds.length})` : isAr ? tab.ar : tab.en}
+              </button>
+            );
+          })}
+        </div>
+
+        {showCompare && (
+          <div className="overflow-x-auto rounded-xl border border-[var(--accent)]/40 bg-[var(--bg-surface)] p-4">
+            <div className="mb-4 grid gap-3 sm:grid-cols-2">
+              <select
+                id="svc-compare-a"
+                name="compareLaptopA"
+                aria-label="First laptop to compare"
+                value={compareA}
+                onChange={(e) => setCompareA(e.target.value)}
+                className="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3 text-xs"
+              >
+                {allLaptops.map((l) => (
+                  <option key={l.id} value={l.id}>{`${l.name} (${l.modelNumber})`}</option>
+                ))}
+              </select>
+              <select
+                id="svc-compare-b"
+                name="compareLaptopB"
+                aria-label="Second laptop to compare"
+                value={compareB}
+                onChange={(e) => setCompareB(e.target.value)}
+                className="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3 text-xs"
+              >
+                {allLaptops.map((l) => (
+                  <option key={l.id} value={l.id}>{`${l.name} (${l.modelNumber})`}</option>
+                ))}
+              </select>
+            </div>
+            <table className="w-full min-w-[460px] text-start text-xs">
+              <thead>
+                <tr className="border-b border-[var(--hairline)] font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">
+                  <th className="py-2 text-start">{isAr ? 'المواصفة' : 'Spec'}</th>
+                  <th className="py-2 text-start text-[var(--text-primary)]">{cmpModelA.name}</th>
+                  <th className="py-2 text-start text-[var(--text-primary)]">{cmpModelB.name}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--hairline)]">
+                {[
+                  ['CPU', isAr ? 'المعالج' : 'CPU', cmpModelA.specs.cpu, cmpModelB.specs.cpu],
+                  ['GPU', isAr ? 'كرت الشاشة' : 'GPU', cmpModelA.specs.gpu, cmpModelB.specs.gpu],
+                  ['RAM', isAr ? 'الذاكرة' : 'RAM', cmpModelA.specs.ram, cmpModelB.specs.ram],
+                  ['Storage', isAr ? 'التخزين' : 'Storage', cmpModelA.specs.storage, cmpModelB.specs.storage],
+                  ['Display', isAr ? 'الشاشة' : 'Display', `${cmpModelA.specs.display} · ${cmpModelA.specs.refreshRate}`, `${cmpModelB.specs.display} · ${cmpModelB.specs.refreshRate}`],
+                  ['Battery', isAr ? 'البطارية' : 'Battery', cmpModelA.specs.battery, cmpModelB.specs.battery],
+                  ['Weight', isAr ? 'الوزن' : 'Weight', cmpModelA.specs.weight, cmpModelB.specs.weight],
+                ].map(([k, label, aVal, bVal]) => (
+                  <tr key={k}>
+                    <td className="py-2 font-mono-tech text-[10px] text-[var(--text-muted)]">{label}</td>
+                    <td dir="ltr" className="py-2 text-start text-[var(--text-primary)]">{aVal}</td>
+                    <td dir="ltr" className="py-2 text-start text-[var(--text-primary)]">{bVal}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
 
         <div className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
           {filteredLaptops.map((lap) => {
@@ -479,6 +605,19 @@ export function ServicesPage() {
                 </div>
 
                 <div className="flex shrink-0 items-center gap-3">
+                  <button
+                    type="button"
+                    aria-label={savedLaptopIds.includes(lap.id) ? `Remove ${lap.name} from saved` : `Save ${lap.name}`}
+                    aria-pressed={savedLaptopIds.includes(lap.id)}
+                    onClick={() => toggleSavedLaptop(lap.id)}
+                    className={`inline-flex min-h-9 items-center justify-center rounded-lg border px-2.5 transition ${
+                      savedLaptopIds.includes(lap.id)
+                        ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                        : 'border-[var(--hairline)] text-[var(--text-muted)] hover:border-[var(--hairline-strong)]'
+                    }`}
+                  >
+                    <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
                   <button
                     type="button"
                     onClick={() => {

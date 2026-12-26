@@ -1345,7 +1345,24 @@ export function AdminPage() {
                   }}
                   className="rounded-lg bg-[#38BDF8]/15 px-3 py-1.5 text-xs font-semibold text-[#38BDF8]"
                 >
-                  Test Connection
+                  Test ElevenLabs
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const res = await apiFetch<{ ok: boolean; model?: string; message?: string }>(
+                        '/api/v1/admin/eco/test-gemini',
+                        { method: 'POST', headers: { 'X-CSRF-Token': csrfToken } },
+                      );
+                      setConnStatus(`Gemini Live: ${res.message || 'Connected'} (${res.model || ''})`);
+                    } catch (err) {
+                      setConnStatus(`Gemini Live: ${err instanceof Error ? err.message : 'Not configured.'}`);
+                    }
+                  }}
+                  className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]"
+                >
+                  Test Gemini Live
                 </button>
               </div>
             </div>

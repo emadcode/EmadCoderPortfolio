@@ -154,6 +154,8 @@ export function HardwarePage() {
     pendingPcSelection,
     setPendingPcSelection,
     setActivePcSelection,
+    highlighted3DPart,
+    setHighlighted3DPart,
   } = useAppStore();
   const isAr = language === 'ar';
   const baseUrl = import.meta.env.BASE_URL;
@@ -233,6 +235,15 @@ export function HardwarePage() {
   useEffect(() => {
     setActivePcSelection({ ...selection });
   }, [selection, setActivePcSelection]);
+
+  // Respond to E.C.O highlight_3d_part action
+  useEffect(() => {
+    if (!highlighted3DPart) return;
+    setSelectedPart(highlighted3DPart as RigComponentId);
+    setCameraPreset('closeup');
+    window.scrollTo({ top: 100, behavior: 'smooth' });
+    setHighlighted3DPart(null);
+  }, [highlighted3DPart, setHighlighted3DPart]);
 
   useEffect(() => {
     try {
@@ -1047,6 +1058,14 @@ export function HardwarePage() {
               <div>
                 <dt className="text-[10px] text-[var(--text-muted)]">{isAr ? 'الباور الموصى به' : 'Rec. PSU'}</dt>
                 <dd className="num font-semibold text-[var(--accent-text)]">{compatibility.recommendedPsuWatts}W</dd>
+              </div>
+              <div className="col-span-2 border-t border-[var(--hairline)] pt-2">
+                <dt className="text-[10px] text-[var(--text-muted)]">
+                  {isAr ? 'تقدير الاستهلاك الشهري (4 ساعات/يوم استخدام مختلط)' : 'Est. Monthly Energy (4h/day mixed load)'}
+                </dt>
+                <dd className="num font-semibold text-[var(--text-secondary)]">
+                  {`~${Math.round((compatibility.estimatedTdpWatts * 0.65 * 4 * 30) / 1000)} kWh/mo`}
+                </dd>
               </div>
             </dl>
 

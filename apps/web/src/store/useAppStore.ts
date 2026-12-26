@@ -53,6 +53,7 @@ interface AppState {
   bootDismissed: boolean;
   pendingPcSelection: PendingPcSelection | null;
   activePcSelection: Partial<Record<string, string>>;
+  highlighted3DPart: string | null;
   hardwareCameraResetTick: number;
   ecoVisualState: EcoSyncVisualState;
   portraitColorPreset: PortraitColorPresetId;
@@ -75,6 +76,7 @@ interface AppState {
   dismissBoot: () => void;
   setPendingPcSelection: (v: PendingPcSelection | null) => void;
   setActivePcSelection: (v: Partial<Record<string, string>>) => void;
+  setHighlighted3DPart: (part: string | null) => void;
   triggerHardwareCameraReset: () => void;
   setEcoVisualState: (s: EcoSyncVisualState) => void;
   setPortraitColorPreset: (p: PortraitColorPresetId) => void;
@@ -102,6 +104,7 @@ export const useAppStore = create<AppState>()(
       bootDismissed: false,
       pendingPcSelection: null,
       activePcSelection: {},
+      highlighted3DPart: null,
       hardwareCameraResetTick: 0,
       ecoVisualState: 'standby',
       portraitColorPreset: 'electric-blue',
@@ -124,6 +127,7 @@ export const useAppStore = create<AppState>()(
       dismissBoot: () => set({ bootDismissed: true }),
       setPendingPcSelection: (pendingPcSelection) => set({ pendingPcSelection }),
       setActivePcSelection: (activePcSelection) => set({ activePcSelection }),
+      setHighlighted3DPart: (highlighted3DPart) => set({ highlighted3DPart }),
       triggerHardwareCameraReset: () =>
         set((s) => ({ hardwareCameraResetTick: s.hardwareCameraResetTick + 1 })),
       setEcoVisualState: (ecoVisualState) => set({ ecoVisualState }),

@@ -96,6 +96,7 @@ export function EcoAssistant({ defaultOpen = false }: { defaultOpen?: boolean } 
   const navigate = useNavigate();
   const {
     language,
+    theme,
     voiceVolume,
     audioMuted,
     activePcSelection,
@@ -104,6 +105,7 @@ export function EcoAssistant({ defaultOpen = false }: { defaultOpen?: boolean } 
     setPortraitDefaultMode,
   } = useAppStore();
   const isAr = language === 'ar';
+  const isLight = theme === 'light';
 
   const [open, setOpen] = useState(defaultOpen);
   const [expanded, setExpanded] = useState(false);
@@ -636,6 +638,8 @@ export function EcoAssistant({ defaultOpen = false }: { defaultOpen?: boolean } 
         return preferAr ? (a.enabled ? 'تشغيل الموسيقى' : 'إيقاف الموسيقى') : a.enabled ? 'Start Music' : 'Pause Music';
       case 'reset_3d_camera':
         return preferAr ? 'إعادة ضبط كاميرا 3D' : 'Reset 3D Camera';
+      case 'highlight_3d_part':
+        return preferAr ? `تحديد ${a.part.toUpperCase()} في 3D` : `Highlight ${a.part.toUpperCase()} in 3D`;
       default:
         return preferAr ? 'تنفيذ الإجراء' : 'Run Action';
     }
@@ -670,17 +674,21 @@ export function EcoAssistant({ defaultOpen = false }: { defaultOpen?: boolean } 
         <div
           role="dialog"
           aria-label={`${config.assistantName} — ${isAr ? config.subtitleAr : config.subtitleEn}`}
-          className={`flex flex-col overflow-hidden rounded-[20px] border border-[var(--hairline-strong)] bg-[#090D16]/96 text-[#F5F7FA] shadow-2xl shadow-black/60 transition-all duration-300 ${
+          className={`flex flex-col overflow-hidden rounded-[20px] border transition-all duration-300 ${
+            isLight
+              ? 'border-[var(--hairline-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xl shadow-black/15'
+              : 'border-[var(--hairline-strong)] bg-[#090D16]/96 text-[#F5F7FA] shadow-2xl shadow-black/60'
+          } ${
             expanded
               ? 'h-full w-full'
               : 'h-[520px] max-h-[calc(100vh-84px)] w-full sm:w-[390px]'
           }`}
         >
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
+          <div className={`flex items-center justify-between border-b px-4 py-2.5 ${isLight ? 'border-[var(--hairline)] bg-[var(--bg-elevated)]' : 'border-white/10'}`}>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-mono-tech text-xs font-bold tracking-wider text-white">
+                <span className={`font-mono-tech text-xs font-bold tracking-wider ${isLight ? 'text-[var(--text-primary)]' : 'text-white'}`}>
                   {config.assistantName}
                 </span>
                 <span
@@ -848,8 +856,10 @@ export function EcoAssistant({ defaultOpen = false }: { defaultOpen?: boolean } 
                 <div
                   className={`max-w-[90%] space-y-2 rounded-2xl px-3.5 py-2.5 leading-relaxed ${
                     m.role === 'user'
-                      ? 'bg-[#377DFF] text-white'
-                      : 'border border-white/10 bg-[#111827] text-[#E2E8F0]'
+                      ? 'bg-[var(--accent)] text-white'
+                      : isLight
+                        ? 'border border-[var(--hairline)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+                        : 'border border-white/10 bg-[#111827] text-[#E2E8F0]'
                   }`}
                 >
                   <p
@@ -879,9 +889,11 @@ export function EcoAssistant({ defaultOpen = false }: { defaultOpen?: boolean } 
                             if (expanded) setExpanded(false);
                           }}
                           className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-semibold transition ${
-                            action.type === 'suggest_pc_build'
-                              ? 'border-[#38BDF8] bg-[#38BDF8]/15 text-[#38BDF8] hover:bg-[#38BDF8] hover:text-[#08090C]'
-                              : 'border-white/20 bg-white/5 text-white hover:border-[#38BDF8]'
+                            action.type === 'suggest_pc_build' || action.type === 'highlight_3d_part'
+                              ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)] hover:bg-[var(--accent)] hover:text-white'
+                              : isLight
+                                ? 'border-[var(--hairline-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent)]'
+                                : 'border-white/20 bg-white/5 text-white hover:border-[#38BDF8]'
                           }`}
                         >
                           {action.type === 'suggest_pc_build' && <Cpu className="h-3 w-3" />}
@@ -903,26 +915,30 @@ export function EcoAssistant({ defaultOpen = false }: { defaultOpen?: boolean } 
           </div>
 
           {/* Quick Hardware Prompt Chips */}
-          <div className="flex gap-1.5 overflow-x-auto border-t border-white/10 bg-[#080C14] px-3 py-2">
+          <div className={`flex gap-1.5 overflow-x-auto border-t px-3 py-2 ${isLight ? 'border-[var(--hairline)] bg-[var(--bg-elevated)]' : 'border-white/10 bg-[#080C14]'}`}>
             {(isAr
               ? [
                   'راجع تجميعتي الحالية',
-                  'قارن RTX 4070 Super و RX 7800 XT',
+                  'قارن LOQ و TUF',
+                  'حدد كارت الشاشة',
                   'تجميعة ألعاب 65000 جنيه',
-                  'ينفع أركب 7800X3D على B550؟',
                 ]
               : [
                   'Review my current PC build',
+                  'Compare LOQ vs TUF',
+                  'Highlight GPU in 3D',
                   'Compare RTX 4070 Super vs RX 7800 XT',
-                  '50000 EGP programming PC',
-                  'Can I put Ryzen 7 7800X3D on B550?',
                 ]
             ).map((chip) => (
               <button
                 key={chip}
                 type="button"
                 onClick={() => handleSend(chip)}
-                className="shrink-0 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] text-[#CBD5E1] transition hover:border-[#38BDF8] hover:text-white"
+                className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] transition ${
+                  isLight
+                    ? 'border-[var(--hairline-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent-text)]'
+                    : 'border-white/15 bg-white/5 text-[#CBD5E1] hover:border-[#38BDF8] hover:text-white'
+                }`}
               >
                 {chip}
               </button>
@@ -935,7 +951,7 @@ export function EcoAssistant({ defaultOpen = false }: { defaultOpen?: boolean } 
               e.preventDefault();
               handleSend(input);
             }}
-            className="flex items-center gap-2 border-t border-white/10 bg-[#060910] p-2.5"
+            className={`flex items-center gap-2 border-t p-2.5 ${isLight ? 'border-[var(--hairline)] bg-[var(--bg-surface)]' : 'border-white/10 bg-[#060910]'}`}
           >
             {ecoState === 'speaking' || ecoState === 'processing' ? (
               <button
@@ -971,7 +987,11 @@ export function EcoAssistant({ defaultOpen = false }: { defaultOpen?: boolean } 
               placeholder={
                 isAr ? 'اسأل عن تجميعة، مشروع، أو تحكم بالموقع...' : 'Ask E.C.O...'
               }
-              className="min-w-0 flex-1 rounded-full border border-white/15 bg-[#0F172A] px-3.5 py-2 text-xs text-white placeholder:text-[#64748B] focus:border-[#38BDF8] focus:outline-none"
+              className={`min-w-0 flex-1 rounded-full border px-3.5 py-2 text-xs focus:border-[var(--accent)] focus:outline-none ${
+                isLight
+                  ? 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]'
+                  : 'border-white/15 bg-[#0F172A] text-white placeholder:text-[#64748B]'
+              }`}
             />
             <button
               type="submit"
