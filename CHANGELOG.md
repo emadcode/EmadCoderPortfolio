@@ -2,6 +2,12 @@
 
 All notable changes are documented in this file following [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning](https://semver.org/).
 
+## [1.1.0-v4-preview] — 2026-12-26 (Branch `redesign/v3-visual-overhaul`)
+
+### Added
+- **Google Gemini Live API Ephemeral Token Proxy (`5042e50`):** Server-side `POST /api/v1/assistant/gemini-live-session` minting short-lived single-use ephemeral tokens via `v1beta/auth_tokens` (`GEMINI_API_KEY` never exposed to browser), multi-provider `assistant/config` (`gemini_live`, `elevenlabs`, `browser_fallback`), and admin-protected `POST /api/v1/admin/eco/test-gemini` inside E.C.O Voice Studio.
+- **V4 Hardware & E.C.O UX Upgrades:** Light-mode adaptive E.C.O trigger & drawer, `highlight_3d_part` tool focusing any PC part in 3D from chat, `compareLaptopsQuery` for laptop vs laptop comparisons, Arabic 3D laptop hotspot labels, Laptop Search + Save/Bookmark (`Saved` tab) + side-by-side Compare Laptops table on `/services`, and transparent Est. Monthly Energy readout (`kWh/mo`) on `/hardware`.
+
 ## [1.0.0-preview] — 2026-12-26 (Branch `redesign/v3-visual-overhaul`)
 
 ### Added

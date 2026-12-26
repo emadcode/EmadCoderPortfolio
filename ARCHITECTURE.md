@@ -139,27 +139,46 @@ flowchart LR
   Vis --> GLB["Load CC-BY-4.0 GLB + Soft Radial Floor Shadow"]
 ```
 
-## 7. E.C.O Voice Assistant Pipeline
+## 7. E.C.O Multi-Provider Voice & Gemini Live Ephemeral Token Pipeline
 
 ```mermaid
 sequenceDiagram
   participant U as Visitor
   participant UI as EcoAssistant (Lazy)
   participant API as Worker /api/v1/assistant/*
-  participant EL as ElevenLabs API
+  participant GEM as Google Gemini Live API
+  participant EL as ElevenLabs TTS API
 
   U->>UI: Click floating E.C.O button
   U->>UI: Speak / type message (+ activePcSelection)
   UI->>API: POST /assistant/stream (rate limited)
-  API-->>UI: SSE chunks + allowlisted actions
-  alt ElevenLabs Secret Configured
+  API-->>UI: SSE chunks + allowlisted tool actions
+  alt Gemini Live Configured (GEMINI_API_KEY)
+    UI->>API: POST /assistant/gemini-live-session (rate limited)
+    API->>GEM: POST /v1beta/auth_tokens (server-side key only)
+    GEM-->>API: Short-lived ephemeral token (uses=1, 15m TTL)
+    API-->>UI: token + wsUrl (never exposes GEMINI_API_KEY)
+    UI->>GEM: BidiGenerateContentConstrained WebSocket (audio)
+  else ElevenLabs Configured (ELEVENLABS_API_KEY)
     UI->>API: POST /assistant/speak
     API->>EL: Stream TTS (optimize_streaming_latency=3)
     EL-->>API: Audio stream
-    API-->>UI: Audio playback (Pause/Resume/Interrupt)
   else Unconfigured / Static Preview
     UI->>UI: Verified Local Tools + Browser Fallback TTS
   end
+```
+
+## 7b. E.C.O Allowlisted Tool Authorization
+
+```mermaid
+flowchart LR
+  Out["Assistant Action Proposal"] --> Zod{"EcoToolActionSchema.safeParse"}
+  Zod -->|"Invalid / Admin / Arbitrary"| Reject["REJECT (ACTION_REJECTED_BY_ALLOWLIST)"]
+  Zod -->|"Valid Safe Action"| Switch{"Allowed Action Type"}
+  Switch --> Nav["navigate_to / open_project"]
+  Switch --> Theme["set_theme / set_language / toggle_music"]
+  Switch --> HW["suggest_pc_build (requires click) / highlight_3d_part / reset_3d_camera"]
+  Switch --> Deny["NO admin routes · NO DB mutations · NO secrets"]
 ```
 
 ## 8. Key Single Points of Failure & Mitigations
