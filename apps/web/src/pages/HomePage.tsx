@@ -188,11 +188,16 @@ export function HomePage() {
 
   useEffect(() => {
     const el = identityStageRef.current;
-    if (!el) return;
+    if (!el || reducedMotion) return;
+    const portrait = el.querySelector<HTMLElement>('[data-identity-portrait]');
+    const desktop = () => window.matchMedia('(min-width: 1024px)').matches;
     const st = ScrollTrigger.create({
       trigger: el,
-      start: 'top 80px',
-      end: 'bottom 70%',
+      endTrigger: portrait ?? el,
+      start: () => desktop() ? 'top 80px' : 'top 85%',
+      end: () => desktop()
+        ? `+=${Math.max(1, el.offsetHeight - window.innerHeight + 80)}`
+        : 'bottom 40%',
       invalidateOnRefresh: true,
       onUpdate: (self) => {
         identityProgressRef.current = self.progress;
@@ -200,7 +205,7 @@ export function HomePage() {
     });
     identityProgressRef.current = st.progress;
     return () => st.kill();
-  }, []);
+  }, [reducedMotion]);
 
   useEffect(() => {
     if (reducedMotion || !containerRef.current) return;
@@ -290,6 +295,127 @@ export function HomePage() {
         </div>
       </section>
 
+
+
+      {/* ============================================================
+          02 / IDENTITY — Hardware-to-Code Bus Trace + Real Workstation Photo
+         ============================================================ */}
+      <section
+        id="ch-identity"
+        ref={identityStageRef}
+        className="relative mx-auto max-w-7xl scroll-mt-20 border-t border-[var(--border-subtle)] px-4 sm:px-6 lg:min-h-[190vh]"
+      >
+        <div className="flex items-center py-8 lg:sticky lg:top-20 lg:min-h-[calc(100vh-5rem)] lg:py-12">
+        <div className="grid w-full grid-cols-1 items-center gap-12 lg:grid-cols-12">
+          <div className="min-w-0 space-y-6 lg:col-span-6">
+            <p className={`font-mono-tech text-xs text-[#377DFF] ${isAr ? 'tracking-normal' : 'uppercase tracking-widest'}`}>
+              02 / 07 · {isAr ? 'الهوية والمسار' : 'IDENTITY & TRACE'}
+            </p>
+            <h2 className="font-display text-3xl font-bold leading-tight sm:text-5xl">
+              {isAr
+                ? String(profile?.full_name_ar || 'عماد عبد الحليم أحمد')
+                : String(profile?.full_name_en || 'Emad Abdelhalim Ahmed')}
+            </h2>
+            <p className="text-base leading-relaxed text-[var(--text-secondary)]">
+              {isAr ? String(profile?.bio_ar || '') : String(profile?.bio_en || '')}
+            </p>
+
+            {/* Original Hardware-to-Code System Bus Trace */}
+            <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
+              {BUS_TRACE.map((row) => (
+                <div key={row.idx} className="grid grid-cols-12 items-center gap-2 py-3.5 text-xs">
+                  <span className="col-span-1 font-mono-tech text-[var(--text-muted)]">{row.idx}</span>
+                  <div className="col-span-8 min-w-0">
+                    <p className="break-words font-mono-tech text-[11px] font-semibold text-[#38BDF8] sm:text-xs">{row.node}</p>
+                    <p className="mt-0.5 text-[var(--text-secondary)]">
+                      {isAr ? row.labelAr : row.labelEn}
+                    </p>
+                  </div>
+                  <span className="col-span-3 text-right font-mono-tech font-bold text-[#F59E0B]">
+                    {row.meta}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <Link
+              to="/about"
+              className="inline-flex items-center gap-2 font-mono-tech text-xs font-semibold text-[#377DFF] hover:underline"
+            >
+              <span>{isAr ? 'استكشف صفحة الهوية والأفاتار والتعليم' : 'FULL PROFILE, AVATAR & EDUCATION →'}</span>
+            </Link>
+          </div>
+
+          <div data-identity-portrait className="row-start-1 flex min-w-0 items-center justify-center lg:col-span-6 lg:row-auto">
+            <InteractivePortrait scrollProgressRef={identityProgressRef} size="editorial" />
+          </div>
+        </div>
+        </div>
+      </section>
+
+      {/* ============================================================
+          03 / SILICON & LAB — Hardware Photo + Interactive Domain Tabs
+         ============================================================ */}
+      <section id="ch-silicon" className="reveal-chapter relative mx-auto max-w-7xl border-t border-[var(--border-subtle)] px-4 py-24 sm:px-6">
+        <div className="grid items-center gap-12 lg:grid-cols-12">
+          <div className="lg:col-span-6">
+            <div className="relative overflow-hidden rounded-2xl border border-[var(--border-subtle)]">
+              <img
+                src={`${baseUrl}images/hardware-circuit.jpg`}
+                alt="Detailed computer circuit board and processor architecture"
+                className="aspect-[16/10] w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-tr from-[#06080C]/80 via-transparent to-[#377DFF]/20" />
+              <div className="absolute left-5 top-5 rounded-full border border-[#F59E0B]/40 bg-black/75 px-3 py-1 font-mono-tech text-[11px] uppercase tracking-wider text-[#F59E0B] backdrop-blur">
+                03 / 07 · SILICON &amp; DIAGNOSTICS
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-6 lg:col-span-6">
+            <div className="flex flex-wrap gap-2">
+              {LAB_TABS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveLabTab(item.id)}
+                  className={`rounded-md border px-3.5 py-2 font-mono-tech text-xs font-semibold transition ${
+                    activeLabTab === item.id
+                      ? 'border-[#377DFF] bg-[#377DFF]/15 text-[#377DFF]'
+                      : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[#377DFF]'
+                  }`}
+                >
+                  {isAr ? item.labelAr : item.labelEn}
+                </button>
+              ))}
+            </div>
+
+            <h2 className="font-display text-3xl font-bold sm:text-4xl">
+              {isAr ? lab.titleAr : lab.titleEn}
+            </h2>
+            <p className="text-base leading-relaxed text-[var(--text-secondary)]">
+              {isAr ? lab.descAr : lab.descEn}
+            </p>
+
+            <div className="flex flex-wrap gap-3 pt-2">
+              <Link
+                to={lab.to}
+                className="inline-flex items-center gap-2 rounded-md bg-[#377DFF] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#5390FF]"
+              >
+                {activeLabTab === 'pc' && <Cpu className="h-4 w-4" />}
+                {activeLabTab === 'laptop' && <Wrench className="h-4 w-4" />}
+                {activeLabTab === 'os' && <Monitor className="h-4 w-4" />}
+                <span>{isAr ? lab.ctaAr : lab.ctaEn}</span>
+                <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ============================================================
+          04 / SYSTEMS — Full-Viewport Split Showcase with REAL Screenshots
+         ============================================================ */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <details onToggle={(event) => setModelsOpen(event.currentTarget.open)} className="border-y border-[var(--border-subtle)]">
           <summary className="cursor-pointer py-4 text-sm font-semibold">
@@ -392,125 +518,6 @@ export function HomePage() {
         </details>
       </section>
 
-      {/* ============================================================
-          02 / IDENTITY — Hardware-to-Code Bus Trace + Real Workstation Photo
-         ============================================================ */}
-      <section
-        id="ch-identity"
-        ref={identityStageRef}
-        className="relative mx-auto max-w-7xl scroll-mt-20 border-t border-[var(--border-subtle)] px-4 sm:px-6 lg:min-h-[190vh]"
-      >
-        <div className="flex items-center py-8 lg:sticky lg:top-20 lg:min-h-[calc(100vh-5rem)] lg:py-12">
-        <div className="grid w-full grid-cols-1 items-center gap-12 lg:grid-cols-12">
-          <div className="min-w-0 space-y-6 lg:col-span-6">
-            <p className={`font-mono-tech text-xs text-[#377DFF] ${isAr ? 'tracking-normal' : 'uppercase tracking-widest'}`}>
-              02 / 07 · {isAr ? 'الهوية والمسار' : 'IDENTITY & TRACE'}
-            </p>
-            <h2 className="font-display text-3xl font-bold leading-tight sm:text-5xl">
-              {isAr
-                ? String(profile?.full_name_ar || 'عماد عبد الحليم أحمد')
-                : String(profile?.full_name_en || 'Emad Abdelhalim Ahmed')}
-            </h2>
-            <p className="text-base leading-relaxed text-[var(--text-secondary)]">
-              {isAr ? String(profile?.bio_ar || '') : String(profile?.bio_en || '')}
-            </p>
-
-            {/* Original Hardware-to-Code System Bus Trace */}
-            <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
-              {BUS_TRACE.map((row) => (
-                <div key={row.idx} className="grid grid-cols-12 items-center gap-2 py-3.5 text-xs">
-                  <span className="col-span-1 font-mono-tech text-[var(--text-muted)]">{row.idx}</span>
-                  <div className="col-span-8 min-w-0">
-                    <p className="break-words font-mono-tech text-[11px] font-semibold text-[#38BDF8] sm:text-xs">{row.node}</p>
-                    <p className="mt-0.5 text-[var(--text-secondary)]">
-                      {isAr ? row.labelAr : row.labelEn}
-                    </p>
-                  </div>
-                  <span className="col-span-3 text-right font-mono-tech font-bold text-[#F59E0B]">
-                    {row.meta}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <Link
-              to="/about"
-              className="inline-flex items-center gap-2 font-mono-tech text-xs font-semibold text-[#377DFF] hover:underline"
-            >
-              <span>{isAr ? 'استكشف صفحة الهوية والأفاتار والتعليم' : 'FULL PROFILE, AVATAR & EDUCATION →'}</span>
-            </Link>
-          </div>
-
-          <div className="row-start-1 flex min-w-0 items-center justify-center lg:col-span-6 lg:row-auto">
-            <InteractivePortrait scrollProgressRef={identityProgressRef} size="editorial" />
-          </div>
-        </div>
-        </div>
-      </section>
-
-      {/* ============================================================
-          03 / SILICON & LAB — Hardware Photo + Interactive Domain Tabs
-         ============================================================ */}
-      <section id="ch-silicon" className="reveal-chapter relative mx-auto max-w-7xl border-t border-[var(--border-subtle)] px-4 py-24 sm:px-6">
-        <div className="grid items-center gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-6">
-            <div className="relative overflow-hidden rounded-2xl border border-[var(--border-subtle)]">
-              <img
-                src={`${baseUrl}images/hardware-circuit.jpg`}
-                alt="Detailed computer circuit board and processor architecture"
-                className="aspect-[16/10] w-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-tr from-[#06080C]/80 via-transparent to-[#377DFF]/20" />
-              <div className="absolute left-5 top-5 rounded-full border border-[#F59E0B]/40 bg-black/75 px-3 py-1 font-mono-tech text-[11px] uppercase tracking-wider text-[#F59E0B] backdrop-blur">
-                03 / 07 · SILICON &amp; DIAGNOSTICS
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-6 lg:col-span-6">
-            <div className="flex flex-wrap gap-2">
-              {LAB_TABS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveLabTab(item.id)}
-                  className={`rounded-md border px-3.5 py-2 font-mono-tech text-xs font-semibold transition ${
-                    activeLabTab === item.id
-                      ? 'border-[#377DFF] bg-[#377DFF]/15 text-[#377DFF]'
-                      : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[#377DFF]'
-                  }`}
-                >
-                  {isAr ? item.labelAr : item.labelEn}
-                </button>
-              ))}
-            </div>
-
-            <h2 className="font-display text-3xl font-bold sm:text-4xl">
-              {isAr ? lab.titleAr : lab.titleEn}
-            </h2>
-            <p className="text-base leading-relaxed text-[var(--text-secondary)]">
-              {isAr ? lab.descAr : lab.descEn}
-            </p>
-
-            <div className="flex flex-wrap gap-3 pt-2">
-              <Link
-                to={lab.to}
-                className="inline-flex items-center gap-2 rounded-md bg-[#377DFF] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#5390FF]"
-              >
-                {activeLabTab === 'pc' && <Cpu className="h-4 w-4" />}
-                {activeLabTab === 'laptop' && <Wrench className="h-4 w-4" />}
-                {activeLabTab === 'os' && <Monitor className="h-4 w-4" />}
-                <span>{isAr ? lab.ctaAr : lab.ctaEn}</span>
-                <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ============================================================
-          04 / SYSTEMS — Full-Viewport Split Showcase with REAL Screenshots
-         ============================================================ */}
       <section id="ch-systems" className="reveal-chapter relative mx-auto max-w-7xl border-t border-[var(--border-subtle)] px-4 py-24 sm:px-6">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
