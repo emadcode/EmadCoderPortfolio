@@ -189,8 +189,12 @@ export function HardwareDetailPage() {
         component.specs.integratedGraphics && { label: isAr ? 'معالج رسومي مدمج' : 'Integrated Graphics', value: component.specs.integratedGraphics },
         component.specs.tdpWatts && { label: isAr ? 'الطاقة التصميمية (TDP)' : 'TDP / TBP', value: `${component.specs.tdpWatts}W` },
         component.specs.recommendedPsuWatts && { label: isAr ? 'الباور سبلاي الموصى به' : 'Recommended PSU', value: `${component.specs.recommendedPsuWatts}W` },
-        component.specs.powerConnector && { label: isAr ? 'منفذ الطاقة' : 'Power Connector', value: component.specs.powerConnector },
+        component.specs.powerConnector && {
+          label: isAr ? 'منفذ الطاقة' : 'Power Connector',
+          value: component.specs.powerConnectorDetail || component.specs.powerConnector,
+        },
         component.specs.lengthMm && { label: isAr ? 'الطول' : 'Length', value: `${component.specs.lengthMm} mm` },
+        component.specs.slotThickness && { label: isAr ? 'سماكة الخانات' : 'Slot Thickness', value: `~${component.specs.slotThickness} slots` },
         component.specs.ramType && { label: isAr ? 'نوع الذاكرة' : 'Memory Type', value: component.specs.ramType },
         component.specs.capacityGb && { label: isAr ? 'السعة' : 'Capacity', value: `${component.specs.capacityGb} GB` },
         component.specs.formFactor && { label: isAr ? 'الحجم القياسي' : 'Form Factor', value: component.specs.formFactor },
@@ -310,16 +314,25 @@ export function HardwareDetailPage() {
 
         <div className="space-y-6 lg:col-span-7">
           <div className="space-y-2">
-            <p dir={isAr ? 'rtl' : 'ltr'} className="font-mono-tech text-xs font-medium text-[var(--accent-text)]">
-              {laptop
-                ? (
-                  <>
-                    <bdi dir="ltr">{itemBrand}</bdi> · {isAr ? laptop.identifierLabelAr : laptop.identifierLabelEn}{' '}
-                    <bdi dir="ltr">{laptop.modelNumber}</bdi>
-                  </>
-                )
-                : `${itemBrand} · ${component!.category.toUpperCase()}${component!.specs.architecture ? ` · ${component!.specs.architecture}` : ''}`}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p dir={isAr ? 'rtl' : 'ltr'} className="font-mono-tech text-xs font-medium text-[var(--accent-text)]">
+                {laptop
+                  ? (
+                    <>
+                      <bdi dir="ltr">{itemBrand}</bdi> · {isAr ? laptop.identifierLabelAr : laptop.identifierLabelEn}{' '}
+                      <bdi dir="ltr">{laptop.modelNumber}</bdi>
+                    </>
+                  )
+                  : `${itemBrand} · ${component!.category.toUpperCase()}${component!.specs.architecture ? ` · ${component!.specs.architecture}` : ''}`}
+              </p>
+              {component?.category === 'gpu' && (
+                <span className="rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono-tech text-[10px] font-semibold text-[var(--accent-text)]">
+                  {component.specs.formVariant === 'laptop'
+                    ? isAr ? 'كرت شاشة لابتوب (Mobile GPU)' : 'Laptop / Mobile GPU'
+                    : isAr ? 'كرت شاشة مكتبي (Desktop Add-In Card)' : 'Desktop Add-In Card'}
+                </span>
+              )}
+            </div>
             <SplitHeading as="h1" trigger="mount" className="font-display text-3xl font-bold leading-tight tracking-[-0.03em] sm:text-4xl">
               {itemName}
             </SplitHeading>
@@ -402,8 +415,8 @@ export function HardwareDetailPage() {
             ) : (
               <p>
                 {isAr
-                  ? 'السعر المباشر غير متاح حالياً في هذه البيئة — لا نعرض أسعاراً مختلقة أو نتائج FPS غير موثقة. استخدم روابط المتاجر بالأسفل للتحقق من السعر الفعلي.'
-                  : 'Live retailer pricing is not configured in this environment — zero prices or FPS benchmarks are fabricated. Check current pricing directly via the retailer links below.'}
+                  ? 'السعر المباشر غير متاح حالياً في هذه البيئة — لا نعرض أسعاراً مختلقة. كما لم تُرفق قياسات Benchmarks موثقة مع إعدادات الاختبار بعد؛ راجع روابط المراجعين الموثوقين بالأسفل.'
+                  : 'Live retailer pricing is unavailable in this environment — zero prices are fabricated. Verified benchmark measurements with test settings and sources are not yet attached; see trusted reviewer links below.'}
               </p>
             )}
           </div>

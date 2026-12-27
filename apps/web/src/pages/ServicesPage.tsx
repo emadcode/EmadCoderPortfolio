@@ -47,6 +47,14 @@ const LAPTOP_NOTES: Record<LaptopPartId, { en: string; ar: string }> = {
     en: 'Power & Battery Health — wear-level inspection, cycle reports, and power-plan tuning.',
     ar: 'فحص كفاءة البطارية ودورات الشحن وضبط خطط الطاقة.',
   },
+  motherboard: {
+    en: 'Mainboard / PCB Inspection — power delivery, connector integrity, and BIOS update readiness.',
+    ar: 'فحص اللوحة الأم ودوائر الطاقة وسلامة المنافذ وجاهزية تحديث BIOS.',
+  },
+  wifi: {
+    en: 'Wireless Module (M.2 Wi-Fi) — card form factor, antenna leads, and Bluetooth/Wi-Fi 6E upgrade options.',
+    ar: 'بطاقة الشبكة اللاسلكية (M.2 Wi-Fi) — المقاس وتوصيلات الهوائي وخيارات الترقية.',
+  },
 };
 
 type CategoryFilter = 'all' | 'saved' | EgyptianLaptopProduct['category'];
@@ -76,6 +84,8 @@ export function ServicesPage() {
   const isStaticMode = !hasLiveBackend();
   const [canUse3D] = useState(() => isWebGLAvailable() && !isWeakDevice());
   const [visualMode, setVisualMode] = useState<'gallery' | '3d' | 'internals' | 'videos'>('gallery');
+  const [portSide, setPortSide] = useState<'left' | 'right'>('right');
+  const [selectedPortId, setSelectedPortId] = useState<string | null>(null);
   const [selectedConfigByLaptop, setSelectedConfigByLaptop] = useState<Record<string, number>>(() => {
     try {
       const raw = sessionStorage.getItem('emadcoder_catalog_variants_v1');
@@ -406,9 +416,8 @@ export function ServicesPage() {
           <div className="space-y-4 rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-5">
             <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--hairline)] pb-3">
               <div className="space-y-0.5">
-                <p dir={isAr ? 'rtl' : 'ltr'} className="font-mono-tech text-[11px] font-medium text-[var(--accent-text)]">
-                  <bdi dir="ltr">{activeLaptop.brand}</bdi> · {isAr ? activeLaptop.identifierLabelAr : activeLaptop.identifierLabelEn}{' '}
-                  <bdi dir="ltr">{activeLaptop.modelNumber}</bdi>
+                <p className="font-mono-tech text-[11px] font-medium text-[var(--accent-text)]">
+                  {`${activeLaptop.brand} · ${isAr ? activeLaptop.identifierLabelAr : activeLaptop.identifierLabelEn} ${activeLaptop.modelNumber}`}
                 </p>
                 <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
                   {activeLaptop.name}
@@ -433,20 +442,36 @@ export function ServicesPage() {
                       type="button"
                       aria-pressed={activeConfigIdx === idx}
                       onClick={() => setLaptopConfigIdx(activeLaptop.id, idx)}
-                      className={`rounded-md border px-2 py-1 font-mono-tech text-[10px] font-medium transition ${
-                        activeConfigIdx === idx
-                          ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
-                          : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
-                      }`}
+                      className={`rounded-md border px-2 py-1 font-mono-tech text-[10px] font-medium transition ${activeConfigIdx === idx
+                        ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                        : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
+                        }`}
                     >
                       {cfg.sku}
                     </button>
                   ))}
                 </div>
                 {activeConfig && (
-                  <p className="text-[11px] text-[var(--text-muted)]">
-                    {isAr ? activeConfig.regionNoteAr : activeConfig.regionNoteEn}
-                  </p>
+                  <div className="space-y-1">
+                    {activeConfig.configStatus && (
+                      <span
+                        className={`inline-block rounded border px-1.5 py-0.5 font-mono-tech text-[9px] font-semibold uppercase ${
+                          activeConfig.configStatus === 'confirmed'
+                            ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]'
+                            : 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]'
+                        }`}
+                      >
+                        {activeConfig.configStatus === 'confirmed'
+                          ? isAr ? 'تكوين مؤكد' : 'Confirmed configuration'
+                          : activeConfig.configStatus === 'series_option'
+                            ? isAr ? 'خيار ضمن السلسلة' : 'Series option'
+                            : isAr ? 'غير مؤكد بدون SKU' : 'Not verified'}
+                      </span>
+                    )}
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      {isAr ? activeConfig.regionNoteAr : activeConfig.regionNoteEn}
+                    </p>
+                  </div>
                 )}
               </div>
             )}
@@ -578,23 +603,21 @@ export function ServicesPage() {
               <p className="truncate font-display text-base font-bold text-[var(--text-primary)] sm:text-lg">
                 {activeLaptop.name}
               </p>
-              <p dir={isAr ? 'rtl' : 'ltr'} className="truncate text-start font-mono-tech text-[11px] text-[var(--accent-text)]">
-                {isAr ? activeLaptop.identifierLabelAr : activeLaptop.identifierLabelEn}{' '}
-                <bdi dir="ltr">{activeLaptop.modelNumber}</bdi> · <bdi dir="ltr">{activeLaptop.brand}</bdi>
+              <p dir="ltr" className="truncate text-start font-mono-tech text-[11px] text-[var(--accent-text)]">
+                {`${isAr ? activeLaptop.identifierLabelAr : activeLaptop.identifierLabelEn} ${activeLaptop.modelNumber} · ${activeLaptop.brand}`}
               </p>
             </div>
             <span
-              className={`shrink-0 rounded-md border px-2.5 py-1 font-mono-tech text-[10px] font-semibold ${
-                visualMode === 'internals' && activeLaptop.internalDetails.mediaClass === 'unavailable'
-                  ? 'border-[var(--hairline-strong)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
-                  : visualMode === 'gallery'
+              className={`shrink-0 rounded-md border px-2.5 py-1 font-mono-tech text-[10px] font-semibold ${visualMode === 'internals' && activeLaptop.internalDetails.mediaClass === 'unavailable'
+                ? 'border-[var(--hairline-strong)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]'
+                : visualMode === 'gallery'
+                  ? 'border-[var(--hairline-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+                  : visualMode === 'videos'
                     ? 'border-[var(--hairline-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
-                    : visualMode === 'videos'
+                    : activeLaptop.visualAssetClass === 'photography_only'
                       ? 'border-[var(--hairline-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
-                      : activeLaptop.visualAssetClass === 'photography_only'
-                        ? 'border-[var(--hairline-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
-                        : 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]'
-              }`}
+                      : 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]'
+                }`}
             >
               {visualMode === 'gallery'
                 ? activeLaptop.photoType === 'exact_sku'
@@ -722,6 +745,11 @@ export function ServicesPage() {
                       selectedPart={selectedPart}
                       onSelectPart={setSelectedPart}
                       defaultInternals={false}
+                      portSide={portSide}
+                      onChangePortSide={(side) => {
+                        setPortSide(side);
+                        setSelectedPortId(null);
+                      }}
                       verifiedHotspots={activeLaptop.verifiedHotspots}
                       fallback={
                         <img
@@ -788,25 +816,16 @@ export function ServicesPage() {
                           defaultInternals
                           verifiedHotspots={activeLaptop.verifiedHotspots}
                           fallback={
-                            <div className="flex h-[220px] flex-col items-center justify-center gap-2 p-6 text-center text-xs text-[var(--text-secondary)]">
-                              <Layers className="h-6 w-6 text-[var(--text-muted)]" aria-hidden="true" />
-                              <span>
-                                {isAr
-                                  ? 'الرسم التوضيحي التفاعلي غير متاح على هذا الجهاز — المواصفات الموثقة معروضة بالأسفل.'
-                                  : 'Interactive diagram unavailable on this device — verified details are shown below.'}
-                              </span>
+                            <div className="flex h-[300px] items-center justify-center p-6 text-center text-xs text-[var(--text-secondary)]">
+                              {isAr ? activeLaptop.internalDetails.sourceNoteAr : activeLaptop.internalDetails.sourceNoteEn}
                             </div>
                           }
                         />
                       </Suspense>
                     ) : (
-                      <div className="flex h-[220px] flex-col items-center justify-center gap-2 p-6 text-center text-xs text-[var(--text-secondary)]">
+                      <div className="flex h-[240px] flex-col items-center justify-center gap-2 p-6 text-center text-xs text-[var(--text-secondary)]">
                         <Layers className="h-6 w-6 text-[var(--text-muted)]" aria-hidden="true" />
-                        <span>
-                          {isAr
-                            ? 'الرسم التوضيحي التفاعلي غير متاح على هذا الجهاز — المواصفات الموثقة معروضة بالأسفل.'
-                            : 'Interactive diagram unavailable on this device — verified details are shown below.'}
-                        </span>
+                        <span>{isAr ? activeLaptop.internalDetails.sourceNoteAr : activeLaptop.internalDetails.sourceNoteEn}</span>
                       </div>
                     )}
                     <div className="border-t border-[var(--hairline)] bg-[var(--bg-surface)] px-4 py-2 font-mono-tech text-[10px] text-[var(--text-muted)]">
@@ -818,6 +837,14 @@ export function ServicesPage() {
                 {/* Always-readable verified internal component breakdown directly below viewer (ideal on mobile & desktop!) */}
                 <div className="grid gap-2.5 border-t border-[var(--hairline)] bg-[var(--bg-elevated)]/45 p-4 sm:grid-cols-2">
                   {([
+                    {
+                      id: 'motherboard' as const,
+                      labelEn: 'Motherboard / PCB',
+                      labelAr: 'اللوحة الأم (Motherboard)',
+                      text: isAr
+                        ? `${activeLaptop.brand} ${activeLaptop.modelNumber} — راجع حالة المنافذ الملحومة أو القابلة للاستبدال قبل الترقية.`
+                        : `${activeLaptop.brand} ${activeLaptop.modelNumber} — verify soldered vs socketed layout against manufacturer service manual before upgrading.`,
+                    },
                     {
                       id: 'ram' as const,
                       labelEn: 'Memory (RAM)',
@@ -842,6 +869,18 @@ export function ServicesPage() {
                       labelAr: 'نظام التبريد',
                       text: isAr ? activeLaptop.internalDetails.coolingDetailAr : activeLaptop.internalDetails.coolingDetailEn,
                     },
+                    ...(activeLaptop.wifiModuleDetailEn
+                      ? [
+                          {
+                            id: 'wifi' as const,
+                            labelEn: 'Wi-Fi Module (M.2)',
+                            labelAr: 'بطاقة Wi-Fi (M.2)',
+                            text: isAr
+                              ? activeLaptop.wifiModuleDetailAr || activeLaptop.wifiModuleDetailEn
+                              : activeLaptop.wifiModuleDetailEn,
+                          },
+                        ]
+                      : []),
                   ]).map((item) => {
                     const focused = selectedPart === item.id;
                     return (
@@ -849,11 +888,10 @@ export function ServicesPage() {
                         key={item.id}
                         type="button"
                         onClick={() => setSelectedPart(item.id)}
-                        className={`rounded-lg border p-3 text-start transition ${
-                          focused
-                            ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
-                            : 'border-[var(--hairline)] bg-[var(--bg-surface)] hover:border-[var(--hairline-strong)]'
-                        }`}
+                        className={`rounded-lg border p-3 text-start transition ${focused
+                          ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                          : 'border-[var(--hairline)] bg-[var(--bg-surface)] hover:border-[var(--hairline-strong)]'
+                          }`}
                       >
                         <p className="font-mono-tech text-[10px] font-semibold uppercase text-[var(--accent-text)]">
                           {isAr ? item.labelAr : item.labelEn}
@@ -892,11 +930,67 @@ export function ServicesPage() {
           </div>
 
           {selectedPart && visualMode === '3d' && (
-            <div className="rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-elevated)] px-4 py-3 text-xs leading-relaxed text-[var(--text-secondary)]">
+            <div className="space-y-3 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-elevated)] px-4 py-3 text-xs leading-relaxed text-[var(--text-secondary)]">
               <div className="flex items-start gap-2">
                 <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-text)]" aria-hidden="true" />
                 <p>{isAr ? LAPTOP_NOTES[selectedPart].ar : LAPTOP_NOTES[selectedPart].en}</p>
               </div>
+              {selectedPart === 'ports' && activeLaptop.verifiedPorts && activeLaptop.verifiedPorts.length > 0 && (
+                <div className="space-y-2 border-t border-[var(--hairline)] pt-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono-tech text-[10px] font-semibold uppercase text-[var(--text-primary)]">
+                      {isAr ? 'المنافذ الموثقة حسب الجانب' : 'Verified Connectors by Side'}
+                    </span>
+                    <div className="inline-flex overflow-hidden rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-surface)]">
+                      {(['left', 'right'] as const).map((side) => (
+                        <button
+                          key={side}
+                          type="button"
+                          aria-pressed={portSide === side}
+                          onClick={() => {
+                            setPortSide(side);
+                            setSelectedPortId(null);
+                          }}
+                          className={`px-2.5 py-1 font-mono-tech text-[10px] font-medium transition ${
+                            portSide === side
+                              ? 'bg-[var(--accent)] text-white'
+                              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {side === 'left' ? (isAr ? 'الجانب الأيسر' : 'Left Side') : (isAr ? 'الجانب الأيمن' : 'Right Side')}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {activeLaptop.verifiedPorts
+                      .filter((p) => p.side === portSide)
+                      .map((port) => {
+                        const isPortSel = selectedPortId === port.id;
+                        return (
+                          <button
+                            key={port.id}
+                            type="button"
+                            aria-pressed={isPortSel}
+                            onClick={() => setSelectedPortId(port.id)}
+                            className={`rounded-lg border p-2.5 text-start transition ${
+                              isPortSel
+                                ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                                : 'border-[var(--hairline)] bg-[var(--bg-surface)] hover:border-[var(--hairline-strong)]'
+                            }`}
+                          >
+                            <p className="font-mono-tech text-[11px] font-semibold text-[var(--text-primary)]">
+                              {isAr ? port.labelAr : port.labelEn}
+                            </p>
+                            <p className="mt-0.5 text-[10px] text-[var(--text-muted)]">
+                              {isAr ? port.specAr : port.specEn}
+                            </p>
+                          </button>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -1183,9 +1277,8 @@ export function ServicesPage() {
             return (
               <div
                 key={lap.id}
-                className={`flex flex-col gap-4 py-5 transition sm:flex-row sm:items-center sm:justify-between ${
-                  active ? 'rounded-xl bg-[var(--accent-soft)]/55 px-3 -mx-3' : ''
-                }`}
+                className={`flex flex-col gap-4 py-5 transition sm:flex-row sm:items-center sm:justify-between ${active ? 'rounded-xl bg-[var(--accent-soft)]/55 px-3 -mx-3' : ''
+                  }`}
               >
                 <div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row sm:items-center">
                   {/* Enlarged Consistent Thumbnail + Family/Reference Label + Missing-Image Fallback */}
@@ -1216,12 +1309,8 @@ export function ServicesPage() {
                       <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
                         {lap.name}
                       </h3>
-                      <span
-                        dir={isAr ? 'rtl' : 'ltr'}
-                        className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono-tech text-[10px] text-[var(--text-secondary)]"
-                      >
-                        {isAr ? lap.identifierLabelAr : lap.identifierLabelEn}{' '}
-                        <bdi dir="ltr">{lap.modelNumber}</bdi>
+                      <span dir="ltr" className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono-tech text-[10px] text-[var(--text-secondary)]">
+                        {`${isAr ? lap.identifierLabelAr : lap.identifierLabelEn} ${lap.modelNumber}`}
                       </span>
                       {lap.condition === 'refurbished' && (
                         <span className="font-mono-tech text-[10px] font-semibold text-[var(--status-warning)]">
@@ -1262,11 +1351,10 @@ export function ServicesPage() {
                     type="button"
                     aria-pressed={isSaved}
                     onClick={() => toggleSavedLaptop(lap.id)}
-                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition ${
-                      isSaved
-                        ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                        : 'border-[var(--hairline-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
-                    }`}
+                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition ${isSaved
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                      : 'border-[var(--hairline-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
+                      }`}
                   >
                     <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{isSaved ? (isAr ? 'محفوظ' : 'Saved') : (isAr ? 'حفظ' : 'Save')}</span>
@@ -1277,11 +1365,10 @@ export function ServicesPage() {
                       selectLaptop(lap, 'gallery');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    className={`min-h-9 flex-1 rounded-lg px-4 text-xs font-semibold transition sm:flex-none ${
-                      active
-                        ? 'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]'
-                        : 'bg-[var(--text-primary)] text-[var(--bg-primary)] hover:bg-[var(--accent)] hover:text-white'
-                    }`}
+                    className={`min-h-9 flex-1 rounded-lg px-4 text-xs font-semibold transition sm:flex-none ${active
+                      ? 'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]'
+                      : 'bg-[var(--text-primary)] text-[var(--bg-primary)] hover:bg-[var(--accent)] hover:text-white'
+                      }`}
                   >
                     {isAr ? 'عرض اللابتوب' : 'View laptop'}
                   </button>

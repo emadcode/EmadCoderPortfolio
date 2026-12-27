@@ -44,7 +44,7 @@ import {
   Video,
   X,
 } from 'lucide-react';
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { HardwareReviewsPanel } from '../components/HardwareReviewsPanel.js';
 import { SplitHeading } from '../components/SplitHeading.js';
@@ -203,11 +203,20 @@ export function HardwarePage() {
   const [selection, setSelection] = useState<Record<PCComponentCategory, string>>(DEFAULT_SELECTION);
   const [pastHistory, setPastHistory] = useState<Array<Record<PCComponentCategory, string>>>([]);
   const [futureHistory, setFutureHistory] = useState<Array<Record<PCComponentCategory, string>>>([]);
+  const [isEditedCopy, setIsEditedCopy] = useState(false);
+  const [isSwitching3D, setIsSwitching3D] = useState(false);
+  const [viewerResetKey, setViewerResetKey] = useState(0);
+  const [isolatedPart, setIsolatedPart] = useState<RigComponentId | null>(null);
+  const buildSwitchVersionRef = useRef(0);
+  const viewerSectionRef = useRef<HTMLElement>(null);
+  const editorSectionRef = useRef<HTMLElement>(null);
+  const compareSectionRef = useRef<HTMLDivElement>(null);
 
   const applySelectionWithHistory = (
     next:
       | Record<PCComponentCategory, string>
       | ((prev: Record<PCComponentCategory, string>) => Record<PCComponentCategory, string>),
+    opts?: { markEdited?: boolean },
   ) => {
     setSelection((prev) => {
       const resolved = typeof next === 'function' ? next(prev) : next;
@@ -216,6 +225,9 @@ export function HardwarePage() {
       setFutureHistory([]);
       return resolved;
     });
+    if (opts?.markEdited !== false) {
+      setIsEditedCopy(true);
+    }
   };
 
   const handleUndo = () => {
@@ -256,10 +268,11 @@ export function HardwarePage() {
   const [pickerQuery, setPickerQuery] = useState('');
   const [compatibleOnly, setCompatibleOnly] = useState(false);
 
-  // Saved & compare state
+  // Saved & multi-build compare state
   const [savedBuilds, setSavedBuilds] = useState<SavedBuildRecord[]>(() => loadSavedBuilds());
   const [buildNameInput, setBuildNameInput] = useState('');
-  const [compareTargetId, setCompareTargetId] = useState<string>('budget-gaming');
+  const [compareIds, setCompareIds] = useState<string[]>(['gaming-4k']);
+  const [compareAddId, setCompareAddId] = useState<string>('budget-gaming');
   const [showCompare, setShowCompare] = useState(false);
   const [copiedState, setCopiedState] = useState<'link' | 'md' | null>(null);
 
@@ -418,23 +431,68 @@ export function HardwarePage() {
     );
   };
 
-  const handleLoadPreset = (presetId: string) => {
+  const handleLoadPreset = (
+    presetId: string,
+    opts?: { mode?: 'preview' | 'edit'; scrollTo?: 'viewer' | 'editor' | 'none' },
+  ) => {
     const preset = PC_BUILD_CATEGORIES.find((p) => p.id === presetId);
     if (!preset) return;
-    setActivePresetId(presetId);
-    setSelection({
+    const version = ++buildSwitchVersionRef.current;
+    const nextSel: Record<PCComponentCategory, string> = {
       ...DEFAULT_SELECTION,
       ...preset.selection,
       hdd: preset.selection.hdd ?? 'hdd-none',
       fans: preset.selection.fans ?? 'fans-3pack-120-pwm',
-    });
+    };
+    setActivePresetId(presetId);
+    setIsolatedPart(null);
+    applySelectionWithHistory(nextSel, { markEdited: opts?.mode === 'edit' });
+    setIsEditedCopy(opts?.mode === 'edit');
+    setIsSwitching3D(true);
     const rgb = RGB_PRESETS.find((r) => r.id === preset.defaultRgbPreset);
     if (rgb) {
       setRgbColor(rgb.color);
       setRgbMode(rgb.mode);
       setRgbBrightness(rgb.brightness);
     }
-    setBanner(isAr ? `تم تحميل التجميعة: ${preset.titleAr}` : `Loaded preset: ${preset.titleEn}`);
+    setBanner(
+      opts?.mode === 'edit'
+        ? isAr
+          ? `تم فتح نسخة قابلة للتعديل من "${preset.titleAr}" (التجميعة الأصلية محفوظة).`
+          : `Editing copy of "${preset.titleEn}" (original preset preserved).`
+        : isAr
+          ? `تم تحميل "${preset.titleAr}" في العارض ثلاثي الأبعاد.`
+          : `Loaded "${preset.titleEn}" in 3D viewer.`,
+    );
+    window.setTimeout(() => {
+      if (buildSwitchVersionRef.current === version) {
+        setIsSwitching3D(false);
+      }
+    }, 380);
+    if (opts?.scrollTo === 'viewer') {
+      viewerSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (opts?.scrollTo === 'editor') {
+      editorSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const toggleCompareBuild = (targetId: string, openPanel = true) => {
+    setCompareIds((prev) => {
+      if (prev.includes(targetId)) {
+        return openPanel ? prev : prev.filter((id) => id !== targetId);
+      }
+      return [...prev.slice(-2), targetId];
+    });
+    if (openPanel) {
+      setShowCompare(true);
+      window.setTimeout(() => {
+        compareSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 40);
+    }
+  };
+
+  const removeCompareBuild = (targetId: string) => {
+    setCompareIds((prev) => prev.filter((id) => id !== targetId));
   };
 
   const handleSaveBuild = async () => {
@@ -590,25 +648,35 @@ export function HardwarePage() {
       .filter((item) => (!compatibleOnly ? true : item.trialCompatible));
   }, [pickerSlot, pickerQuery, components, compatibleOnly, selection, byId]);
 
-  const compareTarget = useMemo(() => {
-    const saved = savedBuilds.find((b) => b.id === compareTargetId);
-    if (saved) return { label: saved.name, selection: saved.selection };
-    const preset = PC_BUILD_CATEGORIES.find((p) => p.id === compareTargetId) ?? PC_BUILD_CATEGORIES[1];
-    return {
-      label: isAr ? preset.titleAr : preset.titleEn,
-      selection: {
-        ...DEFAULT_SELECTION,
-        ...preset.selection,
-        hdd: preset.selection.hdd ?? 'hdd-none',
-        fans: preset.selection.fans ?? 'fans-included',
-      },
-    };
-  }, [compareTargetId, savedBuilds, isAr]);
-
-  const compareCompat = useMemo(
-    () => validatePCCompatibility(toSelectedObjects(compareTarget.selection)),
-    [byId, compareTarget],
-  );
+  const compareTargets = useMemo(() => {
+    return compareIds
+      .map((id) => {
+        const saved = savedBuilds.find((b) => b.id === id);
+        if (saved) {
+          return {
+            id,
+            label: saved.name,
+            selection: saved.selection,
+            compat: validatePCCompatibility(toSelectedObjects(saved.selection)),
+          };
+        }
+        const preset = PC_BUILD_CATEGORIES.find((p) => p.id === id);
+        if (!preset) return null;
+        const sel: Record<PCComponentCategory, string> = {
+          ...DEFAULT_SELECTION,
+          ...preset.selection,
+          hdd: preset.selection.hdd ?? 'hdd-none',
+          fans: preset.selection.fans ?? 'fans-included',
+        };
+        return {
+          id,
+          label: isAr ? preset.titleAr : preset.titleEn,
+          selection: sel,
+          compat: validatePCCompatibility(toSelectedObjects(sel)),
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => Boolean(x));
+  }, [compareIds, savedBuilds, byId, isAr]);
 
   const statusTone =
     compatibility.verificationStatus === 'incompatible'
@@ -692,7 +760,7 @@ export function HardwarePage() {
       )}
 
       {/* Centerpiece Interactive 3D PC Configurator (Lazy-Loaded + Weak-Device Fallback) */}
-      <section aria-label="Interactive 3D PC Preview">
+      <section ref={viewerSectionRef} aria-label="Interactive 3D PC Preview" className="scroll-mt-20">
         {!classicMode && canUse3D ? (
           <Suspense
             fallback={
@@ -707,6 +775,49 @@ export function HardwarePage() {
           >
             <LazyHardware3DShowroom
               isAr={isAr}
+              activeBuildName={isAr ? activePreset.titleAr : activePreset.titleEn}
+              isEditedCopy={isEditedCopy}
+              isLoadingBuild={isSwitching3D}
+              selectedPartModelName={
+                selectedPart === 'case'
+                  ? selectedCase?.name
+                  : selectedPart === 'motherboard'
+                    ? byId.get(selection.motherboard)?.name
+                    : selectedPart === 'cpu'
+                      ? byId.get(selection.cpu)?.name
+                      : selectedPart === 'gpu'
+                        ? selectedGpu?.name
+                        : selectedPart === 'ram'
+                          ? selectedRam?.name
+                          : selectedPart === 'storage'
+                            ? byId.get(selection.storage)?.name
+                            : selectedPart === 'psu'
+                              ? byId.get(selection.psu)?.name
+                              : selectedCooler?.name
+              }
+              selectedPartFidelity={
+                (selectedPart === 'case'
+                  ? selectedCase?.modelFidelity
+                  : selectedPart === 'motherboard'
+                    ? byId.get(selection.motherboard)?.modelFidelity
+                    : selectedPart === 'cpu'
+                      ? byId.get(selection.cpu)?.modelFidelity
+                      : selectedPart === 'gpu'
+                        ? selectedGpu?.modelFidelity
+                        : selectedPart === 'ram'
+                          ? selectedRam?.modelFidelity
+                          : selectedPart === 'storage'
+                            ? byId.get(selection.storage)?.modelFidelity
+                            : selectedPart === 'psu'
+                              ? byId.get(selection.psu)?.modelFidelity
+                              : selectedCooler?.modelFidelity) ?? 'dimension_approximation'
+              }
+              isolatedPart={isolatedPart}
+              onToggleIsolatePart={() =>
+                setIsolatedPart((cur) => (cur ? null : selectedPart))
+              }
+              resetKey={viewerResetKey}
+              onRetry3D={() => setViewerResetKey((k) => k + 1)}
               exploded={exploded}
               onToggleExploded={() => setExploded((v) => !v)}
               glassRemoved={glassRemoved}
@@ -848,106 +959,163 @@ export function HardwarePage() {
         </div>
       </section>
 
-      {/* Side-by-Side Build Comparison Drawer */}
-      {showCompare && (
-        <section className="overflow-hidden rounded-2xl border border-[var(--accent)]/40 bg-[var(--bg-surface)]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] bg-[var(--bg-elevated)] px-5 py-3.5">
-            <div className="flex items-center gap-2 font-display text-sm font-bold">
-              <GitCompare className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
-              <span>{isAr ? 'مقارنة التجميعة الحالية مع:' : 'Compare Current Build vs:'}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <select
-                id="hw-compare-select"
-                name="compareTarget"
-                value={compareTargetId}
-                onChange={(e) => setCompareTargetId(e.target.value)}
-                aria-label={isAr ? 'اختر التجميعة للمقارنة' : 'Select build to compare'}
-                className="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3 text-xs text-[var(--text-primary)]"
-              >
-                <optgroup label={isAr ? 'التجميعات المرجعية' : 'Recommended Presets'}>
-                  {PC_BUILD_CATEGORIES.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {isAr ? p.titleAr : p.titleEn}
-                    </option>
-                  ))}
-                </optgroup>
-                {savedBuilds.length > 0 && (
-                  <optgroup label={isAr ? 'تجميعاتك المحفوظة' : 'Saved Builds'}>
-                    {savedBuilds.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
+      {/* Side-by-Side Multi-Build Comparison Drawer */}
+      <div ref={compareSectionRef} className="scroll-mt-20">
+        {showCompare && (
+          <section className="overflow-hidden rounded-2xl border border-[var(--accent)]/40 bg-[var(--bg-surface)]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] bg-[var(--bg-elevated)] px-5 py-3.5">
+              <div className="flex items-center gap-2 font-display text-sm font-bold">
+                <GitCompare className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
+                <span>{isAr ? 'مقارنة التجميعات جنباً إلى جنب' : 'Side-by-Side Build Comparison'}</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  id="hw-compare-select"
+                  name="compareTarget"
+                  value={compareAddId}
+                  onChange={(e) => setCompareAddId(e.target.value)}
+                  aria-label={isAr ? 'اختر التجميعة للإضافة' : 'Select build to add'}
+                  className="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3 text-xs text-[var(--text-primary)]"
+                >
+                  <optgroup label={isAr ? 'التجميعات المرجعية' : 'Recommended Presets'}>
+                    {PC_BUILD_CATEGORIES.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {isAr ? p.titleAr : p.titleEn}
                       </option>
                     ))}
                   </optgroup>
-                )}
-              </select>
-              <button
-                type="button"
-                onClick={() => setShowCompare(false)}
-                aria-label={isAr ? 'إغلاق المقارنة' : 'Close comparison'}
-                className="rounded-lg border border-[var(--hairline)] p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
+                  {savedBuilds.length > 0 && (
+                    <optgroup label={isAr ? 'تجميعاتك المحفوظة' : 'Saved Builds'}>
+                      {savedBuilds.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => toggleCompareBuild(compareAddId, true)}
+                  className="h-9 rounded-lg bg-[var(--accent)] px-3 text-xs font-semibold text-white transition hover:bg-[var(--accent-hover)]"
+                >
+                  {isAr ? 'إضافة للمقارنة' : 'Add to Compare'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowCompare(false)}
+                  aria-label={isAr ? 'إغلاق المقارنة' : 'Close comparison'}
+                  className="rounded-lg border border-[var(--hairline)] p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
             </div>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[600px] text-start text-xs">
-              <thead className="border-b border-[var(--hairline)] font-mono-tech text-[11px] uppercase text-[var(--text-muted)]">
-                <tr>
-                  <th className="px-4 py-3 text-start">{isAr ? 'القطعة' : 'Slot'}</th>
-                  <th className="px-4 py-3 text-start text-[var(--accent-text)]">{isAr ? 'الحالية' : 'Current Build'}</th>
-                  <th className="px-4 py-3 text-start">{compareTarget.label}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--hairline)]">
-                {SLOTS.map((slot) => {
-                  const a = byId.get(selection[slot.key]);
-                  const b = byId.get(compareTarget.selection[slot.key]);
-                  const diff = a?.id !== b?.id;
-                  return (
-                    <tr key={slot.key} className={diff ? 'bg-[var(--accent-soft)]/30' : ''}>
-                      <td className="px-4 py-2.5 font-medium text-[var(--text-muted)]">
-                        {isAr ? slot.labelAr : slot.labelEn}
-                      </td>
-                      <td className="px-4 py-2.5 text-[var(--text-primary)]">
-                        <div>{a?.name ?? '—'}</div>
-                        <div className="num font-mono-tech text-[10px] text-[var(--text-muted)]">
-                          {formatPriceLabel(a, isAr).text}
-                        </div>
-                      </td>
-                      <td className="px-4 py-2.5 text-[var(--text-secondary)]">
-                        <div>{b?.name ?? '—'}</div>
-                        <div className="num font-mono-tech text-[10px] text-[var(--text-muted)]">
-                          {formatPriceLabel(b, isAr).text}
-                        </div>
-                      </td>
+            <div className="overflow-x-auto">
+              {compareTargets.length === 0 ? (
+                <div className="p-6 text-center text-xs text-[var(--text-muted)]">
+                  {isAr
+                    ? 'لم تتم إضافة تجميعات للمقارنة بعد — اختر تجميعة من الأعلى أو اضغط "مقارنة" على أي بطاقة.'
+                    : 'No builds added to compare yet — pick a build above or click Compare on any preset card.'}
+                </div>
+              ) : (
+                <table className="w-full min-w-[680px] text-start text-xs">
+                  <thead className="border-b border-[var(--hairline)] font-mono-tech text-[11px] uppercase text-[var(--text-muted)]">
+                    <tr>
+                      <th className="px-4 py-3 text-start">{isAr ? 'القطعة' : 'Slot'}</th>
+                      <th className="px-4 py-3 text-start text-[var(--accent-text)]">
+                        {isAr ? 'الحالية' : 'Current Build'}
+                        {isEditedCopy && (
+                          <span className="ms-1.5 rounded bg-[var(--status-warning-bg)] px-1.5 py-0.5 text-[9px] text-[var(--status-warning)]">
+                            {isAr ? 'معدّلة' : 'Edited'}
+                          </span>
+                        )}
+                      </th>
+                      {compareTargets.map((target) => (
+                        <th key={target.id} className="px-4 py-3 text-start">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate">{target.label}</span>
+                            <button
+                              type="button"
+                              onClick={() => removeCompareBuild(target.id)}
+                              aria-label={`Remove ${target.label} from compare`}
+                              className="rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--status-danger)]"
+                            >
+                              <X className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </th>
+                      ))}
                     </tr>
-                  );
-                })}
-                <tr className="bg-[var(--bg-elevated)] font-semibold">
-                  <td className="px-4 py-2.5">{isAr ? 'الطاقة والتوافق' : 'Power & Compatibility'}</td>
-                  <td className="num px-4 py-2.5 font-mono-tech">
-                    ~{compatibility.estimatedTdpWatts}W · {compatibility.verificationStatus}
-                  </td>
-                  <td className="num px-4 py-2.5 font-mono-tech">
-                    ~{compareCompat.estimatedTdpWatts}W · {compareCompat.verificationStatus}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
+                  </thead>
+                  <tbody className="divide-y divide-[var(--hairline)]">
+                    {SLOTS.map((slot) => {
+                      const a = byId.get(selection[slot.key]);
+                      const hasDiff = compareTargets.some(
+                        (t) => byId.get(t.selection[slot.key])?.id !== a?.id,
+                      );
+                      return (
+                        <tr key={slot.key} className={hasDiff ? 'bg-[var(--accent-soft)]/30' : ''}>
+                          <td className="px-4 py-2.5 font-medium text-[var(--text-muted)]">
+                            {isAr ? slot.labelAr : slot.labelEn}
+                          </td>
+                          <td className="px-4 py-2.5 text-[var(--text-primary)]">
+                            <div>{a?.name ?? '—'}</div>
+                            <div className="num font-mono-tech text-[10px] text-[var(--text-muted)]">
+                              {formatPriceLabel(a, isAr).text}
+                            </div>
+                          </td>
+                          {compareTargets.map((target) => {
+                            const b = byId.get(target.selection[slot.key]);
+                            return (
+                              <td key={target.id} className="px-4 py-2.5 text-[var(--text-secondary)]">
+                                <div>{b?.name ?? '—'}</div>
+                                <div className="num font-mono-tech text-[10px] text-[var(--text-muted)]">
+                                  {formatPriceLabel(b, isAr).text}
+                                </div>
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                    <tr className="bg-[var(--bg-elevated)] font-semibold">
+                      <td className="px-4 py-2.5">{isAr ? 'الطاقة والتوافق والسعر' : 'Power, Status & Total'}</td>
+                      <td className="num px-4 py-2.5 font-mono-tech text-[11px]">
+                        <div>{`~${compatibility.estimatedTdpWatts}W / ${compatibility.recommendedPsuWatts}W PSU`}</div>
+                        <div className="text-[10px] text-[var(--text-muted)]">
+                          {`${compatibility.verificationStatus} · ${compatibility.pricingAvailable ? `${compatibility.estimatedTotalEgp.toLocaleString('en-US')} EGP` : isAr ? 'السعر غير متوفر' : 'Price unavailable'}`}
+                        </div>
+                      </td>
+                      {compareTargets.map((target) => (
+                        <td key={target.id} className="num px-4 py-2.5 font-mono-tech text-[11px]">
+                          <div>{`~${target.compat.estimatedTdpWatts}W / ${target.compat.recommendedPsuWatts}W PSU`}</div>
+                          <div className="text-[10px] text-[var(--text-muted)]">
+                            {`${target.compat.verificationStatus} · ${target.compat.pricingAvailable ? `${target.compat.estimatedTotalEgp.toLocaleString('en-US')} EGP` : isAr ? 'السعر غير متوفر' : 'Price unavailable'}`}
+                          </div>
+                        </td>
+                      ))}
+                    </tr>
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </section>
+        )}
+      </div>
 
       {/* Main Split: 11-Slot Builder + Live Compatibility & Pricing Summary */}
-      <section className="grid items-start gap-8 lg:grid-cols-12">
+      <section ref={editorSectionRef} className="grid scroll-mt-20 items-start gap-8 lg:grid-cols-12">
         <div className="overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] lg:col-span-8">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[var(--bg-elevated)] px-5 py-3.5">
-            <div className="flex items-center gap-2 font-mono-tech text-xs font-semibold">
+            <div className="flex flex-wrap items-center gap-2 font-mono-tech text-xs font-semibold">
               <Cpu className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
               <span>{isAr ? 'قائمة القطع (11 خانة)' : 'Component List (11 Slots)'}</span>
+              {isEditedCopy && (
+                <span className="rounded-full border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--status-warning)]">
+                  {isAr ? `تعديل نسخة: ${activePreset.titleAr}` : `Editing copy: ${activePreset.titleEn}`}
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -1274,6 +1442,14 @@ export function HardwarePage() {
               </div>
               <div className="col-span-2 border-t border-[var(--hairline)] pt-2">
                 <dt className="text-[10px] text-[var(--text-muted)]">
+                  {isAr ? 'أساس حساب الطاقة المقدّرة (مقابل قدرة المزود الموصى بها)' : 'Power Estimate Basis (Draw vs Recommended PSU)'}
+                </dt>
+                <dd className="mt-0.5 text-[10px] leading-relaxed text-[var(--text-secondary)]">
+                  {`CPU ${compatibility.powerBreakdown.cpuWatts}W + GPU ${compatibility.powerBreakdown.gpuWatts}W + System ${compatibility.powerBreakdown.systemOverheadWatts}W${compatibility.powerBreakdown.hddWatts ? ` + HDD ${compatibility.powerBreakdown.hddWatts}W` : ''}${compatibility.powerBreakdown.fansWatts ? ` + Fans ${compatibility.powerBreakdown.fansWatts}W` : ''} = ~${compatibility.powerBreakdown.estimatedDrawWatts}W draw · Recommended PSU: ${compatibility.powerBreakdown.recommendedPsuWatts}W (headroom)`}
+                </dd>
+              </div>
+              <div className="col-span-2 border-t border-[var(--hairline)] pt-2">
+                <dt className="text-[10px] text-[var(--text-muted)]">
                   {isAr ? 'تقدير الاستهلاك الشهري (4 ساعات/يوم استخدام مختلط)' : 'Est. Monthly Energy (4h/day mixed load)'}
                 </dt>
                 <dd className="num font-semibold text-[var(--text-secondary)]">
@@ -1489,8 +1665,7 @@ export function HardwarePage() {
                       <button
                         type="button"
                         onClick={() => {
-                          setCompareTargetId(b.id);
-                          setShowCompare(true);
+                          toggleCompareBuild(b.id, true);
                         }}
                         className="rounded border border-[var(--hairline)] px-2 py-0.5 font-mono-tech text-[10px] hover:border-[var(--accent)]"
                       >
@@ -1792,12 +1967,17 @@ export function HardwarePage() {
                   active ? 'border-[var(--accent)]' : 'border-[var(--hairline-strong)]'
                 }`}
               >
-                <img
-                  src={`${baseUrl}${preset.image}`}
-                  alt={preset.titleEn}
-                  loading="lazy"
-                  className="aspect-[16/10] w-full object-cover"
-                />
+                <div className="relative">
+                  <img
+                    src={`${baseUrl}${preset.image}`}
+                    alt={preset.titleEn}
+                    loading="lazy"
+                    className="aspect-[16/10] w-full object-cover"
+                  />
+                  <span className="pointer-events-none absolute bottom-2 start-2 rounded bg-[var(--bg-surface)]/92 px-2 py-0.5 font-mono-tech text-[9px] font-medium text-[var(--text-primary)] shadow-sm">
+                    {isAr ? 'صورة فئة توضيحية' : 'Category illustration'}
+                  </span>
+                </div>
                 <div className="flex flex-1 flex-col justify-between gap-4 p-4">
                   <div className="space-y-1.5">
                     <div className="flex items-start justify-between gap-2">
@@ -1816,28 +1996,43 @@ export function HardwarePage() {
                     <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
                       {isAr ? preset.summaryAr : preset.summaryEn}
                     </p>
+                    <p dir="ltr" className="font-mono-tech text-[10px] text-[var(--text-muted)]">
+                      {[
+                        byId.get(preset.selection.cpu)?.name,
+                        byId.get(preset.selection.gpu)?.name,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
-                      onClick={() => {
-                        handleLoadPreset(preset.id);
-                        window.scrollTo({ top: 140, behavior: 'smooth' });
-                      }}
-                      className="flex-1 rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[var(--accent-hover)]"
+                      onClick={() => handleLoadPreset(preset.id, { mode: 'preview', scrollTo: 'viewer' })}
+                      className="flex-1 min-w-[100px] rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[var(--accent-hover)]"
                     >
                       {isAr ? 'تحميل في 3D' : 'Load in 3D'}
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        setCompareTargetId(preset.id);
-                        setShowCompare(true);
-                        window.scrollTo({ top: 480, behavior: 'smooth' });
-                      }}
-                      className="rounded-lg border border-[var(--hairline-strong)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+                      onClick={() => handleLoadPreset(preset.id, { mode: 'edit', scrollTo: 'editor' })}
+                      className="rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
                     >
-                      {isAr ? 'مقارنة' : 'Compare'}
+                      {isAr ? 'تعديل' : 'Edit build'}
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={compareIds.includes(preset.id)}
+                      onClick={() => toggleCompareBuild(preset.id, true)}
+                      className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                        compareIds.includes(preset.id)
+                          ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                          : 'border-[var(--hairline-strong)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {compareIds.includes(preset.id)
+                        ? isAr ? 'في المقارنة' : 'In Compare'
+                        : isAr ? 'مقارنة' : 'Compare'}
                     </button>
                   </div>
                 </div>

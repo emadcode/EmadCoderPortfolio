@@ -1,8 +1,9 @@
-import { Maximize2, Minimize2, RotateCcw } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { RGB_PRESETS } from '@emadcoder/shared';
+import { Focus, Loader2, Maximize2, Minimize2, RotateCcw } from 'lucide-react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useAppStore } from '../../store/useAppStore.js';
 import {
+  HOTSPOT_LABELS,
   HardwareShowroomScene,
   type CameraPresetId,
   type RigComponentId,
@@ -11,6 +12,15 @@ import { SceneContainer } from './SceneContainer.js';
 
 export interface Hardware3DShowroomProps {
   isAr?: boolean;
+  activeBuildName?: string;
+  isEditedCopy?: boolean;
+  isLoadingBuild?: boolean;
+  selectedPartModelName?: string;
+  selectedPartFidelity?: 'exact_licensed' | 'dimension_approximation';
+  isolatedPart?: RigComponentId | null;
+  onToggleIsolatePart?: () => void;
+  onRetry3D?: () => void;
+  resetKey?: number;
   exploded: boolean;
   onToggleExploded?: () => void;
   glassRemoved: boolean;
@@ -50,8 +60,9 @@ const CAMERA_BUTTONS: Array<{ id: Exclude<CameraPresetId, 'closeup'>; en: string
 ];
 
 export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
-  const { qualityPreset, setQualityPreset } = useAppStore();
+  const { qualityPreset, setQualityPreset, triggerHardwareCameraReset } = useAppStore();
   const hostRef = useRef<HTMLDivElement>(null);
+  const hotspotButtonsRef = useRef<Partial<Record<RigComponentId, HTMLButtonElement | null>>>({});
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
@@ -77,10 +88,64 @@ export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
   return (
     <div
       ref={hostRef}
-      className={`overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] ${
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === '0') {
+          e.preventDefault();
+          props.onChangeCameraPreset?.('hero');
+          triggerHardwareCameraReset();
+        }
+      }}
+      className={`overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
         isFullscreen ? 'flex h-screen w-screen flex-col rounded-none' : ''
       }`}
     >
+      {/* Active Build & Part Status Bar */}
+      {(props.activeBuildName || props.selectedPartModelName) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className="truncate font-display font-bold text-[var(--text-primary)]">
+              {props.activeBuildName || (isAr ? 'التجميعة الحالية' : 'Active Build')}
+            </span>
+            {props.isEditedCopy && (
+              <span className="rounded-full border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 font-mono-tech text-[10px] font-semibold text-[var(--status-warning)]">
+                {isAr ? 'نسخة معدّلة' : 'Edited copy'}
+              </span>
+            )}
+            {props.isLoadingBuild && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-2 py-0.5 font-mono-tech text-[10px] font-semibold text-[var(--accent-text)]">
+                <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                <span>{isAr ? 'جاري تحديث المجسم...' : 'Loading build assets...'}</span>
+              </span>
+            )}
+          </div>
+
+          {props.selectedPartModelName && (
+            <div className="flex flex-wrap items-center gap-2 text-[11px]">
+              <span className="font-mono-tech uppercase text-[var(--text-muted)]">
+                {props.selectedPart}:
+              </span>
+              <span dir="ltr" className="font-medium text-[var(--text-primary)]">
+                {props.selectedPartModelName}
+              </span>
+              {props.selectedPartFidelity && (
+                <span
+                  className={`rounded border px-1.5 py-0.5 font-mono-tech text-[9px] font-semibold ${
+                    props.selectedPartFidelity === 'exact_licensed'
+                      ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]'
+                      : 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]'
+                  }`}
+                >
+                  {props.selectedPartFidelity === 'exact_licensed'
+                    ? isAr ? 'مجسم 3D مرخّص' : 'Licensed GLB'
+                    : isAr ? 'نموذج تقريبي' : 'Dimension proxy'}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Top Camera & Panel Controls Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[var(--bg-elevated)] px-3.5 py-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -90,6 +155,7 @@ export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
               <button
                 key={btn.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => props.onChangeCameraPreset?.(btn.id)}
                 className={`rounded-md border px-2.5 py-1 font-mono-tech text-[10px] font-medium transition ${
                   active
@@ -103,8 +169,12 @@ export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
           })}
           <button
             type="button"
-            onClick={() => props.onChangeCameraPreset?.('hero')}
+            onClick={() => {
+              props.onChangeCameraPreset?.('hero');
+              triggerHardwareCameraReset();
+            }}
             aria-label={isAr ? 'إعادة ضبط الكاميرا' : 'Reset camera'}
+            title={isAr ? 'إعادة ضبط الكاميرا (0)' : 'Reset camera (0)'}
             className="rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)] p-1.5 text-[var(--text-secondary)] hover:border-[var(--accent)]"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -112,9 +182,25 @@ export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          {props.onToggleIsolatePart && (
+            <button
+              type="button"
+              aria-pressed={Boolean(props.isolatedPart)}
+              onClick={props.onToggleIsolatePart}
+              className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 font-mono-tech text-[10px] font-medium transition ${
+                props.isolatedPart
+                  ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                  : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-primary)] hover:border-[var(--accent)]'
+              }`}
+            >
+              <Focus className="h-3 w-3" aria-hidden="true" />
+              <span>{props.isolatedPart ? (isAr ? 'إظهار الكل' : 'Show All') : (isAr ? 'عزل القطعة' : 'Isolate')}</span>
+            </button>
+          )}
           {props.onToggleGlass && (
             <button
               type="button"
+              aria-pressed={props.glassRemoved}
               onClick={props.onToggleGlass}
               className="rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2.5 py-1 font-mono-tech text-[10px] font-medium hover:border-[var(--accent)]"
             >
@@ -124,6 +210,7 @@ export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
           {props.onToggleExploded && (
             <button
               type="button"
+              aria-pressed={props.exploded}
               onClick={props.onToggleExploded}
               className={`rounded-md border px-2.5 py-1 font-mono-tech text-[10px] font-medium ${
                 props.exploded
@@ -137,6 +224,7 @@ export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
           {props.onToggleHotspots && (
             <button
               type="button"
+              aria-pressed={props.showHotspots}
               onClick={props.onToggleHotspots}
               className="rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2.5 py-1 font-mono-tech text-[10px] font-medium hover:border-[var(--accent)]"
             >
@@ -154,9 +242,9 @@ export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
         </div>
       </div>
 
-      {/* 3D PBR Stage (neutral studio cyclorama) */}
+      {/* 3D PBR Stage (neutral studio cyclorama + native React projected pins) */}
       <div
-        className={isFullscreen ? 'min-h-0 flex-1' : ''}
+        className={`relative ${isFullscreen ? 'min-h-0 flex-1' : ''}`}
         style={{
           background:
             'radial-gradient(circle at 50% 42%, var(--studio-bg-center) 0%, var(--studio-bg) 68%, var(--studio-bg-edge) 100%)',
@@ -165,6 +253,8 @@ export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
         <SceneContainer
           transparent
           fov={35}
+          resetKey={props.resetKey}
+          onRetry={props.onRetry3D}
           cameraPosition={[2.55, 1.48, 3.05]}
           className={isFullscreen ? 'h-full w-full rounded-none border-0' : 'h-[360px] w-full rounded-none border-0 sm:h-[420px] lg:h-[460px]'}
           ariaLabel="Interactive 3D PC Hardware Configurator"
@@ -190,14 +280,69 @@ export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
             isCompactCase={props.isCompactCase}
             swapKey={props.swapKey}
             chassisTone={props.chassisTone}
+            isolatedPart={props.isolatedPart}
+            hotspotButtonsRef={hotspotButtonsRef}
           />
         </SceneContainer>
+
+        {/* Native React projected hotspot overlay */}
+        <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+          {HOTSPOT_LABELS.map((h) => {
+            const active = props.selectedPart === h.id;
+            const visible = props.showHotspots && (!props.isolatedPart || props.isolatedPart === h.id);
+            return (
+              <button
+                key={h.id}
+                ref={(el) => {
+                  hotspotButtonsRef.current[h.id] = el;
+                }}
+                type="button"
+                tabIndex={visible ? 0 : -1}
+                aria-hidden={!visible}
+                onClick={() => props.onSelectPart(h.id)}
+                style={{ opacity: 0, pointerEvents: 'none', left: 0, top: 0 }}
+                className={`absolute flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 font-mono-tech text-[9px] font-semibold shadow-sm backdrop-blur-md transition-colors ${
+                  active
+                    ? 'border-[var(--accent)] bg-[var(--accent)] text-white shadow-md'
+                    : 'border-[var(--hairline-strong)] bg-[var(--bg-surface)]/95 text-[var(--text-primary)] hover:border-[var(--accent)]'
+                }`}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-white' : 'bg-[var(--accent)]'}`} />
+                {isAr ? h.labelAr : h.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Transient build loading overlay */}
+        {props.isLoadingBuild && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent)]/40 bg-[var(--bg-surface)]/95 px-3 py-1 font-mono-tech text-[11px] font-medium text-[var(--text-primary)] shadow-sm">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent-text)]" aria-hidden="true" />
+              <span>{isAr ? 'جاري تحميل قطع التجميعة...' : 'Syncing build geometry...'}</span>
+            </span>
+          </div>
+        )}
       </div>
 
       {/* RGB Studio & Honest Model Fidelity Footer */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-[10px]">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono-tech uppercase text-[var(--text-muted)]">RGB</span>
+          {props.onChangeRgbMode && (
+            <button
+              type="button"
+              aria-pressed={props.rgbMode === 'off'}
+              onClick={() => props.onChangeRgbMode?.(props.rgbMode === 'off' ? 'static' : 'off')}
+              className={`rounded border px-1.5 py-0.5 font-mono-tech text-[10px] font-medium transition ${
+                props.rgbMode === 'off'
+                  ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                  : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
+              }`}
+            >
+              {props.rgbMode === 'off' ? (isAr ? 'إضاءة: إيقاف' : 'RGB Off') : (isAr ? 'إطفاء' : 'Turn Off')}
+            </button>
+          )}
           {RGB_PRESETS.slice(0, 5).map((preset) => (
             <button
               key={preset.id}

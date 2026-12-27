@@ -190,4 +190,24 @@ describe('validatePCCompatibility', () => {
 
     expect(CURATED_HARDWARE_VIDEO_TOPICS.length).toBe(7);
   });
+
+  it('computes transparent powerBreakdown and emits GPU thickness warnings on compact cases', () => {
+    const res = validatePCCompatibility({
+      cpu: byId('cpu-r7-7800x3d'),
+      gpu: byId('gpu-rtx-4090'),
+      case: byId('case-compact-matx'),
+      motherboard: byId('mb-b650-tomahawk'),
+      ram: byId('ram-32gb-ddr5'),
+      psu: byId('psu-850w-gold'),
+    });
+    expect(res.powerBreakdown.estimatedDrawWatts).toBe(
+      res.powerBreakdown.cpuWatts +
+        res.powerBreakdown.gpuWatts +
+        res.powerBreakdown.systemOverheadWatts +
+        res.powerBreakdown.hddWatts +
+        res.powerBreakdown.fansWatts,
+    );
+    expect(res.powerBreakdown.recommendedPsuWatts).toBeGreaterThan(res.powerBreakdown.estimatedDrawWatts);
+    expect(res.issues.some((i) => i.code === 'GPU_THICKNESS_WARNING')).toBe(true);
+  });
 });

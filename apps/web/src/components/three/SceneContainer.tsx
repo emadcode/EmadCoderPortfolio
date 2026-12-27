@@ -4,15 +4,38 @@ import { detectDeviceDpr, isWeakDevice, isWebGLAvailable, resolveQualityTier } f
 import { useAppStore } from '../../store/useAppStore.js';
 
 class WebGLErrorBoundary extends Component<
-  { fallback: ReactNode; children: ReactNode },
+  { fallback: ReactNode; children: ReactNode; resetKey?: number; onRetry?: () => void },
   { hasError: boolean }
 > {
   state = { hasError: false };
   static getDerivedStateFromError() {
     return { hasError: true };
   }
+  componentDidUpdate(prevProps: { resetKey?: number }) {
+    if (prevProps.resetKey !== this.props.resetKey && this.state.hasError) {
+      this.setState({ hasError: false });
+    }
+  }
   render() {
-    if (this.state.hasError) return this.props.fallback;
+    if (this.state.hasError) {
+      return (
+        <div className="relative h-full w-full">
+          {this.props.fallback}
+          {this.props.onRetry && (
+            <button
+              type="button"
+              onClick={() => {
+                this.setState({ hasError: false });
+                this.props.onRetry?.();
+              }}
+              className="absolute bottom-3 end-3 rounded-lg bg-[var(--accent)] px-3 py-1.5 font-mono-tech text-[11px] font-semibold text-white shadow-md hover:bg-[var(--accent-hover)]"
+            >
+              Retry 3D
+            </button>
+          )}
+        </div>
+      );
+    }
     return this.props.children;
   }
 }
@@ -25,6 +48,8 @@ interface SceneContainerProps {
   transparent?: boolean;
   className?: string;
   ariaLabel?: string;
+  resetKey?: number;
+  onRetry?: () => void;
 }
 
 export function SceneContainer({
@@ -35,6 +60,8 @@ export function SceneContainer({
   transparent = false,
   className = 'h-[420px] w-full',
   ariaLabel = 'Interactive 3D Scene',
+  resetKey,
+  onRetry,
 }: SceneContainerProps) {
   const { classicMode, qualityPreset, reducedMotion, theme } = useAppStore();
   const [webglSupported] = useState(() => isWebGLAvailable());
@@ -67,13 +94,29 @@ export function SceneContainer({
   }, []);
 
   if (classicMode || !webglSupported || weakDevice || contextLost) {
-    return <div className={className}>{fallback}</div>;
+    return (
+      <div className={`relative ${className}`}>
+        {fallback}
+        {contextLost && (
+          <button
+            type="button"
+            onClick={() => {
+              setContextLost(false);
+              onRetry?.();
+            }}
+            className="absolute bottom-3 end-3 rounded-lg bg-[var(--accent)] px-3 py-1.5 font-mono-tech text-[11px] font-semibold text-white shadow-md hover:bg-[var(--accent-hover)]"
+          >
+            Retry 3D
+          </button>
+        )}
+      </div>
+    );
   }
 
   return (
     <div
       ref={hostRef}
-      className={`relative overflow-hidden ${
+      className={`relative touch-pan-y overflow-hidden ${
         transparent
           ? 'bg-transparent'
           : `rounded-xl border border-[var(--hairline-strong)] ${isLight ? 'bg-[#E6E5E0]' : 'bg-[#11141B]'}`
@@ -81,7 +124,7 @@ export function SceneContainer({
       role="region"
       aria-label={ariaLabel}
     >
-      <WebGLErrorBoundary fallback={fallback}>
+      <WebGLErrorBoundary fallback={fallback} resetKey={resetKey} onRetry={onRetry}>
         <Canvas
           shadows={tier === 'ultra' ? 'percentage' : tier === 'balanced'}
           dpr={detectDeviceDpr(qualityPreset)}
@@ -90,24 +133,16 @@ export function SceneContainer({
           gl={{
             antialias: tier !== 'performance',
             alpha: transparent,
-            powerPreference: tier === 'performance' ? 'low-power' : 'high-performance',
-            toneMapping: 4, // ACESFilmicToneMapping
-            toneMappingExposure: 1.08,
+            powerPreference: 'high-performance',
+            toneMappingExposure: isLight ? 1.05 : 1.08,
           }}
           onCreated={({ gl }) => {
-            const onLost = (e: Event) => {
+            gl.domElement.addEventListener('webglcontextlost', (e) => {
               e.preventDefault();
               setContextLost(true);
-            };
-            gl.domElement.addEventListener('webglcontextlost', onLost, { once: true });
+            });
           }}
         >
-          {!transparent && <color attach="background" args={[isLight ? '#E6E5E0' : '#11141B']} />}
-          <hemisphereLight args={[isLight ? '#FFFFFF' : '#E5E7EB', isLight ? '#C9C8C2' : '#181C24', isLight ? 1.05 : 0.78]} />
-          <ambientLight intensity={isLight ? 0.38 : 0.28} />
-          <directionalLight position={[5, 8, 5]} intensity={isLight ? 1.65 : 1.75} color="#FFFDF8" castShadow={tier !== 'performance'} />
-          <directionalLight position={[-5, 4, 3]} intensity={isLight ? 0.78 : 0.65} color="#EEF3FA" />
-          <directionalLight position={[0, 3.5, -5.5]} intensity={isLight ? 0.85 : 0.95} color="#F8FAFC" />
           {children}
         </Canvas>
       </WebGLErrorBoundary>

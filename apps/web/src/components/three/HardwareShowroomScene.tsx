@@ -1,4 +1,4 @@
-import { Environment, Html, OrbitControls } from '@react-three/drei';
+import { Environment, OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
@@ -40,6 +40,8 @@ export interface HardwareShowroomProps {
   rgbMode?: 'static' | 'breathing' | 'off';
   rgbBrightness?: number;
   compactMode?: boolean;
+  isolatedPart?: RigComponentId | null;
+  hotspotButtonsRef?: React.MutableRefObject<Partial<Record<RigComponentId, HTMLButtonElement | null>>>;
 }
 
 const CAMERA_PRESETS: Record<Exclude<CameraPresetId, 'closeup'>, { pos: [number, number, number]; target: [number, number, number] }> = {
@@ -61,15 +63,15 @@ const PART_CAMERA_TARGETS: Record<RigComponentId, { pos: [number, number, number
   psu: { pos: [2.75, -0.68, 0.85], target: [-0.08, -0.82, 0.52] },
 };
 
-const HOTSPOT_LABELS: Array<{ id: RigComponentId; label: string; pos: [number, number, number] }> = [
-  { id: 'cooling', label: 'Cooling', pos: [0.06, 0.96, 0.14] },
-  { id: 'cpu', label: 'CPU', pos: [-0.12, 0.66, 0.38] },
-  { id: 'ram', label: 'RAM', pos: [-0.08, 0.46, -0.52] },
-  { id: 'motherboard', label: 'Motherboard', pos: [-0.25, 0.22, 0.96] },
-  { id: 'storage', label: 'NVMe', pos: [0.1, 0.04, 0.1] },
-  { id: 'gpu', label: 'GPU', pos: [0.38, -0.22, 0.18] },
-  { id: 'psu', label: 'PSU', pos: [0.04, -0.84, 0.58] },
-  { id: 'case', label: 'Case', pos: [-0.08, 0.12, -1.04] },
+export const HOTSPOT_LABELS: Array<{ id: RigComponentId; label: string; labelAr: string; pos: [number, number, number] }> = [
+  { id: 'cooling', label: 'Cooling', labelAr: 'التبريد', pos: [0.06, 0.96, 0.14] },
+  { id: 'cpu', label: 'CPU', labelAr: 'المعالج', pos: [-0.12, 0.66, 0.38] },
+  { id: 'ram', label: 'RAM', labelAr: 'الرام', pos: [-0.08, 0.46, -0.52] },
+  { id: 'motherboard', label: 'Motherboard', labelAr: 'اللوحة الأم', pos: [-0.25, 0.22, 0.96] },
+  { id: 'storage', label: 'NVMe', labelAr: 'التخزين', pos: [0.1, 0.04, 0.1] },
+  { id: 'gpu', label: 'GPU', labelAr: 'كرت الشاشة', pos: [0.38, -0.22, 0.18] },
+  { id: 'psu', label: 'PSU', labelAr: 'مزود الطاقة', pos: [0.04, -0.84, 0.58] },
+  { id: 'case', label: 'Case', labelAr: 'الصندوق', pos: [-0.08, 0.12, -1.04] },
 ];
 
 function SoftFloorShadow() {
@@ -270,8 +272,11 @@ function HardwareShowroomInner({
   rgbMode = 'static',
   rgbBrightness = 0.85,
   compactMode = false,
+  isolatedPart = null,
+  hotspotButtonsRef,
 }: HardwareShowroomProps) {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
+  const projVec = useRef(new THREE.Vector3());
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const rgbLightRef = useRef<THREE.PointLight>(null);
   const studioAccentRef = useRef<THREE.PointLight>(null);
@@ -409,6 +414,32 @@ function HardwareShowroomInner({
       studioAccentRef.current.position.x = THREE.MathUtils.damp(studioAccentRef.current.position.x, 2.8 + snap.sx * 1.4, 4, delta);
       studioAccentRef.current.position.y = THREE.MathUtils.damp(studioAccentRef.current.position.y, 0.8 + snap.sy * 1.0, 4, delta);
     }
+
+    // Project 3D hotspot anchors directly onto native React overlay buttons (prevents React 19 removeChild crashes)
+    const btns = hotspotButtonsRef?.current;
+    if (btns) {
+      for (const h of HOTSPOT_LABELS) {
+        const el = btns[h.id];
+        if (!el) continue;
+        const visible = Boolean(showHotspots && !compactMode && (!isolatedPart || isolatedPart === h.id));
+        if (!visible) {
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+          continue;
+        }
+        projVec.current.set(h.pos[0] * towerScale, h.pos[1] * towerScale, h.pos[2] * towerScale).project(camera);
+        if (projVec.current.z > 1 || projVec.current.z < -1) {
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+          continue;
+        }
+        const x = (projVec.current.x * 0.5 + 0.5) * size.width;
+        const y = (-projVec.current.y * 0.5 + 0.5) * size.height;
+        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+        el.style.opacity = '1';
+        el.style.pointerEvents = 'auto';
+      }
+    }
   });
 
   const handleSelect = (id: RigComponentId) => (e: any) => {
@@ -464,111 +495,127 @@ function HardwareShowroomInner({
 
       <group position={[0, 0, 0]} scale={towerScale}>
         {/* 1. Chassis */}
-        <NormalizedGLBPart
-          url={HARDWARE_MODELS.caseMeshify}
-          targetMaxSize={2.55}
-          rotation={[0, 0, -Math.PI / 2]}
-          selected={selectedPart === 'case'}
-          tintColor={chassisTint}
-          envIntensity={1.6}
-          onClick={handleSelect('case')}
-        />
+        {(!isolatedPart || isolatedPart === 'case') && (
+          <NormalizedGLBPart
+            url={HARDWARE_MODELS.caseMeshify}
+            targetMaxSize={2.55}
+            rotation={[0, 0, -Math.PI / 2]}
+            selected={selectedPart === 'case'}
+            tintColor={chassisTint}
+            envIntensity={1.6}
+            onClick={handleSelect('case')}
+          />
+        )}
 
         {/* 2. Motherboard */}
-        <group ref={moboRef} position={[-0.34, 0.22, 0.22]}>
-          <NormalizedGLBPart
-            url={HARDWARE_MODELS.motherboardStrix}
-            targetMaxSize={1.32}
-            rotation={[0, 0, -Math.PI / 2]}
-            selected={selectedPart === 'motherboard'}
-            envIntensity={1.65}
-            onClick={handleSelect('motherboard')}
-          />
-        </group>
+        {(!isolatedPart || isolatedPart === 'motherboard') && (
+          <group ref={moboRef} position={[-0.34, 0.22, 0.22]}>
+            <NormalizedGLBPart
+              url={HARDWARE_MODELS.motherboardStrix}
+              targetMaxSize={1.32}
+              rotation={[0, 0, -Math.PI / 2]}
+              selected={selectedPart === 'motherboard'}
+              envIntensity={1.65}
+              onClick={handleSelect('motherboard')}
+            />
+          </group>
+        )}
 
         {/* 3. CPU */}
-        <group ref={cpuRef} position={[-0.24, 0.44, 0.2]}>
-          <NormalizedGLBPart
-            url={HARDWARE_MODELS.cpuProcessor}
-            targetMaxSize={0.26}
-            rotation={[0, 0, -Math.PI / 2]}
-            selected={selectedPart === 'cpu'}
-            envIntensity={1.85}
-            onClick={handleSelect('cpu')}
-          />
-        </group>
+        {(!isolatedPart || isolatedPart === 'cpu') && (
+          <group ref={cpuRef} position={[-0.24, 0.44, 0.2]}>
+            <NormalizedGLBPart
+              url={HARDWARE_MODELS.cpuProcessor}
+              targetMaxSize={0.26}
+              rotation={[0, 0, -Math.PI / 2]}
+              selected={selectedPart === 'cpu'}
+              envIntensity={1.85}
+              onClick={handleSelect('cpu')}
+            />
+          </group>
+        )}
 
         {/* 4. RAM */}
-        <group ref={ramRef} position={[-0.18, 0.44, -0.06]} rotation={[Math.PI / 2, 0, 0]}>
-          <NormalizedGLBPart
-            url={HARDWARE_MODELS.ramVengeance}
-            targetMaxSize={0.56}
-            rotation={[0, Math.PI / 2, 0]}
-            selected={selectedPart === 'ram'}
-            emissiveTint={rgbMode !== 'off' ? rgbColor : undefined}
-            emissiveStrength={rgbMode !== 'off' ? 0.32 * rgbBrightness : 0}
-            envIntensity={1.75}
-            onClick={handleSelect('ram')}
-          />
-        </group>
+        {(!isolatedPart || isolatedPart === 'ram') && (
+          <group ref={ramRef} position={[-0.18, 0.44, -0.06]} rotation={[Math.PI / 2, 0, 0]}>
+            <NormalizedGLBPart
+              url={HARDWARE_MODELS.ramVengeance}
+              targetMaxSize={0.56}
+              rotation={[0, Math.PI / 2, 0]}
+              selected={selectedPart === 'ram'}
+              emissiveTint={rgbMode !== 'off' ? rgbColor : undefined}
+              emissiveStrength={rgbMode !== 'off' ? 0.32 * rgbBrightness : 0}
+              envIntensity={1.75}
+              onClick={handleSelect('ram')}
+            />
+          </group>
+        )}
 
         {/* 5. Primary NVMe SSD */}
-        <group ref={ssdRef} position={[-0.24, 0.08, 0.1]}>
-          <NormalizedGLBPart
-            url={HARDWARE_MODELS.ssd990Pro}
-            targetMaxSize={0.36}
-            rotation={[0, Math.PI / 2, 0]}
-            selected={selectedPart === 'storage'}
-            envIntensity={1.7}
-            onClick={handleSelect('storage')}
-          />
-        </group>
+        {(!isolatedPart || isolatedPart === 'storage') && (
+          <group ref={ssdRef} position={[-0.24, 0.08, 0.1]}>
+            <NormalizedGLBPart
+              url={HARDWARE_MODELS.ssd990Pro}
+              targetMaxSize={0.36}
+              rotation={[0, Math.PI / 2, 0]}
+              selected={selectedPart === 'storage'}
+              envIntensity={1.7}
+              onClick={handleSelect('storage')}
+            />
+          </group>
+        )}
 
         {/* 6. Secondary 3.5" SATA HDD (when selected) */}
-        {hasHdd && (
+        {hasHdd && (!isolatedPart || isolatedPart === 'storage') && (
           <group ref={hddRef} position={[-0.12, -0.84, -0.32]}>
             <SecondaryHddDrive position={[0, 0, 0]} />
           </group>
         )}
 
         {/* 7. Graphics Card (length-scaled to real mm!) */}
-        <group ref={gpuRef} position={[-0.04, -0.18, 0.22]}>
-          <NormalizedGLBPart
-            url={gpuVariant === 'trio' ? HARDWARE_MODELS.gpuTrio : HARDWARE_MODELS.gpuFe}
-            targetMaxSize={gpuTargetSize}
-            rotation={gpuVariant === 'trio' ? [Math.PI, 0, 0] : [0, -Math.PI / 2, 0]}
-            selected={selectedPart === 'gpu'}
-            envIntensity={1.75}
-            onClick={handleSelect('gpu')}
-          />
-        </group>
+        {(!isolatedPart || isolatedPart === 'gpu') && (
+          <group ref={gpuRef} position={[-0.04, -0.18, 0.22]}>
+            <NormalizedGLBPart
+              url={gpuVariant === 'trio' ? HARDWARE_MODELS.gpuTrio : HARDWARE_MODELS.gpuFe}
+              targetMaxSize={gpuTargetSize}
+              rotation={gpuVariant === 'trio' ? [Math.PI, 0, 0] : [0, -Math.PI / 2, 0]}
+              selected={selectedPart === 'gpu'}
+              envIntensity={1.75}
+              onClick={handleSelect('gpu')}
+            />
+          </group>
+        )}
 
         {/* 8. CPU Cooling (Air or AIO 240/360) */}
-        <group ref={coolerRef} position={[0.0, coolerVariant === 'aio' ? 0.86 : 0.46, 0.1]}>
-          <NormalizedGLBPart
-            url={coolerVariant === 'aio' ? HARDWARE_MODELS.coolerAio : HARDWARE_MODELS.coolerAir}
-            targetMaxSize={coolerTargetSize}
-            rotation={coolerVariant === 'aio' ? [0, Math.PI / 2, 0] : [0, 0, -Math.PI / 2]}
-            selected={selectedPart === 'cooling'}
-            envIntensity={1.7}
-            onClick={handleSelect('cooling')}
-          />
-        </group>
+        {(!isolatedPart || isolatedPart === 'cooling') && (
+          <group ref={coolerRef} position={[0.0, coolerVariant === 'aio' ? 0.86 : 0.46, 0.1]}>
+            <NormalizedGLBPart
+              url={coolerVariant === 'aio' ? HARDWARE_MODELS.coolerAio : HARDWARE_MODELS.coolerAir}
+              targetMaxSize={coolerTargetSize}
+              rotation={coolerVariant === 'aio' ? [0, Math.PI / 2, 0] : [0, 0, -Math.PI / 2]}
+              selected={selectedPart === 'cooling'}
+              envIntensity={1.7}
+              onClick={handleSelect('cooling')}
+            />
+          </group>
+        )}
 
         {/* 9. Modular ATX PSU */}
-        <group ref={psuRef} position={[-0.08, -0.82, 0.56]}>
-          <NormalizedGLBPart
-            url={HARDWARE_MODELS.psuAtx}
-            targetMaxSize={0.72}
-            rotation={[0, Math.PI / 2, 0]}
-            selected={selectedPart === 'psu'}
-            envIntensity={1.55}
-            onClick={handleSelect('psu')}
-          />
-        </group>
+        {(!isolatedPart || isolatedPart === 'psu') && (
+          <group ref={psuRef} position={[-0.08, -0.82, 0.56]}>
+            <NormalizedGLBPart
+              url={HARDWARE_MODELS.psuAtx}
+              targetMaxSize={0.72}
+              rotation={[0, Math.PI / 2, 0]}
+              selected={selectedPart === 'psu'}
+              envIntensity={1.55}
+              onClick={handleSelect('psu')}
+            />
+          </group>
+        )}
 
         {/* 10. Spinning 120mm RGB Case Fans */}
-        {visibleFans.map((fan, idx) => (
+        {!isolatedPart && visibleFans.map((fan, idx) => (
           <SpinningCaseFan
             key={idx}
             position={fan.pos}
@@ -581,11 +628,11 @@ function HardwareShowroomInner({
         ))}
 
         {/* 11. Internal Braided Power Cables */}
-        <BraidedCables visible={!exploded} />
+        <BraidedCables visible={!exploded && !isolatedPart} />
 
         {/* 12. Tempered Glass Side Panel */}
         <group ref={glassRef} position={[0.56, 0.04, 0]}>
-          <mesh onClick={handleSelect('case')} visible={!glassRemoved || exploded}>
+          <mesh onClick={handleSelect('case')} visible={(!glassRemoved || exploded) && !isolatedPart}>
             <boxGeometry args={[0.024, 2.18, 2.04]} />
             <meshPhysicalMaterial
               color={isLight ? '#CBD5E1' : '#94A3B8'}
@@ -598,34 +645,11 @@ function HardwareShowroomInner({
               depthWrite={false}
             />
           </mesh>
-          <lineSegments visible={!glassRemoved || exploded}>
+          <lineSegments visible={(!glassRemoved || exploded) && !isolatedPart}>
             <edgesGeometry args={[new THREE.BoxGeometry(0.026, 2.18, 2.04)]} />
             <lineBasicMaterial color={isLight ? '#475569' : '#64748B'} transparent opacity={0.5} />
           </lineSegments>
         </group>
-
-        {showHotspots && !compactMode &&
-          HOTSPOT_LABELS.map((h) => {
-            const active = selectedPart === h.id;
-            return (
-              <Html key={h.id} position={h.pos} center style={{ pointerEvents: 'auto' }}>
-                <button
-                  type="button"
-                  onClick={handleSelect(h.id)}
-                  className={`flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 font-mono-tech text-[9px] font-semibold shadow-sm backdrop-blur-md transition ${
-                    active
-                      ? 'scale-105 border-[var(--accent)] bg-[var(--accent)] text-white shadow-md'
-                      : isLight
-                        ? 'border-[#14171F]/20 bg-white/95 text-[#14171F] hover:border-[var(--accent)]'
-                        : 'border-white/25 bg-[#11141B]/90 text-[#F5F7FA] hover:border-[var(--accent)]'
-                  }`}
-                >
-                  <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-white' : 'bg-[var(--accent)]'}`} />
-                  {h.label}
-                </button>
-              </Html>
-            );
-          })}
       </group>
     </>
   );

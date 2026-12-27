@@ -1,4 +1,4 @@
-import { Eye, MapPin, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
+import { Eye, Layers, MapPin, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { LAPTOP_HOTSPOTS, LaptopDiagnosticScene, type LaptopPartId } from './LaptopDiagnosticScene.js';
 import { SceneContainer } from './SceneContainer.js';
@@ -11,6 +11,8 @@ export interface Laptop3DShowroomProps {
   fallback: ReactNode;
   isAr?: boolean;
   defaultInternals?: boolean;
+  portSide?: 'left' | 'right';
+  onChangePortSide?: (side: 'left' | 'right') => void;
   verifiedHotspots?: LaptopPartId[];
 }
 
@@ -24,8 +26,10 @@ const CAMERA_BAR: Array<{ id: LaptopPartId | null; en: string; ar: string }> = [
 
 const INTERNALS_BAR: Array<{ id: LaptopPartId | null; en: string; ar: string }> = [
   { id: null, en: 'Overview', ar: 'نظرة عامة' },
+  { id: 'motherboard', en: 'Motherboard', ar: 'اللوحة الأم' },
   { id: 'ram', en: 'RAM', ar: 'الرام' },
   { id: 'ssd', en: 'SSD', ar: 'التخزين' },
+  { id: 'wifi', en: 'Wi-Fi', ar: 'Wi-Fi' },
   { id: 'battery', en: 'Battery', ar: 'البطارية' },
   { id: 'cooling', en: 'Cooling', ar: 'التبريد' },
 ];
@@ -38,14 +42,26 @@ export default function Laptop3DShowroom({
   fallback,
   isAr = false,
   defaultInternals = false,
+  portSide: externalPortSide,
+  onChangePortSide,
   verifiedHotspots = ['display', 'keyboard', 'ports', 'cooling'],
 }: Laptop3DShowroomProps) {
   const [showHotspots, setShowHotspots] = useState(true);
+  const [internalPortSide, setInternalPortSide] = useState<'left' | 'right'>('right');
+  const [bottomCoverRemoved, setBottomCoverRemoved] = useState(true);
+  const [resetKey, setResetKey] = useState(0);
   const [zoomCommand, setZoomCommand] = useState<{ dir: 'in' | 'out' | 'reset'; ts: number } | null>(null);
   const hotspotButtonsRef = useRef<Partial<Record<LaptopPartId, HTMLButtonElement | null>>>({});
 
+  const portSide = externalPortSide ?? internalPortSide;
+  const setPortSide = (side: 'left' | 'right') => {
+    setInternalPortSide(side);
+    onChangePortSide?.(side);
+  };
+
   useEffect(() => {
     setZoomCommand({ dir: 'reset', ts: Date.now() });
+    setBottomCoverRemoved(true);
   }, [laptopId, modelVariant, defaultInternals]);
 
   const allowedBar = defaultInternals
@@ -103,6 +119,40 @@ export default function Laptop3DShowroom({
         </div>
 
         <div className="flex flex-wrap items-center gap-1">
+          {defaultInternals && (
+            <button
+              type="button"
+              aria-pressed={!bottomCoverRemoved}
+              onClick={() => setBottomCoverRemoved((v) => !v)}
+              className="inline-flex h-8 items-center gap-1 rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2 font-mono-tech text-[10px] font-medium text-[var(--text-primary)] transition hover:border-[var(--accent)]"
+            >
+              <Layers className="h-3 w-3" aria-hidden="true" />
+              <span>
+                {bottomCoverRemoved
+                  ? isAr ? 'تركيب الغطاء' : 'Replace Cover'
+                  : isAr ? 'فك الغطاء' : 'Remove Cover'}
+              </span>
+            </button>
+          )}
+          {!defaultInternals && selectedPart === 'ports' && (
+            <div className="inline-flex overflow-hidden rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)]">
+              {(['left', 'right'] as const).map((side) => (
+                <button
+                  key={side}
+                  type="button"
+                  aria-pressed={portSide === side}
+                  onClick={() => setPortSide(side)}
+                  className={`h-8 px-2 font-mono-tech text-[10px] font-medium transition ${
+                    portSide === side
+                      ? 'bg-[var(--accent)] text-white'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {side === 'left' ? (isAr ? 'يسار' : 'Left') : (isAr ? 'يمين' : 'Right')}
+                </button>
+              ))}
+            </div>
+          )}
           <button
             type="button"
             onClick={() => setZoomCommand({ dir: 'in', ts: Date.now() })}
@@ -153,6 +203,8 @@ export default function Laptop3DShowroom({
         <SceneContainer
           transparent
           fov={36}
+          resetKey={resetKey}
+          onRetry={() => setResetKey((k) => k + 1)}
           className="h-[360px] w-full sm:h-[440px]"
           cameraPosition={[3.2, 2.0, 4.1]}
           ariaLabel="Interactive 3D Laptop Diagnostic Showroom"
@@ -164,18 +216,20 @@ export default function Laptop3DShowroom({
             onSelectPart={(p) => onSelectPart(p)}
             showHotspots={showHotspots}
             openInternals={defaultInternals}
+            bottomCoverRemoved={bottomCoverRemoved}
+            portSide={portSide}
             verifiedHotspots={verifiedHotspots}
             zoomCommand={zoomCommand}
             hotspotButtonsRef={hotspotButtonsRef}
           />
         </SceneContainer>
 
-        {/* Native React projected hotspot overlay (eliminates drei <Html> React 19 removeChild errors) */}
+        {/* Native React projected hotspot overlay */}
         <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
           {LAPTOP_HOTSPOTS.map((h) => {
             const active = selectedPart === h.id;
             const isModeMatch = defaultInternals
-              ? ['cooling', 'ram', 'ssd', 'battery'].includes(h.id)
+              ? bottomCoverRemoved && ['motherboard', 'cooling', 'ram', 'ssd', 'wifi', 'battery'].includes(h.id)
               : ['display', 'keyboard', 'ports', 'cooling'].includes(h.id) && verifiedHotspots.includes(h.id);
             const isVisible = showHotspots && isModeMatch;
             return (

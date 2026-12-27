@@ -126,8 +126,18 @@ export interface LaptopGalleryItem {
   isExactSku: boolean;
 }
 
+export interface LaptopVerifiedPort {
+  id: string;
+  side: 'left' | 'right' | 'rear';
+  labelEn: string;
+  labelAr: string;
+  specEn: string;
+  specAr: string;
+}
+
 export interface LaptopRegionalConfig {
   sku: string;
+  configStatus?: 'confirmed' | 'series_option' | 'not_verified';
   regionNoteEn: string;
   regionNoteAr: string;
   cpu: string;
@@ -183,6 +193,9 @@ export interface EgyptianLaptopProduct {
   panelDetails: string;
   chassisSpecs: LaptopChassisSpecs;
   internalDetails: LaptopInternalDetails;
+  verifiedPorts?: LaptopVerifiedPort[];
+  wifiModuleDetailEn?: string;
+  wifiModuleDetailAr?: string;
   upgradeSlots: {
     ramSlots: string;
     storageSlots: string;
@@ -311,7 +324,9 @@ export interface PCComponentSpec {
     tdpWatts?: number;
     vramGb?: number;
     lengthMm?: number;
+    slotThickness?: number;
     powerConnector?: string;
+    powerConnectorDetail?: string;
     gpuConnectors8Pin?: number;
     recommendedPsuWatts?: number;
     wattage?: number;
@@ -422,6 +437,15 @@ export interface PCCompatibilityResult {
   }>;
   estimatedTdpWatts: number;
   recommendedPsuWatts: number;
+  powerBreakdown: {
+    cpuWatts: number;
+    gpuWatts: number;
+    systemOverheadWatts: number;
+    hddWatts: number;
+    fansWatts: number;
+    estimatedDrawWatts: number;
+    recommendedPsuWatts: number;
+  };
   estimatedTotalEgp: number;
   ownedCount: number;
   pricedCount: number;
@@ -664,6 +688,19 @@ export function validatePCCompatibility(
         messageAr: `طول كرت الشاشة (${selected.gpu.specs.lengthMm}mm) يتجاوز المساحة المتاحة في الصندوق (${selected.case.specs.maxGpuLengthMm}mm).`,
       });
     }
+    if (
+      selected.gpu.specs.slotThickness !== undefined &&
+      selected.gpu.specs.slotThickness >= 3.2 &&
+      selected.case.specs.supportedFormFactors &&
+      !selected.case.specs.supportedFormFactors.includes('ATX')
+    ) {
+      issues.push({
+        code: 'GPU_THICKNESS_WARNING',
+        severity: 'warning',
+        messageEn: `GPU uses ~${selected.gpu.specs.slotThickness} slots; verify bottom shroud clearance and airflow inside a compact chassis.`,
+        messageAr: `سمك كرت الشاشة حوالي ${selected.gpu.specs.slotThickness} خانات؛ تأكد من المساحة السفلية وتدفق الهواء في الصندوق المدمج.`,
+      });
+    }
   }
 
   // 6. Cooler Socket, Height, Radiator & TDP Check
@@ -788,13 +825,23 @@ export function validatePCCompatibility(
   // 9. PSU Wattage Headroom & Connectors
   const cpuTdp = selected.cpu?.specs.tdpWatts ?? 0;
   const gpuTdp = selected.gpu?.specs.tdpWatts ?? 0;
+  const systemOverheadWatts = 75;
   const hddWatts = activeHdd ? 10 : 0;
   const fansWatts = (activeFans?.specs.fanCount ?? 0) * 4;
-  const estimatedTdpWatts = cpuTdp + gpuTdp + 75 + hddWatts + fansWatts;
+  const estimatedTdpWatts = cpuTdp + gpuTdp + systemOverheadWatts + hddWatts + fansWatts;
   const recommendedPsuWatts = Math.max(
     Math.ceil((estimatedTdpWatts * 1.35) / 50) * 50,
     selected.gpu?.specs.recommendedPsuWatts ?? 0,
   );
+  const powerBreakdown = {
+    cpuWatts: cpuTdp,
+    gpuWatts: gpuTdp,
+    systemOverheadWatts,
+    hddWatts,
+    fansWatts,
+    estimatedDrawWatts: estimatedTdpWatts,
+    recommendedPsuWatts,
+  };
 
   if (selected.psu) {
     if (!selected.psu.specs.wattage) {
@@ -880,6 +927,7 @@ export function validatePCCompatibility(
     recommendations,
     estimatedTdpWatts,
     recommendedPsuWatts,
+    powerBreakdown,
     estimatedTotalEgp: pricing.totalEgp,
     ownedCount: pricing.ownedCount,
     pricedCount: pricing.pricedCount,

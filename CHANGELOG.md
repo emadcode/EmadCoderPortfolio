@@ -2,6 +2,13 @@
 
 All notable changes are documented in this file following [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning](https://semver.org/).
 
+## [1.7.0-wave-d] — 2026-12-26 (Branch `fix/portfolio-improvements` / preview `redesign/v3-visual-overhaul`)
+
+### Fixed & Added
+- **Functional PC Builder Controls (`HardwarePage.tsx`, `Hardware3DShowroom.tsx`, `HardwareShowroomScene.tsx`, `SceneContainer.tsx`):** Fixed `Load in 3D` (scrolls viewer into view with immediate build name, loading indicator, rapid-switch version guard, and Retry 3D recovery), added `Edit build` (editable copy preserving original presets + Undo/Redo), upgraded `Compare` to a multi-build side-by-side table with add/remove controls, added `Isolate` part mode, RGB Off button, native React projected pins (removing `drei` `<Html>` portals), `powerBreakdown` formula readout (`CPU + GPU + System + HDD + Fans` vs recommended PSU), GPU slot-thickness warnings, and `Category illustration` badges on preset cover photos.
+- **Model-Specific Laptop Explorer & Dell Latitude 5440 Accuracy (`ServicesPage.tsx`, `Laptop3DShowroom.tsx`, `LaptopDiagnosticScene.tsx`, `seedData.ts`):** Verified Latitude 5440 specs per Dell official manual (`Series option` / `Not verified without SKU` badges, removed unverified Egypt standard claim, added Left/Right verified connectors), fixed Internals camera zoom (`selectedPart` overrides overview camera), added interactive **Remove / Replace Bottom Cover** toggle, and added inspectable **Motherboard** and **Wi-Fi** parts.
+- **GPU Detail Pages (`HardwareDetailPage.tsx`):** Added explicit Desktop Add-In Card vs Laptop/Mobile GPU badges, slot thickness, power connector details, and honest benchmark-unattached notice alongside `Add to PC Build` and `Already Own It` actions.
+
 ## [1.6.0-wave-c] — 2026-12-26 (Branch `fix/portfolio-improvements` / preview `redesign/v3-visual-overhaul`)
 
 ### Changed & Added

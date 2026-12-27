@@ -73,10 +73,18 @@ flowchart TB
 - **Shared catalogs & compatibility:** [`packages/shared/src/pcCompatibility.ts`](packages/shared/src/pcCompatibility.ts) and [`packages/shared/src/seedData.ts`](packages/shared/src/seedData.ts) hold verified PC components, 10 laptops with `identifierLabelEn/Ar`, **Configuration-Specific** vs **Chassis-Level** specs (`chassisSpecs`), and **Internals** breakdown (`internalDetails`, including Lenovo PSREF ThinkPad E14 Gen 5 `21JK` 2× M.2 2242 slots).
 - **Shared Product Gallery:** [`apps/web/src/components/ProductGalleryViewer.tsx`](apps/web/src/components/ProductGalleryViewer.tsx) powers both `/services` and `/hardware/:id`.
 - **Lazy 3D Isolation:** [`apps/web/src/components/three/SceneContainer.tsx`](apps/web/src/components/three/SceneContainer.tsx) is dynamically imported so `three` never enters the main `index-*.js` bundle. It provides 3 quality tiers (`performance` / `balanced` / `ultra`), neutral 3-point studio lighting, tab-hidden pausing, and `webglcontextlost` fallback.
-- **3D Scenes:**
-  - [`HardwareShowroomScene.tsx`](apps/web/src/components/three/HardwareShowroomScene.tsx) & [`Hardware3DShowroom.tsx`](apps/web/src/components/three/Hardware3DShowroom.tsx) — interactive PC configurator.
-  - [`LaptopDiagnosticScene.tsx`](apps/web/src/components/three/LaptopDiagnosticScene.tsx) & [`Laptop3DShowroom.tsx`](apps/web/src/components/three/Laptop3DShowroom.tsx) — laptop preview & schematic cutaway using native React projected hotspot buttons (avoiding React 19 `drei` `<Html>` unmount errors).
+- **3D Scenes & Build-State Flow:**
+  - **PC Builder Flow (`HardwarePage.tsx`):** Presets (`PC_BUILD_CATEGORIES`) → `Load in 3D` (`mode: 'preview'`, scrolls to `viewerSectionRef`) or `Edit build` (`mode: 'edit'`, editable copy preserving original preset + undo/redo stack) → shared `selection` state feeds `validatePCCompatibility()` (`powerBreakdown` + clearance/slot-thickness checks), multi-build `Compare` (`compareIds`), shareable `?build=...` URL, and `Hardware3DShowroom` (`activeBuildName`, `isEditedCopy`, `isLoadingBuild`, `isolatedPart`, `resetKey`, native React projected pins — zero `drei` `<Html>` portals).
+  - **Laptop Explorer Flow (`ServicesPage.tsx`):** Catalog row → `Product Gallery` default → variant selector (`configStatus: 'confirmed' | 'series_option' | 'not_verified'`) → `Laptop3DShowroom` (`portSide` Left/Right verified connectors, `bottomCoverRemoved` toggle, `Motherboard`/`RAM`/`SSD`/`Wi-Fi`/`Battery`/`Cooling` focus camera in `LaptopDiagnosticScene.tsx`).
   - [`GameCase3D.tsx`](apps/web/src/components/three/GameCase3D.tsx) — grounded 3D game-case shelf anchored flush on `SHELF_TOP_Y` with tight sliding contact shadows, native 2:3 portrait cases, and a slim display frame for *Pragmata*'s 16:9 key art.
+
+### Asset Coverage Matrix (PC & Laptops)
+| Asset Scope | Classification | Notes |
+|---|---|---|
+| PC Core Parts (Case, Mobo, CPU, RAM, SSD, GPU FE/Trio, AIO, Air, PSU) | `exact_licensed` / `dimension_approximation` | CC-BY-4.0 GLBs scaled to mm; part-level fidelity badge shown in viewer header on selection |
+| PC Preset Cover Photos (9 builds) | Category illustration | Labeled `Category illustration` on every card; exact parts listed inside the editor |
+| ThinkPad E14 Gen 5 (`21JK`), Latitude 5440, LOQ (`83DV`), TUF, Cyborg | `approximate_3d` (illustrative schematic) | Generic chassis labeled `Illustrative diagram`; verified specs & Left/Right ports sourced from OEM manuals |
+| MacBook Air 13" M3 (`MRXN3`), Zenbook 14 OLED (`UX3405MA`) | `photography_only` | Sealed/unavailable internals honestly display `Internal view unavailable` with verified specs visible |
 
 ### Integrations
 - **GitHub Public Activity:** Client fetch (15m `localStorage` cache) in [`GitHubSignals.tsx`](apps/web/src/components/GitHubSignals.tsx) + server KV/D1 cache in [`apps/api/src/services/github.ts`](apps/api/src/services/github.ts).

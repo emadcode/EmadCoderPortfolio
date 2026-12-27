@@ -59,7 +59,7 @@ This document tracks **actual verified implementation status**, phases, dependen
   - API test verifies `GET /api/v1/social-reach` returns structured 5-platform payload and caches in KV.
   - Homepage shows breakdown with clickable verified links, accurate `subscribers`/`followers` units, and last-updated dates.
 
-### Phase 6 — Code-Managed Public Project List & English Docs *(Completed — Wave C)*
+### Phase 6 — Code-Managed Public Project List & English Docs *(Completed — On Preview)*
 - **Priority:** P1
 - **Dependencies:** `apps/web/src/data/projects.ts`, `HomePage.tsx`, `ProjectsPage.tsx`, `README.md`, `ARCHITECTURE.md`, `PLAN.md`, `DEPLOYMENT.md`
 - **Scope:** Single documented file `apps/web/src/data/projects.ts` driving `/#ch-systems` and `/projects` (showing only project name and direct demo link); full English docs covering verified tech stack, setup/build commands, project & social management guides, Mermaid diagrams, env vars, and rollback.
@@ -67,10 +67,20 @@ This document tracks **actual verified implementation status**, phases, dependen
   - `apps/web/src/data/projects.test.ts` passes add, hide, remove, and reorder assertions.
   - Home and `/projects` render directly from `PUBLIC_PROJECTS` without mutating GitHub repos or historical case-study data.
 
+### Phase 7 — Functional PC Builder Controls & Model-Specific Laptop Explorer *(Completed — Wave D)*
+- **Priority:** P0
+- **Dependencies:** `HardwarePage.tsx`, `Hardware3DShowroom.tsx`, `HardwareShowroomScene.tsx`, `ServicesPage.tsx`, `Laptop3DShowroom.tsx`, `LaptopDiagnosticScene.tsx`, `HardwareDetailPage.tsx`, `SceneContainer.tsx`, `pcCompatibility.ts`, `seedData.ts`
+- **Scope:**
+  - **PC Builder Core Controls:** Fixed `Load in 3D` (scrolls viewer into view, shows active build name immediately, loading indicator guarded against rapid switches, Retry 3D recovery), added `Edit build` (opens editable copy preserving the original preset, Undo/Redo synced across parts list/compatibility/power/3D), upgraded `Compare` to multi-build side-by-side table with add/remove controls, added `Isolate` part mode, RGB Off button, native React projected hotspots (zero `drei` `<Html>` portals), `powerBreakdown` formula (`CPU + GPU + System + HDD + Fans = draw vs recommended PSU`), GPU slot-thickness warnings, and `Category illustration` labels on preset cover photos.
+  - **Laptop Explorer & Dell Latitude 5440 Accuracy:** Verified Dell Latitude 5440 (`dell.com/support/manuals`) — removed unverified `"Standard enterprise Egypt configuration"` label, marked `i5-1335U` / `i7-1355U` as **`Series option`** (`configStatus: 'series_option'`) with unknown SKU fields marked **`Not verified without SKU`**, added structured Left/Right `verifiedPorts` + `wifiModuleDetailEn/Ar`, fixed Internals camera zoom (`selectedPart` now overrides default overview camera!), added interactive **Remove / Replace Bottom Cover** toggle, inspectable **Motherboard** and **Wi-Fi** parts alongside RAM/SSD/Battery/Cooling, and Desktop Add-In Card vs Mobile GPU badge + honest benchmark notice on `/hardware/:id`.
+- **Acceptance Criteria:**
+  - `1440p Gaming PC` → `Load in 3D` → `Edit build` (swap GPU) → `Compare` with `4K Gaming PC` → Share URL all work from one unified selection state with `0` `removeChild` errors.
+  - Dell Latitude 5440 opens on `Product Gallery`, switches `i5 → i7 → i5`, switches `Ports` `Left ↔ Right` with selectable connectors, toggles bottom cover in `Internals`, and zooms directly to `RAM`/`SSD`/`Wi-Fi`/`Battery`/`Cooling`.
+
 ---
 
 ## In Progress
-- Deploying and visually verifying the Wave C batch on the GitHub Pages preview (`redesign/v3-visual-overhaul`).
+- Deploying and visually verifying Wave D on the GitHub Pages preview (`redesign/v3-visual-overhaul`).
 
 ---
 
