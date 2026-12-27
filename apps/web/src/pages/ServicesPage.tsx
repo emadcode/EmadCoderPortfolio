@@ -2,6 +2,7 @@ import {
   EGYPTIAN_HARDWARE_RETAILERS,
   EGYPTIAN_MARKET_LAPTOPS,
   EUROPEAN_HARDWARE_RETAILERS,
+  getLaptopWorkloadProfile,
   type EgyptianLaptopProduct,
 } from '@emadcoder/shared';
 import { useQuery } from '@tanstack/react-query';
@@ -54,6 +55,10 @@ const LAPTOP_NOTES: Record<LaptopPartId, { en: string; ar: string }> = {
   wifi: {
     en: 'Wireless Module (M.2 Wi-Fi) — card form factor, antenna leads, and Bluetooth/Wi-Fi 6E upgrade options.',
     ar: 'بطاقة الشبكة اللاسلكية (M.2 Wi-Fi) — المقاس وتوصيلات الهوائي وخيارات الترقية.',
+  },
+  speakers: {
+    en: 'Acoustic Stereo Speakers — speaker enclosures, amplifier tuning, and distortion/grille checks.',
+    ar: 'السماعات الداخلية — فحص الصوت الستيريو والشبك الصوتي وعدم وجود تشويش.',
   },
 };
 
@@ -153,7 +158,15 @@ export function ServicesPage() {
       return next;
     });
   };
-  const [selectedLaptopId, setSelectedLaptopId] = useState<string>(EGYPTIAN_MARKET_LAPTOPS[2].id); // LOQ 15IRX9
+  const [selectedLaptopId, setSelectedLaptopId] = useState<string>(() => {
+    try {
+      const saved = sessionStorage.getItem('emadcoder_active_laptop_v1');
+      if (saved && EGYPTIAN_MARKET_LAPTOPS.some((l) => l.id === saved)) return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return EGYPTIAN_MARKET_LAPTOPS[2].id;
+  });
   const [selectedPart, setSelectedPart] = useState<LaptopPartId | null>(null);
   const [recentLaptopIds, setRecentLaptopIds] = useState<string[]>(() => {
     try {
@@ -275,6 +288,11 @@ export function ServicesPage() {
 
   const selectLaptop = (lap: EgyptianLaptopProduct, requestedTab?: 'gallery' | '3d' | 'internals' | 'videos', requestedHotspot?: LaptopPartId | null) => {
     setSelectedLaptopId(lap.id);
+    try {
+      sessionStorage.setItem('emadcoder_active_laptop_v1', lap.id);
+    } catch {
+      // ignore
+    }
     recordRecentLaptop(lap.id);
 
     const nextMode = requestedTab ?? 'gallery';
@@ -455,11 +473,10 @@ export function ServicesPage() {
                   <div className="space-y-1">
                     {activeConfig.configStatus && (
                       <span
-                        className={`inline-block rounded border px-1.5 py-0.5 font-mono-tech text-[9px] font-semibold uppercase ${
-                          activeConfig.configStatus === 'confirmed'
-                            ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]'
-                            : 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]'
-                        }`}
+                        className={`inline-block rounded border px-1.5 py-0.5 font-mono-tech text-[9px] font-semibold uppercase ${activeConfig.configStatus === 'confirmed'
+                          ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]'
+                          : 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]'
+                          }`}
                       >
                         {activeConfig.configStatus === 'confirmed'
                           ? isAr ? 'تكوين مؤكد' : 'Confirmed configuration'
@@ -476,77 +493,70 @@ export function ServicesPage() {
               </div>
             )}
 
-            {/* Configuration-Specific Specs */}
-            <div className="space-y-2">
+            {/* Clean 8-Item Primary Specifications Hierarchy */}
+            <div className="space-y-2.5">
               <p className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                {isAr ? 'مواصفات النسخة المختارة' : 'Configuration-Specific'}
+                {isAr ? 'المواصفات الأساسية' : 'Primary Specifications'}
               </p>
-              <dl className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
-                <div>
-                  <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'المعالج' : 'CPU'}</dt>
-                  <dd dir="ltr" className="text-start text-[var(--text-primary)]">{activeConfig?.cpu || activeLaptop.specs.cpu}</dd>
-                </div>
-                <div>
-                  <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'كرت الشاشة والطاقة (TGP)' : 'GPU & TGP'}</dt>
-                  <dd dir="ltr" className="text-start text-[var(--text-primary)]">
-                    {activeConfig?.gpu || activeLaptop.specs.gpu}
-                    <span className="block font-mono-tech text-[10px] text-[var(--accent-text)]">
-                      {activeConfig?.gpuTgp || activeLaptop.gpuTgp || (isAr ? 'غير متوفر' : 'Unavailable')}
-                    </span>
-                  </dd>
-                </div>
-                <div>
-                  <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'الذاكرة' : 'RAM'}</dt>
-                  <dd dir="ltr" className="text-start text-[var(--text-primary)]">{activeConfig?.ram || activeLaptop.specs.ram}</dd>
-                </div>
-                <div>
-                  <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'التخزين' : 'Storage'}</dt>
-                  <dd dir="ltr" className="text-start text-[var(--text-primary)]">{activeConfig?.storage || activeLaptop.specs.storage}</dd>
-                </div>
-                <div className="sm:col-span-2">
-                  <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'مواصفات الشاشة' : 'Display Panel'}</dt>
-                  <dd dir="ltr" className="text-start text-[var(--text-primary)]">
-                    {activeConfig?.display || activeLaptop.panelDetails || `${activeLaptop.specs.display} · ${activeLaptop.specs.refreshRate}`}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'البطارية' : 'Battery'}</dt>
-                  <dd dir="ltr" className="text-start text-[var(--text-primary)]">{activeConfig?.battery || activeLaptop.specs.battery}</dd>
-                </div>
-                <div>
-                  <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'منافذ الترقية' : 'Upgrade Slots'}</dt>
-                  <dd dir="ltr" className="text-start text-[var(--text-secondary)]">
-                    {`${activeLaptop.upgradeSlots.ramSlots} · ${activeLaptop.upgradeSlots.storageSlots}`}
-                  </dd>
-                </div>
+              <dl className="grid grid-cols-1 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)] text-xs sm:grid-cols-2 sm:gap-x-5 sm:divide-y-0">
+                {[
+                  { label: isAr ? 'المعالج' : 'Processor', value: activeConfig?.cpu || activeLaptop.specs.cpu },
+                  {
+                    label: isAr ? 'كرت الشاشة' : 'Graphics',
+                    value: `${activeConfig?.gpu || activeLaptop.specs.gpu} · ${activeConfig?.gpuTgp || activeLaptop.gpuTgp || (isAr ? 'غير متوفر' : 'Unavailable')}`,
+                  },
+                  { label: isAr ? 'الذاكرة (RAM)' : 'Memory (RAM)', value: activeConfig?.ram || activeLaptop.specs.ram },
+                  { label: isAr ? 'التخزين' : 'Storage', value: activeConfig?.storage || activeLaptop.specs.storage },
+                  {
+                    label: isAr ? 'الشاشة' : 'Display',
+                    value: activeConfig?.display || activeLaptop.panelDetails || `${activeLaptop.specs.display} · ${activeLaptop.specs.refreshRate}`,
+                  },
+                  { label: isAr ? 'البطارية' : 'Battery', value: activeConfig?.battery || activeLaptop.specs.battery },
+                  { label: isAr ? 'الوزن' : 'Weight', value: activeLaptop.chassisSpecs.weight },
+                  { label: isAr ? 'الاتصال والمنافذ' : 'Connectivity', value: activeLaptop.chassisSpecs.ports },
+                ].map((spec) => (
+                  <div key={spec.label} className="py-2.5 sm:border-b sm:border-[var(--hairline)]">
+                    <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{spec.label}</dt>
+                    <dd dir="ltr" className="mt-0.5 text-start font-medium text-[var(--text-primary)]">{spec.value}</dd>
+                  </div>
+                ))}
               </dl>
             </div>
 
-            {/* Chassis-Level Facts */}
-            <div className="space-y-2 border-t border-[var(--hairline)] pt-3">
-              <p className="font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                {isAr ? 'مواصفات الهيكل (مشتركة للسلسلة)' : 'Chassis-Level (Shared Series)'}
-              </p>
-              <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+            {/* Expandable Advanced Technical Specifications */}
+            <details className="group rounded-lg border border-[var(--hairline)] bg-[var(--bg-elevated)]/40 px-3.5 py-2.5 text-xs">
+              <summary className="flex cursor-pointer list-none items-center justify-between font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+                <span>{isAr ? 'مواصفات تقنية متقدمة وتفاصيل الهيكل' : 'Advanced Technical Specifications'}</span>
+                <span className="transition group-open:rotate-180">▾</span>
+              </summary>
+              <dl className="mt-3 grid grid-cols-1 gap-2.5 border-t border-[var(--hairline)] pt-3 sm:grid-cols-2">
                 <div>
-                  <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'الخامات والأبعاد' : 'Build & Dimensions'}</dt>
+                  <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'الخامات والأبعاد' : 'Chassis & Dimensions'}</dt>
                   <dd className="text-[var(--text-secondary)]">
                     {isAr ? activeLaptop.chassisSpecs.materialsAr : activeLaptop.chassisSpecs.materialsEn}
                     <span dir="ltr" className="block font-mono-tech text-[10px] text-[var(--text-muted)]">
-                      {`${activeLaptop.chassisSpecs.dimensionsMm} · ${activeLaptop.chassisSpecs.weight}`}
+                      {activeLaptop.chassisSpecs.dimensionsMm}
                     </span>
                   </dd>
                 </div>
                 <div>
-                  <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'التبريد' : 'Cooling'}</dt>
+                  <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'التبريد' : 'Thermal Assembly'}</dt>
                   <dd dir="ltr" className="text-start text-[var(--text-secondary)]">{activeLaptop.chassisSpecs.cooling}</dd>
                 </div>
-                <div className="sm:col-span-2">
-                  <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'المنافذ' : 'Ports'}</dt>
-                  <dd dir="ltr" className="text-start text-[var(--text-secondary)]">{activeLaptop.chassisSpecs.ports}</dd>
+                <div>
+                  <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'مقاس التخزين' : 'SSD Form Factor'}</dt>
+                  <dd dir="ltr" className="text-start text-[var(--text-secondary)]">{activeLaptop.ssdFormFactor || 'See manual'}</dd>
+                </div>
+                <div>
+                  <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{isAr ? 'السماعات' : 'Speakers'}</dt>
+                  <dd className="text-[var(--text-secondary)]">
+                    {isAr
+                      ? activeLaptop.speakersDetailAr || 'ستيريو مدمج'
+                      : activeLaptop.speakersDetailEn || 'Integrated stereo speakers'}
+                  </dd>
                 </div>
               </dl>
-            </div>
+            </details>
 
             <div className="space-y-2 border-t border-[var(--hairline)] pt-3 text-xs leading-relaxed text-[var(--text-secondary)]">
               <p className="flex items-start gap-2">
@@ -742,6 +752,7 @@ export function ServicesPage() {
                       laptopId={activeLaptop.id}
                       isAr={isAr}
                       modelVariant={activeLaptop.modelVariant}
+                      fanCount={activeLaptop.coolingFansCount ?? (activeLaptop.modelVariant === 'gaming' ? 2 : 1)}
                       selectedPart={selectedPart}
                       onSelectPart={setSelectedPart}
                       defaultInternals={false}
@@ -811,6 +822,7 @@ export function ServicesPage() {
                           laptopId={activeLaptop.id}
                           isAr={isAr}
                           modelVariant={activeLaptop.modelVariant}
+                          fanCount={activeLaptop.coolingFansCount ?? (activeLaptop.modelVariant === 'gaming' ? 2 : 1)}
                           selectedPart={selectedPart}
                           onSelectPart={setSelectedPart}
                           defaultInternals
@@ -871,16 +883,24 @@ export function ServicesPage() {
                     },
                     ...(activeLaptop.wifiModuleDetailEn
                       ? [
-                          {
-                            id: 'wifi' as const,
-                            labelEn: 'Wi-Fi Module (M.2)',
-                            labelAr: 'بطاقة Wi-Fi (M.2)',
-                            text: isAr
-                              ? activeLaptop.wifiModuleDetailAr || activeLaptop.wifiModuleDetailEn
-                              : activeLaptop.wifiModuleDetailEn,
-                          },
-                        ]
+                        {
+                          id: 'wifi' as const,
+                          labelEn: 'Wi-Fi Module (M.2)',
+                          labelAr: 'بطاقة Wi-Fi (M.2)',
+                          text: isAr
+                            ? activeLaptop.wifiModuleDetailAr || activeLaptop.wifiModuleDetailEn
+                            : activeLaptop.wifiModuleDetailEn,
+                        },
+                      ]
                       : []),
+                    {
+                      id: 'speakers' as const,
+                      labelEn: 'Stereo Speakers',
+                      labelAr: 'السماعات',
+                      text: isAr
+                        ? activeLaptop.speakersDetailAr || 'نظام صوتي ستيريو مدمج في الجزء الأمامي السفلي.'
+                        : activeLaptop.speakersDetailEn || 'Integrated front-bottom stereo speaker enclosures.',
+                    },
                   ]).map((item) => {
                     const focused = selectedPart === item.id;
                     return (
@@ -951,11 +971,10 @@ export function ServicesPage() {
                             setPortSide(side);
                             setSelectedPortId(null);
                           }}
-                          className={`px-2.5 py-1 font-mono-tech text-[10px] font-medium transition ${
-                            portSide === side
-                              ? 'bg-[var(--accent)] text-white'
-                              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                          }`}
+                          className={`px-2.5 py-1 font-mono-tech text-[10px] font-medium transition ${portSide === side
+                            ? 'bg-[var(--accent)] text-white'
+                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                            }`}
                         >
                           {side === 'left' ? (isAr ? 'الجانب الأيسر' : 'Left Side') : (isAr ? 'الجانب الأيمن' : 'Right Side')}
                         </button>
@@ -973,11 +992,10 @@ export function ServicesPage() {
                             type="button"
                             aria-pressed={isPortSel}
                             onClick={() => setSelectedPortId(port.id)}
-                            className={`rounded-lg border p-2.5 text-start transition ${
-                              isPortSel
-                                ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
-                                : 'border-[var(--hairline)] bg-[var(--bg-surface)] hover:border-[var(--hairline-strong)]'
-                            }`}
+                            className={`rounded-lg border p-2.5 text-start transition ${isPortSel
+                              ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                              : 'border-[var(--hairline)] bg-[var(--bg-surface)] hover:border-[var(--hairline-strong)]'
+                              }`}
                           >
                             <p className="font-mono-tech text-[11px] font-semibold text-[var(--text-primary)]">
                               {isAr ? port.labelAr : port.labelEn}
@@ -1068,13 +1086,122 @@ export function ServicesPage() {
                 );
               })}
             </div>
-            {market === 'eu' && (
-              <p className="mt-2.5 text-[10px] text-[var(--text-muted)]">
-                {isAr
-                  ? 'ملاحظة: الأسعار الأوروبية باليورو تخضع لضريبة القيمة المضافة المحلية، وعند الشحن لمصر قد تُضاف جمارك وتكاليف شحن وتختلف شروط الضمان.'
-                  : 'Note: EU listings reflect European VAT and 2-year statutory warranty; shipping, customs duties, and local warranty differ if importing to Egypt.'}
-              </p>
+            <p className="mt-2.5 text-[10px] text-[var(--text-muted)]">
+              {market === 'eu'
+                ? isAr
+                  ? 'ملاحظة: الأسعار الأوروبية باليورو تخضع لضريبة القيمة المضافة المحلية، وعند الشحن لمصر قد تُضاف جمارك وتكاليف شحن وتختلف شروط الضمان. سجل الأسعار يتفعّل عند ربط مزود معتمد.'
+                  : 'Note: EU listings reflect European VAT and 2-year statutory warranty; shipping, customs duties, and local warranty differ if importing to Egypt. Price history activates once an authorized feed syncs.'
+                : isAr
+                  ? `البحث يستخدم رقم الموديل المختار (${activeConfig?.sku ?? activeLaptop.modelNumber}). سجل الأسعار وحالة المخزون يتفعّلان تلقائياً عند ربط واجهة تسعير معتمدة.`
+                  : `Search links target the selected identifier (${activeConfig?.sku ?? activeLaptop.modelNumber}). Live stock and price history activate automatically when an authorized retailer feed is configured.`}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 1.5 Dedicated Upgradeability Center & Honest 8-Workload Performance Matrix */}
+      <section className="grid gap-10 border-t border-[var(--hairline)] pt-12 lg:grid-cols-12">
+        {/* Upgradeability Center */}
+        <div className="space-y-4 lg:col-span-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+              {isAr ? 'مركز القابلية للترقية والصيانة' : 'Upgradeability Center'}
+            </h2>
+            {activeLaptop.serviceManualUrl && (
+              <a
+                href={activeLaptop.serviceManualUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 font-mono-tech text-[11px] font-semibold text-[var(--accent-text)] hover:underline"
+              >
+                <span>{isAr ? 'دليل الصيانة الرسمي' : 'Service Manual'}</span>
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </a>
             )}
+          </div>
+
+          <dl className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)] text-xs">
+            {[
+              { label: isAr ? 'منافذ والحد الأقصى للرام' : 'Memory Slots & Max RAM', value: activeLaptop.upgradeSlots.ramSlots },
+              { label: isAr ? 'تفاصيل الرام (ملحوم/قابل للتغيير)' : 'RAM Layout', value: isAr ? activeLaptop.internalDetails.ramDetailAr : activeLaptop.internalDetails.ramDetailEn },
+              { label: isAr ? 'مقاس ومنافذ SSD' : 'SSD Format & Slots', value: `${activeLaptop.ssdFormFactor || 'Verify SKU'} · ${activeLaptop.upgradeSlots.storageSlots}` },
+              { label: isAr ? 'البطارية والاستبدال' : 'Battery Replacement', value: isAr ? activeLaptop.internalDetails.batteryDetailAr : activeLaptop.internalDetails.batteryDetailEn },
+              { label: isAr ? 'بطاقة Wi-Fi' : 'Wi-Fi Upgrade', value: isAr ? activeLaptop.wifiModuleDetailAr || 'تحقق من رقم الموديل' : activeLaptop.wifiModuleDetailEn || 'Confirm exact SKU in service manual' },
+              { label: isAr ? 'صيانة التبريد' : 'Cooling Maintenance', value: isAr ? activeLaptop.internalDetails.coolingDetailAr : activeLaptop.internalDetails.coolingDetailEn },
+            ].map((row) => (
+              <div key={row.label} className="py-2.5">
+                <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{row.label}</dt>
+                <dd className="mt-0.5 leading-relaxed text-[var(--text-secondary)]">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {activeLaptop.upgradeWarningsEn && activeLaptop.upgradeWarningsEn.length > 0 && (
+            <div className="space-y-1.5 rounded-xl border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-3.5 text-xs text-[var(--status-warning)]">
+              <p className="font-mono-tech text-[10px] font-semibold uppercase">
+                {isAr ? 'تنبيهات التوافق قبل الشراء' : 'Compatibility Warnings'}
+              </p>
+              <ul className="list-disc space-y-1 ps-4 text-[11px] leading-relaxed">
+                {(isAr ? activeLaptop.upgradeWarningsAr || activeLaptop.upgradeWarningsEn : activeLaptop.upgradeWarningsEn).map((w) => (
+                  <li key={w}>{w}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        {/* Performance & Benchmarks (8 Workloads — Zero Fabricated Scores) */}
+        <div className="space-y-4 lg:col-span-7">
+          <div className="space-y-1">
+            <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+              {isAr ? 'الأداء والاختبارات المرجعية' : 'Performance & Benchmarks'}
+            </h2>
+            <p className="text-xs text-[var(--text-muted)]">
+              {isAr
+                ? 'لا نختلق أرقام FPS أو نتائج Cinebench أو درجات حرارة. تعرض البطاقات قدرات العتاد الموثقة مع روابط المراجع المستقلة.'
+                : 'Zero fabricated FPS, Cinebench, temperature, or battery-hour numbers. Cards summarize verified hardware class with independent review source links.'}
+            </p>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            {getLaptopWorkloadProfile(activeLaptop).map((wl) => (
+              <div
+                key={wl.id}
+                className="flex flex-col justify-between gap-2 rounded-xl border border-[var(--hairline)] bg-[var(--bg-surface)] p-3.5 text-xs"
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="font-display text-sm font-bold text-[var(--text-primary)]">
+                      {isAr ? wl.labelAr : wl.labelEn}
+                    </span>
+                    <span className="rounded bg-[var(--bg-elevated)] px-2 py-0.5 font-mono-tech text-[10px] font-medium text-[var(--accent-text)]">
+                      {isAr ? wl.ratingAr : wl.ratingEn}
+                    </span>
+                  </div>
+                  <p className="text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                    {isAr ? wl.noteAr : wl.noteEn}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] pt-2 font-mono-tech text-[10px] text-[var(--text-muted)]">
+                  <span>
+                    {wl.measuredScore
+                      ? wl.measuredScore
+                      : isAr
+                        ? 'القياس الفعلي قيد الإضافة'
+                        : 'Measured score pending'}
+                  </span>
+                  <a
+                    href={wl.sourceUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-0.5 text-[var(--accent-text)] hover:underline"
+                  >
+                    <span>{`${wl.sourceName} (${wl.verifiedDate})`}</span>
+                    <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+                  </a>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>

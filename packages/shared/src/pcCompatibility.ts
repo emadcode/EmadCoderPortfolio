@@ -172,6 +172,21 @@ export interface LaptopInternalDetails {
   coolingDetailAr: string;
 }
 
+export interface LaptopWorkloadEntry {
+  id: 'gaming' | 'programming' | 'office' | 'video_editing' | 'rendering_3d' | 'ai' | 'battery' | 'thermals';
+  labelEn: string;
+  labelAr: string;
+  ratingEn: string;
+  ratingAr: string;
+  noteEn: string;
+  noteAr: string;
+  measuredScore?: string | null;
+  testConfig?: string | null;
+  sourceName: string;
+  sourceUrl: string;
+  verifiedDate: string;
+}
+
 export interface EgyptianLaptopProduct {
   id: string;
   modelNumber: string;
@@ -196,6 +211,14 @@ export interface EgyptianLaptopProduct {
   verifiedPorts?: LaptopVerifiedPort[];
   wifiModuleDetailEn?: string;
   wifiModuleDetailAr?: string;
+  coolingFansCount?: 0 | 1 | 2;
+  ssdFormFactor?: 'M.2 2230' | 'M.2 2242' | 'M.2 2280' | 'Soldered';
+  serviceManualUrl?: string;
+  speakersDetailEn?: string;
+  speakersDetailAr?: string;
+  upgradeWarningsEn?: string[];
+  upgradeWarningsAr?: string[];
+  workloadProfile?: LaptopWorkloadEntry[];
   upgradeSlots: {
     ramSlots: string;
     storageSlots: string;

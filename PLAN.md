@@ -79,8 +79,18 @@ This document tracks **actual verified implementation status**, phases, dependen
 
 ---
 
+### Phase 8 — Laptop Explorer Visualization, Upgradeability Center & Honest Benchmarks *(Completed — Wave E)*
+- **Priority:** P0
+- **Dependencies:** `packages/shared/src/pcCompatibility.ts`, `seedData.ts`, `LaptopDiagnosticScene.tsx`, `Laptop3DShowroom.tsx`, `ServicesPage.tsx`
+- **Scope:** Extended Laptop 3D inspection (`Overview`, `Display`, `Keyboard`, `Ports` Left/Right, `Cooling`, `Motherboard`, `RAM`, `SSD`, `Battery`, `Wi-Fi`, `Speakers`); added `Open/Close Lid`, `Show/Hide Chassis`, `Explode/Assemble`, `Isolate/Show All`, `Studio/Warm/Tech Lighting`, `Fullscreen`, `Pan`, model-matched fans (`0`/`1`/`2`), mounting screws, and stereo speakers; redesigned `ServicesPage.tsx` with 8-item Primary Specs + expandable Advanced Specs, dedicated **Upgradeability Center** (with `M.2 2230`/`M.2 2242`/`Soldered` warnings & OEM service manual links), honest 8-workload **Performance & Benchmarks** panel (zero fabricated scores), and persisted `selectedLaptopId` across EN↔AR and theme switches.
+- **Acceptance Criteria:**
+  - Latitude 5440 renders 1-fan cutaway & `M.2 2230` warning; ThinkPad `21JK` renders 1-fan & `M.2 2242` warning; LOQ `83DV` renders 2-fan & `M.2 2280`; MacBook Air M3 renders `Internal view unavailable` & soldered warning.
+  - Switching EN ↔ AR keeps the selected laptop active.
+
+---
+
 ## In Progress
-- Deploying and visually verifying Wave D on the GitHub Pages preview (`redesign/v3-visual-overhaul`).
+- Deploying and visually verifying Wave E on the GitHub Pages preview (`redesign/v3-visual-overhaul`).
 
 ---
 

@@ -2,6 +2,12 @@
 
 All notable changes are documented in this file following [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning](https://semver.org/).
 
+## [1.8.0-laptop-explorer-upgrade] — 2026-12-27 (Branch `fix/portfolio-improvements` / preview `redesign/v3-visual-overhaul`)
+
+### Added & Improved
+- **Laptop Explorer 3D Inspection & Studio Controls (`LaptopDiagnosticScene.tsx`, `Laptop3DShowroom.tsx`):** Added `Speakers` inspection mode alongside `Overview`, `Display`, `Keyboard`, `Ports` (Left/Right side toggle), `Cooling`, `Motherboard`, `RAM`, `SSD`, `Battery`, and `Wi-Fi`. Added **Open / Close Lid**, **Show / Hide Chassis**, **Explode / Assemble View**, **Isolate / Show All**, **Studio / Warm / Tech Lighting**, **Fullscreen**, **Pan**, **model-matched fan counts (`0` fanless / `1` single-fan / `2` dual-fan)** with spinning blades, mounting screws, side I/O blocks, and stereo speaker modules, plus an expanded `h-[420px] sm:h-[500px]` viewport.
+- **Redesigned Product Specs, Upgradeability Center & Honest Benchmarks (`ServicesPage.tsx`, `seedData.ts`, `pcCompatibility.ts`):** Clean 8-item Primary Specifications hierarchy + expandable Advanced Technical Specifications; dedicated **Upgradeability Center** with SSD form-factor warnings (`M.2 2230` / `M.2 2242` / `Soldered`) and official OEM service manual links; honest 8-workload **Performance & Benchmarks** panel (`getLaptopWorkloadProfile()`, zero fabricated FPS/Cinebench/temperature values, Notebookcheck & OEM links); persisted `selectedLaptopId` in `sessionStorage` so EN↔AR and Dark↔Light switches preserve the active laptop.
+
 ## [1.7.0-wave-d] — 2026-12-26 (Branch `fix/portfolio-improvements` / preview `redesign/v3-visual-overhaul`)
 
 ### Fixed & Added

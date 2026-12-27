@@ -210,4 +210,25 @@ describe('validatePCCompatibility', () => {
     expect(res.powerBreakdown.recommendedPsuWatts).toBeGreaterThan(res.powerBreakdown.estimatedDrawWatts);
     expect(res.issues.some((i) => i.code === 'GPU_THICKNESS_WARNING')).toBe(true);
   });
+
+  it('exposes verified ssdFormFactor, coolingFansCount, and upgrade warnings on key laptops', () => {
+    const lat = EGYPTIAN_MARKET_LAPTOPS.find((l) => l.id === 'lap-latitude-5440');
+    const tp = EGYPTIAN_MARKET_LAPTOPS.find((l) => l.id === 'lap-thinkpad-e14-g5');
+    const loq = EGYPTIAN_MARKET_LAPTOPS.find((l) => l.id === 'lap-loq-15irx9');
+    const mac = EGYPTIAN_MARKET_LAPTOPS.find((l) => l.id === 'lap-macbook-air-m3-13');
+
+    expect(lat?.ssdFormFactor).toBe('M.2 2230');
+    expect(lat?.coolingFansCount).toBe(1);
+    expect(lat?.upgradeWarningsEn?.length).toBeGreaterThan(0);
+
+    expect(tp?.ssdFormFactor).toBe('M.2 2242');
+    expect(tp?.coolingFansCount).toBe(1);
+    expect(tp?.verifiedPorts?.length).toBeGreaterThan(0);
+
+    expect(loq?.ssdFormFactor).toBe('M.2 2280');
+    expect(loq?.coolingFansCount).toBe(2);
+
+    expect(mac?.ssdFormFactor).toBe('Soldered');
+    expect(mac?.coolingFansCount).toBe(0);
+  });
 });
