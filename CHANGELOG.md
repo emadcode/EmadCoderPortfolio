@@ -2,6 +2,14 @@
 
 All notable changes are documented in this file following [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning](https://semver.org/).
 
+## [1.9.0-wave-f-photorealistic-3d] — 2026-12-27 (Branch `fix/portfolio-improvements` / preview `redesign/v3-visual-overhaul`)
+
+### Added & Reconstructed
+- **Photorealistic 3D Laptop Internal Reconstruction & Guided Disassembly (`hardwarePbrTextures.ts`, `LaptopDiagnosticScene.tsx`, `Laptop3DShowroom.tsx`):** Replaced primitive colored blocks with contoured `ExtrudeGeometry` aluminum chassis tub & motherboard PCB, paired 1024×1024 canvas PBR textures (`map`, `bumpMap`, `roughnessMap`, `metalnessMap`) for System Board, SO-DIMM RAM (with 25° spring-clip ejection animation), M.2 NVMe SSD (`2230`/`2242`/`2280` sized + removable thermal shield & Phillips screw), segmented Li-Polymer battery with disconnectable JST harness, M.2 2230 Wi-Fi 6E card with dual coaxial leads, perforated D-cover with 8 captive screws, keyboard/touchpad deck, sculpted stereo speakers, `InstancedMesh` SMD caps/VRM chokes, and centrifugal blower fans (`0`/`1`/`2`) with 24 curved blades, copper heat pipes, 24-fin heatsink stack, and animated intake/exhaust airflow streamlines.
+- **Professional Disassembly Workspace & Collision-Free Hotspots (`hotspotLayout.ts`, `LaptopTechnicalDiagram.tsx`, `ServicesPage.tsx`):** Added Component Navigation Tree, 8-step guided disassembly stepper with ESD/Service Mode notice, continuous `0–100%` Exploded-View slider with auto camera pullback, fade-unrelated-parts focus mode, contextual inspector with reference part photography, 2D orthographic **Technical Diagram** tab, Arabic RTL localization for `Not verified without SKU`, explicit `id`/`name` attributes on all variant `<select>` elements, and dynamic `resize` WebGL re-evaluation.
+- **Reusable 3D Component Inspector Across All Categories (`HardwareComponentScene.tsx`, `HardwareComponentShowroom.tsx`, `HardwareDetailPage.tsx`, `Hardware3DShowroom.tsx`, `HardwareShowroomScene.tsx`):** Added lazy-loaded `3D Inspector` tab on `/hardware/:id` covering `gpu`, `motherboard`, `cpu`, `ram`, `storage`, `hdd`, `psu`, `cooling`, and `case` with honest CC-BY-4.0 / Approximate 3D disclosures; added continuous Explode Slider, dimming, and collision-free SVG leader pins to the PC Builder showroom; added `.dispose()` cleanup and `dimmed` support in `hardwareLoader.tsx`.
+- **GLB Optimization (`laptop-pro.glb`):** Compressed `laptop-pro.glb` via `gltfpack -cc -noq` from `4,469.5 KB` → `2,286.1 KB` (`48.9%` reduction) and cut draw calls from `61` → `35`.
+
 ## [1.8.0-laptop-explorer-upgrade] — 2026-12-27 (Branch `fix/portfolio-improvements` / preview `redesign/v3-visual-overhaul`)
 
 ### Added & Improved

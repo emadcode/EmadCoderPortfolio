@@ -63,7 +63,14 @@ export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
   const { qualityPreset, setQualityPreset, triggerHardwareCameraReset } = useAppStore();
   const hostRef = useRef<HTMLDivElement>(null);
   const hotspotButtonsRef = useRef<Partial<Record<RigComponentId, HTMLButtonElement | null>>>({});
+  const leaderLinesRef = useRef<Partial<Record<RigComponentId, SVGLineElement | null>>>({});
+  const anchorDotsRef = useRef<Partial<Record<RigComponentId, SVGCircleElement | null>>>({});
+  const [explodeSlider, setExplodeSlider] = useState(props.exploded ? 1 : 0);
   const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    setExplodeSlider(props.exploded ? 1 : 0);
+  }, [props.exploded]);
 
   useEffect(() => {
     const onFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -208,18 +215,29 @@ export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
             </button>
           )}
           {props.onToggleExploded && (
-            <button
-              type="button"
-              aria-pressed={props.exploded}
-              onClick={props.onToggleExploded}
-              className={`rounded-md border px-2.5 py-1 font-mono-tech text-[10px] font-medium ${
-                props.exploded
-                  ? 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]'
-                  : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-primary)] hover:border-[var(--accent)]'
-              }`}
-            >
-              {props.exploded ? (isAr ? 'تجميع' : 'Assemble') : (isAr ? 'تفكيك' : 'Explode')}
-            </button>
+            <div className="inline-flex items-center gap-1.5 rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2 py-0.5">
+              <label htmlFor="pc-explode-slider" className="font-mono-tech text-[10px] text-[var(--text-secondary)]">
+                {isAr ? 'تفكيك' : 'Explode'}
+              </label>
+              <input
+                id="pc-explode-slider"
+                name="pcExplodeDistance"
+                type="range"
+                min={0}
+                max={100}
+                value={Math.round(explodeSlider * 100)}
+                onChange={(e) => {
+                  const val = Number(e.target.value) / 100;
+                  setExplodeSlider(val);
+                  if (val > 0.5 && !props.exploded) props.onToggleExploded?.();
+                  else if (val === 0 && props.exploded) props.onToggleExploded?.();
+                }}
+                className="h-1.5 w-16 cursor-pointer accent-[var(--accent)]"
+              />
+              <span className="w-7 text-end font-mono-tech text-[9px] font-semibold text-[var(--text-primary)]">
+                {Math.round(explodeSlider * 100)}%
+              </span>
+            </div>
           )}
           {props.onToggleHotspots && (
             <button
@@ -262,6 +280,7 @@ export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
         >
           <HardwareShowroomScene
             exploded={props.exploded}
+            explodeDistance={explodeSlider}
             glassRemoved={props.glassRemoved}
             showHotspots={props.showHotspots}
             selectedPart={props.selectedPart}
@@ -282,11 +301,38 @@ export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
             chassisTone={props.chassisTone}
             isolatedPart={props.isolatedPart}
             hotspotButtonsRef={hotspotButtonsRef}
+            leaderLinesRef={leaderLinesRef}
+            anchorDotsRef={anchorDotsRef}
           />
         </SceneContainer>
 
+        {/* SVG Leader Lines */}
+        <svg className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-hidden" aria-hidden="true">
+          {HOTSPOT_LABELS.map((h) => (
+            <g key={h.id}>
+              <line
+                ref={(el) => {
+                  leaderLinesRef.current[h.id] = el;
+                }}
+                stroke={props.selectedPart === h.id ? 'var(--accent)' : 'var(--text-secondary)'}
+                strokeWidth={props.selectedPart === h.id ? 1.4 : 1}
+                strokeDasharray="2 2"
+                style={{ opacity: 0 }}
+              />
+              <circle
+                ref={(el) => {
+                  anchorDotsRef.current[h.id] = el;
+                }}
+                r={2.8}
+                fill={props.selectedPart === h.id ? 'var(--accent)' : 'var(--text-primary)'}
+                style={{ opacity: 0 }}
+              />
+            </g>
+          ))}
+        </svg>
+
         {/* Native React projected hotspot overlay */}
-        <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+        <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
           {HOTSPOT_LABELS.map((h) => {
             const active = props.selectedPart === h.id;
             const visible = props.showHotspots && (!props.isolatedPart || props.isolatedPart === h.id);

@@ -10,8 +10,10 @@ import { Bookmark, Box, ExternalLink, GitCompare, HardDrive, Image as ImageIcon,
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { HardwareReviewsPanel } from '../components/HardwareReviewsPanel.js';
+import { LaptopTechnicalDiagram } from '../components/LaptopTechnicalDiagram.js';
 import { ProductGalleryViewer } from '../components/ProductGalleryViewer.js';
 import { SplitHeading } from '../components/SplitHeading.js';
+import type { LaptopComponentInspectorMeta } from '../components/three/Laptop3DShowroom.js';
 import type { LaptopPartId } from '../components/three/LaptopDiagnosticScene.js';
 import { apiFetch, fetchServicesWithFallback, hasLiveBackend } from '../lib/api.js';
 import { isWeakDevice, isWebGLAvailable } from '../lib/webgl.js';
@@ -56,11 +58,26 @@ const LAPTOP_NOTES: Record<LaptopPartId, { en: string; ar: string }> = {
     en: 'Wireless Module (M.2 Wi-Fi) — card form factor, antenna leads, and Bluetooth/Wi-Fi 6E upgrade options.',
     ar: 'بطاقة الشبكة اللاسلكية (M.2 Wi-Fi) — المقاس وتوصيلات الهوائي وخيارات الترقية.',
   },
+  cover: {
+    en: 'Bottom D-Cover — secured with captive Phillips screws; houses perforated intake grilles and rubber feet.',
+    ar: 'الغطاء السفلي (D-Cover) — مثبت بمسامير Phillips ويحتوي على فتحات سحب الهواء.',
+  },
   speakers: {
     en: 'Acoustic Stereo Speakers — speaker enclosures, amplifier tuning, and distortion/grille checks.',
     ar: 'السماعات الداخلية — فحص الصوت الستيريو والشبك الصوتي وعدم وجود تشويش.',
   },
 };
+
+function localizeSpecValue(val: string, isAr: boolean): string {
+  if (!isAr) return val;
+  return val
+    .replace(/Not verified without SKU/g, 'غير مؤكد بدون SKU')
+    .replace(/\(series options:/g, '(خيارات السلسلة:')
+    .replace(/options vary by exact SKU/g, 'تختلف حسب رقم الـ SKU')
+    .replace(/starting weight/g, 'الوزن الابتدائي')
+    .replace(/optional by MTM/g, 'اختياري حسب MTM')
+    .replace(/Integrated GPU \(shared CPU TDP\)/g, 'كرت مدمج (يشارك طاقة المعالج)');
+}
 
 type CategoryFilter = 'all' | 'saved' | EgyptianLaptopProduct['category'];
 
@@ -87,8 +104,14 @@ export function ServicesPage() {
   const isAr = language === 'ar';
   const baseUrl = import.meta.env.BASE_URL;
   const isStaticMode = !hasLiveBackend();
-  const [canUse3D] = useState(() => isWebGLAvailable() && !isWeakDevice());
-  const [visualMode, setVisualMode] = useState<'gallery' | '3d' | 'internals' | 'videos'>('gallery');
+  const [canUse3D, setCanUse3D] = useState(() => isWebGLAvailable() && !isWeakDevice());
+  const [visualMode, setVisualMode] = useState<'gallery' | '3d' | 'internals' | 'diagram' | 'videos'>('gallery');
+
+  useEffect(() => {
+    const onResize = () => setCanUse3D(isWebGLAvailable() && !isWeakDevice());
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   const [portSide, setPortSide] = useState<'left' | 'right'>('right');
   const [selectedPortId, setSelectedPortId] = useState<string | null>(null);
   const [selectedConfigByLaptop, setSelectedConfigByLaptop] = useState<Record<string, number>>(() => {
@@ -247,6 +270,103 @@ export function ServicesPage() {
   const activeConfigIdx = selectedConfigByLaptop[activeLaptop.id] ?? 0;
   const activeConfig =
     activeLaptop.regionalConfigurations[activeConfigIdx] ?? activeLaptop.regionalConfigurations[0];
+
+  const isRamSoldered = activeLaptop.internalDetails.ramDetailEn.toLowerCase().includes('soldered on board');
+  const hasSecondarySsdBay = activeLaptop.internalDetails.ssdDetailEn.toLowerCase().includes('2× m.2');
+  const rawBattery = activeConfig?.battery || activeLaptop.specs.battery;
+  const batteryShortLabel = rawBattery.toLowerCase().includes('not verified')
+    ? (rawBattery.match(/\d+\s*Wh[^)]*/i)?.[0] || 'Li-Polymer (Verify SKU)').replace(/\s*options?$/i, '').trim() + ' · Verify SKU'
+    : rawBattery.length > 28
+      ? rawBattery.split('(')[0].trim()
+      : rawBattery;
+
+  const componentSpecs = useMemo<Partial<Record<LaptopPartId, LaptopComponentInspectorMeta>>>(() => {
+    const warnings = isAr ? activeLaptop.upgradeWarningsAr : activeLaptop.upgradeWarningsEn;
+    return {
+      cover: {
+        titleEn: 'Bottom Chassis Cover (D-Cover)',
+        titleAr: 'الغطاء السفلي (D-Cover)',
+        specText: isAr ? activeLaptop.chassisSpecs.materialsAr : activeLaptop.chassisSpecs.materialsEn,
+        functionEn: 'Protects internal electronics, carries captive screws, and provides perforated air intake grilles.',
+        functionAr: 'يحمي المكونات الداخلية ويحتوي على فتحات سحب الهواء ومسامير التثبيت.',
+        upgradeEn: 'Remove evenly with a plastic pry tool after powering off. Refer to Service Manual screw sequence.',
+        upgradeAr: 'يُفك بأداة بلاستيكية برفق بعد إغلاق الجهاز تماماً وفق دليل الصيانة الرسمي.',
+      },
+      motherboard: {
+        titleEn: 'System Board (Motherboard)',
+        titleAr: 'اللوحة الأم (Motherboard)',
+        specText: activeConfig?.cpu || activeLaptop.specs.cpu,
+        functionEn: 'Connects the soldered CPU/SoC, memory channels, storage lanes, wireless module, cooling header, and I/O ports.',
+        functionAr: 'تربط المعالج والذاكرة والتخزين والبطارية وكرت الشبكة ومنافذ الإدخال والإخراج.',
+        upgradeEn: 'CPU is typically BGA-soldered on modern laptops. Inspect power delivery and connector latches before servicing.',
+        upgradeAr: 'المعالج غالباً ملحوم على اللوحة الأم في أجهزة اللابتوب الحديثة.',
+        referenceImage: 'images/hardware/parts/motherboard.jpg',
+      },
+      ram: {
+        titleEn: 'Memory (SO-DIMM RAM)',
+        titleAr: 'الذاكرة العشوائية (RAM)',
+        specText: activeConfig?.ram || activeLaptop.specs.ram,
+        functionEn: 'Holds active OS data, applications, and browser tabs for low-latency CPU access.',
+        functionAr: 'تخزن البيانات النشطة للنظام والبرامج للوصول السريع من المعالج.',
+        upgradeEn: isAr ? activeLaptop.internalDetails.ramDetailAr : activeLaptop.internalDetails.ramDetailEn,
+        upgradeAr: activeLaptop.internalDetails.ramDetailAr,
+        referenceImage: 'images/hardware/parts/ram.jpg',
+        warningEn: warnings?.find((w) => w.toLowerCase().includes('ram') || w.toLowerCase().includes('ddr')),
+        warningAr: warnings?.find((w) => w.includes('رام') || w.includes('DDR') || w.includes('الذاكرة')),
+      },
+      ssd: {
+        titleEn: `NVMe SSD (${activeLaptop.ssdFormFactor || 'M.2'})`,
+        titleAr: `وحدة التخزين SSD (${activeLaptop.ssdFormFactor || 'M.2'})`,
+        specText: activeConfig?.storage || activeLaptop.specs.storage,
+        functionEn: 'Stores the operating system, apps, and user files with high-speed PCIe NVMe flash memory.',
+        functionAr: 'تخزن نظام التشغيل والبرامج والملفات بسرعة عالية عبر PCIe NVMe.',
+        upgradeEn: isAr ? activeLaptop.internalDetails.ssdDetailAr : activeLaptop.internalDetails.ssdDetailEn,
+        upgradeAr: activeLaptop.internalDetails.ssdDetailAr,
+        referenceImage: 'images/hardware/parts/ssd.jpg',
+        warningEn: warnings?.find((w) => w.toLowerCase().includes('m.2') || w.toLowerCase().includes('ssd')),
+        warningAr: warnings?.find((w) => w.includes('M.2') || w.includes('التخزين')),
+      },
+      cooling: {
+        titleEn: 'Thermal & Cooling System',
+        titleAr: 'نظام التبريد والمروحة',
+        specText: `${activeLaptop.chassisSpecs.cooling} (${activeLaptop.coolingFansCount ?? 1} fan${(activeLaptop.coolingFansCount ?? 1) === 1 ? '' : 's'})`,
+        functionEn: 'Transfers heat from the CPU/GPU die through copper heat pipes to aluminum exhaust fins.',
+        functionAr: 'ينقل الحرارة من المعالج عبر الأنابيب النحاسية إلى زعانف التشتيت والمروحة.',
+        upgradeEn: isAr ? activeLaptop.internalDetails.coolingDetailAr : activeLaptop.internalDetails.coolingDetailEn,
+        upgradeAr: activeLaptop.internalDetails.coolingDetailAr,
+        referenceImage: 'images/hardware/parts/cooling.jpg',
+      },
+      battery: {
+        titleEn: 'Li-Polymer Battery Pack',
+        titleAr: 'البطارية الداخلية',
+        specText: batteryShortLabel,
+        functionEn: 'Supplies portable DC power through a keyed JBAT1 harness. Must be disconnected before internal upgrades.',
+        functionAr: 'توفر الطاقة المحمولة للجهاز ويجب فصلها تماماً قبل لمس أي مكون داخلي.',
+        upgradeEn: isAr ? activeLaptop.internalDetails.batteryDetailAr : activeLaptop.internalDetails.batteryDetailEn,
+        upgradeAr: activeLaptop.internalDetails.batteryDetailAr,
+        warningEn: 'Enable Service Mode (where supported) or unplug JBAT1 before removing RAM/SSD.',
+        warningAr: 'فعّل وضع الصيانة Service Mode أو افصل كابل البطارية قبل فك الرام أو التخزين.',
+      },
+      wifi: {
+        titleEn: 'Wireless Module (Wi-Fi 6E)',
+        titleAr: 'بطاقة الشبكة اللاسلكية (Wi-Fi)',
+        specText: activeLaptop.wifiModuleDetailEn || 'M.2 2230 WLAN',
+        functionEn: 'Provides Wi-Fi and Bluetooth connectivity through dual MAIN/AUX coaxial antenna leads routed to the display.',
+        functionAr: 'توفر اتصال Wi-Fi وBluetooth عبر سلكي هوائي MAIN وAUX.',
+        upgradeEn: isAr ? activeLaptop.wifiModuleDetailAr || 'تحقق من قابلية الترقية حسب الموديل.' : activeLaptop.wifiModuleDetailEn || 'Confirm socketed vs soldered WLAN card by SKU.',
+        upgradeAr: activeLaptop.wifiModuleDetailAr || 'تحقق من قابلية الترقية حسب الموديل.',
+      },
+      speakers: {
+        titleEn: 'Stereo Speaker Modules',
+        titleAr: 'السماعات الستيريو',
+        specText: isAr ? activeLaptop.speakersDetailAr || 'سماعتان مدمجتان' : activeLaptop.speakersDetailEn || 'Dual stereo enclosures',
+        functionEn: 'Outputs left and right acoustic channels from the lower palmrest corners.',
+        functionAr: 'تخرج الصوت الستيريو من الزوايا السفلية للهيكل.',
+        upgradeEn: 'Replaceable as a modular speaker assembly if crackling or distorted.',
+        upgradeAr: 'قابلة للاستبدال كوحدة متكاملة في حال وجود تشويش أو تلف.',
+      },
+    };
+  }, [activeLaptop, activeConfig, batteryShortLabel, isAr]);
 
   const setLaptopConfigIdx = (laptopId: string, idx: number) => {
     setSelectedConfigByLaptop((prev) => {
@@ -517,7 +637,9 @@ export function ServicesPage() {
                 ].map((spec) => (
                   <div key={spec.label} className="py-2.5 sm:border-b sm:border-[var(--hairline)]">
                     <dt className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">{spec.label}</dt>
-                    <dd dir="ltr" className="mt-0.5 text-start font-medium text-[var(--text-primary)]">{spec.value}</dd>
+                    <dd dir={isAr && /غير مؤكد/.test(localizeSpecValue(spec.value, true)) ? 'rtl' : 'ltr'} className="mt-0.5 text-start font-medium text-[var(--text-primary)]">
+                      {localizeSpecValue(spec.value, isAr)}
+                    </dd>
                   </div>
                 ))}
               </dl>
@@ -638,16 +760,18 @@ export function ServicesPage() {
                 : visualMode === 'internals'
                   ? activeLaptop.internalDetails.mediaClass === 'unavailable'
                     ? isAr ? 'المعاينة الداخلية غير متوفرة' : 'Internal view unavailable'
-                    : isAr ? 'رسم توضيحي عام' : 'Illustrative diagram'
-                  : visualMode === 'videos'
-                    ? activeLaptop.reviewMatchType === 'exact_sku'
-                      ? isAr ? 'مطابقة SKU دقيقة' : 'Exact SKU Match'
-                      : isAr ? 'سلسلة / فئة' : 'Series / Family'
-                    : isAr ? 'تقريب 3D للهيكل' : 'Approximate 3D'}
+                    : isAr ? 'إعادة بناء 3D تعليمية' : 'Educational 3D Reconstruction'
+                  : visualMode === 'diagram'
+                    ? isAr ? 'مخطط تقني تقريبي' : 'Illustrative Diagram'
+                    : visualMode === 'videos'
+                      ? activeLaptop.reviewMatchType === 'exact_sku'
+                        ? isAr ? 'مطابقة SKU دقيقة' : 'Exact SKU Match'
+                        : isAr ? 'سلسلة / فئة' : 'Series / Family'
+                      : isAr ? 'تقريب 3D للهيكل' : 'Approximate 3D'}
             </span>
           </div>
 
-          {/* 4-Tab Visual Mode Bar (Honest Product-First Default) */}
+          {/* 5-Tab Workspace Bar (Real Photography, 3D Preview, 3D Disassembly, Technical Diagram, Video Reviews) */}
           <div className="overflow-hidden rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)]">
             <div
               role="tablist"
@@ -655,7 +779,7 @@ export function ServicesPage() {
               className="flex flex-wrap items-center gap-1 border-b border-[var(--hairline)] bg-[var(--bg-elevated)] px-3 py-2"
             >
               {([
-                { id: 'gallery' as const, en: 'Product Gallery', ar: 'معرض المنتج', Icon: ImageIcon, disabled: false, reasonEn: '', reasonAr: '' },
+                { id: 'gallery' as const, en: 'Real Photography', ar: 'صور حقيقية', Icon: ImageIcon, disabled: false, reasonEn: '', reasonAr: '' },
                 {
                   id: '3d' as const,
                   en: '3D Preview',
@@ -667,9 +791,18 @@ export function ServicesPage() {
                 },
                 {
                   id: 'internals' as const,
-                  en: 'Internals',
-                  ar: 'التصميم الداخلي',
+                  en: '3D Disassembly',
+                  ar: 'تفكيك 3D',
                   Icon: Layers,
+                  disabled: activeLaptop.internalDetails.mediaClass === 'unavailable',
+                  reasonEn: 'Internal disassembly view is unavailable for this sealed chassis.',
+                  reasonAr: 'معاينة التفكيك الداخلي غير متوفرة لهذا الهيكل المغلق.',
+                },
+                {
+                  id: 'diagram' as const,
+                  en: 'Technical Diagram',
+                  ar: 'مخطط تقني',
+                  Icon: Wrench,
                   disabled: false,
                   reasonEn: '',
                   reasonAr: '',
@@ -820,9 +953,16 @@ export function ServicesPage() {
                       >
                         <LazyLaptop3DShowroom
                           laptopId={activeLaptop.id}
+                          laptopName={activeLaptop.name}
+                          modelNumber={activeLaptop.modelNumber}
                           isAr={isAr}
                           modelVariant={activeLaptop.modelVariant}
                           fanCount={activeLaptop.coolingFansCount ?? (activeLaptop.modelVariant === 'gaming' ? 2 : 1)}
+                          ssdFormFactor={activeLaptop.ssdFormFactor ?? 'M.2 2230'}
+                          ramSoldered={isRamSoldered}
+                          batteryLabel={batteryShortLabel}
+                          serviceManualUrl={activeLaptop.serviceManualUrl}
+                          componentSpecs={componentSpecs}
                           selectedPart={selectedPart}
                           onSelectPart={setSelectedPart}
                           defaultInternals
@@ -923,6 +1063,34 @@ export function ServicesPage() {
                     );
                   })}
                 </div>
+              </div>
+            )}
+
+            {visualMode === 'diagram' && (
+              <div>
+                <LaptopTechnicalDiagram
+                  modelName={activeLaptop.name}
+                  modelNumber={activeLaptop.modelNumber}
+                  fanCount={activeLaptop.coolingFansCount ?? (activeLaptop.modelVariant === 'gaming' ? 2 : 1)}
+                  ssdFormFactor={activeLaptop.ssdFormFactor ?? 'M.2 2230'}
+                  ramSoldered={isRamSoldered}
+                  hasSecondarySsdBay={hasSecondarySsdBay}
+                  batteryLabel={batteryShortLabel}
+                  selectedPart={selectedPart}
+                  onSelectPart={setSelectedPart}
+                  isAr={isAr}
+                />
+                {selectedPart && componentSpecs[selectedPart] && (
+                  <div className="border-t border-[var(--hairline)] bg-[var(--bg-elevated)]/55 px-4 py-3 text-xs">
+                    <p className="font-mono-tech text-[10px] font-semibold uppercase text-[var(--accent-text)]">
+                      {isAr ? componentSpecs[selectedPart]!.titleAr : componentSpecs[selectedPart]!.titleEn}
+                    </p>
+                    <p className="mt-1 font-medium text-[var(--text-primary)]">{componentSpecs[selectedPart]!.specText}</p>
+                    <p className="mt-1 text-[var(--text-secondary)]">
+                      {isAr ? componentSpecs[selectedPart]!.upgradeAr : componentSpecs[selectedPart]!.upgradeEn}
+                    </p>
+                  </div>
+                )}
               </div>
             )}
 
@@ -1456,6 +1624,8 @@ export function ServicesPage() {
                       </span>
                       {lap.regionalConfigurations.length > 1 && (
                         <select
+                          id={`svc-variant-${lap.id}`}
+                          name={`variant-${lap.id}`}
                           aria-label={`${lap.name} variant`}
                           value={rowConfigIdx}
                           onChange={(e) => setLaptopConfigIdx(lap.id, Number(e.target.value))}

@@ -6,6 +6,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { pointerEngine } from '../../lib/pointerEngine.js';
 import { useAppStore } from '../../store/useAppStore.js';
 import { HARDWARE_MODELS, NormalizedGLBPart } from './hardwareLoader.js';
+import { resolveHotspotScreenPositions } from './hotspotLayout.js';
 
 export type RigComponentId =
   | 'case'
@@ -21,6 +22,7 @@ export type CameraPresetId = 'hero' | 'front' | 'side' | 'rear' | 'top' | 'close
 
 export interface HardwareShowroomProps {
   exploded: boolean;
+  explodeDistance?: number;
   glassRemoved?: boolean;
   showHotspots?: boolean;
   selectedPart: RigComponentId | null;
@@ -42,6 +44,8 @@ export interface HardwareShowroomProps {
   compactMode?: boolean;
   isolatedPart?: RigComponentId | null;
   hotspotButtonsRef?: React.MutableRefObject<Partial<Record<RigComponentId, HTMLButtonElement | null>>>;
+  leaderLinesRef?: React.MutableRefObject<Partial<Record<RigComponentId, SVGLineElement | null>>>;
+  anchorDotsRef?: React.MutableRefObject<Partial<Record<RigComponentId, SVGCircleElement | null>>>;
 }
 
 const CAMERA_PRESETS: Record<Exclude<CameraPresetId, 'closeup'>, { pos: [number, number, number]; target: [number, number, number] }> = {
@@ -254,6 +258,7 @@ function SecondaryHddDrive({ position }: { position: [number, number, number] })
 
 function HardwareShowroomInner({
   exploded,
+  explodeDistance,
   glassRemoved = false,
   showHotspots = true,
   selectedPart,
@@ -274,7 +279,18 @@ function HardwareShowroomInner({
   compactMode = false,
   isolatedPart = null,
   hotspotButtonsRef,
+  leaderLinesRef,
+  anchorDotsRef,
 }: HardwareShowroomProps) {
+  const glassEdgeGeo = useMemo(() => {
+    const box = new THREE.BoxGeometry(0.026, 2.18, 2.04);
+    const edges = new THREE.EdgesGeometry(box);
+    box.dispose();
+    return edges;
+  }, []);
+  useEffect(() => () => glassEdgeGeo.dispose(), [glassEdgeGeo]);
+  const eAmt = typeof explodeDistance === 'number' ? THREE.MathUtils.clamp(explodeDistance, 0, 1) : exploded ? 1 : 0;
+  const shouldDim = (id: RigComponentId) => Boolean(!isolatedPart && cameraPreset === 'closeup' && selectedPart && selectedPart !== id);
   const { camera, size } = useThree();
   const projVec = useRef(new THREE.Vector3());
   const controlsRef = useRef<OrbitControlsImpl>(null);
@@ -360,8 +376,8 @@ function HardwareShowroomInner({
       }
     }
 
-    const e = exploded ? 1 : 0;
-    const gOut = glassRemoved || exploded ? 1 : 0;
+    const e = eAmt;
+    const gOut = glassRemoved || e > 0.05 ? 1 : 0;
     const swapOffset = swapPulseRef.current * 0.24;
 
     if (glassRef.current) {
@@ -415,29 +431,68 @@ function HardwareShowroomInner({
       studioAccentRef.current.position.y = THREE.MathUtils.damp(studioAccentRef.current.position.y, 0.8 + snap.sy * 1.0, 4, delta);
     }
 
-    // Project 3D hotspot anchors directly onto native React overlay buttons (prevents React 19 removeChild crashes)
+    // Project 3D hotspot anchors through collision-avoidance solver onto native React overlay buttons
     const btns = hotspotButtonsRef?.current;
     if (btns) {
+      const lines = leaderLinesRef?.current;
+      const dots = anchorDotsRef?.current;
+      const inputs: Array<{ id: RigComponentId; anchorX: number; anchorY: number; pillWidth: number; pillHeight: number; priority: number }> = [];
+      const activeIds = new Set<RigComponentId>();
+
+      for (const h of HOTSPOT_LABELS) {
+        const visible = Boolean(showHotspots && !compactMode && (!isolatedPart || isolatedPart === h.id));
+        if (!visible) continue;
+        const px = h.id === 'gpu' ? h.pos[0] + e * 1.48 : h.id === 'motherboard' ? h.pos[0] + e * 0.45 : h.id === 'ram' ? h.pos[0] + e * 1.18 : h.id === 'cpu' ? h.pos[0] + e * 0.92 : h.id === 'storage' ? h.pos[0] + e * 1.05 : h.id === 'cooling' ? h.pos[0] + e * (coolerVariant === 'aio' ? 0.45 : 1.25) : h.pos[0];
+        const py = h.id === 'cooling' ? h.pos[1] + e * (coolerVariant === 'aio' ? 0.36 : 0.18) : h.pos[1];
+        const pz = h.id === 'psu' ? h.pos[2] + e * 1.15 : h.pos[2];
+        projVec.current.set(px * towerScale, py * towerScale, pz * towerScale).project(camera);
+        if (projVec.current.z > 1 || projVec.current.z < -1) continue;
+        activeIds.add(h.id);
+        inputs.push({
+          id: h.id,
+          anchorX: (projVec.current.x * 0.5 + 0.5) * size.width,
+          anchorY: (-projVec.current.y * 0.5 + 0.5) * size.height,
+          pillWidth: Math.max(66, h.label.length * 6.8 + 24),
+          pillHeight: 24,
+          priority: selectedPart === h.id ? 10 : 1,
+        });
+      }
+
+      const resolved = resolveHotspotScreenPositions(inputs, size.width, size.height, selectedPart, 14, 8);
+      const map = new Map(resolved.map((r) => [r.id as RigComponentId, r]));
+
       for (const h of HOTSPOT_LABELS) {
         const el = btns[h.id];
-        if (!el) continue;
-        const visible = Boolean(showHotspots && !compactMode && (!isolatedPart || isolatedPart === h.id));
-        if (!visible) {
-          el.style.opacity = '0';
-          el.style.pointerEvents = 'none';
+        const line = lines?.[h.id];
+        const dot = dots?.[h.id];
+        const r = map.get(h.id);
+        if (!activeIds.has(h.id) || !r) {
+          if (el) {
+            el.style.opacity = '0';
+            el.style.pointerEvents = 'none';
+          }
+          if (line) line.style.opacity = '0';
+          if (dot) dot.style.opacity = '0';
           continue;
         }
-        projVec.current.set(h.pos[0] * towerScale, h.pos[1] * towerScale, h.pos[2] * towerScale).project(camera);
-        if (projVec.current.z > 1 || projVec.current.z < -1) {
-          el.style.opacity = '0';
-          el.style.pointerEvents = 'none';
-          continue;
+        if (el) {
+          el.style.transform = `translate3d(${r.labelX.toFixed(1)}px, ${r.labelY.toFixed(1)}px, 0) translate(-50%, -50%)`;
+          el.style.opacity = '1';
+          el.style.pointerEvents = 'auto';
         }
-        const x = (projVec.current.x * 0.5 + 0.5) * size.width;
-        const y = (-projVec.current.y * 0.5 + 0.5) * size.height;
-        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
-        el.style.opacity = '1';
-        el.style.pointerEvents = 'auto';
+        const dist = Math.hypot(r.labelX - r.anchorX, r.labelY - r.anchorY);
+        if (line) {
+          line.setAttribute('x1', r.anchorX.toFixed(1));
+          line.setAttribute('y1', r.anchorY.toFixed(1));
+          line.setAttribute('x2', r.labelX.toFixed(1));
+          line.setAttribute('y2', r.labelY.toFixed(1));
+          line.style.opacity = dist > 14 ? '0.6' : '0';
+        }
+        if (dot) {
+          dot.setAttribute('cx', r.anchorX.toFixed(1));
+          dot.setAttribute('cy', r.anchorY.toFixed(1));
+          dot.style.opacity = dist > 14 ? '0.9' : '0';
+        }
       }
     }
   });
@@ -501,6 +556,7 @@ function HardwareShowroomInner({
             targetMaxSize={2.55}
             rotation={[0, 0, -Math.PI / 2]}
             selected={selectedPart === 'case'}
+            dimmed={shouldDim('case')}
             tintColor={chassisTint}
             envIntensity={1.6}
             onClick={handleSelect('case')}
@@ -515,6 +571,7 @@ function HardwareShowroomInner({
               targetMaxSize={1.32}
               rotation={[0, 0, -Math.PI / 2]}
               selected={selectedPart === 'motherboard'}
+              dimmed={shouldDim('motherboard')}
               envIntensity={1.65}
               onClick={handleSelect('motherboard')}
             />
@@ -529,6 +586,7 @@ function HardwareShowroomInner({
               targetMaxSize={0.26}
               rotation={[0, 0, -Math.PI / 2]}
               selected={selectedPart === 'cpu'}
+              dimmed={shouldDim('cpu')}
               envIntensity={1.85}
               onClick={handleSelect('cpu')}
             />
@@ -543,6 +601,7 @@ function HardwareShowroomInner({
               targetMaxSize={0.56}
               rotation={[0, Math.PI / 2, 0]}
               selected={selectedPart === 'ram'}
+              dimmed={shouldDim('ram')}
               emissiveTint={rgbMode !== 'off' ? rgbColor : undefined}
               emissiveStrength={rgbMode !== 'off' ? 0.32 * rgbBrightness : 0}
               envIntensity={1.75}
@@ -559,6 +618,7 @@ function HardwareShowroomInner({
               targetMaxSize={0.36}
               rotation={[0, Math.PI / 2, 0]}
               selected={selectedPart === 'storage'}
+              dimmed={shouldDim('storage')}
               envIntensity={1.7}
               onClick={handleSelect('storage')}
             />
@@ -580,6 +640,7 @@ function HardwareShowroomInner({
               targetMaxSize={gpuTargetSize}
               rotation={gpuVariant === 'trio' ? [Math.PI, 0, 0] : [0, -Math.PI / 2, 0]}
               selected={selectedPart === 'gpu'}
+              dimmed={shouldDim('gpu')}
               envIntensity={1.75}
               onClick={handleSelect('gpu')}
             />
@@ -594,6 +655,7 @@ function HardwareShowroomInner({
               targetMaxSize={coolerTargetSize}
               rotation={coolerVariant === 'aio' ? [0, Math.PI / 2, 0] : [0, 0, -Math.PI / 2]}
               selected={selectedPart === 'cooling'}
+              dimmed={shouldDim('cooling')}
               envIntensity={1.7}
               onClick={handleSelect('cooling')}
             />
@@ -608,6 +670,7 @@ function HardwareShowroomInner({
               targetMaxSize={0.72}
               rotation={[0, Math.PI / 2, 0]}
               selected={selectedPart === 'psu'}
+              dimmed={shouldDim('psu')}
               envIntensity={1.55}
               onClick={handleSelect('psu')}
             />
@@ -645,8 +708,7 @@ function HardwareShowroomInner({
               depthWrite={false}
             />
           </mesh>
-          <lineSegments visible={(!glassRemoved || exploded) && !isolatedPart}>
-            <edgesGeometry args={[new THREE.BoxGeometry(0.026, 2.18, 2.04)]} />
+          <lineSegments geometry={glassEdgeGeo} visible={(!glassRemoved || eAmt > 0.05) && !isolatedPart}>
             <lineBasicMaterial color={isLight ? '#475569' : '#64748B'} transparent opacity={0.5} />
           </lineSegments>
         </group>

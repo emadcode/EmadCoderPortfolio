@@ -25,6 +25,12 @@
 
 > **Honesty note:** Actual Lighthouse scores depend on deployment CDN compression and network conditions. Do not report estimated Lighthouse numbers as measured scores; record verified output here after running Lighthouse against the live preview or production URL.
 
+## Measured Hardware GLB Asset Optimization (Wave F — 2026-12-27)
+- **`laptop-pro.glb`:** Compressed via `gltfpack -cc -noq` (Meshopt) from **`4,469.5 KB` → `2,286.1 KB` (`48.9%` smaller)**; draw calls reduced **`61` → `35` (`42.6%` fewer)**; vertices **`121,649` → `91,658`**, preserving all `16` WebP textures.
+- **`motherboard-strix.glb`:** Retained existing meshopt + quantized build (`3,001.5 KB` vs `6,549.1 KB` unquantized repack).
+- **KTX2 / `sharp` status:** Native `ktx` CLI (KTX-Software 4.4+) and `sharp` `win32-x64` binary for Node 26 are not installed in this environment, so WebP + Meshopt compression was used rather than fabricating KTX2 files.
+- **Procedural PBR Memory Management:** `hardwarePbrTextures.ts` generates paired 1024×1024/512×512 canvas maps and disposes every texture & geometry on unmount; SMD resistors/capacitors (`48`), VRM chokes (`14`), blower impeller blades (`24/fan`), and heatsink fins (`24/stack`) use `InstancedMesh` to keep draw calls low.
+
 ## Remaining Asset Optimization Opportunities
-- Heavy GLB assets (`spider-hero.glb` 13.5 MB, `laptop-pro.glb` 4.58 MB, `motherboard-strix.glb` 3.07 MB) can be compressed via Meshopt/Draco + KTX2 textures in `v1.1`.
+- `spider-hero.glb` (13.5 MB) can be compressed via Meshopt/Draco + KTX2 textures when KTX-Software is available.
 - `pragmata-hero.jpg` (1.59 MB) can be converted to responsive WebP/AVIF `<picture>` sets.

@@ -1,17 +1,57 @@
-import { Eye, Focus, Layers, MapPin, Maximize2, Minimize2, RotateCcw, Sun, ZoomIn, ZoomOut } from 'lucide-react';
+import {
+  AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Eye,
+  Focus,
+  Layers,
+  MapPin,
+  Maximize2,
+  Minimize2,
+  RotateCcw,
+  ShieldAlert,
+  Sun,
+  Wind,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  DISASSEMBLY_ORDER,
   LAPTOP_HOTSPOTS,
   LaptopDiagnosticScene,
+  type DisassemblyStepId,
   type LaptopLightingPreset,
   type LaptopPartId,
 } from './LaptopDiagnosticScene.js';
 import { SceneContainer } from './SceneContainer.js';
 
+export interface LaptopComponentInspectorMeta {
+  titleEn: string;
+  titleAr: string;
+  specText: string;
+  functionEn: string;
+  functionAr: string;
+  upgradeEn: string;
+  upgradeAr: string;
+  referenceImage?: string;
+  warningEn?: string;
+  warningAr?: string;
+}
+
 export interface Laptop3DShowroomProps {
   laptopId?: string;
+  laptopName?: string;
+  modelNumber?: string;
   modelVariant: 'gaming' | 'pro';
   fanCount?: 0 | 1 | 2;
+  ssdFormFactor?: 'M.2 2230' | 'M.2 2242' | 'M.2 2280' | 'Soldered';
+  ramSoldered?: boolean;
+  batteryLabel?: string;
+  serviceManualUrl?: string;
+  componentSpecs?: Partial<Record<LaptopPartId, LaptopComponentInspectorMeta>>;
   selectedPart: LaptopPartId | null;
   onSelectPart: (part: LaptopPartId | null) => void;
   fallback: ReactNode;
@@ -22,29 +62,64 @@ export interface Laptop3DShowroomProps {
   verifiedHotspots?: LaptopPartId[];
 }
 
-const EXTERIOR_BAR: Array<{ id: LaptopPartId | null; en: string; ar: string }> = [
-  { id: null, en: 'Overview', ar: 'نظرة عامة' },
-  { id: 'display', en: 'Display', ar: 'الشاشة' },
-  { id: 'keyboard', en: 'Keyboard', ar: 'الكيبورد' },
-  { id: 'ports', en: 'Ports', ar: 'المنافذ' },
-  { id: 'cooling', en: 'Cooling', ar: 'التبريد' },
-];
+const STEP_LABELS: Record<DisassemblyStepId, { en: string; ar: string; part: LaptopPartId | null }> = {
+  assembled: { en: '1. Assembled', ar: '1. مُجمّع', part: null },
+  cover: { en: '2. Remove Cover', ar: '2. فك الغطاء', part: 'cover' },
+  battery: { en: '3. Disconnect Battery', ar: '3. فصل البطارية', part: 'battery' },
+  ram: { en: '4. Inspect RAM', ar: '4. فحص الرام', part: 'ram' },
+  ssd: { en: '5. Inspect SSD', ar: '5. فحص SSD', part: 'ssd' },
+  wifi: { en: '6. Wi-Fi Card', ar: '6. بطاقة Wi-Fi', part: 'wifi' },
+  cooling: { en: '7. Cooling', ar: '7. التبريد', part: 'cooling' },
+  motherboard: { en: '8. Motherboard', ar: '8. اللوحة الأم', part: 'motherboard' },
+};
 
-const INTERNALS_BAR: Array<{ id: LaptopPartId | null; en: string; ar: string }> = [
-  { id: null, en: 'Overview', ar: 'نظرة عامة' },
-  { id: 'motherboard', en: 'Motherboard', ar: 'اللوحة الأم' },
-  { id: 'ram', en: 'RAM', ar: 'الرام' },
-  { id: 'ssd', en: 'SSD', ar: 'التخزين' },
-  { id: 'battery', en: 'Battery', ar: 'البطارية' },
-  { id: 'wifi', en: 'Wi-Fi', ar: 'Wi-Fi' },
-  { id: 'speakers', en: 'Speakers', ar: 'السماعات' },
-  { id: 'cooling', en: 'Cooling', ar: 'التبريد' },
+const COMPONENT_TREE: Array<{
+  groupEn: string;
+  groupAr: string;
+  items: Array<{ id: LaptopPartId; en: string; ar: string }>;
+}> = [
+  {
+    groupEn: 'Chassis & Exterior',
+    groupAr: 'الهيكل والخارج',
+    items: [
+      { id: 'display', en: 'Display', ar: 'الشاشة' },
+      { id: 'keyboard', en: 'Keyboard & Pad', ar: 'الكيبورد' },
+      { id: 'ports', en: 'I/O Ports', ar: 'المنافذ' },
+      { id: 'cover', en: 'Bottom Cover', ar: 'الغطاء السفلي' },
+    ],
+  },
+  {
+    groupEn: 'Core System',
+    groupAr: 'النظام الأساسي',
+    items: [
+      { id: 'motherboard', en: 'System Board', ar: 'اللوحة الأم' },
+      { id: 'cooling', en: 'Cooling & Fan', ar: 'التبريد والمروحة' },
+    ],
+  },
+  {
+    groupEn: 'Serviceable & Upgrades',
+    groupAr: 'الترقية والصيانة',
+    items: [
+      { id: 'ram', en: 'RAM (SO-DIMM)', ar: 'الرام' },
+      { id: 'ssd', en: 'M.2 NVMe SSD', ar: 'التخزين SSD' },
+      { id: 'wifi', en: 'Wi-Fi 6E Card', ar: 'بطاقة Wi-Fi' },
+      { id: 'battery', en: 'Battery Pack', ar: 'البطارية' },
+      { id: 'speakers', en: 'Stereo Speakers', ar: 'السماعات' },
+    ],
+  },
 ];
 
 export default function Laptop3DShowroom({
   laptopId,
+  laptopName,
+  modelNumber,
   modelVariant,
   fanCount = 1,
+  ssdFormFactor = 'M.2 2230',
+  ramSoldered = false,
+  batteryLabel = '54Wh 3-CELL · 11.4V',
+  serviceManualUrl,
+  componentSpecs,
   selectedPart,
   onSelectPart,
   fallback,
@@ -56,12 +131,17 @@ export default function Laptop3DShowroom({
 }: Laptop3DShowroomProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const hotspotButtonsRef = useRef<Partial<Record<LaptopPartId, HTMLButtonElement | null>>>({});
+  const leaderLinesRef = useRef<Partial<Record<LaptopPartId, SVGLineElement | null>>>({});
+  const anchorDotsRef = useRef<Partial<Record<LaptopPartId, SVGCircleElement | null>>>({});
 
   const [showHotspots, setShowHotspots] = useState(true);
   const [internalPortSide, setInternalPortSide] = useState<'left' | 'right'>('right');
-  const [bottomCoverRemoved, setBottomCoverRemoved] = useState(true);
+  const [disassemblyStep, setDisassemblyStep] = useState<DisassemblyStepId>(
+    defaultInternals ? 'cover' : 'assembled',
+  );
   const [lidOpen, setLidOpen] = useState(true);
-  const [exploded, setExploded] = useState(false);
+  const [explodeDistance, setExplodeDistance] = useState(0);
+  const [showAirflow, setShowAirflow] = useState(false);
   const [isolatedPart, setIsolatedPart] = useState<LaptopPartId | null>(null);
   const [lightingPreset, setLightingPreset] = useState<LaptopLightingPreset>('studio');
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -74,11 +154,15 @@ export default function Laptop3DShowroom({
     onChangePortSide?.(side);
   };
 
+  const stepIndex = DISASSEMBLY_ORDER.indexOf(disassemblyStep);
+  const bottomCoverRemoved = disassemblyStep !== 'assembled';
+
   useEffect(() => {
     setZoomCommand({ dir: 'reset', ts: Date.now() });
-    setBottomCoverRemoved(true);
-    setExploded(false);
+    setDisassemblyStep(defaultInternals ? 'cover' : 'assembled');
+    setExplodeDistance(0);
     setIsolatedPart(null);
+    setShowAirflow(false);
     setLidOpen(true);
   }, [laptopId, modelVariant, defaultInternals]);
 
@@ -100,9 +184,17 @@ export default function Laptop3DShowroom({
     }
   };
 
-  const allowedBar = defaultInternals
-    ? INTERNALS_BAR
-    : EXTERIOR_BAR.filter((c) => c.id === null || verifiedHotspots.includes(c.id));
+  const goToStep = (next: DisassemblyStepId) => {
+    setDisassemblyStep(next);
+    const meta = STEP_LABELS[next];
+    onSelectPart(meta.part);
+    if (next === 'cooling') setShowAirflow(true);
+    if (next === 'assembled') {
+      setExplodeDistance(0);
+      setIsolatedPart(null);
+      setShowAirflow(false);
+    }
+  };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === '+' || e.key === '=') {
@@ -119,6 +211,9 @@ export default function Laptop3DShowroom({
     }
   };
 
+  const baseUrl = import.meta.env.BASE_URL;
+  const activeMeta = selectedPart ? componentSpecs?.[selectedPart] : undefined;
+
   return (
     <div
       ref={hostRef}
@@ -126,50 +221,154 @@ export default function Laptop3DShowroom({
       onKeyDown={handleKeyDown}
       aria-label={
         isAr
-          ? 'عارض اللابتوب ثلاثي الأبعاد — استخدم + و - للتقريب و 0 لإعادة الضبط'
-          : 'Interactive 3D laptop viewer — use +, -, and 0 keys to zoom or reset view'
+          ? 'ورشة فحص اللابتوب ثلاثي الأبعاد — استخدم + و - للتقريب و 0 لإعادة الضبط'
+          : 'Interactive 3D laptop inspection workspace — use +, -, and 0 keys to zoom or reset view'
       }
       className={`outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
         isFullscreen ? 'flex h-screen w-screen flex-col bg-[var(--bg-surface)]' : ''
       }`}
     >
-      {/* Inspection Mode Bar */}
+      {/* Compact Row 1: Studio Toolbar (Mode, Explode Slider, Airflow, Lighting, Camera) */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[var(--bg-elevated)] px-3 py-2">
-        <div className="flex flex-wrap items-center gap-1">
-          {allowedBar.map((cam) => {
-            const active = selectedPart === cam.id;
-            return (
+        <div className="flex flex-wrap items-center gap-2">
+          {defaultInternals && (
+            <>
+              <div className="flex items-center gap-2 rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2.5 py-1">
+                <label htmlFor="laptop-explode-slider" className="font-mono-tech text-[10px] font-medium text-[var(--text-secondary)]">
+                  {isAr ? 'التفكيك' : 'Explode'}
+                </label>
+                <input
+                  id="laptop-explode-slider"
+                  name="explodeDistance"
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={Math.round(explodeDistance * 100)}
+                  onChange={(e) => setExplodeDistance(Number(e.target.value) / 100)}
+                  className="h-1.5 w-20 cursor-pointer accent-[var(--accent)] sm:w-28"
+                />
+                <span className="w-8 text-end font-mono-tech text-[10px] font-semibold text-[var(--text-primary)]">
+                  {Math.round(explodeDistance * 100)}%
+                </span>
+              </div>
               <button
-                key={cam.en}
                 type="button"
-                aria-pressed={active}
-                onClick={() => {
-                  onSelectPart(cam.id);
-                  if (cam.id === null) {
-                    setIsolatedPart(null);
-                    setZoomCommand({ dir: 'reset', ts: Date.now() });
-                  }
-                }}
-                className={`min-h-8 rounded-md px-2.5 py-1 font-mono-tech text-[10px] font-medium transition ${
-                  active
-                    ? 'bg-[var(--accent)] text-white'
-                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]'
+                aria-pressed={explodeDistance > 0.5}
+                onClick={() => setExplodeDistance((v) => (v > 0.5 ? 0 : 0.85))}
+                className={`inline-flex h-8 items-center gap-1 rounded-md border px-2 font-mono-tech text-[10px] font-medium transition ${
+                  explodeDistance > 0.5
+                    ? 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]'
+                    : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-primary)] hover:border-[var(--accent)]'
                 }`}
               >
-                {isAr ? cam.ar : cam.en}
+                <Layers className="h-3 w-3" aria-hidden="true" />
+                <span>{explodeDistance > 0.5 ? (isAr ? 'تجميع' : 'Assemble') : (isAr ? 'تفكيك' : 'Explode')}</span>
               </button>
-            );
-          })}
+              <button
+                type="button"
+                aria-pressed={showAirflow}
+                onClick={() => setShowAirflow((v) => !v)}
+                className={`inline-flex h-8 items-center gap-1 rounded-md border px-2 font-mono-tech text-[10px] font-medium transition ${
+                  showAirflow
+                    ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                    : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
+                }`}
+              >
+                <Wind className="h-3 w-3" aria-hidden="true" />
+                <span>{isAr ? 'الهواء' : 'Airflow'}</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={lidOpen}
+                onClick={() => setLidOpen((v) => !v)}
+                className="inline-flex h-8 items-center rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2 font-mono-tech text-[10px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+              >
+                {lidOpen ? (isAr ? 'إغلاق الشاشة' : 'Close Lid') : (isAr ? 'فتح الشاشة' : 'Open Lid')}
+              </button>
+            </>
+          )}
+          {!defaultInternals && (
+            <div className="flex flex-wrap items-center gap-1">
+              {(['display', 'keyboard', 'ports', 'cooling'] as LaptopPartId[])
+                .filter((id) => verifiedHotspots.includes(id))
+                .map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={selectedPart === id}
+                    onClick={() => onSelectPart(selectedPart === id ? null : id)}
+                    className={`h-8 rounded-md px-2.5 font-mono-tech text-[10px] font-medium capitalize transition ${
+                      selectedPart === id
+                        ? 'bg-[var(--accent)] text-white'
+                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]'
+                    }`}
+                  >
+                    {id}
+                  </button>
+                ))}
+              {selectedPart === 'ports' && (
+                <div className="ms-1 inline-flex overflow-hidden rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)]">
+                  {(['left', 'right'] as const).map((side) => (
+                    <button
+                      key={side}
+                      type="button"
+                      aria-pressed={portSide === side}
+                      onClick={() => setPortSide(side)}
+                      className={`h-7 px-2 font-mono-tech text-[10px] font-medium ${
+                        portSide === side ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      {side === 'left' ? (isAr ? 'يسار' : 'Left') : (isAr ? 'يمين' : 'Right')}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Camera & Utility Controls */}
+        {/* Right utility controls */}
         <div className="flex flex-wrap items-center gap-1">
+          {selectedPart && defaultInternals && (
+            <button
+              type="button"
+              aria-pressed={Boolean(isolatedPart)}
+              onClick={() => setIsolatedPart((cur) => (cur ? null : selectedPart))}
+              className={`inline-flex h-8 items-center gap-1 rounded-md border px-2 font-mono-tech text-[10px] font-medium transition ${
+                isolatedPart
+                  ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                  : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-primary)] hover:border-[var(--accent)]'
+              }`}
+            >
+              <Focus className="h-3 w-3" aria-hidden="true" />
+              <span>{isolatedPart ? (isAr ? 'إظهار الكل' : 'Show All') : (isAr ? 'عزل' : 'Isolate')}</span>
+            </button>
+          )}
+          <div role="group" aria-label={isAr ? 'إضاءة الاستوديو' : 'Studio lighting'} className="inline-flex overflow-hidden rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)]">
+            {([
+              { id: 'studio' as const, en: 'Studio', ar: 'استوديو' },
+              { id: 'warm' as const, en: 'Warm', ar: 'دافئ' },
+              { id: 'technical' as const, en: 'Tech', ar: 'تقني' },
+            ]).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={lightingPreset === opt.id}
+                onClick={() => setLightingPreset(opt.id)}
+                className={`h-8 px-2 font-mono-tech text-[10px] font-medium transition ${
+                  lightingPreset === opt.id ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                {opt.id === 'studio' && <Sun className="me-1 inline h-2.5 w-2.5" aria-hidden="true" />}
+                {isAr ? opt.ar : opt.en}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             onClick={() => setZoomCommand({ dir: 'in', ts: Date.now() })}
             aria-label={isAr ? 'تكبير' : 'Zoom in'}
-            title={isAr ? 'تكبير (+)' : 'Zoom in (+)'}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]"
           >
             <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -177,8 +376,7 @@ export default function Laptop3DShowroom({
             type="button"
             onClick={() => setZoomCommand({ dir: 'out', ts: Date.now() })}
             aria-label={isAr ? 'تصغير' : 'Zoom out'}
-            title={isAr ? 'تصغير (-)' : 'Zoom out (-)'}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]"
           >
             <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -190,8 +388,7 @@ export default function Laptop3DShowroom({
               setZoomCommand({ dir: 'reset', ts: Date.now() });
             }}
             aria-label={isAr ? 'إعادة ضبط المنظور' : 'Reset view'}
-            title={isAr ? 'إعادة ضبط المنظور (0)' : 'Reset view (0)'}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -199,7 +396,7 @@ export default function Laptop3DShowroom({
             type="button"
             aria-pressed={showHotspots}
             onClick={() => setShowHotspots((v) => !v)}
-            className={`inline-flex h-8 items-center gap-1 rounded-md border px-2 font-mono-tech text-[10px] font-medium transition ${
+            className={`inline-flex h-8 items-center gap-1 rounded-md border px-2 font-mono-tech text-[10px] font-medium ${
               showHotspots
                 ? 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-primary)]'
                 : 'border-[var(--hairline)] text-[var(--text-muted)]'
@@ -212,180 +409,279 @@ export default function Laptop3DShowroom({
             type="button"
             onClick={toggleFullscreen}
             aria-label={isFullscreen ? 'Exit fullscreen' : 'View fullscreen'}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]"
           >
             {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" /> : <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />}
           </button>
         </div>
       </div>
 
-      {/* Advanced Studio Controls Bar (Lid, Chassis, Explode, Isolate, Lighting, Side Ports) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-[10px]">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {defaultInternals && (
-            <>
-              <button
-                type="button"
-                aria-pressed={!bottomCoverRemoved}
-                onClick={() => setBottomCoverRemoved((v) => !v)}
-                className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2 font-mono-tech font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
-              >
-                <Layers className="h-3 w-3" aria-hidden="true" />
-                <span>
-                  {bottomCoverRemoved
-                    ? isAr ? 'إظهار الغطاء' : 'Show Chassis'
-                    : isAr ? 'إخفاء الغطاء' : 'Hide Chassis'}
-                </span>
-              </button>
-              <button
-                type="button"
-                aria-pressed={lidOpen}
-                onClick={() => setLidOpen((v) => !v)}
-                className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2 font-mono-tech font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
-              >
-                {lidOpen ? (isAr ? 'إغلاق الشاشة' : 'Close Lid') : (isAr ? 'فتح الشاشة' : 'Open Lid')}
-              </button>
-              <button
-                type="button"
-                aria-pressed={exploded}
-                onClick={() => setExploded((v) => !v)}
-                className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 font-mono-tech font-medium transition ${
-                  exploded
-                    ? 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]'
-                    : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-primary)] hover:border-[var(--accent)]'
-                }`}
-              >
-                {exploded ? (isAr ? 'تجميع' : 'Assemble') : (isAr ? 'تفكيك 3D' : 'Explode View')}
-              </button>
-              {selectedPart && (
+      {/* Compact Row 2: Guided Disassembly Stepper (in Internals / Disassembly mode) */}
+      {defaultInternals && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[var(--bg-surface)] px-3 py-1.5">
+          <div className="flex flex-wrap items-center gap-1 overflow-x-auto">
+            {DISASSEMBLY_ORDER.map((stepId) => {
+              const active = disassemblyStep === stepId;
+              return (
                 <button
+                  key={stepId}
                   type="button"
-                  aria-pressed={Boolean(isolatedPart)}
-                  onClick={() => setIsolatedPart((cur) => (cur ? null : selectedPart))}
-                  className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 font-mono-tech font-medium transition ${
-                    isolatedPart
-                      ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
-                      : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-primary)] hover:border-[var(--accent)]'
-                  }`}
-                >
-                  <Focus className="h-3 w-3" aria-hidden="true" />
-                  <span>{isolatedPart ? (isAr ? 'إظهار الكل' : 'Show All') : (isAr ? 'عزل' : 'Isolate')}</span>
-                </button>
-              )}
-            </>
-          )}
-          {!defaultInternals && selectedPart === 'ports' && (
-            <div className="inline-flex overflow-hidden rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)]">
-              {(['left', 'right'] as const).map((side) => (
-                <button
-                  key={side}
-                  type="button"
-                  aria-pressed={portSide === side}
-                  onClick={() => setPortSide(side)}
-                  className={`h-7 px-2.5 font-mono-tech font-medium transition ${
-                    portSide === side
+                  aria-pressed={active}
+                  onClick={() => goToStep(stepId)}
+                  className={`whitespace-nowrap rounded-md px-2 py-1 font-mono-tech text-[10px] font-medium transition ${
+                    active
                       ? 'bg-[var(--accent)] text-white'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
                   }`}
                 >
-                  {side === 'left' ? (isAr ? 'الجانب الأيسر' : 'Left Side') : (isAr ? 'الجانب الأيمن' : 'Right Side')}
+                  {isAr ? STEP_LABELS[stepId].ar : STEP_LABELS[stepId].en}
                 </button>
+              );
+            })}
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              disabled={stepIndex <= 0}
+              onClick={() => goToStep(DISASSEMBLY_ORDER[Math.max(0, stepIndex - 1)])}
+              aria-label={isAr ? 'الخطوة السابقة' : 'Previous step'}
+              className="inline-flex h-7 w-7 items-center justify-center rounded border border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] disabled:opacity-40"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              disabled={stepIndex >= DISASSEMBLY_ORDER.length - 1}
+              onClick={() => goToStep(DISASSEMBLY_ORDER[Math.min(DISASSEMBLY_ORDER.length - 1, stepIndex + 1)])}
+              aria-label={isAr ? 'الخطوة التالية' : 'Next step'}
+              className="inline-flex h-7 w-7 items-center justify-center rounded border border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] disabled:opacity-40"
+            >
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => goToStep('assembled')}
+              className="rounded border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2 py-1 font-mono-tech text-[10px] font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
+            >
+              {isAr ? 'إعادة التجميع' : 'Reassemble'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Safety Notice on Active Disassembly Steps */}
+      {defaultInternals && stepIndex >= 2 && (
+        <div className="flex items-start gap-2 border-b border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-2 text-[11px] text-[var(--status-warning)]">
+          <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <p className="leading-snug">
+            {isAr
+              ? 'محاكاة تعليمية ثلاثية الأبعاد — ليست تعليمات صيانة معتمدة من الشركة المصنّعة. راجع دليل الخدمة الرسمي (وفعّل وضع الصيانة Service Mode وافصل الشاحن والبطارية) قبل فتح الجهاز.'
+              : 'Educational 3D hardware visualization — not manufacturer-approved repair instructions. Consult the official Service Manual (enable Service Mode / ESD protection and disconnect battery power) before servicing.'}
+          </p>
+        </div>
+      )}
+
+      {/* Main Workspace Grid: Component Tree + Large 3D Viewport */}
+      <div className={`grid ${defaultInternals ? 'lg:grid-cols-[200px_1fr]' : 'grid-cols-1'} ${isFullscreen ? 'min-h-0 flex-1' : ''}`}>
+        {defaultInternals && (
+          <aside
+            aria-label={isAr ? 'شجرة مكونات الجهاز' : 'Component navigation tree'}
+            className="hidden max-h-[540px] overflow-y-auto border-e border-[var(--hairline)] bg-[var(--bg-surface)] p-2.5 lg:block"
+          >
+            {laptopName && (
+              <div className="mb-2 border-b border-[var(--hairline)] pb-2">
+                <p className="truncate font-display text-xs font-bold text-[var(--text-primary)]">{laptopName}</p>
+                {modelNumber && <p className="font-mono-tech text-[10px] text-[var(--text-muted)]">{modelNumber}</p>}
+              </div>
+            )}
+            <div className="space-y-3">
+              {COMPONENT_TREE.map((group) => (
+                <div key={group.groupEn}>
+                  <p className="mb-1 px-1.5 font-mono-tech text-[9px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    {isAr ? group.groupAr : group.groupEn}
+                  </p>
+                  <div className="space-y-0.5">
+                    {group.items.map((item) => {
+                      const active = selectedPart === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => onSelectPart(active ? null : item.id)}
+                          className={`flex w-full items-center justify-between rounded-md px-2 py-1 text-start text-[11px] font-medium transition ${
+                            active
+                              ? 'bg-[var(--accent)] text-white'
+                              : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          <span>{isAr ? item.ar : item.en}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               ))}
             </div>
-          )}
-        </div>
+          </aside>
+        )}
 
-        <div className="flex items-center gap-1.5">
-          <Sun className="h-3 w-3 text-[var(--text-muted)]" aria-hidden="true" />
-          <div role="group" aria-label={isAr ? 'إضاءة الاستوديو' : 'Studio lighting'} className="inline-flex overflow-hidden rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)]">
-            {([
-              { id: 'studio' as const, en: 'Studio', ar: 'استوديو' },
-              { id: 'warm' as const, en: 'Warm', ar: 'دافئ' },
-              { id: 'technical' as const, en: 'Tech', ar: 'تقني' },
-            ]).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                aria-pressed={lightingPreset === opt.id}
-                onClick={() => setLightingPreset(opt.id)}
-                className={`h-7 px-2 font-mono-tech font-medium transition ${
-                  lightingPreset === opt.id
-                    ? 'bg-[var(--accent)] text-white'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                {isAr ? opt.ar : opt.en}
-              </button>
+        {/* Large 3D Viewport + SVG Leader Lines + Collision-Free Pins */}
+        <div className={`relative ${isFullscreen ? 'min-h-0 flex-1' : ''}`}>
+          <SceneContainer
+            transparent
+            fov={35}
+            resetKey={resetKey}
+            onRetry={() => setResetKey((k) => k + 1)}
+            className={isFullscreen ? 'h-full w-full' : 'h-[430px] w-full sm:h-[520px]'}
+            cameraPosition={[3.15, 2.05, 3.85]}
+            ariaLabel="Interactive 3D Laptop Disassembly Stage"
+            fallback={fallback}
+          >
+            <LaptopDiagnosticScene
+              modelVariant={modelVariant}
+              fanCount={fanCount}
+              ssdFormFactor={ssdFormFactor}
+              ramSoldered={ramSoldered}
+              batteryLabel={batteryLabel}
+              selectedPart={selectedPart}
+              onSelectPart={(p) => onSelectPart(p)}
+              showHotspots={showHotspots}
+              openInternals={defaultInternals}
+              disassemblyStep={disassemblyStep}
+              bottomCoverRemoved={bottomCoverRemoved}
+              lidOpen={lidOpen}
+              explodeDistance={explodeDistance}
+              isolatedPart={isolatedPart}
+              lightingPreset={lightingPreset}
+              showAirflow={showAirflow}
+              portSide={portSide}
+              verifiedHotspots={verifiedHotspots}
+              zoomCommand={zoomCommand}
+              hotspotButtonsRef={hotspotButtonsRef}
+              leaderLinesRef={leaderLinesRef}
+              anchorDotsRef={anchorDotsRef}
+            />
+          </SceneContainer>
+
+          {/* SVG Leader Lines Layer */}
+          <svg className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-hidden" aria-hidden="true">
+            {LAPTOP_HOTSPOTS.map((h) => (
+              <g key={h.id}>
+                <line
+                  ref={(el) => {
+                    leaderLinesRef.current[h.id] = el;
+                  }}
+                  stroke={selectedPart === h.id ? 'var(--accent)' : 'var(--text-secondary)'}
+                  strokeWidth={selectedPart === h.id ? 1.5 : 1}
+                  strokeDasharray={selectedPart === h.id ? undefined : '2 2'}
+                  style={{ opacity: 0 }}
+                />
+                <circle
+                  ref={(el) => {
+                    anchorDotsRef.current[h.id] = el;
+                  }}
+                  r={3}
+                  fill={selectedPart === h.id ? 'var(--accent)' : 'var(--text-primary)'}
+                  style={{ opacity: 0 }}
+                />
+              </g>
             ))}
+          </svg>
+
+          {/* Collision-Free Projected React Hotspot Pills */}
+          <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
+            {LAPTOP_HOTSPOTS.map((h) => {
+              const active = selectedPart === h.id;
+              return (
+                <button
+                  key={h.id}
+                  ref={(el) => {
+                    hotspotButtonsRef.current[h.id] = el;
+                  }}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onSelectPart(h.id)}
+                  style={{ opacity: 0, pointerEvents: 'none', left: 0, top: 0 }}
+                  className={`absolute flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 font-mono-tech text-[9px] font-semibold shadow-sm backdrop-blur-md transition-colors ${
+                    active
+                      ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                      : 'border-[var(--hairline-strong)] bg-[var(--bg-surface)]/95 text-[var(--text-primary)] hover:border-[var(--accent)]'
+                  }`}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-white' : 'bg-[var(--accent)]'}`} />
+                  {isAr ? h.labelAr : h.label}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
 
-      {/* Expanded Usable 3D Viewport */}
-      <div className={`relative ${isFullscreen ? 'min-h-0 flex-1' : ''}`}>
-        <SceneContainer
-          transparent
-          fov={35}
-          resetKey={resetKey}
-          onRetry={() => setResetKey((k) => k + 1)}
-          className={isFullscreen ? 'h-full w-full' : 'h-[420px] w-full sm:h-[500px]'}
-          cameraPosition={[3.1, 1.95, 3.9]}
-          ariaLabel="Interactive 3D Laptop Inspection Stage"
-          fallback={fallback}
-        >
-          <LaptopDiagnosticScene
-            modelVariant={modelVariant}
-            fanCount={fanCount}
-            selectedPart={selectedPart}
-            onSelectPart={(p) => onSelectPart(p)}
-            showHotspots={showHotspots}
-            openInternals={defaultInternals}
-            bottomCoverRemoved={bottomCoverRemoved}
-            lidOpen={lidOpen}
-            exploded={exploded}
-            isolatedPart={isolatedPart}
-            lightingPreset={lightingPreset}
-            portSide={portSide}
-            verifiedHotspots={verifiedHotspots}
-            zoomCommand={zoomCommand}
-            hotspotButtonsRef={hotspotButtonsRef}
-          />
-        </SceneContainer>
-
-        {/* Native React projected hotspot overlay */}
-        <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-          {LAPTOP_HOTSPOTS.map((h) => {
-            const active = selectedPart === h.id;
-            const isModeMatch = defaultInternals
-              ? (bottomCoverRemoved || exploded) &&
-                ['motherboard', 'cooling', 'ram', 'ssd', 'wifi', 'speakers', 'battery'].includes(h.id)
-              : ['display', 'keyboard', 'ports', 'cooling'].includes(h.id) &&
-                verifiedHotspots.includes(h.id);
-            const isVisible = showHotspots && isModeMatch && (!isolatedPart || isolatedPart === h.id);
-            return (
-              <button
-                key={h.id}
-                ref={(el) => {
-                  hotspotButtonsRef.current[h.id] = el;
-                }}
-                type="button"
-                tabIndex={isVisible ? 0 : -1}
-                aria-hidden={!isVisible}
-                onClick={() => onSelectPart(h.id)}
-                style={{ opacity: 0, pointerEvents: 'none', left: 0, top: 0 }}
-                className={`absolute flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 font-mono-tech text-[9px] font-semibold shadow-sm backdrop-blur-md transition-colors ${
-                  active
-                    ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
-                    : 'border-[var(--hairline-strong)] bg-[var(--bg-surface)]/95 text-[var(--text-primary)] hover:border-[var(--accent)]'
-                }`}
-              >
-                <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-white' : 'bg-[var(--accent)]'}`} />
-                {isAr ? h.labelAr : h.label}
-              </button>
-            );
-          })}
+      {/* Contextual Component Information Drawer (Real Ref Photo + Verified Spec + Function + Upgradeability) */}
+      {selectedPart && activeMeta && defaultInternals && (
+        <div className="border-t border-[var(--hairline-strong)] bg-[var(--bg-elevated)] p-3.5 sm:p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+            {activeMeta.referenceImage && (
+              <div className="w-full shrink-0 overflow-hidden rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] sm:w-36">
+                <img
+                  src={`${baseUrl}${activeMeta.referenceImage}`}
+                  alt={isAr ? activeMeta.titleAr : activeMeta.titleEn}
+                  className="h-24 w-full object-cover"
+                />
+                <p className="bg-[var(--bg-surface)] px-2 py-1 text-center font-mono-tech text-[8px] text-[var(--text-muted)]">
+                  {isAr ? 'صورة مرجعية للقطعة' : 'Reference part photo'}
+                </p>
+              </div>
+            )}
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-mono-tech text-[10px] font-semibold uppercase text-[var(--accent-text)]">
+                    {isAr ? activeMeta.titleAr : activeMeta.titleEn}
+                  </p>
+                  <p className="text-xs font-semibold text-[var(--text-primary)]">{activeMeta.specText}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelectPart(null);
+                    setIsolatedPart(null);
+                  }}
+                  aria-label={isAr ? 'إغلاق التفاصيل' : 'Close inspector'}
+                  className="rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                <strong className="text-[var(--text-primary)]">{isAr ? 'الوظيفة: ' : 'Function: '}</strong>
+                {isAr ? activeMeta.functionAr : activeMeta.functionEn}
+              </p>
+              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                <strong className="text-[var(--text-primary)]">{isAr ? 'الترقية والتوافق: ' : 'Upgradeability: '}</strong>
+                {isAr ? activeMeta.upgradeAr : activeMeta.upgradeEn}
+              </p>
+              {(activeMeta.warningEn || activeMeta.warningAr) && (
+                <p className="flex items-start gap-1.5 rounded-md border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2.5 py-1.5 text-[11px] text-[var(--status-warning)]">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{isAr ? activeMeta.warningAr || activeMeta.warningEn : activeMeta.warningEn}</span>
+                </p>
+              )}
+              {serviceManualUrl && (
+                <a
+                  href={serviceManualUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 pt-0.5 font-mono-tech text-[10px] font-semibold text-[var(--accent-text)] hover:underline"
+                >
+                  <span>{isAr ? 'دليل الخدمة الرسمي من الشركة المصنّعة' : 'Official Manufacturer Service Manual'}</span>
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

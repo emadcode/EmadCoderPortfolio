@@ -1,5 +1,6 @@
 import { Canvas } from '@react-three/fiber';
 import { Component, type ReactNode, useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
 import { detectDeviceDpr, isWeakDevice, isWebGLAvailable, resolveQualityTier } from '../../lib/webgl.js';
 import { useAppStore } from '../../store/useAppStore.js';
 
@@ -65,7 +66,7 @@ export function SceneContainer({
 }: SceneContainerProps) {
   const { classicMode, qualityPreset, reducedMotion, theme } = useAppStore();
   const [webglSupported] = useState(() => isWebGLAvailable());
-  const [weakDevice] = useState(() => isWeakDevice());
+  const [weakDevice, setWeakDevice] = useState(() => isWeakDevice());
   const [contextLost, setContextLost] = useState(false);
   const [inView, setInView] = useState(true);
   const [tabHidden, setTabHidden] = useState(() =>
@@ -84,6 +85,13 @@ export function SceneContainer({
     );
     obs.observe(el);
     return () => obs.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onResize = () => setWeakDevice(isWeakDevice());
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
   }, []);
 
   useEffect(() => {
@@ -134,7 +142,8 @@ export function SceneContainer({
             antialias: tier !== 'performance',
             alpha: transparent,
             powerPreference: 'high-performance',
-            toneMappingExposure: isLight ? 1.05 : 1.08,
+            toneMapping: THREE.ACESFilmicToneMapping,
+            toneMappingExposure: isLight ? 1.04 : 1.08,
           }}
           onCreated={({ gl }) => {
             gl.domElement.addEventListener('webglcontextlost', (e) => {

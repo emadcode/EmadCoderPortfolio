@@ -1,6 +1,6 @@
 import { useGLTF } from '@react-three/drei';
 import type { ThreeEvent } from '@react-three/fiber';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
@@ -41,6 +41,7 @@ interface NormalizedGLBPartProps {
   scaleMultiplier?: number;
   alignBottomToZero?: boolean;
   selected?: boolean;
+  dimmed?: boolean;
   tintColor?: string;
   envIntensity?: number;
   emissiveTint?: string;
@@ -52,7 +53,8 @@ interface NormalizedGLBPartProps {
  * Loads a real CC-BY-4.0 GLB part, applies optional rotation BEFORE computing its final Box3,
  * centers X/Z (and Y, or rests bottom flush at Y=0 when `alignBottomToZero` is true),
  * uniformly scales its largest dimension to `targetMaxSize`, preserves PBR maps,
- * boosts env reflections so dark steel stays legible, and supports selection/RGB highlights.
+ * boosts env reflections so dark steel stays legible, supports selection/dimming/RGB highlights,
+ * and properly disposes cloned materials on unmount.
  */
 export function NormalizedGLBPart({
   url,
@@ -62,6 +64,7 @@ export function NormalizedGLBPart({
   scaleMultiplier = 1,
   alignBottomToZero = false,
   selected = false,
+  dimmed = false,
   tintColor,
   envIntensity = 1.5,
   emissiveTint,
@@ -70,7 +73,7 @@ export function NormalizedGLBPart({
 }: NormalizedGLBPartProps) {
   const { scene } = useHardwareGLTF(url);
 
-  const { normalized, scale, offset } = useMemo(() => {
+  const { normalized, scale, offset, clonedMaterials } = useMemo(() => {
     const cloned = scene.clone(true);
     cloned.rotation.set(rotation[0], rotation[1], rotation[2]);
     cloned.updateMatrixWorld(true);
@@ -80,6 +83,7 @@ export function NormalizedGLBPart({
     const center = box.getCenter(new THREE.Vector3());
     const maxDim = Math.max(size.x, size.y, size.z, 0.0001);
     const sf = targetMaxSize / maxDim;
+    const mats: THREE.Material[] = [];
 
     cloned.traverse((obj) => {
       if (!(obj as THREE.Mesh).isMesh) return;
@@ -89,6 +93,9 @@ export function NormalizedGLBPart({
 
       const cloneMat = (m: THREE.Material) => {
         const next = m.clone();
+        next.userData.__origTransparent = next.transparent;
+        next.userData.__origOpacity = next.opacity;
+        next.userData.__origDepthWrite = next.depthWrite;
         if ((next as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
           const sm = next as THREE.MeshStandardMaterial;
           sm.envMapIntensity = envIntensity;
@@ -103,6 +110,7 @@ export function NormalizedGLBPart({
           }
           sm.needsUpdate = true;
         }
+        mats.push(next);
         return next;
       };
 
@@ -119,37 +127,53 @@ export function NormalizedGLBPart({
       normalized: cloned,
       scale: sf,
       offset: new THREE.Vector3(ox, oy, oz),
+      clonedMaterials: mats,
     };
   }, [scene, targetMaxSize, envIntensity, alignBottomToZero, rotation[0], rotation[1], rotation[2]]);
 
-  useMemo(() => {
-    normalized.traverse((obj) => {
-      if (!(obj as THREE.Mesh).isMesh) return;
-      const mesh = obj as THREE.Mesh;
-      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-      mats.forEach((m) => {
-        if ((m as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
-          const sm = m as THREE.MeshStandardMaterial;
-          if (selected) {
-            sm.emissive.set('#377DFF');
-            sm.emissiveIntensity = 0.08;
-          } else if (emissiveTint && emissiveStrength > 0) {
-            sm.emissive.set(emissiveTint);
-            sm.emissiveIntensity = emissiveStrength;
-          } else {
-            sm.emissive.set('#000000');
-            sm.emissiveIntensity = 0;
-          }
-          if (tintColor) {
-            const name = ((mesh.name || '') + (sm.name || '')).toLowerCase();
-            if (name.includes('case') || name.includes('frame') || name.includes('body') || name.includes('metal')) {
-              sm.color.lerp(new THREE.Color(tintColor), 0.14);
-            }
+  // Dispose cloned materials on unmount or model swap to avoid GPU leaks
+  useEffect(() => {
+    return () => {
+      for (const m of clonedMaterials) {
+        m.dispose();
+      }
+    };
+  }, [clonedMaterials]);
+
+  useEffect(() => {
+    for (const m of clonedMaterials) {
+      if (dimmed) {
+        m.transparent = true;
+        m.opacity = 0.16;
+        m.depthWrite = false;
+      } else {
+        m.transparent = Boolean(m.userData.__origTransparent);
+        m.opacity = typeof m.userData.__origOpacity === 'number' ? m.userData.__origOpacity : 1;
+        m.depthWrite = m.userData.__origDepthWrite !== false;
+      }
+
+      if ((m as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
+        const sm = m as THREE.MeshStandardMaterial;
+        if (selected) {
+          sm.emissive.set('#377DFF');
+          sm.emissiveIntensity = 0.08;
+        } else if (emissiveTint && emissiveStrength > 0) {
+          sm.emissive.set(emissiveTint);
+          sm.emissiveIntensity = emissiveStrength;
+        } else {
+          sm.emissive.set('#000000');
+          sm.emissiveIntensity = 0;
+        }
+        if (tintColor) {
+          const name = (sm.name || '').toLowerCase();
+          if (name.includes('case') || name.includes('frame') || name.includes('body') || name.includes('metal')) {
+            sm.color.lerp(new THREE.Color(tintColor), 0.14);
           }
         }
-      });
-    });
-  }, [normalized, selected, emissiveTint, emissiveStrength, tintColor]);
+      }
+      m.needsUpdate = true;
+    }
+  }, [clonedMaterials, selected, dimmed, emissiveTint, emissiveStrength, tintColor]);
 
   return (
     <group position={position} scale={scaleMultiplier} onClick={onClick}>

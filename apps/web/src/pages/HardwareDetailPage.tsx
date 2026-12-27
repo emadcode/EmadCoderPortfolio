@@ -7,23 +7,18 @@ import {
   type EgyptianLaptopProduct,
   type PCComponentSpec,
 } from '@emadcoder/shared';
-import {
-  ArrowLeft,
-  ArrowRight,
-  Box,
-  Check,
-  ExternalLink,
-  HardDrive,
-  Minus,
-  PackageCheck,
-  ShieldCheck,
-} from 'lucide-react';
-import { useEffect, useMemo } from 'react';
+import { Box, ArrowLeft, ArrowRight, Check, ExternalLink, HardDrive, Image as ImageIcon, Minus, PackageCheck, ShieldCheck } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { HardwareReviewsPanel } from '../components/HardwareReviewsPanel.js';
 import { ProductGalleryViewer } from '../components/ProductGalleryViewer.js';
 import { SplitHeading } from '../components/SplitHeading.js';
+import type { InspectableCategory } from '../components/three/HardwareComponentScene.js';
 import { useAppStore } from '../store/useAppStore.js';
+
+const LazyHardwareComponentShowroom = lazy(
+  () => import('../components/three/HardwareComponentShowroom.js'),
+);
 
 function getComponentFallbackImage(category: PCComponentSpec['category']): string {
   switch (category) {
@@ -64,6 +59,7 @@ export function HardwareDetailPage() {
   const isAr = language === 'ar';
   const baseUrl = import.meta.env.BASE_URL;
   const BackIcon = isAr ? ArrowRight : ArrowLeft;
+  const [detailViewMode, setDetailViewMode] = useState<'gallery' | '3d'>('gallery');
 
   const component = useMemo<PCComponentSpec | undefined>(
     () => VERIFIED_PC_COMPONENTS.find((c) => c.id === id && !c.specs.isNoneOption),
@@ -244,7 +240,60 @@ export function HardwareDetailPage() {
       {/* Hero Product Header */}
       <section className="grid items-start gap-10 lg:grid-cols-12">
         <div className="overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] lg:col-span-5">
-          {component?.category === 'gpu' && component.brand !== 'NVIDIA' ? (
+          {component && component.category !== 'fans' && component.category !== 'accessory' && (
+            <div role="tablist" aria-label={isAr ? 'وضع العرض' : 'Inspection mode'} className="flex items-center gap-1 border-b border-[var(--hairline)] bg-[var(--bg-elevated)] px-3 py-2">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={detailViewMode === 'gallery'}
+                onClick={() => setDetailViewMode('gallery')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-mono-tech text-[10px] font-medium transition ${
+                  detailViewMode === 'gallery' ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]'
+                }`}
+              >
+                <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{isAr ? 'صور حقيقية' : 'Real Photography'}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={detailViewMode === '3d'}
+                onClick={() => setDetailViewMode('3d')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-mono-tech text-[10px] font-medium transition ${
+                  detailViewMode === '3d' ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]'
+                }`}
+              >
+                <Box className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{isAr ? 'فحص 3D' : '3D Inspector'}</span>
+              </button>
+            </div>
+          )}
+
+          {component && detailViewMode === '3d' && component.category !== 'fans' && component.category !== 'accessory' ? (
+            <Suspense
+              fallback={
+                <div className="flex h-[340px] items-center justify-center text-xs text-[var(--text-muted)]">
+                  {isAr ? 'جاري تحميل العارض 3D...' : 'Loading 3D component inspector...'}
+                </div>
+              }
+            >
+              <LazyHardwareComponentShowroom
+                category={component.category as InspectableCategory}
+                name={component.name}
+                modelUrl={component.modelAssetPath}
+                fidelity={component.modelFidelity === 'exact_licensed' ? 'exact_licensed' : 'dimension_approximation'}
+                attribution={component.modelAttribution}
+                isAr={isAr}
+                fallback={
+                  <img
+                    src={`${baseUrl}${itemImage}`}
+                    alt={component.name}
+                    className="h-full w-full object-cover"
+                  />
+                }
+              />
+            </Suspense>
+          ) : component?.category === 'gpu' && component.brand !== 'NVIDIA' ? (
             <div className="flex aspect-[16/11] w-full flex-col justify-between bg-[var(--bg-elevated)] p-6">
               <div className="flex items-center justify-between gap-2 font-mono-tech text-[10px] uppercase tracking-wider text-[var(--accent-text)]">
                 <span>{component.brand}</span>

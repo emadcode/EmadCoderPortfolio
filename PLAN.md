@@ -90,13 +90,13 @@ This document tracks **actual verified implementation status**, phases, dependen
 ---
 
 ## In Progress
-- Deploying and visually verifying Wave E on the GitHub Pages preview (`redesign/v3-visual-overhaul`).
+- **Wave F — Hardware Explorer Photorealistic 3D Reconstruction:** Replacing primitive colored blocks with paired PBR textures (`hardwarePbrTextures.ts`), `ExtrudeGeometry` chassis/PCB/fan shroud, `InstancedMesh` SMD/choke/blade/fin stacks, 8-step guided disassembly + continuous Explode Slider, collision-free SVG leader pins (`hotspotLayout.ts`), 2D Technical Diagram (`LaptopTechnicalDiagram.tsx`), reusable `HardwareComponentShowroom` across all PC categories, and `laptop-pro.glb` meshopt compression (`4,469.5 KB` → `2,286.1 KB`, draw calls `61` → `35`).
 
 ---
 
 ## Planned
 - **P1:** Expand automated Playwright E2E coverage inside CI for EN/AR RTL, theme switching, and 3D shelf interactions.
-- **P2:** Compress larger GLB assets (`spider-hero.glb`, `laptop-pro.glb`, `motherboard-strix.glb`) with Meshopt/Draco + KTX2 textures.
+- **P2:** Compress `spider-hero.glb` (13.5 MB) with Meshopt/Draco + KTX2 textures when KTX-Software is available.
 - **P2:** Convert heavy raster art (e.g. `pragmata-hero.jpg`) into responsive WebP/AVIF `<picture>` sources.
 - **P2:** Optional price-drop notifications once a transactional email provider is approved.
 
