@@ -17,7 +17,7 @@ export function Footer() {
           <button
             type="button"
             onClick={() => setTerminalOpen(true)}
-            aria-label={isAr ? 'فتح الطرفية التفاعلية' : 'Open interactive terminal'}
+            aria-label={isAr ? '© 2026 عماد عبد الحليم أحمد — فتح الطرفية التفاعلية' : '© 2026 Emad Abdelhalim Ahmed — Open interactive terminal'}
             title={isAr ? 'فتح الطرفية (Ctrl+`)' : 'Open CLI terminal (Ctrl+`)'}
             className="group flex min-h-11 items-center gap-2.5 text-start transition hover:text-[var(--text-primary)]"
           >

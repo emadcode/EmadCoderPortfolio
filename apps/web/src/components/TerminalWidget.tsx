@@ -1,12 +1,11 @@
 import {
-  PC_BUILD_CATEGORIES,
   VERIFIED_EDUCATION,
   VERIFIED_GAMING_LIBRARY,
   VERIFIED_PROFILE,
   VERIFIED_PROJECTS,
   VERIFIED_SERVICES,
   VERIFIED_SKILLS,
-} from '@emadcoder/shared';
+} from '@emadcoder/shared/core';
 import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useAppStore } from '../store/useAppStore.js';
@@ -92,11 +91,13 @@ export function TerminalPane({ onExit, embedded = false }: TerminalPaneProps) {
         );
         break;
       case 'builds':
-        append(
-          `PC Build Categories (Example Configurations):\n` +
-            PC_BUILD_CATEGORIES.map((b) => `  * ${b.titleEn} [${b.highlights.join(' | ')}] — ${b.summaryEn}`).join('\n') +
-            `\nOpen /hardware to configure and validate compatibility.`,
-        );
+        void import('@emadcoder/shared/hardware').then(({ PC_BUILD_CATEGORIES }) => {
+          append(
+            `PC Build Categories (Example Configurations):\n` +
+              PC_BUILD_CATEGORIES.map((b) => `  * ${b.titleEn} [${b.highlights.join(' | ')}] — ${b.summaryEn}`).join('\n') +
+              `\nOpen /hardware to configure and validate compatibility.`,
+          );
+        });
         break;
       case 'experience':
         append(

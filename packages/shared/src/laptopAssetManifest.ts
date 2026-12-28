@@ -10,12 +10,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "21JK",
     "generation": "Gen 5 · Intel 13th Gen (2023)",
     "assetPath": "models/laptops/lap-thinkpad-e14-g5.glb",
-    "assetSha256": "686fc7e11cfd65d5ebc2f3d1c684eca0736bb8ff59f439de897fc1b74909783c",
+    "assetSha256": "c03a196d8ab6d3a05de1e694e26c00d6a6f5798735055331921ac003efe0958b",
     "geometryFingerprint": "8b15be20f0d5035dccc134d1",
     "archetype": "thinkpad_classic",
     "vertexCount": 2886,
     "triangleCount": 1622,
-    "fileSizeBytes": 207600,
+    "fileSizeBytes": 177624,
     "dimensionsMm": {
       "width": 313.0,
       "depth": 219.3,
@@ -118,12 +118,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "Latitude 5440",
     "generation": "13th Gen Raptor Lake-U (2023)",
     "assetPath": "models/laptops/lap-latitude-5440.glb",
-    "assetSha256": "bad326a55dd83e3d2df10016f995e5d26c1de70a2517e1c726f3497133ab116a",
+    "assetSha256": "610eed23e9eeee61878642a75847d8e64941b06a57348cdf3c10654593393b71",
     "geometryFingerprint": "0d398b4ef982cf96d0781fac",
     "archetype": "dell_enterprise",
     "vertexCount": 2690,
     "triangleCount": 1494,
-    "fileSizeBytes": 198564,
+    "fileSizeBytes": 170200,
     "dimensionsMm": {
       "width": 321.4,
       "depth": 212.0,
@@ -226,12 +226,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "83DV",
     "generation": "Gen 9 · Intel HX (2024)",
     "assetPath": "models/laptops/lap-loq-15irx9.glb",
-    "assetSha256": "46be62be07e2d4eae501de2f40f56cd69f076d131a8c63db6286780da781e26a",
+    "assetSha256": "6625b3c0b6475c7da09064d4dba250ea481ff4e04fc9e0d28ecf86f26f364639",
     "geometryFingerprint": "c7acc95575d32ea330641485",
     "archetype": "loq_hyperchamber",
     "vertexCount": 4110,
     "triangleCount": 2278,
-    "fileSizeBytes": 255028,
+    "fileSizeBytes": 225612,
     "dimensionsMm": {
       "width": 359.86,
       "depth": 258.7,
@@ -347,12 +347,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "FA507NU",
     "generation": "FA507NU · Ryzen 7035HS (2023)",
     "assetPath": "models/laptops/lap-tuf-a15-fa507nu.glb",
-    "assetSha256": "471558e685289cdfde2a2d3b1503d21215de4980200df409dd2c834592143e4f",
+    "assetSha256": "6d1b70a132af371e66b5a1d40a7fbfc55cba2be034da3a6f9afd17f0e46757ab",
     "geometryFingerprint": "21ff139b3677d89e47e783c1",
     "archetype": "tuf_armored",
     "vertexCount": 4930,
     "triangleCount": 2726,
-    "fileSizeBytes": 287432,
+    "fileSizeBytes": 256216,
     "dimensionsMm": {
       "width": 354.0,
       "depth": 251.0,
@@ -494,12 +494,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "A13VF",
     "generation": "A13VF · Intel 13th Gen (2023)",
     "assetPath": "models/laptops/lap-msi-cyborg-15-a13vf.glb",
-    "assetSha256": "6650f086deee80ca4d711a2e9e9f7a04a9bc68dd6a633c864dad366f51e3cac9",
+    "assetSha256": "d87bc09fdd8a612911d22e13489658bb579d055044393bc1526e73995b78817f",
     "geometryFingerprint": "232f991a5ec36cf87c413a8e",
     "archetype": "cyborg_translucent",
     "vertexCount": 3508,
     "triangleCount": 1958,
-    "fileSizeBytes": 235140,
+    "fileSizeBytes": 204600,
     "dimensionsMm": {
       "width": 359.36,
       "depth": 250.34,
@@ -596,18 +596,126 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "verifiedDate": "2026-12-28"
   },
   {
+    "modelId": "lap-msi-cyborg-15-a13ve",
+    "brand": "MSI",
+    "modelName": "MSI Cyborg 15 A13VE",
+    "modelNumber": "A13VE",
+    "generation": "A13VE · Intel 13th Gen + RTX 4050 (2023)",
+    "assetPath": "models/laptops/lap-msi-cyborg-15-a13ve.glb",
+    "assetSha256": "2b10aa1c2cb3943aade02d2c8902a8b7495682f02b486d80cc1a804a1aea7394",
+    "geometryFingerprint": "ae31838ce2d122b7f6593e4f",
+    "archetype": "cyborg_translucent_rtx4050",
+    "vertexCount": 3508,
+    "triangleCount": 1958,
+    "fileSizeBytes": 204996,
+    "dimensionsMm": {
+      "width": 359.36,
+      "depth": 250.34,
+      "heightFront": 21.95,
+      "heightRear": 22.9
+    },
+    "fanCount": 1,
+    "hasDiscreteGpu": true,
+    "ramSoldered": false,
+    "ssdSlots": 1,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.6588,
+          0.0885,
+          -1.0631
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1548,
+      -0.9931
+    ],
+    "partAnchors": {
+      "cover": [
+        0.8984,
+        0.018,
+        0.7302
+      ],
+      "keyboard": [
+        0.0,
+        0.2022,
+        0.9388
+      ],
+      "display": [
+        1.2578,
+        2.1709,
+        -1.4994
+      ],
+      "ports": [
+        1.5373,
+        0.0945,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2921
+      ],
+      "cooling": [
+        -1.3177,
+        0.138,
+        -0.9179
+      ],
+      "ram": [
+        -0.654,
+        0.101,
+        -0.0442
+      ],
+      "ssd": [
+        0.654,
+        0.101,
+        -0.0217
+      ],
+      "wifi": [
+        0.9811,
+        0.091,
+        -0.3371
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.7017
+      ],
+      "speakers": [
+        -1.2162,
+        0.086,
+        0.7017
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.msi.com/Laptop/Cyborg-15-A13VX",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified MSI A13VE dimensions (359.36 × 250.34 × 21.95–22.9 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد MSI A13VE الموثقة (359.36 × 250.34 × 21.95–22.9 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
     "modelId": "lap-macbook-air-m3-13",
     "brand": "Apple",
     "modelName": "Apple MacBook Air 13\" M3",
     "modelNumber": "MRXN3",
     "generation": "M3 · 13.6\" Liquid Retina (2024)",
     "assetPath": "models/laptops/lap-macbook-air-m3-13.glb",
-    "assetSha256": "748ed025f43796199fa9cce87d251f77480c10cf186219be88de138250eeb434",
+    "assetSha256": "f49416c665b7b675fcf0a345f970cf2aab606f1b08f7db3ceb11cd62910c2b6e",
     "geometryFingerprint": "489d46774231efae3eb8a2b8",
     "archetype": "macbook_air_fanless",
     "vertexCount": 1604,
     "triangleCount": 898,
-    "fileSizeBytes": 157924,
+    "fileSizeBytes": 128616,
     "dimensionsMm": {
       "width": 304.1,
       "depth": 215.0,
@@ -696,12 +804,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "UX3405MA",
     "generation": "UX3405MA · Core Ultra Series 1 (2024)",
     "assetPath": "models/laptops/lap-zenbook-14-ux3405ma.glb",
-    "assetSha256": "b4ca2931c969ea6dc44000bb88df031763df722beb23d6230ab55082719241c4",
+    "assetSha256": "4bae8e763dfd1899910a9da2a2d2f313308afad6e6776564a6ed0da89d720483",
     "geometryFingerprint": "c30d5a042f4267953479ed65",
     "archetype": "zenbook_monogram",
     "vertexCount": 2396,
     "triangleCount": 1338,
-    "fileSizeBytes": 196112,
+    "fileSizeBytes": 162692,
     "dimensionsMm": {
       "width": 312.4,
       "depth": 220.1,
@@ -804,12 +912,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "Precision 3581",
     "generation": "13th Gen H-Series (2023)",
     "assetPath": "models/laptops/lap-dell-precision-3581.glb",
-    "assetSha256": "18f7c218b4e62cb21119015696fa453dac760133cd903e2606b515df6445ac50",
+    "assetSha256": "b7f848887feb8c6997ad4a69703227e49c4f539234891687b547ab19df42c048",
     "geometryFingerprint": "0ea7dc97fb068ea21e62e4cc",
     "archetype": "dell_workstation",
     "vertexCount": 3934,
     "triangleCount": 2146,
-    "fileSizeBytes": 249404,
+    "fileSizeBytes": 219756,
     "dimensionsMm": {
       "width": 357.8,
       "depth": 233.3,
@@ -925,12 +1033,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "250 G9",
     "generation": "G9 · Intel 12th Gen (2022)",
     "assetPath": "models/laptops/lap-hp-250-g9.glb",
-    "assetSha256": "8954a462a4a54c21b4aee030b1c8f70c222bb365b1a356ad53a48ad70aec7076",
+    "assetSha256": "1cf2fe5b4d2f2320b508f70d400cd36936177cc8ff0252a9a5737613bdc8444d",
     "geometryFingerprint": "9a90cd076fb0cbd33d40f7bf",
     "archetype": "hp_budget",
     "vertexCount": 2810,
     "triangleCount": 1578,
-    "fileSizeBytes": 208004,
+    "fileSizeBytes": 176828,
     "dimensionsMm": {
       "width": 358.0,
       "depth": 242.0,
@@ -1033,12 +1141,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "T14 Gen 2 (Import)",
     "generation": "Gen 2 · Intel 11th Gen (2021)",
     "assetPath": "models/laptops/lap-thinkpad-t14-g2-refurb.glb",
-    "assetSha256": "98875394efa9b73902fe79f0214f3e98872c6fcfbdb951159c9d070ba02ceda2",
+    "assetSha256": "0a094cae028fd2c85c91c206063a58014e87ff2be7fce886d2b4a3c30d8c2609",
     "geometryFingerprint": "3840570da156fdbf4c448580",
     "archetype": "thinkpad_classic",
     "vertexCount": 2800,
     "triangleCount": 1570,
-    "fileSizeBytes": 206212,
+    "fileSizeBytes": 174592,
     "dimensionsMm": {
       "width": 329.0,
       "depth": 227.0,
@@ -1141,12 +1249,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "ANV15-51",
     "generation": "ANV15-51 · Intel 13th Gen (2024)",
     "assetPath": "models/laptops/lap-acer-nitro-v15-anv15.glb",
-    "assetSha256": "e5f7e9e2f66d64707d09bdc7638efd93883002544e4d38308e02f016e64f68d1",
+    "assetSha256": "f6face8229401d02600e76980ae3c8243761750f6a4982f137022b8a4c869ca7",
     "geometryFingerprint": "01b7ef7cf317c7909b8cd89d",
     "archetype": "nitro_gaming",
     "vertexCount": 4318,
     "triangleCount": 2398,
-    "fileSizeBytes": 258192,
+    "fileSizeBytes": 232776,
     "dimensionsMm": {
       "width": 362.3,
       "depth": 239.9,
@@ -1262,12 +1370,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "KF-E3EE313SD",
     "generation": "KF · Intel 12th Gen H + RTX 4060 (2023)",
     "assetPath": "models/laptops/lap-gigabyte-g5-kf.glb",
-    "assetSha256": "286f23ce3e85249900580c1bce7d8db416517d1878a3482917c26fe54be4da5c",
+    "assetSha256": "8461b9cffd91e5989f5663d727f0a86624586a5600e21b51062641686776ee61",
     "geometryFingerprint": "0ad349bd5caa70298c1f58c6",
     "archetype": "clevo_gaming",
     "vertexCount": 4730,
     "triangleCount": 2606,
-    "fileSizeBytes": 282252,
+    "fileSizeBytes": 249632,
     "dimensionsMm": {
       "width": 360.0,
       "depth": 238.0,
@@ -1409,12 +1517,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "RZ09-0508",
     "generation": "2024 · Ryzen 9 8945HS + RTX 40 (2024)",
     "assetPath": "models/laptops/lap-razer-blade-14-2024.glb",
-    "assetSha256": "e0740f5ffa47a804ff4b3d07b9ac8434257bfa3085f307a46ef306f6d1231bc7",
+    "assetSha256": "60d1df707d58eb4cecaaee6c3896356eb0362f3a7ed7804cc555aba50101fc6c",
     "geometryFingerprint": "fe9376d34681412d92b850bc",
     "archetype": "razer_vapor_cnc",
     "vertexCount": 3844,
     "triangleCount": 2134,
-    "fileSizeBytes": 245892,
+    "fileSizeBytes": 214636,
     "dimensionsMm": {
       "width": 310.7,
       "depth": 228.0,
@@ -1530,12 +1638,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "NP940XGK",
     "generation": "NP940XGK · Core Ultra Series 1 (2024)",
     "assetPath": "models/laptops/lap-samsung-book4-pro-14.glb",
-    "assetSha256": "7e2532eb21c7e475e2d6ca02a33209dc2d3a92f862dca2c863afb253ee8f1ec7",
+    "assetSha256": "f9e5962b0947b355a597db6dfd0d5ccddc18721199ec9bb453236c13953aaeb5",
     "geometryFingerprint": "9bb2eeb9afcd313c8bcf7bba",
     "archetype": "samsung_razor",
     "vertexCount": 3132,
     "triangleCount": 1722,
-    "fileSizeBytes": 225804,
+    "fileSizeBytes": 189128,
     "dimensionsMm": {
       "width": 312.3,
       "depth": 223.8,
@@ -1651,12 +1759,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "ZGP (13.8\")",
     "generation": "7th Edition · Snapdragon X Plus (2024)",
     "assetPath": "models/laptops/lap-surface-laptop-7-13.glb",
-    "assetSha256": "019c629f3017e3b0e8f0a907bc87f6e2c3dd19d3fff5edf00e1f14568345a851",
+    "assetSha256": "5436fa68472d76cca681638a25af2106540c982dbb0c10aceae97977eb880c7d",
     "geometryFingerprint": "a7e93b453aa7abaa94ec55ef",
     "archetype": "surface_3_2",
     "vertexCount": 2288,
     "triangleCount": 1270,
-    "fileSizeBytes": 185476,
+    "fileSizeBytes": 155064,
     "dimensionsMm": {
       "width": 301.0,
       "depth": 220.0,
@@ -1753,18 +1861,220 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "verifiedDate": "2026-12-28"
   },
   {
+    "modelId": "lap-thinkpad-t14-g5-21ml00ekiu",
+    "brand": "Lenovo",
+    "modelName": "Lenovo ThinkPad T14 Gen 5 (Intel)",
+    "modelNumber": "21ML00EKIU",
+    "generation": "Gen 5 · Core Ultra 165U (2024)",
+    "assetPath": "models/laptops/lap-thinkpad-t14-g5-21ml00ekiu.glb",
+    "assetSha256": "86ceb13e1b31fb2ed08ddcec231ea9886d600a64c197e3ec66f245efb10f5133",
+    "geometryFingerprint": "c40f9eecdf76bfbebee2e538",
+    "archetype": "thinkpad_g5_serviceable",
+    "vertexCount": 3054,
+    "triangleCount": 1706,
+    "fileSizeBytes": 186828,
+    "dimensionsMm": {
+      "width": 315.9,
+      "depth": 223.7,
+      "heightFront": 17.7,
+      "heightRear": 17.7
+    },
+    "fanCount": 1,
+    "hasDiscreteGpu": false,
+    "ramSoldered": false,
+    "ssdSlots": 1,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.5791,
+          0.0718,
+          -0.9521
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1185,
+      -0.8821
+    ],
+    "partAnchors": {
+      "cover": [
+        0.7897,
+        0.018,
+        0.6525
+      ],
+      "keyboard": [
+        0.0,
+        0.1701,
+        0.8389
+      ],
+      "display": [
+        1.1056,
+        1.92,
+        -1.3313
+      ],
+      "ports": [
+        1.3562,
+        0.0797,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.261
+      ],
+      "cooling": [
+        -1.1583,
+        0.138,
+        -0.8202
+      ],
+      "ram": [
+        -0.5749,
+        0.101,
+        -0.0395
+      ],
+      "ssd": [
+        0.5749,
+        0.101,
+        -0.0194
+      ],
+      "wifi": [
+        0.8624,
+        0.091,
+        -0.3012
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.6212
+      ],
+      "speakers": [
+        -1.0675,
+        0.086,
+        0.6212
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://psref.lenovo.com/Detail/ThinkPad_T14_Gen_5_Intel?M=21ML00EKIU",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified Lenovo 21ML00EKIU dimensions (315.9 × 223.7 × 17.7–17.7 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد Lenovo 21ML00EKIU الموثقة (315.9 × 223.7 × 17.7–17.7 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-macbook-air-m4-13",
+    "brand": "Apple",
+    "modelName": "Apple MacBook Air 13-inch M4 (2025)",
+    "modelNumber": "MacBook Air 13-inch M4 (2025)",
+    "generation": "M4 · 13.6\" Liquid Retina (2025)",
+    "assetPath": "models/laptops/lap-macbook-air-m4-13.glb",
+    "assetSha256": "169618b54d101dc0edebac38007e53713ee4fd716f3486fde8a727c5c0325d15",
+    "geometryFingerprint": "b2c7ef3d7233f31705eb2357",
+    "archetype": "macbook_air_m4_fanless",
+    "vertexCount": 1604,
+    "triangleCount": 898,
+    "fileSizeBytes": 130992,
+    "dimensionsMm": {
+      "width": 304.1,
+      "depth": 215.0,
+      "heightFront": 11.3,
+      "heightRear": 11.3
+    },
+    "fanCount": 0,
+    "hasDiscreteGpu": false,
+    "ramSoldered": true,
+    "ssdSlots": 0,
+    "exhaustVents": [],
+    "hingePivot": [
+      0.0,
+      0.0734,
+      -0.8458
+    ],
+    "partAnchors": {
+      "cover": [
+        0.7602,
+        0.018,
+        0.6271
+      ],
+      "keyboard": [
+        0.0,
+        0.1247,
+        0.8063
+      ],
+      "display": [
+        1.0643,
+        1.8048,
+        -1.2764
+      ],
+      "ports": [
+        1.3071,
+        0.0533,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2508
+      ],
+      "cooling": [
+        0.0,
+        0.138,
+        -0.7883
+      ],
+      "ram": [
+        -0.14,
+        0.101,
+        -0.0853
+      ],
+      "ssd": [
+        0.448,
+        0.101,
+        -0.0702
+      ],
+      "wifi": [
+        0.6721,
+        0.091,
+        -0.2809
+      ],
+      "battery": [
+        0.0,
+        0.0978,
+        0.593
+      ],
+      "speakers": [
+        -1.0297,
+        0.0578,
+        0.593
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://support.apple.com/en-ie/122209",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified Apple MacBook Air 13-inch M4 (2025) dimensions (304.1 × 215.0 × 11.3–11.3 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد Apple MacBook Air 13-inch M4 (2025) الموثقة (304.1 × 215.0 × 11.3–11.3 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
     "modelId": "lap-legion-slim-5-16aph8",
     "brand": "Lenovo",
     "modelName": "Lenovo Legion Slim 5 16APH8",
     "modelNumber": "16APH8 (82Y9)",
     "generation": "Gen 8 · 16APH8 (82Y9) (2023)",
     "assetPath": "models/laptops/lap-legion-slim-5-16aph8.glb",
-    "assetSha256": "0518981284f4f9319d09fb90e0aa4c09dd958644be4bcf2a0eb8d70907bbcb46",
+    "assetSha256": "08c281ccb779fc2a9a3456a894378c85095bf0c06b11e2faa407a01f61e44e29",
     "geometryFingerprint": "07704375ef59512650d00b4f",
     "archetype": "legion_rear_shelf",
     "vertexCount": 4678,
     "triangleCount": 2562,
-    "fileSizeBytes": 287044,
+    "fileSizeBytes": 250512,
     "dimensionsMm": {
       "width": 359.7,
       "depth": 260.3,
@@ -1906,12 +2216,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "16IMH9 (83DC)",
     "generation": "Gen 9 · 16IMH9 (83DC) (2024)",
     "assetPath": "models/laptops/lap-ideapad-slim-5-16imh9.glb",
-    "assetSha256": "6a45ac06dcd1563bc29c1958c3f54656f7912dc303aaef3250e50b30acfc6567",
+    "assetSha256": "408f046dae1ecad852ef32151e9d15863df432f3b3a9361a6151b0812eecd3ed",
     "geometryFingerprint": "8853508b3f70e4555c73eb37",
     "archetype": "ideapad_slim",
     "vertexCount": 2766,
     "triangleCount": 1554,
-    "fileSizeBytes": 208272,
+    "fileSizeBytes": 176940,
     "dimensionsMm": {
       "width": 356.0,
       "depth": 251.0,
@@ -2014,12 +2324,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "14IML9 (83DJ)",
     "generation": "Gen 9 · 2-in-1 14IML9 (83DJ) (2024)",
     "assetPath": "models/laptops/lap-yoga-7-14iml9.glb",
-    "assetSha256": "c82bc5049585f90868ea48460a6c6038a88afc508ce614b2ed1ddb6647b56f64",
+    "assetSha256": "18a012ca6540bb3f9a2bcc52a2584cb991409c828db94cf1c87d9bc820dc5172",
     "geometryFingerprint": "a0a7ff784a89dbec219b3325",
     "archetype": "yoga_convertible",
     "vertexCount": 2718,
     "triangleCount": 1538,
-    "fileSizeBytes": 200976,
+    "fileSizeBytes": 172820,
     "dimensionsMm": {
       "width": 317.7,
       "depth": 222.1,
@@ -2122,12 +2432,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "9340",
     "generation": "9340 · Core Ultra (2024)",
     "assetPath": "models/laptops/lap-xps-13-9340.glb",
-    "assetSha256": "44af6a015fa9589a314a2f75c054ed6766f7fde8ae275b412390bb90a9532a91",
+    "assetSha256": "e4df49616ffbc1aa1434ed6fa535c66289c4e82171b0f4362ff3eb09326c8046",
     "geometryFingerprint": "97d2a2b1a2cfe494c1430570",
     "archetype": "xps_zero_lattice",
     "vertexCount": 2842,
     "triangleCount": 1562,
-    "fileSizeBytes": 201236,
+    "fileSizeBytes": 174264,
     "dimensionsMm": {
       "width": 295.3,
       "depth": 199.1,
@@ -2243,12 +2553,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "3530",
     "generation": "3530 · Intel 13th Gen (2023)",
     "assetPath": "models/laptops/lap-inspiron-15-3530.glb",
-    "assetSha256": "192e8dc6170fa6183dae445701dc4057c91b7bcc6e72f47f0fdfc8c0711a141d",
+    "assetSha256": "793b33d74a5d7295006a3724c12d4ce5f4b669163231b02fb72ef514c70b9ee2",
     "geometryFingerprint": "c6e56602df1aef007bcc8b8e",
     "archetype": "dell_everyday",
     "vertexCount": 2824,
     "triangleCount": 1590,
-    "fileSizeBytes": 205340,
+    "fileSizeBytes": 177332,
     "dimensionsMm": {
       "width": 358.5,
       "depth": 235.6,
@@ -2351,12 +2661,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "m16 R2",
     "generation": "R2 · Core Ultra H + RTX 40 (2024)",
     "assetPath": "models/laptops/lap-alienware-m16-r2.glb",
-    "assetSha256": "65c783b12135fe5d33c463161ff5a46ce2b38e5ed3c36f7a0434bad93bf4806f",
+    "assetSha256": "cb844074c25dfde22cbf556d590766b93406fd0c0d19d31c752ad8e984c554f0",
     "geometryFingerprint": "838d766a3b74ef5a3b86a38f",
     "archetype": "alienware_stadium",
     "vertexCount": 4994,
     "triangleCount": 2742,
-    "fileSizeBytes": 288764,
+    "fileSizeBytes": 258560,
     "dimensionsMm": {
       "width": 363.9,
       "depth": 249.4,
@@ -2498,12 +2808,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "G614",
     "generation": "G614 · Intel HX + RTX 40 (2024)",
     "assetPath": "models/laptops/lap-rog-strix-g16-g614.glb",
-    "assetSha256": "4922dbed51b2920f7d46f1aae51bf40d61e524fefb37268676c4dbb7d79eccb1",
+    "assetSha256": "cdefeef452ae84b9e991346c6058f1a71cd532a99c3a416a31338f3cc00f0389",
     "geometryFingerprint": "1145f8e932c2c9efade4758a",
     "archetype": "rog_strix_g16",
     "vertexCount": 5536,
     "triangleCount": 3050,
-    "fileSizeBytes": 310796,
+    "fileSizeBytes": 277640,
     "dimensionsMm": {
       "width": 354.0,
       "depth": 264.0,
@@ -2645,12 +2955,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "X1504",
     "generation": "X1504 · Intel 13th Gen (2023)",
     "assetPath": "models/laptops/lap-vivobook-15-x1504.glb",
-    "assetSha256": "cf0e51b6e61dbfc81a9bf45a5ef8ec8a15991e2673e25fe401b1509c65af180a",
+    "assetSha256": "c5320465545a6481140241cf2aa9b61ad4cc6356f266d17b6738a56d6a36bfa4",
     "geometryFingerprint": "00fa149e1be4a4bb22b01126",
     "archetype": "vivobook_everyday",
     "vertexCount": 2780,
     "triangleCount": 1590,
-    "fileSizeBytes": 205660,
+    "fileSizeBytes": 175088,
     "dimensionsMm": {
       "width": 359.7,
       "depth": 232.5,
@@ -2753,12 +3063,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "H7606",
     "generation": "H7606 · Ryzen AI 300 + RTX 40 (2024)",
     "assetPath": "models/laptops/lap-proart-p16-h7606.glb",
-    "assetSha256": "a7a0a974a53dc29a973af38a609d129f7b0b5a4baf4420310739a84511546db1",
+    "assetSha256": "d9b0d701436cf05ff2845560d95b4068353a627827df9ee255b7fb5c6e346847",
     "geometryFingerprint": "5175de874a4160b7763e028a",
     "archetype": "proart_dialpad",
     "vertexCount": 4696,
     "triangleCount": 2614,
-    "fileSizeBytes": 281964,
+    "fileSizeBytes": 246096,
     "dimensionsMm": {
       "width": 354.9,
       "depth": 246.9,
@@ -2874,12 +3184,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "15-fa1093dx",
     "generation": "15-fa · Intel 13th Gen H (2023)",
     "assetPath": "models/laptops/lap-victus-15-fa1093dx.glb",
-    "assetSha256": "10a1ba6f66c42bee7b12f309c7569f01253f951e96ca7f8b6435685ea5bd82f3",
+    "assetSha256": "4172e720b22e715d8743d4bdf316dbbcb05e430a48cb3aced7f826ddf34e35a3",
     "geometryFingerprint": "339de0341a57168ae3e8f732",
     "archetype": "victus_angular",
     "vertexCount": 3924,
     "triangleCount": 2174,
-    "fileSizeBytes": 248684,
+    "fileSizeBytes": 218948,
     "dimensionsMm": {
       "width": 357.9,
       "depth": 255.0,
@@ -2995,12 +3305,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "16-wd0",
     "generation": "16-wd0 · Intel 13th Gen H (2023)",
     "assetPath": "models/laptops/lap-omen-16-wd0.glb",
-    "assetSha256": "9055297c0ec6c16827b8a2284dfbd96bb560c2548cce4189fd84a2f15d5df742",
+    "assetSha256": "5b9beb20b7d1c81a04f1038eac6602817924101042ff99e9b38bf0cabd56037a",
     "geometryFingerprint": "cb34f9095c71c403f633a4ab",
     "archetype": "omen_tempest",
     "vertexCount": 4430,
     "triangleCount": 2394,
-    "fileSizeBytes": 265788,
+    "fileSizeBytes": 237200,
     "dimensionsMm": {
       "width": 369.0,
       "depth": 259.4,
@@ -3142,12 +3452,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "840 G10",
     "generation": "G10 · Intel 13th Gen (2023)",
     "assetPath": "models/laptops/lap-elitebook-840-g10.glb",
-    "assetSha256": "22261cea2776dc9c06b3eea50d84b611fdd832d9a35e1c23a571df687ea7593d",
+    "assetSha256": "3a74813e6ab210e0ffade6421120b88a081b86d5fa2ddfe0bc854382b88fd3e9",
     "geometryFingerprint": "1e160f17f8304f6996c6bff1",
     "archetype": "hp_elitebook",
     "vertexCount": 2662,
     "triangleCount": 1466,
-    "fileSizeBytes": 190960,
+    "fileSizeBytes": 167428,
     "dimensionsMm": {
       "width": 315.6,
       "depth": 224.0,
@@ -3250,12 +3560,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "450 G10",
     "generation": "G10 · Intel 13th Gen (2023)",
     "assetPath": "models/laptops/lap-probook-450-g10.glb",
-    "assetSha256": "6f76bb9d45771168648e138e09bda6cdff48f41562668d85fbed2ab374489924",
+    "assetSha256": "958f6782915708610e00a8b1c8770dbbd3f412712d07547360140a4feec4193d",
     "geometryFingerprint": "d566a72ae5e0f3d8e6f0dae8",
     "archetype": "hp_probook",
     "vertexCount": 2686,
     "triangleCount": 1498,
-    "fileSizeBytes": 192020,
+    "fileSizeBytes": 169896,
     "dimensionsMm": {
       "width": 359.4,
       "depth": 233.9,
@@ -3358,12 +3668,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "Power 15.6 G10",
     "generation": "G10 · ISV Workstation (2023)",
     "assetPath": "models/laptops/lap-zbook-power-15-g10.glb",
-    "assetSha256": "7c8f79c086efafd3dc7e50dc5b884d71f37e272d992f8e45932befd3180a42d7",
+    "assetSha256": "29e3d5cab14c471ff580394e10d4dcb244c878505489718cf3dff8ce1c008fbc",
     "geometryFingerprint": "4538340049656210837baac4",
     "archetype": "hp_zbook",
     "vertexCount": 4132,
     "triangleCount": 2278,
-    "fileSizeBytes": 252552,
+    "fileSizeBytes": 225332,
     "dimensionsMm": {
       "width": 359.4,
       "depth": 233.9,
@@ -3479,12 +3789,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "B13VFK",
     "generation": "B13VFK · Intel 13th Gen H (2023)",
     "assetPath": "models/laptops/lap-katana-15-b13vfk.glb",
-    "assetSha256": "d9bd55f962daefe8e356bf483f32eacaeb7cc11b32b45e0097e1df64eb5907a5",
+    "assetSha256": "9125ec8a7ff4869ad25289e972aa62b769980619fa5ad90e424b73e532e4454f",
     "geometryFingerprint": "b489b30d27f7440d31dffb1b",
     "archetype": "katana_gaming",
     "vertexCount": 4936,
     "triangleCount": 2738,
-    "fileSizeBytes": 284576,
+    "fileSizeBytes": 255504,
     "dimensionsMm": {
       "width": 359.0,
       "depth": 259.0,
@@ -3626,12 +3936,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "A13V",
     "generation": "A13V · Mg-Al Ultrathin Studio (2023)",
     "assetPath": "models/laptops/lap-stealth-16-studio-a13v.glb",
-    "assetSha256": "badfb93d3572c8af598aaf4b487500d6d6593a37c58738d4fe266ba46b92e74a",
+    "assetSha256": "710463604ea706baf5d0c594d5be1780398aac2667eee3d3ffd95cc8343cd5c4",
     "geometryFingerprint": "c7ae8334be349dec39539dc0",
     "archetype": "stealth_studio",
     "vertexCount": 4734,
     "triangleCount": 2606,
-    "fileSizeBytes": 280640,
+    "fileSizeBytes": 248516,
     "dimensionsMm": {
       "width": 355.8,
       "depth": 259.7,
@@ -3773,12 +4083,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "PHN16-71",
     "generation": "PHN16-71 · Intel 13th Gen HX (2023)",
     "assetPath": "models/laptops/lap-predator-helios-neo-16-phn16.glb",
-    "assetSha256": "a993353187f344bf767fa3a319ea749bc9bf17d2a5dc7d552584003de55cde52",
+    "assetSha256": "11eb192827eef07e0b987301073b48a52e01918aa5166f3dfa3534a092a39a6b",
     "geometryFingerprint": "74e717fdf8076aed93189a05",
     "archetype": "predator_cowl",
     "vertexCount": 5188,
     "triangleCount": 2826,
-    "fileSizeBytes": 304988,
+    "fileSizeBytes": 270052,
     "dimensionsMm": {
       "width": 360.1,
       "depth": 279.9,
@@ -3920,12 +4230,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "A515-58",
     "generation": "A515-58 · Intel 13th Gen (2023)",
     "assetPath": "models/laptops/lap-aspire-5-a515-58.glb",
-    "assetSha256": "3312654bd79b1c0aad3e5ac15a60f3e6e73cf9f17eb48d2667af4e3cd890ba87",
+    "assetSha256": "a37c6b7a23afb901d724342a012610e2001640a1f824185ffa89f1496c0fc1fc",
     "geometryFingerprint": "0aa2842abf230c6d9f32f577",
     "archetype": "aspire_everyday",
     "vertexCount": 2694,
     "triangleCount": 1534,
-    "fileSizeBytes": 196828,
+    "fileSizeBytes": 170812,
     "dimensionsMm": {
       "width": 361.0,
       "depth": 237.0,
@@ -4028,12 +4338,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "SFG14-73",
     "generation": "SFG14-73 · Core Ultra (2024)",
     "assetPath": "models/laptops/lap-swift-go-14-sfg14-73.glb",
-    "assetSha256": "d5652e1ab4d4eb3f6df966924e7e0cf4165ee6ac9ec4db8d836590f94b617193",
+    "assetSha256": "08377d7682fbd5f69185df4de05837541f1efd2a4c41ccd0b9da1b76c7db18d4",
     "geometryFingerprint": "51226a7f6ce55d2b2f193e12",
     "archetype": "swift_ultrabook",
     "vertexCount": 3490,
     "triangleCount": 1942,
-    "fileSizeBytes": 225988,
+    "fileSizeBytes": 199196,
     "dimensionsMm": {
       "width": 312.9,
       "depth": 217.9,
@@ -4149,12 +4459,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "A2992 (MRX33)",
     "generation": "M3 Pro · A2992 (Late 2023)",
     "assetPath": "models/laptops/lap-macbook-pro-14-m3-pro.glb",
-    "assetSha256": "ceb1aa1df125003b4e5d1c2dd2f53351812fd4ab0a1a5a3ca66b2f167d5a8705",
+    "assetSha256": "a0b00e7f32d8c65bdb4670569f7161b40c47afde463cbb267f2c82cd03b322c6",
     "geometryFingerprint": "739c918b6300fb3f19967970",
     "archetype": "macbook_pro_unibody",
     "vertexCount": 3428,
     "triangleCount": 1906,
-    "fileSizeBytes": 231888,
+    "fileSizeBytes": 197460,
     "dimensionsMm": {
       "width": 312.6,
       "depth": 221.2,
@@ -4270,12 +4580,12 @@ export const LAPTOP_ASSET_MANIFEST: LaptopAssetManifestEntry[] = [
     "modelNumber": "BKF",
     "generation": "BKF · Intel 13th Gen H + RTX 4060 (2023)",
     "assetPath": "models/laptops/lap-aorus-15-bkf.glb",
-    "assetSha256": "942206c4bf148c372696de06a1ddee593ef6bcf6c9387f444a1fbd7136fb17b3",
+    "assetSha256": "662730d923edc0e973303d2fc3fbfe34a0a48215d28e3429e7c3c6ea4c9d85ce",
     "geometryFingerprint": "102768e953db0dbdd933060a",
     "archetype": "aorus_rear_shelf",
     "vertexCount": 5034,
     "triangleCount": 2758,
-    "fileSizeBytes": 295212,
+    "fileSizeBytes": 260816,
     "dimensionsMm": {
       "width": 360.0,
       "depth": 272.0,

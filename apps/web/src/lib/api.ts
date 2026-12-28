@@ -2,7 +2,6 @@ import {
   SOCIAL_REACH_PROFILES,
   VERIFIED_EDUCATION,
   VERIFIED_GAMING_LIBRARY,
-  VERIFIED_PC_COMPONENTS,
   VERIFIED_PROFILE,
   VERIFIED_PROJECTS,
   VERIFIED_SERVICES,
@@ -13,13 +12,16 @@ import {
   resolvePlatformMetric,
   type SocialLastVerifiedEntry,
   type SocialReachSummary,
-} from '@emadcoder/shared';
+} from '@emadcoder/shared/core';
+import type { PCComponentSpec } from '@emadcoder/shared/hardware';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 export const IS_STATIC_GH_PAGES =
   !API_BASE &&
   typeof window !== 'undefined' &&
-  window.location.hostname.endsWith('.github.io');
+  (window.location.hostname.endsWith('.github.io') ||
+    (window.location.hostname === '127.0.0.1' && window.location.port === '4173') ||
+    (window.location.hostname === 'localhost' && window.location.port === '4173'));
 
 export function hasLiveBackend(): boolean {
   return !IS_STATIC_GH_PAGES;
@@ -217,10 +219,11 @@ export async function fetchGamingWithFallback() {
   }
 }
 
-export async function fetchPCComponentsWithFallback() {
+export async function fetchPCComponentsWithFallback(): Promise<{ ok: boolean; components: PCComponentSpec[] }> {
   try {
-    return await apiFetch<{ ok: boolean; components: typeof VERIFIED_PC_COMPONENTS }>('/api/v1/pc-components');
+    return await apiFetch<{ ok: boolean; components: PCComponentSpec[] }>('/api/v1/pc-components');
   } catch {
+    const { VERIFIED_PC_COMPONENTS } = await import('@emadcoder/shared/hardware');
     return { ok: true, components: VERIFIED_PC_COMPONENTS };
   }
 }

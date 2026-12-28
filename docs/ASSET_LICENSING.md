@@ -51,8 +51,17 @@ All models are **illustrative CC-BY-4.0 reference assets** (not official manufac
 
 ### Per-Model Reference-Based Laptop GLB Library (`apps/web/public/models/laptops/`)
 - Legacy shared generic laptop GLBs (`laptop-gaming.glb`, `laptop-pro.glb`) have been **removed** so no two laptops share identical geometry.
-- All **36 laptops** ship independent glTF 2.0 `.glb` files (`8.17 MB` total; lazy-loaded individually on demand) generated deterministically by `scripts/generate_laptop_glbs.py` + `scripts/laptop_blueprints.py` with manifest metadata in `apps/web/public/models/laptops/manifest.json` and `packages/shared/src/laptopAssetManifest.ts`.
+- All **39 laptops** ship independent glTF 2.0 `.glb` files (`7.62 MB` total; `125.6–271.1 KB` each with 128-color quantized `1024×448` QWERTY keyboard PBR textures; lazy-loaded individually on demand) generated deterministically by `scripts/generate_laptop_glbs.py` + `scripts/laptop_blueprints.py` with manifest metadata in `apps/web/public/models/laptops/manifest.json` and `packages/shared/src/laptopAssetManifest.ts`.
 - **License & Accuracy:** Original Reference-Based 3D Geometry — MIT / Repository Internal (**Not official OEM CAD**). Each file includes SHA-256 hash, geometry fingerprint, verified mm dimensions, port layout, and honest EN/AR accuracy disclosure.
+
+### Per-Model Desktop PC Component GLB Library (`apps/web/public/models/components/`)
+- All **42 inspectable desktop PC components** (8 CPUs, 5 motherboards, 9 GPUs, 4 RAM kits, 3 SSDs, 2 HDDs, 4 PSUs, 3 cases, 4 coolers) ship independent glTF 2.0 `.glb` files (`1.30 MB` total; `9.3–83.2 KB` each; lazy-loaded individually on demand) generated deterministically by `scripts/generate_pc_component_glbs.py` with manifest metadata in `apps/web/public/models/components/manifest.json` and `packages/shared/src/componentAssetManifest.ts`.
+- **License & Accuracy:** Original Reference-Based 3D Geometry — MIT / Repository Internal (**Not official OEM CAD**).
+
+### Authentic Manufacturer CAD & Open-License Photography (Merged from `redesign/v3-visual-overhaul`)
+- **Framework Laptop 13 / 12 STEP CAD Assemblies (`CadWorkbench.tsx`):** Processed 100% locally in-browser via **`occt-import-js`** (**LGPL-2.1**, pinned WASM worker `cadImport.worker.ts`) — official Framework Computer Inc. STEP files (**CC BY 4.0**).
+- **Verified Open-License Laptop Photos (`apps/web/public/images/hardware/laptops/`):** `macbook-air-m4-13-cc0.jpg`, `surface-laptop-7.png`, `thinkpad-t14-gen2.jpg`, `framework-12-tablet.jpg`, `framework-13-amd-exterior.png` (Thcipriani / Wikimedia Commons, CC BY-SA 4.0), and `framework-13-amd-internals.jpg` (Ogidya / Wikimedia Commons, CC BY 4.0).
+- **Self-Hosted Studio Lighting (`<Environment><Lightformer /></Environment>`):** Zero runtime CDN HDR fetches in both `LaptopDiagnosticScene.tsx` and `HardwareComponentScene.tsx`.
 
 *(Note: Core desktop GLBs mirrored via open-source CC-BY-4.0 collections `mmukeshbabu2010-dot/rigcraft-3d`, `zavada123/edu-pc`, `Samuel1390/samuel-nelo-portfolio`, and `Stitchable-ai/editable-frames`.)*
 
@@ -77,11 +86,12 @@ All 21 local studio renders originate from **CC-BY-4.0** Sketchfab models listed
   - `parts/ssd.jpg` — Crucial P510 NVMe SSD by Maayan080 (`67e037c9395d49b0b7c8f8267cb0b75c`, CC-BY-4.0)
   - `parts/psu.jpg` — M1000 Modular PSU by Igor.Jop (`6d122273398b446a876600401ba08b55`, CC-BY-4.0)
   - `parts/case.jpg` — Fractal Design Meshify C by MUSHROOM_BUILDS (`a46526af2ac84fa098edc3f01c012450`, CC-BY-4.0)
-- **Laptops (2 family renders kept, zero cross-brand reuse across 36 verified models):**
+- **Laptops (5 verified/family renders kept, zero cross-brand reuse across 39 verified models):**
   - `laptops/business.jpg` — Dell Latitude 5400 by Yolala3D (`c3dfc53a600e427c9db9be83aec9860d`, CC-BY-4.0) — used **only** on Dell Latitude 5440 (`lap-latitude-5440`).
   - `laptops/thin-light.jpg` — MacBook Pro 13" by timblewee (`efab224280fd4c3993c808107f7c0b38`, CC-BY-4.0) — used **only** on Apple MacBook Air 13" M3 (`lap-macbook-air-m3-13`).
-  - All other 34 laptop models (across Lenovo, Dell, ASUS, HP, MSI, Acer, Apple MacBook Pro, GIGABYTE, Razer, Samsung, Microsoft) have `image: ''` / `gallery: []` and render distinct per-model studio elevation cards (`LaptopStudioCard.tsx` with `productFamily`, `releaseYear`, `chassisColorHex`, and `availableColors`) plus honest *"Official OEM photography pending"* notices and direct manufacturer gallery links until verified SKU OEM photos are uploaded via `/admin`.
-  - *(Note: `laptop-pro.glb` was compressed via `gltfpack -cc -noq` from `4,469.5 KB` → `2,286.1 KB`, `48.9%` reduction, `61` → `35` draw calls.)*
+  - `laptops/thinkpad-t14-gen2.jpg`, `laptops/surface-laptop-7.png`, `laptops/macbook-air-m4-13-cc0.jpg` — model-matched open-license photos preserved from `redesign/v3-visual-overhaul`.
+  - All other 34 laptop models (across Lenovo, Dell, ASUS, HP, MSI, Acer, Apple MacBook Pro, GIGABYTE, Razer, Samsung) have `image: ''` / `gallery: []` and render distinct per-model studio elevation cards (`LaptopStudioCard.tsx` with `productFamily`, `releaseYear`, `chassisColorHex`, and `availableColors`) plus honest *"Official OEM photography pending"* notices and direct manufacturer gallery links until verified SKU OEM photos are uploaded via `/admin`.
+  - *(Note: Legacy generic `laptop-gaming.glb` & `laptop-pro.glb` have been deleted; replaced by 39 laptop GLBs + 42 desktop component GLBs = `8.92 MB` total across 81 independent models.)*
 
 ## 7. Real Monocular 3D Portrait Reconstruction Assets (`apps/web/public/images/portrait/`)
 - **`emad-source.jpg`**: Owner's verified public GitHub portrait (`512×512`), unaltered identity.

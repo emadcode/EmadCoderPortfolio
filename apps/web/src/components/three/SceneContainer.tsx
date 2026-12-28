@@ -47,6 +47,9 @@ interface SceneContainerProps {
   cameraPosition?: [number, number, number];
   fov?: number;
   transparent?: boolean;
+  captureEnabled?: boolean;
+  renderOnDemand?: boolean;
+  allowWeakDevice?: boolean;
   className?: string;
   ariaLabel?: string;
   resetKey?: number;
@@ -59,6 +62,9 @@ export function SceneContainer({
   cameraPosition = [4.2, 2.5, 4.8],
   fov = 42,
   transparent = false,
+  captureEnabled = false,
+  renderOnDemand = false,
+  allowWeakDevice = false,
   className = 'h-[420px] w-full',
   ariaLabel = 'Interactive 3D Scene',
   resetKey,
@@ -67,6 +73,7 @@ export function SceneContainer({
   const { classicMode, qualityPreset, reducedMotion, theme } = useAppStore();
   const [webglSupported] = useState(() => isWebGLAvailable());
   const [weakDevice, setWeakDevice] = useState(() => isWeakDevice());
+  const [compact, setCompact] = useState(() => typeof window !== "undefined" && window.innerWidth < 768);
   const [contextLost, setContextLost] = useState(false);
   const [inView, setInView] = useState(true);
   const [tabHidden, setTabHidden] = useState(() =>
@@ -74,7 +81,7 @@ export function SceneContainer({
   );
   const hostRef = useRef<HTMLDivElement>(null);
   const isLight = theme === 'light';
-  const tier = resolveQualityTier(qualityPreset);
+  const tier = resolveQualityTier(weakDevice || compact ? "performance" : qualityPreset);
 
   useEffect(() => {
     const el = hostRef.current;
@@ -85,11 +92,11 @@ export function SceneContainer({
     );
     obs.observe(el);
     return () => obs.disconnect();
-  }, []);
+  }, [classicMode, contextLost, weakDevice, allowWeakDevice]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const onResize = () => setWeakDevice(isWeakDevice());
+    const onResize = () => { setWeakDevice(isWeakDevice()); setCompact(window.innerWidth < 768); };
     window.addEventListener('resize', onResize, { passive: true });
     return () => window.removeEventListener('resize', onResize);
   }, []);
@@ -101,7 +108,7 @@ export function SceneContainer({
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, []);
 
-  if (classicMode || !webglSupported || weakDevice || contextLost) {
+  if (classicMode || !webglSupported || (weakDevice && !allowWeakDevice) || contextLost) {
     return (
       <div className={`relative ${className}`}>
         {fallback}
@@ -135,14 +142,14 @@ export function SceneContainer({
       <WebGLErrorBoundary fallback={fallback} resetKey={resetKey} onRetry={onRetry}>
         <Canvas
           shadows={tier === 'ultra' ? 'percentage' : tier === 'balanced'}
-          dpr={detectDeviceDpr(qualityPreset)}
-          frameloop={tabHidden || !inView ? 'never' : reducedMotion ? 'demand' : 'always'}
+          dpr={detectDeviceDpr(tier)}
+          frameloop={tabHidden || !inView ? 'never' : (reducedMotion || renderOnDemand) ? 'demand' : 'always'}
           camera={{ position: cameraPosition, fov }}
           gl={{
             antialias: tier !== 'performance',
             alpha: transparent,
-            preserveDrawingBuffer: true,
-            powerPreference: 'high-performance',
+            preserveDrawingBuffer: captureEnabled,
+            powerPreference: tier === 'performance' ? 'low-power' : 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
             toneMappingExposure: isLight ? 1.04 : 1.08,
           }}

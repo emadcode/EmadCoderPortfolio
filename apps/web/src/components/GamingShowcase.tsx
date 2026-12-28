@@ -1,4 +1,4 @@
-import { VERIFIED_GAMING_LIBRARY } from '@emadcoder/shared';
+import { VERIFIED_GAMING_LIBRARY } from '@emadcoder/shared/core';
 import { ChevronLeft, ChevronRight, Gamepad2, Maximize2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -201,6 +201,8 @@ export function GamingShowcase({
               key={current.slug}
               src={activeArtwork}
               alt={current.title}
+              loading="lazy"
+              decoding="async"
               className={`h-full w-full object-cover ${
                 reducedMotion ? '' : 'transition-transform duration-300 group-hover:scale-[1.02]'
               }`}
@@ -240,6 +242,8 @@ export function GamingShowcase({
                   src={thumbSrc}
                   alt=""
                   aria-hidden="true"
+                  loading="lazy"
+                  decoding="async"
                   className={`h-11 shrink-0 rounded border border-[var(--hairline)] object-cover ${
                     gLandscape ? 'w-16' : 'w-8'
                   }`}

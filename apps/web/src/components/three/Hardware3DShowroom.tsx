@@ -1,4 +1,4 @@
-import { RGB_PRESETS } from '@emadcoder/shared';
+import { RGB_PRESETS } from '@emadcoder/shared/hardware';
 import { Focus, Loader2, Maximize2, Minimize2, RotateCcw } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useAppStore } from '../../store/useAppStore.js';

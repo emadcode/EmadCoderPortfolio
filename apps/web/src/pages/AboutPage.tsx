@@ -1,4 +1,4 @@
-import { SKILL_CATEGORY_META, VERIFIED_TIMELINE, computeVerifiedAge } from '@emadcoder/shared';
+import { SKILL_CATEGORY_META, VERIFIED_TIMELINE, computeVerifiedAge } from '@emadcoder/shared/core';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight, Download, GitBranch, GraduationCap, Star } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';

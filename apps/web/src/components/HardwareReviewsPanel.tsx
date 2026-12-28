@@ -1,7 +1,7 @@
 import {
   CURATED_HARDWARE_REVIEW_CHANNELS,
   type HardwareReviewVideo,
-} from '@emadcoder/shared';
+} from '@emadcoder/shared/hardware';
 import { ExternalLink, Play, Video } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { apiFetch, hasLiveBackend } from '../lib/api.js';

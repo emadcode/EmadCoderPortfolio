@@ -3,11 +3,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { EGYPTIAN_MARKET_LAPTOPS } from './index.js';
 import {
-  EGYPTIAN_MARKET_LAPTOPS,
   LAPTOP_ASSET_MANIFEST,
   getLaptopAssetManifest,
-} from './index.js';
+} from './laptopAssetManifest.js';
 
 const THIS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(THIS_DIR, '../../..');
@@ -49,8 +49,8 @@ function parseGlbJsonChunk(buf: Buffer): {
 }
 
 describe('Per-Model Laptop 3D Asset Manifest & Anti-Duplication Integrity', () => {
-  it('has strict 1:1 parity with all 36 catalog laptops', () => {
-    expect(EGYPTIAN_MARKET_LAPTOPS.length).toBe(36);
+  it('has strict 1:1 parity with all 39 catalog laptops', () => {
+    expect(EGYPTIAN_MARKET_LAPTOPS.length).toBe(39);
     expect(LAPTOP_ASSET_MANIFEST.length).toBe(EGYPTIAN_MARKET_LAPTOPS.length);
 
     const catalogIds = new Set(EGYPTIAN_MARKET_LAPTOPS.map((l) => l.id));
@@ -85,9 +85,9 @@ describe('Per-Model Laptop 3D Asset Manifest & Anti-Duplication Integrity', () =
       fps.add(entry.geometryFingerprint!);
     }
 
-    expect(paths.size).toBe(36);
-    expect(shas.size).toBe(36);
-    expect(fps.size).toBe(36);
+    expect(paths.size).toBe(39);
+    expect(shas.size).toBe(39);
+    expect(fps.size).toBe(39);
   });
 
   it('verifies every GLB binary on disk matches its manifest SHA-256, structural nodes, fan count, and dGPU presence', () => {
@@ -121,7 +121,9 @@ describe('Per-Model Laptop 3D Asset Manifest & Anti-Duplication Integrity', () =
 
     // Spot-check key architectural diversity requirements
     expect(getLaptopAssetManifest('lap-macbook-air-m3-13')?.fanCount).toBe(0);
+    expect(getLaptopAssetManifest('lap-macbook-air-m4-13')?.fanCount).toBe(0);
     expect(getLaptopAssetManifest('lap-msi-cyborg-15-a13vf')?.fanCount).toBe(1);
+    expect(getLaptopAssetManifest('lap-msi-cyborg-15-a13ve')?.fanCount).toBe(1);
     expect(getLaptopAssetManifest('lap-rog-strix-g16-g614')?.fanCount).toBe(3);
     expect(getLaptopAssetManifest('lap-proart-p16-h7606')?.fanCount).toBe(3);
     expect(getLaptopAssetManifest('lap-macbook-pro-14-m3-pro')?.fanCount).toBe(2);

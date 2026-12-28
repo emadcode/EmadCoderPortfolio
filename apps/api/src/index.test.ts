@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { EGYPTIAN_MARKET_LAPTOPS } from '@emadcoder/shared';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -193,7 +194,13 @@ describe('EmadCoder Portfolio API v1', () => {
       ['GET', '/api/v1/admin/assistant/settings'],
     ];
     for (const [method, url] of removedRoutes) {
-      const res = await app.request(url, { method }, env);
+      const res = await app.request(
+        url,
+        method === 'POST'
+          ? { method, headers: { 'Content-Type': 'application/json' }, body: '{}' }
+          : { method },
+        env,
+      );
       expect(res.status, `${method} ${url}`).toBe(404);
     }
 
@@ -454,7 +461,13 @@ describe('EmadCoder Portfolio API v1', () => {
     const lapRes = await app.request('/api/v1/market/laptops', {}, env);
     expect(lapRes.status).toBe(200);
     const lapJson = (await lapRes.json()) as { laptops: unknown[]; retailers: unknown[] };
-    expect(lapJson.laptops.length).toBe(36);
+    expect(lapJson.laptops.length).toBe(EGYPTIAN_MARKET_LAPTOPS.length);
+    expect(lapJson.laptops.length).toBe(39);
+    expect(lapJson.laptops).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'lap-msi-cyborg-15-a13ve', modelNumber: 'A13VE', ramGb: 0 }),
+      ]),
+    );
     expect(lapJson.retailers.length).toBe(7);
 
     // 6. V5 hardware fuzzy search & honest review videos fallback

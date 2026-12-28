@@ -1,4 +1,4 @@
-import { VERIFIED_PROJECTS } from '@emadcoder/shared';
+import { VERIFIED_PROJECTS } from '@emadcoder/shared/core';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ExternalLink, ShieldCheck } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';

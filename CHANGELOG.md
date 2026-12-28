@@ -2,6 +2,23 @@
 
 All notable changes are documented in this file following [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning](https://semver.org/).
 
+## [2.3.0-unified-39-laptop-42-component-preview] — 2026-12-28 (Branch `fix/portfolio-improvements` / preview `redesign/v3-visual-overhaul`)
+
+### Integrated (Safe Non-Destructive Merge of `441a846` + `f841314`)
+- Preserved all improvements from both branches with zero force-push while keeping `main` strictly untouched at `5200ea4`:
+  - From `redesign/v3-visual-overhaul`: OCCT `STEP/STP` CAD Workbench (`CadWorkbench.tsx` + `cadImport.worker.ts`), `HardwareEvidencePanel.tsx`, 3 extra verified laptops (`lap-msi-cyborg-15-a13ve`, `lap-thinkpad-t14-g5-21ml00ekiu`, `lap-macbook-air-m4-13`), open-license laptop photography, studio/wallpaper generators, and all preserved unit tests.
+  - From `fix/portfolio-improvements`: complete E.C.O removal, 36-laptop expansion, Admin CMS completeness/export/import, per-model GLB viewer, strict no-generic-fallback gate, and deletion of legacy `laptop-gaming.glb` / `laptop-pro.glb`.
+- Deleted unreferenced legacy `ReferenceLaptopViewer.tsx`.
+
+### Added & Upgraded
+- **39 Independent Laptop GLBs (`7.62 MB` total, `125.6–271.1 KB` each):** Upgraded `scripts/generate_laptop_glbs.py` with 128-color palette-quantized PNG compression and crisp `1024×448` readable QWERTY keyboards. Added complete blueprints, metadata (`EXISTING_LAPTOP_META`), evidence links (`hardwareEvidence.ts`), and visual profiles (`laptopVisualProfiles.json`) across all 39 laptops (0/1/2/3 exact fan counts: fanless MacBook Air M3 & M4; Tri-Fan ROG Strix G16 & ProArt P16).
+- **42 Independent Desktop PC Component GLBs (`1.30 MB` total, `9.3–83.2 KB` each):** Created `scripts/generate_pc_component_glbs.py` generating dedicated model-specific GLBs for 8 CPUs, 5 motherboards, 9 GPUs, 4 RAM kits, 3 SSDs, 2 HDDs, 4 PSUs, 3 cases, and 4 coolers, wired lazily into `HardwareDetailPage.tsx`.
+- **3D Studio Lighting, Spherical Camera & Reduced-Motion Fixes (`LaptopDiagnosticScene.tsx`, `Laptop3DShowroom.tsx`):** Added spherical quaternion camera slerp transitions (prevents Front ↔ Rear clipping through display lid), rear studio `<Lightformer>` + boosted rear rim light, R3F `invalidate()` triggers on GLB load / tab switch / preset change (fixes frozen frames for `reducedMotion` users), self-hosted procedural `<Environment>` (zero CDN HDR fetches), and Arabic localization of exterior quick-filter pills (`الشاشة · الكيبورد · المنافذ · التبريد`).
+- **Performance & Accessibility Optimization (Zero E.C.O):**
+  - Split `@emadcoder/shared` into `@emadcoder/shared/core` (zero `zod`/catalog bloat) and `@emadcoder/shared/hardware`, dropping main entry chunk `index-*.js` from `825.88 kB` → `372.50 kB` (`123.15 kB` gzipped).
+  - Lazy runtime manifest client (`assetManifestClient.ts`), non-blocking Google Fonts, `loading="lazy"` on below-the-fold images, `content-visibility: auto` on catalog cards, high-contrast brand badges (`LaptopStudioCard.tsx`), and Pillow progressive JPEG optimization (`5,848 KB` → `1,231 KB`, **79% saved**).
+  - Real Lighthouse Mobile audit results: `/services` Perf `48 → 72` (`A11y 100`, `BP 100`, `CLS 0`, `421 KB`), `/hardware` Perf `67 → 81` (`A11y 100`, `BP 100`, `LCP 7.0s → 3.6s`, `644 KB`), `/` (`A11y 100`, `BP 100`, `FCP 0.8s`, `LCP 0.8s`).
+
 ## [2.2.0-wave-i-per-model-3d-library] — 2026-12-28 (Branch `fix/portfolio-improvements` / preview `redesign/v3-visual-overhaul`)
 
 ### Removed

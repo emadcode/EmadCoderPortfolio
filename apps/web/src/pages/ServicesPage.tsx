@@ -2,14 +2,15 @@ import {
   EGYPTIAN_HARDWARE_RETAILERS,
   EGYPTIAN_MARKET_LAPTOPS,
   EUROPEAN_HARDWARE_RETAILERS,
-  getLaptopAssetManifest,
   getLaptopWorkloadProfile,
   type EgyptianLaptopProduct,
-} from '@emadcoder/shared';
+} from '@emadcoder/shared/hardware';
+import { useLaptopManifestMap } from '../lib/assetManifestClient.js';
 import { useQuery } from '@tanstack/react-query';
 import { Bookmark, Box, Check, Copy, ExternalLink, GitCompare, HardDrive, Image as ImageIcon, Info, Layers, LayoutGrid, List, Search, ShieldCheck, Video, Wrench } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { HardwareEvidencePanel } from '../components/HardwareEvidencePanel.js';
 import { HardwareReviewsPanel } from '../components/HardwareReviewsPanel.js';
 import { LaptopStudioCard } from '../components/LaptopStudioCard.js';
 import { LaptopTechnicalDiagram } from '../components/LaptopTechnicalDiagram.js';
@@ -22,6 +23,7 @@ import { isWeakDevice, isWebGLAvailable } from '../lib/webgl.js';
 import { useAppStore } from '../store/useAppStore.js';
 
 const LazyLaptop3DShowroom = lazy(() => import('../components/three/Laptop3DShowroom.js'));
+const LazyCadWorkbench = lazy(() => import('../components/three/CadWorkbench.js'));
 
 const LAPTOP_NOTES: Record<LaptopPartId, { en: string; ar: string }> = {
   display: {
@@ -124,6 +126,7 @@ export function ServicesPage() {
   const [canUse3D, setCanUse3D] = useState(() => isWebGLAvailable() && !isWeakDevice());
   const [visualMode, setVisualMode] = useState<'gallery' | '3d' | 'internals' | 'diagram' | 'videos'>('gallery');
   const [expandedWorkspace, setExpandedWorkspace] = useState(false);
+  const [showCadLab, setShowCadLab] = useState(false);
   const [pendingDisassemblyStep, setPendingDisassemblyStep] = useState<DisassemblyStepId | undefined>(undefined);
   const [pendingThermalMode, setPendingThermalMode] = useState(false);
   const [viewLayout, setViewLayout] = useState<'grid' | 'list'>('grid');
@@ -386,13 +389,17 @@ export function ServicesPage() {
 
   const visibleLaptops = useMemo(() => filteredLaptops.slice(0, visibleCount), [filteredLaptops, visibleCount]);
 
+  const laptopManifestMap = useLaptopManifestMap();
+  const manifestLoaded = Object.keys(laptopManifestMap).length > 0;
   const activeLaptop = allLaptops.find((l) => l.id === selectedLaptopId) ?? allLaptops[0];
-  const activeAssetManifest = getLaptopAssetManifest(activeLaptop.id);
-  const hasDedicated3D = Boolean(
-    activeAssetManifest &&
-      activeAssetManifest.accuracyStatus !== 'unavailable' &&
-      activeAssetManifest.assetPath,
-  );
+  const activeAssetManifest = laptopManifestMap[activeLaptop.id];
+  const hasDedicated3D =
+    !manifestLoaded ||
+    Boolean(
+      activeAssetManifest &&
+        activeAssetManifest.accuracyStatus !== 'unavailable' &&
+        activeAssetManifest.assetPath,
+    );
   const activeConfigIdx = selectedConfigByLaptop[activeLaptop.id] ?? 0;
   const activeConfig =
     activeLaptop.regionalConfigurations[activeConfigIdx] ?? activeLaptop.regionalConfigurations[0];
@@ -547,8 +554,8 @@ export function ServicesPage() {
     recordRecentLaptop(lap.id);
 
     const nextMode = requestedTab ?? 'gallery';
-    const nextAsset = getLaptopAssetManifest(lap.id);
-    const nextHas3D = Boolean(nextAsset && nextAsset.accuracyStatus !== 'unavailable' && nextAsset.assetPath);
+    const nextAsset = laptopManifestMap[lap.id];
+    const nextHas3D = !manifestLoaded || Boolean(nextAsset && nextAsset.accuracyStatus !== 'unavailable' && nextAsset.assetPath);
     if ((nextMode === '3d' || nextMode === 'internals') && !nextHas3D) {
       setVisualMode('gallery');
     } else {
@@ -1097,7 +1104,7 @@ export function ServicesPage() {
                       laptopName={activeLaptop.name}
                       modelNumber={activeLaptop.modelNumber}
                       isAr={isAr}
-                      assetManifest={getLaptopAssetManifest(activeLaptop.id)}
+                      assetManifest={activeAssetManifest}
                       internalLayout={activeLaptop.internalLayout}
                       gallery={activeLaptop.gallery}
                       fanCount={activeLaptop.internalLayout?.fanCount ?? activeLaptop.coolingFansCount ?? 1}
@@ -1167,7 +1174,7 @@ export function ServicesPage() {
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-[var(--bg-surface)] px-4 py-2 font-mono-tech text-[10px] text-[var(--text-muted)]">
                   <span>
-                    {getLaptopAssetManifest(activeLaptop.id)?.assetPath
+                    {activeAssetManifest?.assetPath
                       ? isAr
                         ? `نموذج مرجعي مستقل (${activeLaptop.modelNumber}) · مبني على الأبعاد الموثقة وليس CAD رسمياً`
                         : `Dedicated reference-based 3D model (${activeLaptop.modelNumber}) · Built from verified specs, not OEM CAD`
@@ -1175,7 +1182,7 @@ export function ServicesPage() {
                         ? 'نموذج 3D مخصص غير متوفر — تُعرض الصور المرجعية فقط'
                         : 'Dedicated 3D model unavailable — showing reference photos only'}
                   </span>
-                  {!classicMode && canUse3D && getLaptopAssetManifest(activeLaptop.id)?.assetPath && (
+                  {!classicMode && canUse3D && activeAssetManifest?.assetPath && (
                     <span>{isAr ? 'اسحب للدوران 360° · + / - للتقريب' : 'Drag to orbit 360° · + / - to zoom'}</span>
                   )}
                 </div>
@@ -1215,7 +1222,7 @@ export function ServicesPage() {
                           laptopName={activeLaptop.name}
                           modelNumber={activeLaptop.modelNumber}
                           isAr={isAr}
-                          assetManifest={getLaptopAssetManifest(activeLaptop.id)}
+                          assetManifest={activeAssetManifest}
                           internalLayout={activeLaptop.internalLayout}
                           gallery={activeLaptop.gallery}
                           fanCount={activeLaptop.internalLayout?.fanCount ?? activeLaptop.coolingFansCount ?? 1}
@@ -1380,7 +1387,47 @@ export function ServicesPage() {
                 />
               </div>
             )}
+            <HardwareEvidencePanel
+              id={activeLaptop.id}
+              manufacturerUrl={activeLaptop.manufacturerUrl}
+              isAr={isAr}
+            />
           </div>
+
+          <section id="cad-lab" className="scroll-mt-24 rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-4">
+            {showCadLab ? (
+              <Suspense
+                fallback={
+                  <p role="status" className="p-4 text-xs text-[var(--text-secondary)]">
+                    {isAr ? 'جاري تحميل مختبر ملفات STEP الرسمية...' : 'Loading Official STEP CAD Workbench...'}
+                  </p>
+                }
+              >
+                <LazyCadWorkbench isAr={isAr} />
+              </Suspense>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-mono-tech text-[10px] font-semibold uppercase text-[var(--accent-text)]">
+                    {isAr ? 'مختبر ملفات STEP الهندسية الرسمية' : 'Official STEP CAD Workbench'}
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                    {isAr
+                      ? 'افتح ملفات STEP/STP الرسمية (مثل Framework 12/13 أو ملفك المحلي) داخل المتصفح عبر محرك OCCT.'
+                      : 'Inspect authentic manufacturer STEP/STP CAD assemblies (Framework 12/13 or your local file) in-browser via OCCT WASM.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowCadLab(true)}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)]"
+                >
+                  <Box className="h-3.5 w-3.5 text-[var(--accent-text)]" aria-hidden="true" />
+                  <span>{isAr ? 'تشغيل مختبر STEP' : 'Open STEP CAD Lab'}</span>
+                </button>
+              </div>
+            )}
+          </section>
 
           {selectedPart && visualMode === '3d' && (
             <div className="space-y-3 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-elevated)] px-4 py-3 text-xs leading-relaxed text-[var(--text-secondary)]">
@@ -2130,6 +2177,7 @@ export function ServicesPage() {
               return (
                 <article
                   key={lap.id}
+                  style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 380px' }}
                   className={`flex flex-col overflow-hidden rounded-xl border bg-[var(--bg-surface)] transition ${active ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/40' : 'border-[var(--hairline-strong)] hover:border-[var(--accent)]/60'}`}
                 >
                   <div className="relative h-44 w-full overflow-hidden border-b border-[var(--hairline)] bg-[var(--studio-bg)]">

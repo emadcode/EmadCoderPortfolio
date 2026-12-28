@@ -12,9 +12,15 @@ This document tracks the **exact visual asset classification**, source/license b
 | `approximate_3d` / `dimension_approximation` | Dimension- or chassis-level 3D approximation used for spatial inspection; always labeled **Approximate 3D** in the viewer. |
 | `photography_only` | Product/reference photography only; 3D preview and internals cutaway are disabled rather than showing a misleading generic chassis. |
 
-## 2. Egyptian & European Market Laptop Catalog (`EGYPTIAN_MARKET_LAPTOPS` — 36 Models, 11 Brands)
+## 2. Egyptian & European Market Laptop Catalog (`EGYPTIAN_MARKET_LAPTOPS` — 39 Models, 11 Brands)
 
-Zero cross-brand image reuse is permitted. Only `lap-latitude-5440` (`business.jpg`) and `lap-macbook-air-m3-13` (`thin-light.jpg`) retain matching-family CC-BY-4.0 renders; the remaining 34 models render per-model `LaptopStudioCard` elevations (`productFamily`, `releaseYear`, `chassisColorHex`, `availableColors`) until official OEM photos are uploaded via `/admin` (`0007_laptop_catalog_cms.sql`). Wave H adds 21 verified models across Lenovo (Legion, IdeaPad, Yoga), Dell (XPS, Inspiron, Alienware), ASUS (ROG, Vivobook, ProArt), HP (Victus, OMEN, EliteBook, ProBook, ZBook), MSI (Katana, Stealth), Acer (Predator, Aspire, Swift), Apple (MacBook Pro), and GIGABYTE (AORUS), stored in `packages/shared/src/laptopsExpanded.ts`.
+Zero cross-brand image reuse is permitted. Five laptops carry verified open-license / matching-family photography (`lap-latitude-5440`, `lap-macbook-air-m3-13`, `lap-thinkpad-t14-g2-refurb`, `lap-surface-laptop-7-13`, `lap-macbook-air-m4-13`); the remaining 34 models render per-model `LaptopStudioCard` elevations (`productFamily`, `releaseYear`, `chassisColorHex`, `availableColors`) until official OEM photos are uploaded via `/admin` (`0007_laptop_catalog_cms.sql`). All **39 laptops** have dedicated glTF 2.0 `.glb` assets (`7.62 MB` total, 128-color quantized `1024×448` QWERTY keyboard textures), `hardwareEvidence.ts` entries, and `laptopVisualProfiles.json` entries.
+
+| Extra Merged Model (from `f841314`) | SKU | Fans | Asset |
+| --- | --- | --- | --- |
+| `lap-msi-cyborg-15-a13ve` | `A13VE` | `1` | `models/laptops/lap-msi-cyborg-15-a13ve.glb` |
+| `lap-thinkpad-t14-g5-21ml00ekiu` | `21ML00EKIU` | `1` | `models/laptops/lap-thinkpad-t14-g5-21ml00ekiu.glb` |
+| `lap-macbook-air-m4-13` | `M4 13" (2025)` | `0` (fanless) | `models/laptops/lap-macbook-air-m4-13.glb` |
 
 | ID | SKU | Model | Brand | Cooling / Internals | Visual Class | Photo Status | Internals Cutaway |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -34,7 +40,11 @@ Zero cross-brand image reuse is permitted. Only `lap-latitude-5440` (`business.j
 | `lap-samsung-book4-pro-14` | `NP940XGK` | Samsung Galaxy Book4 Pro 14 | Samsung | 2 fans · 2 pipes · soldered LPDDR5X · 2× M.2 2280 · 63Wh | `reference_based_model` | `LaptopStudioCard` (OEM pending) | Yes (`lap-samsung-book4-pro-14.glb`) |
 | `lap-surface-laptop-7-13` | `Surface Laptop 7 13.8"` | Microsoft Surface Laptop 7 (ARM) | Microsoft | 1 fan · 2 pipes · soldered LPDDR5X · 1× M.2 2230 · 54Wh | `reference_based_model` | `LaptopStudioCard` (OEM pending) | Yes (`lap-surface-laptop-7-13.glb`) |
 
-### 3D Laptop GLB Assets Used (36 Independent Per-Model Assets — Zero Shared Generic Fallback)
+### Desktop PC Component GLB Library (42 Independent Per-Model Assets)
+- Generated deterministically by `scripts/generate_pc_component_glbs.py` (`apps/web/public/models/components/*.glb`, **`1.30 MB` total**, `9.3–83.2 KB` each) with manifest `apps/web/public/models/components/manifest.json` and `packages/shared/src/componentAssetManifest.ts`.
+- Verified in `packages/shared/src/componentAssetManifest.test.ts`: **8 CPUs**, **5 motherboards**, **9 GPUs**, **4 RAM kits**, **3 SSDs**, **2 HDDs**, **4 PSUs**, **3 cases**, and **4 coolers** (all `reference_based_model`, lazy-loaded individually on `/hardware/:id`).
+
+### 3D Laptop GLB Assets Used (39 Independent Per-Model Assets — Zero Shared Generic Fallback)
 - Legacy shared generic files `apps/web/public/models/hardware/laptop-gaming.glb` and `laptop-pro.glb` have been **deleted** and removed from `hardwareLoader.tsx`.
 - Every one of the **36 laptops** now has its own dedicated, verified GLB file at `apps/web/public/models/laptops/<model-id>.glb`, tracked in `apps/web/public/models/laptops/manifest.json` and `packages/shared/src/laptopAssetManifest.ts` (`8.17 MB` total across all 36 files; only 1 file is ever lazy-loaded on demand).
 - Built deterministically by `scripts/generate_laptop_glbs.py` + `scripts/laptop_blueprints.py` using exact verified `dimensionsMm` (width, depth, wedge front/rear height), distinct industrial design chassis archetypes, embedded model-specific PNG PBR textures (lid, display, keyboard deck, PCB silkscreen, battery label, bottom vent grille), real `verifiedPorts` recesses, and accurate internal topology:

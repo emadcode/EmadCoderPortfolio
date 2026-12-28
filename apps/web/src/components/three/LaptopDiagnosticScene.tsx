@@ -1,5 +1,5 @@
 import type { LaptopAssetManifestEntry, LaptopInternalLayoutProfile } from '@emadcoder/shared';
-import { ContactShadows, Environment, OrbitControls, useGLTF } from '@react-three/drei';
+import { ContactShadows, Environment, Lightformer, OrbitControls, useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
@@ -256,6 +256,7 @@ function ModelSpecificLaptopGLB({
   showAirflow?: boolean;
 }) {
   const { reducedMotion } = useAppStore();
+  const { invalidate } = useThree();
   const modelUrl = resolveLaptopModelUrl(assetManifest.assetPath!);
   const gltf = useGLTF(modelUrl);
 
@@ -373,6 +374,7 @@ function ModelSpecificLaptopGLB({
         : null;
       setSubtreeDim(obj, dimmed, highlighted, thermalTint);
     }
+    invalidate();
   }, [
     namedNodes,
     openInternals,
@@ -385,6 +387,7 @@ function ModelSpecificLaptopGLB({
     cpuHeat,
     gpuHeat,
     pipeHeat,
+    invalidate,
   ]);
 
   // Smooth lid articulation, disassembly lifts, continuous explode offsets, and exact fan rotation
@@ -496,13 +499,17 @@ function LaptopInner({
   leaderLinesRef,
   anchorDotsRef,
 }: LaptopDiagnosticSceneProps) {
-  const { camera, size } = useThree();
+  const { camera, size, invalidate } = useThree();
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const userDragging = useRef(false);
   const goalPos = useRef(new THREE.Vector3(3.35, 2.2, 4.15));
   const goalTarget = useRef(new THREE.Vector3(0, 0.58, 0));
   const transitioning = useRef(true);
   const projVec = useRef(new THREE.Vector3());
+  const tmpCurDir = useRef(new THREE.Vector3());
+  const tmpGoalDir = useRef(new THREE.Vector3());
+  const tmpQuat = useRef(new THREE.Quaternion());
+  const tmpTarget = useRef(new THREE.Vector3());
 
   const { theme, reducedMotion } = useAppStore();
   const isLight = theme === 'light';
@@ -517,8 +524,8 @@ function LaptopInner({
     const a = assetManifest.partAnchors;
     if (cameraViewOverride === 'rear' && !part && !internals) {
       return {
-        pos: new THREE.Vector3(-2.85 * fitFactor, 1.95 * fitFactor, -4.15 * fitFactor),
-        target: new THREE.Vector3(0, 0.56 * fitFactor, -0.1),
+        pos: new THREE.Vector3(-3.05 * fitFactor, 2.05 * fitFactor, -4.35 * fitFactor),
+        target: new THREE.Vector3(0, 0.56 * fitFactor, -0.08),
       };
     }
     if (ex > 0.25 && !part) {
@@ -572,7 +579,8 @@ function LaptopInner({
     goalPos.current.copy(g.pos);
     goalTarget.current.copy(g.target);
     transitioning.current = true;
-  }, [assetManifest.modelId, selectedPart, openInternals, portSide, explodeDistance, fitFactor, cameraViewOverride]);
+    invalidate();
+  }, [assetManifest.modelId, selectedPart, openInternals, portSide, explodeDistance, fitFactor, cameraViewOverride, lidOpen, disassemblyStep, lightingPreset, invalidate]);
 
   useEffect(() => {
     if (!zoomCommand) return;
@@ -590,20 +598,48 @@ function LaptopInner({
     goalPos.current.copy(target).add(offset);
     goalTarget.current.copy(target);
     transitioning.current = true;
-  }, [zoomCommand, camera, openInternals, explodeDistance, portSide]);
+    invalidate();
+  }, [zoomCommand, camera, openInternals, explodeDistance, portSide, invalidate]);
 
   // Project geometry-driven hotspot pills from manifestEntry.partAnchors
   useFrame((_, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
     if (transitioning.current && !userDragging.current && controlsRef.current) {
-      camera.position.lerp(goalPos.current, reducedMotion ? 1 : 1 - Math.exp(-5 * delta));
-      controlsRef.current.target.lerp(goalTarget.current, reducedMotion ? 1 : 1 - Math.exp(-5.5 * delta));
-      controlsRef.current.update();
-      if (
-        camera.position.distanceTo(goalPos.current) < 0.03 &&
-        controlsRef.current.target.distanceTo(goalTarget.current) < 0.03
-      ) {
+      const alpha = reducedMotion ? 1 : 1 - Math.exp(-5.5 * delta);
+      if (reducedMotion) {
+        camera.position.copy(goalPos.current);
+        controlsRef.current.target.copy(goalTarget.current);
+        controlsRef.current.update();
         transitioning.current = false;
+      } else {
+        tmpTarget.current.copy(controlsRef.current.target).lerp(goalTarget.current, alpha);
+        const curOff = tmpCurDir.current.copy(camera.position).sub(controlsRef.current.target);
+        const goalOff = tmpGoalDir.current.copy(goalPos.current).sub(goalTarget.current);
+        const curLen = curOff.length();
+        const goalLen = goalOff.length();
+        if (curLen > 0.05 && goalLen > 0.05) {
+          curOff.divideScalar(curLen);
+          goalOff.divideScalar(goalLen);
+          if (curOff.dot(goalOff) < 0.25) {
+            const newLen = THREE.MathUtils.lerp(curLen, goalLen, alpha);
+            tmpQuat.current.setFromUnitVectors(curOff, goalOff);
+            const stepQuat = new THREE.Quaternion().slerp(tmpQuat.current, alpha);
+            curOff.applyQuaternion(stepQuat).normalize().multiplyScalar(newLen);
+            camera.position.copy(tmpTarget.current).add(curOff);
+          } else {
+            camera.position.lerp(goalPos.current, alpha);
+          }
+        } else {
+          camera.position.lerp(goalPos.current, alpha);
+        }
+        controlsRef.current.target.copy(tmpTarget.current);
+        controlsRef.current.update();
+        if (
+          camera.position.distanceTo(goalPos.current) < 0.03 &&
+          controlsRef.current.target.distanceTo(goalTarget.current) < 0.03
+        ) {
+          transitioning.current = false;
+        }
       }
     }
 
@@ -715,14 +751,17 @@ function LaptopInner({
         }}
       />
 
-      <Suspense fallback={null}>
-        <Environment preset="studio" environmentIntensity={isLight ? 0.32 : 0.28} />
-      </Suspense>
+      <Environment resolution={256} frames={1} environmentIntensity={isLight ? 0.36 : 0.36}>
+        <Lightformer form="rect" intensity={1.8} position={[0, 6, 2]} rotation={[Math.PI / 2, 0, 0]} scale={[14, 10, 1]} color={keyColor} />
+        <Lightformer form="rect" intensity={0.9} position={[-6, 3, 2]} rotation={[0, Math.PI / 2, 0]} scale={[10, 5, 1]} color="#DBEAFE" />
+        <Lightformer form="rect" intensity={0.85} position={[6, 2.5, -2]} rotation={[0, -Math.PI / 2, 0]} scale={[10, 5, 1]} color={rimColor} />
+        <Lightformer form="rect" intensity={1.35} position={[0, 3.6, -6.2]} rotation={[0, 0, 0]} scale={[12, 6, 1]} color={rimColor} />
+      </Environment>
       <hemisphereLight
         args={[
           isLight ? '#FFFFFF' : '#E2E8F0',
           isLight ? '#C9C8C2' : '#1E2430',
-          lightingPreset === 'technical' ? 0.78 : isLight ? 0.62 : 0.54,
+          lightingPreset === 'technical' ? 0.78 : isLight ? 0.62 : 0.64,
         ]}
       />
       <directionalLight
@@ -735,7 +774,7 @@ function LaptopInner({
         shadow-normalBias={0.025}
       />
       <directionalLight position={[-4.5, 3.0, 2.2]} intensity={isLight ? 0.5 : 0.46} color="#DDE7F4" />
-      <directionalLight position={[0, 3.2, -4.8]} intensity={isLight ? 0.68 : 0.74} color={rimColor} />
+      <directionalLight position={[0, 3.2, -4.8]} intensity={isLight ? 0.95 : 1.05} color={rimColor} />
 
       <ContactShadows
         position={[0, 0.002, 0]}

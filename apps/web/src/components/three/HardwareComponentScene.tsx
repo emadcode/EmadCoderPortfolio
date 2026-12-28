@@ -1,4 +1,4 @@
-import { ContactShadows, Environment, OrbitControls } from '@react-three/drei';
+import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
@@ -297,12 +297,14 @@ export function HardwareComponentScene({
           transitioning.current = false;
         }}
       />
-      <Suspense fallback={null}>
-        <Environment preset="studio" environmentIntensity={isLight ? 0.95 : 1.0} />
-      </Suspense>
-      <hemisphereLight args={['#FFFFFF', isLight ? '#C9C8C2' : '#1B202A', lightingPreset === 'technical' ? 1.2 : 1.0]} />
-      <directionalLight position={[4.2, 5.8, 4.2]} intensity={isLight ? 1.9 : 2.15} color={keyColor} castShadow />
-      <directionalLight position={[-4.0, 2.5, -3.5]} intensity={0.9} color="#E2E8F0" />
+      <Environment resolution={256} frames={1} environmentIntensity={isLight ? 0.42 : 0.36}>
+        <Lightformer form="rect" intensity={2.0} position={[0, 6, 3]} rotation={[Math.PI / 2, 0, 0]} scale={[12, 8, 1]} color={keyColor} />
+        <Lightformer form="rect" intensity={1.0} position={[-6, 2, 2]} rotation={[0, Math.PI / 2, 0]} scale={[8, 4, 1]} color="#DBEAFE" />
+        <Lightformer form="rect" intensity={0.95} position={[5, 2, -4]} rotation={[0, -Math.PI * 0.75, 0]} scale={[8, 4, 1]} color="#F8FAFC" />
+      </Environment>
+      <hemisphereLight args={['#FFFFFF', isLight ? '#C9C8C2' : '#1B202A', lightingPreset === 'technical' ? 0.85 : 0.68]} />
+      <directionalLight position={[3.8, 5.2, 4.4]} intensity={isLight ? 1.25 : 1.32} color={keyColor} castShadow />
+      <directionalLight position={[-4.0, 2.5, -3.5]} intensity={0.62} color="#E2E8F0" />
 
       <ContactShadows position={[0, -0.78, 0]} opacity={isLight ? 0.34 : 0.5} scale={4.6} blur={2.2} far={2.4} />
 

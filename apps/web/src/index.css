@@ -18,8 +18,8 @@
   --text-primary: #f5f7fa;
   --text-secondary: #c8cdd4;
   --text-muted: #8e97a6;
-  --accent: #377dff;
-  --accent-hover: #5a97ff;
+  --accent: #2563eb;
+  --accent-hover: #377dff;
   --focus-ring: #5a97ff;
 
   /* Status tokens (WCAG AA on dark surfaces) */
@@ -68,7 +68,7 @@ html.light {
   --text-primary: #14171f;
   --text-secondary: #374151;
   --text-muted: #525b6b;
-  --accent: #377dff;
+  --accent: #235bd7;
   --accent-hover: #2563eb;
   --focus-ring: #2563eb;
 

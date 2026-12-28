@@ -4,10 +4,10 @@ import {
   EUROPEAN_HARDWARE_RETAILERS,
   VERIFIED_PC_COMPONENTS,
   getEffectiveComponentPriceEgp,
-  getLaptopAssetManifest,
   type EgyptianLaptopProduct,
   type PCComponentSpec,
-} from '@emadcoder/shared';
+} from '@emadcoder/shared/hardware';
+import { useComponentAssetManifest, useLaptopAssetManifest } from '../lib/assetManifestClient.js';
 import { Box, ArrowLeft, ArrowRight, Check, ExternalLink, HardDrive, Image as ImageIcon, Minus, PackageCheck, ShieldCheck } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -74,6 +74,8 @@ export function HardwareDetailPage() {
     () => EGYPTIAN_MARKET_LAPTOPS.find((l) => l.id === id),
     [id],
   );
+  const laptopAssetManifest = useLaptopAssetManifest(laptop?.id);
+  const componentAssetManifest = useComponentAssetManifest(component?.id);
 
   // Inject verified Product JSON-LD (no fabricated prices or ratings)
   useEffect(() => {
@@ -286,7 +288,7 @@ export function HardwareDetailPage() {
                 laptopId={laptop.id}
                 laptopName={laptop.name}
                 modelNumber={laptop.modelNumber}
-                assetManifest={getLaptopAssetManifest(laptop.id)}
+                assetManifest={laptopAssetManifest}
                 internalLayout={laptop.internalLayout}
                 gallery={laptop.gallery}
                 fanCount={laptop.internalLayout?.fanCount ?? laptop.coolingFansCount ?? 1}
@@ -333,9 +335,9 @@ export function HardwareDetailPage() {
               <LazyHardwareComponentShowroom
                 category={component.category as InspectableCategory}
                 name={component.name}
-                modelUrl={component.modelAssetPath}
+                modelUrl={componentAssetManifest?.assetPath ?? component.modelAssetPath}
                 fidelity={component.modelFidelity === 'exact_licensed' ? 'exact_licensed' : 'dimension_approximation'}
-                attribution={component.modelAttribution}
+                attribution={componentAssetManifest ? `${componentAssetManifest.source} · ${componentAssetManifest.license}` : component.modelAttribution}
                 isAr={isAr}
                 fallback={
                   <img

@@ -1,5 +1,3 @@
-import { EGYPTIAN_MARKET_LAPTOPS, VERIFIED_PC_COMPONENTS } from '@emadcoder/shared';
-
 export const DEFAULT_CANONICAL_ORIGIN = 'https://emadcode.github.io/EmadCoderPortfolio';
 
 export function isIndexableLocation(hostname: string, pathname: string): boolean {
@@ -99,25 +97,7 @@ export function getRouteSeoMeta(pathname: string, lang: 'en' | 'ar'): RouteSeoMe
           description: 'Interactive PBR 3D PC Builder with verified compatibility checks, wattage estimates, and Egyptian retailer links.',
         };
   }
-  const hwDetailMatch = clean.match(/\/hardware\/([^/]+)$/);
-  if (hwDetailMatch) {
-    const itemId = decodeURIComponent(hwDetailMatch[1]);
-    const comp = VERIFIED_PC_COMPONENTS.find((c) => c.id === itemId && !c.specs.isNoneOption);
-    if (comp) {
-      return {
-        title: `${comp.name} | EMAD CODER`,
-        description: isAr ? comp.descriptionAr : comp.descriptionEn,
-      };
-    }
-    const lap = EGYPTIAN_MARKET_LAPTOPS.find((l) => l.id === itemId);
-    if (lap) {
-      return {
-        title: `${lap.name} | EMAD CODER`,
-        description: isAr
-          ? `${lap.name} (${lap.modelNumber}) — ${lap.specs.cpu} · ${lap.specs.gpu} · ${lap.specs.ram}`
-          : `${lap.name} (${lap.modelNumber}) — ${lap.specs.cpu} · ${lap.specs.gpu} · ${lap.specs.ram}`,
-      };
-    }
+  if (/\/hardware\/[^/]+$/.test(clean)) {
     return {
       title: isAr ? 'تفاصيل الهاردوير | EMAD CODER' : 'Hardware Specifications | EMAD CODER',
       description: isAr

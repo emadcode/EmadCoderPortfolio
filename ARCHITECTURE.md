@@ -26,7 +26,13 @@ Technical documentation of the **actual implemented system**, verified directly 
 | **Vitest + jsdom** | `vitest ^5.1.2`, `jsdom ^31.3.0` | `packages/shared`, `apps/api`, `apps/web` | Fast unit and integration tests for compatibility math, social reach, project management, SEO, and API routes |
 | **Node.js** | `>=20.0.0` (CI: `22`) | Local tooling & GitHub Actions | Monorepo workspaces (`npm`), TypeScript builds, and test execution |
 
-*(Wave H permanently removed all E.C.O / Gemini Live / ElevenLabs code, routes, secrets bindings, and CSP voice origins — regression-tested `404` in `apps/api/src/index.test.ts`. Historical SQL migrations `0001`–`0007` remain preserved.)*
+*(Merged preview permanently removed all E.C.O / Gemini Live / ElevenLabs code, routes, secrets bindings, and CSP voice origins — regression-tested `404` in `apps/api/src/index.test.ts`. Historical SQL migrations `0001`–`0007` remain preserved.)*
+
+### Package Split (`@emadcoder/shared`)
+To keep the initial mobile entry bundle lean (`index-*.js`: `825.88 kB` → `372.50 kB` / `123.15 kB` gzipped), `@emadcoder/shared` exposes 3 subpath exports in `packages/shared/package.json`:
+- **`@emadcoder/shared/core`**: lightweight portfolio profile, skills, projects, timeline, education, gaming library, and social-reach math (`coreData.ts`, `socialReach.ts`) — **zero `zod` and zero hardware catalog**.
+- **`@emadcoder/shared/hardware`**: verified 39-laptop & 42-component catalogs, compatibility engine, blueprints, and workloads — lazy-loaded only by `/services`, `/hardware`, `/hardware/:id`, `/admin`, and `CommandPalette`.
+- **`@emadcoder/shared`**: full barrel including Zod `schemas.ts` (used by `apps/api` and lazy `/admin`).
 
 ---
 
@@ -86,7 +92,9 @@ flowchart TB
 | PC Preset Cover Photos (9 builds) | Category illustration | Labeled `Category illustration` on every card; exact parts listed inside the editor |
 | ThinkPad E14 Gen 5 (`21JK`), Latitude 5440, LOQ (`83DV`), TUF, Cyborg | `approximate_3d` (illustrative schematic) | Generic chassis labeled `Illustrative diagram`; verified specs & Left/Right ports sourced from OEM manuals |
 | MacBook Air 13" M3 (`MRXN3`), Zenbook 14 OLED (`UX3405MA`), Book4 Pro 14, Surface Laptop 7 | `reference_based_model` (per-model GLB) | Dedicated GLB in `apps/web/public/models/laptops/` with exact fan counts (0 fanless MacBook Air M3), dimensions, and ports; explicitly labeled **Reference-Based Model (Not OEM CAD)** |
-| All 36 Verified Laptops (`EGYPTIAN_MARKET_LAPTOPS`) | `reference_based_model` (zero generic fallback) | Independent GLB per model indexed in `packages/shared/src/laptopAssetManifest.ts` & `apps/web/public/models/laptops/manifest.json`; legacy shared `laptop-gaming.glb` / `laptop-pro.glb` deleted |
+| All 39 Verified Laptops (`EGYPTIAN_MARKET_LAPTOPS`) | `reference_based_model` (zero generic fallback) | Independent GLB per model (`7.62 MB` total, 128-color quantized `1024×448` QWERTY keyboard PBR) loaded lazily via `assetManifestClient.ts` (`models/laptops/manifest.json`); legacy shared `laptop-gaming.glb` / `laptop-pro.glb` deleted |
+| All 42 Inspectable Desktop PC Components | `reference_based_model` | Independent GLB per component (`1.30 MB` total) loaded lazily via `assetManifestClient.ts` (`models/components/manifest.json`) on `/hardware/:id` |
+| Framework Laptop 13 / 12 STEP CAD (`CadWorkbench.tsx`) | `oem_cad_verified` (local browser worker) | Official Framework Computer Inc. CC BY 4.0 STEP assemblies parsed client-side via `occt-import-js` (LGPL-2.1) WASM worker |
 
 ### Integrations
 - **GitHub Public Activity:** Client fetch (15m `localStorage` cache) in [`GitHubSignals.tsx`](apps/web/src/components/GitHubSignals.tsx) + server KV/D1 cache in [`apps/api/src/services/github.ts`](apps/api/src/services/github.ts).

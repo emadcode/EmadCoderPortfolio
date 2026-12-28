@@ -1,4 +1,4 @@
-import { formatSocialCount, type SocialReachSummary } from '@emadcoder/shared';
+import { formatSocialCount, type SocialReachSummary } from '@emadcoder/shared/core';
 import { ExternalLink, GitBranch, RefreshCw, Star } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { fetchSocialReachWithFallback } from '../lib/api.js';

@@ -493,21 +493,29 @@ export default function Laptop3DShowroom({
               </div>
               {(['display', 'keyboard', 'ports', 'cooling'] as LaptopPartId[])
                 .filter((id) => verifiedHotspots.includes(id))
-                .map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={selectedPart === id}
-                    onClick={() => onSelectPart(selectedPart === id ? null : id)}
-                    className={`h-8 rounded-md px-2.5 font-mono-tech text-[10px] font-medium capitalize transition ${
-                      selectedPart === id
-                        ? 'bg-[var(--accent)] text-white'
-                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]'
-                    }`}
-                  >
-                    {id}
-                  </button>
-                ))}
+                .map((id) => {
+                  const arLabels: Record<string, string> = {
+                    display: 'الشاشة',
+                    keyboard: 'الكيبورد',
+                    ports: 'المنافذ',
+                    cooling: 'التبريد',
+                  };
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={selectedPart === id}
+                      onClick={() => onSelectPart(selectedPart === id ? null : id)}
+                      className={`h-8 rounded-md px-2.5 font-mono-tech text-[10px] font-medium capitalize transition ${
+                        selectedPart === id
+                          ? 'bg-[var(--accent)] text-white'
+                          : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]'
+                      }`}
+                    >
+                      {isAr ? (arLabels[id] ?? id) : id}
+                    </button>
+                  );
+                })}
               {selectedPart === 'ports' && (
                 <div className="ms-1 inline-flex overflow-hidden rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)]">
                   {(['left', 'right'] as const).map((side) => (

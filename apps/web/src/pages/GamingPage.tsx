@@ -1,4 +1,4 @@
-import { VERIFIED_GAMING_LIBRARY } from '@emadcoder/shared';
+import { VERIFIED_GAMING_LIBRARY } from '@emadcoder/shared/core';
 import { useQuery } from '@tanstack/react-query';
 import { Box, ChevronLeft, ChevronRight, Gamepad2, RotateCcw, Sparkles, Trophy } from 'lucide-react';
 import { Suspense, lazy, useEffect, useState } from 'react';

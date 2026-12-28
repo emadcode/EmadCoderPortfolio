@@ -79,6 +79,24 @@ function AppShell() {
   const { language, theme, reducedMotion, terminalOpen, setTerminalOpen } = useAppStore();
   const [paletteOpen, setPaletteOpen] = useState(false);
 
+  // Use the existing Web Audio UI cue for meaningful controls. Never autoplay sound.
+  useEffect(()=>{
+    let last=0;
+    const onClick=(event:MouseEvent)=>{
+      const target=event.target;
+      if(!(target instanceof Element))return;
+      const control=target.closest('main button:not(:disabled), main a[href], main summary');
+      if(!control || control.hasAttribute('data-sound-managed') || control.getAttribute('aria-disabled')==='true' || performance.now()-last<60)return;
+      const prefs=useAppStore.getState();
+      if(!prefs.soundEnabled || prefs.audioMuted)return;
+      last=performance.now();
+      audioEngine.playUiTick(true,control.getAttribute('aria-pressed')==='true'?440:540);
+    };
+    document.addEventListener('click',onClick);
+    return ()=>document.removeEventListener('click',onClick);
+  },[]);
+
+
   useEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
@@ -183,7 +201,7 @@ function AppShell() {
         id="main-content"
         tabIndex={-1}
         key={pathname}
-        className={`relative z-10 flex-1 outline-none ${reducedMotion ? '' : 'route-enter'}`}
+        className={`relative z-10 min-h-screen flex-1 outline-none ${reducedMotion ? '' : 'route-enter'}`}
       >
         <Suspense fallback={<RouteLoader />}>
           <Routes>

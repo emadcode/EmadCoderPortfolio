@@ -1,4 +1,4 @@
-import { EGYPTIAN_MARKET_LAPTOPS, VERIFIED_PROJECTS } from '@emadcoder/shared';
+import { EGYPTIAN_MARKET_LAPTOPS, VERIFIED_PROJECTS } from '@emadcoder/shared/hardware';
 import { ArrowRight, Cpu, Globe, Laptop, Monitor, Moon, Search, Sun, Terminal, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';

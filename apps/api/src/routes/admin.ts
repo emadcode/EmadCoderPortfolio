@@ -1046,7 +1046,11 @@ adminRoutes.post('/laptops', requireAdmin, async (c) => {
     return c.json({ ok: false, error: 'VALIDATION_ERROR', message: 'id, brand, modelNumber, and name are required.' }, 400);
   }
   const gallery = Array.isArray(body?.gallery) ? body!.gallery : [];
-  const payload = body?.payload && typeof body.payload === 'object' ? body.payload : {};
+  // Editing media or publication flags must not erase existing custom specifications.
+  const previous = await c.env.DB.prepare('SELECT payload_json FROM laptop_products WHERE id = ?').bind(id).first<{ payload_json: string }>();
+  const payloadJson = body?.payload && typeof body.payload === 'object'
+    ? JSON.stringify(body.payload)
+    : previous?.payload_json ?? '{}';
 
   await c.env.DB.prepare(
     `INSERT INTO laptop_products (id, brand, model_number, name, category, published, payload_json, gallery_json, updated_at)
@@ -1061,7 +1065,7 @@ adminRoutes.post('/laptops', requireAdmin, async (c) => {
        gallery_json = excluded.gallery_json,
        updated_at = datetime('now')`,
   )
-    .bind(id, brand, modelNumber, name, category, body?.published === false ? 0 : 1, JSON.stringify(payload), JSON.stringify(gallery))
+    .bind(id, brand, modelNumber, name, category, body?.published === false ? 0 : 1, payloadJson, JSON.stringify(gallery))
     .run();
 
   if (c.env.CACHE_KV) {

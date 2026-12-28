@@ -1,0 +1,2343 @@
+{
+  "lap-thinkpad-e14-g5": {
+    "finish": "#25272a",
+    "pad": 0.367,
+    "padDepth": 0.255,
+    "hinge": "dual",
+    "rear": 0.045,
+    "bezel": 0.065,
+    "chin": 0.1,
+    "radius": 0.022,
+    "keyboard": "compact",
+    "backlight": "none",
+    "camera": "bump",
+    "colors": [
+      "#a42639",
+      "#23213a"
+    ],
+    "wallpaper": "ribbons",
+    "featureEn": "TrackPoint and 115×56 mm touchpad",
+    "featureAr": "TrackPoint ولوحة لمس 115×56 مم",
+    "trackpoint": true,
+    "metal": false,
+    "angle": 28,
+    "translucent": false,
+    "portLayout": [],
+    "portSource": ""
+  },
+  "lap-latitude-5440": {
+    "finish": "#646a70",
+    "pad": 0.34,
+    "padDepth": 0.25,
+    "hinge": "dual",
+    "rear": 0.025,
+    "bezel": 0.07,
+    "chin": 0.14,
+    "radius": 0.045,
+    "keyboard": "compact",
+    "backlight": "none",
+    "camera": "webcam",
+    "colors": [
+      "#517c9f",
+      "#182b41"
+    ],
+    "wallpaper": "waves",
+    "featureEn": "14-inch FHD business chassis",
+    "featureAr": "هيكل أعمال بشاشة FHD مقاس 14 بوصة",
+    "trackpoint": false,
+    "metal": false,
+    "angle": -27,
+    "translucent": false,
+    "portLayout": [],
+    "portSource": ""
+  },
+  "lap-loq-15irx9": {
+    "finish": "#777a80",
+    "pad": 0.32,
+    "padDepth": 0.26,
+    "hinge": "dual",
+    "rear": 0.15,
+    "bezel": 0.054,
+    "chin": 0.16,
+    "radius": 0.028,
+    "keyboard": "numeric",
+    "backlight": "white",
+    "camera": "webcam",
+    "colors": [
+      "#c94845",
+      "#251d36"
+    ],
+    "wallpaper": "shards",
+    "featureEn": "Extended rear chassis with main I/O at the rear",
+    "featureAr": "امتداد خلفي للهيكل مع المنافذ الرئيسية بالخلف",
+    "trackpoint": false,
+    "metal": false,
+    "angle": 34,
+    "translucent": false,
+    "portLayout": [],
+    "portSource": ""
+  },
+  "lap-tuf-a15-fa507nu": {
+    "finish": "#343a40",
+    "pad": 0.32,
+    "padDepth": 0.245,
+    "hinge": "dual",
+    "rear": 0.09,
+    "bezel": 0.066,
+    "chin": 0.17,
+    "radius": 0.018,
+    "keyboard": "numeric",
+    "backlight": "amber",
+    "camera": "bump",
+    "colors": [
+      "#f3b854",
+      "#2a292b"
+    ],
+    "wallpaper": "shards",
+    "featureEn": "Rugged gaming deck; layout illustrative",
+    "featureAr": "سطح ألعاب متين؛ التوزيع توضيحي",
+    "trackpoint": false,
+    "metal": false,
+    "angle": 37,
+    "translucent": false,
+    "portLayout": [],
+    "portSource": ""
+  },
+  "lap-msi-cyborg-15-a13vf": {
+    "finish": "#30363f",
+    "pad": 0.29,
+    "padDepth": 0.25,
+    "hinge": "dual",
+    "rear": 0.07,
+    "bezel": 0.052,
+    "chin": 0.17,
+    "radius": 0.025,
+    "keyboard": "numeric",
+    "backlight": "blue",
+    "camera": "webcam",
+    "colors": [
+      "#12b9de",
+      "#091831"
+    ],
+    "wallpaper": "circuit",
+    "featureEn": "Translucent chassis accents and blue backlight",
+    "featureAr": "إضاءات زرقاء وأجزاء شبه شفافة بالهيكل",
+    "trackpoint": false,
+    "metal": false,
+    "angle": 29,
+    "translucent": true,
+    "portLayout": [],
+    "portSource": ""
+  },
+  "lap-msi-cyborg-15-a13ve": {
+    "finish": "#30363f",
+    "pad": 0.29,
+    "padDepth": 0.25,
+    "hinge": "dual",
+    "rear": 0.07,
+    "bezel": 0.052,
+    "chin": 0.17,
+    "radius": 0.025,
+    "keyboard": "numeric",
+    "backlight": "blue",
+    "camera": "webcam",
+    "colors": [
+      "#12b9de",
+      "#091831"
+    ],
+    "wallpaper": "circuit",
+    "featureEn": "Same Cyborg A13V chassis family; GPU configuration differs",
+    "featureAr": "نفس عائلة هيكل Cyborg A13V مع اختلاف كرت الشاشة",
+    "trackpoint": false,
+    "metal": false,
+    "angle": 29,
+    "translucent": true,
+    "portLayout": [],
+    "portSource": ""
+  },
+  "lap-macbook-air-m3-13": {
+    "finish": "#414853",
+    "pad": 0.43,
+    "padDepth": 0.34,
+    "hinge": "bar",
+    "rear": 0.018,
+    "bezel": 0.035,
+    "chin": 0.045,
+    "radius": 0.038,
+    "keyboard": "compact",
+    "backlight": "white",
+    "camera": "notch",
+    "colors": [
+      "#9b87cf",
+      "#2e3057"
+    ],
+    "wallpaper": "petals",
+    "featureEn": "Aluminium unibody; notched 13.6-inch display",
+    "featureAr": "هيكل ألمنيوم وشاشة 13.6 بوصة بنوتش",
+    "trackpoint": false,
+    "metal": true,
+    "angle": -31,
+    "translucent": false,
+    "portLayout": [
+      {
+        "id": "magsafe",
+        "side": "left",
+        "labelEn": "MagSafe 3",
+        "labelAr": "منفذ MagSafe 3",
+        "specEn": "Magnetic charging",
+        "specAr": "شحن مغناطيسي"
+      },
+      {
+        "id": "thunderbolt",
+        "side": "left",
+        "labelEn": "2× Thunderbolt / USB-C",
+        "labelAr": "منفذا Thunderbolt / USB-C",
+        "specEn": "Display, data and charging",
+        "specAr": "العرض والبيانات والشحن"
+      },
+      {
+        "id": "headphone",
+        "side": "right",
+        "labelEn": "3.5mm Audio Jack",
+        "labelAr": "منفذ صوت 3.5 مم",
+        "specEn": "Headphones",
+        "specAr": "سماعات"
+      }
+    ],
+    "portSource": "https://support.apple.com/en-eg/guide/macbook-air/apd7e765329d/mac"
+  },
+  "lap-zenbook-14-ux3405ma": {
+    "finish": "#343e4a",
+    "pad": 0.43,
+    "padDepth": 0.32,
+    "hinge": "bar",
+    "rear": 0.015,
+    "bezel": 0.033,
+    "chin": 0.1,
+    "radius": 0.033,
+    "keyboard": "compact",
+    "backlight": "white",
+    "camera": "webcam",
+    "colors": [
+      "#2498a4",
+      "#0a2233"
+    ],
+    "wallpaper": "ribbons",
+    "featureEn": "Thin aluminium deck with precision touchpad",
+    "featureAr": "هيكل ألمنيوم رفيع ولوحة لمس دقيقة",
+    "trackpoint": false,
+    "metal": true,
+    "angle": -35,
+    "translucent": false,
+    "portLayout": [],
+    "portSource": ""
+  },
+  "lap-dell-precision-3581": {
+    "finish": "#676b70",
+    "pad": 0.3,
+    "padDepth": 0.245,
+    "hinge": "dual",
+    "rear": 0.035,
+    "bezel": 0.07,
+    "chin": 0.15,
+    "radius": 0.038,
+    "keyboard": "numeric",
+    "backlight": "none",
+    "camera": "webcam",
+    "colors": [
+      "#349d8b",
+      "#153837"
+    ],
+    "wallpaper": "waves",
+    "featureEn": "Mobile workstation with full-size keyboard",
+    "featureAr": "محطة عمل محمولة بكيبورد كامل",
+    "trackpoint": false,
+    "metal": false,
+    "angle": 24,
+    "translucent": false,
+    "portLayout": [],
+    "portSource": ""
+  },
+  "lap-hp-250-g9": {
+    "finish": "#8f9397",
+    "pad": 0.3,
+    "padDepth": 0.24,
+    "hinge": "dual",
+    "rear": 0.015,
+    "bezel": 0.075,
+    "chin": 0.18,
+    "radius": 0.04,
+    "keyboard": "numeric",
+    "backlight": "none",
+    "camera": "webcam",
+    "colors": [
+      "#528bc4",
+      "#263e5b"
+    ],
+    "wallpaper": "ribbons",
+    "featureEn": "Silver-family chassis and numeric keyboard",
+    "featureAr": "هيكل فضي وكيبورد رقمي",
+    "trackpoint": false,
+    "metal": false,
+    "angle": -29,
+    "translucent": false,
+    "portLayout": [],
+    "portSource": ""
+  },
+  "lap-thinkpad-t14-g2-refurb": {
+    "finish": "#292b2d",
+    "pad": 0.35,
+    "padDepth": 0.23,
+    "hinge": "dual",
+    "rear": 0.025,
+    "bezel": 0.08,
+    "chin": 0.17,
+    "radius": 0.022,
+    "keyboard": "compact",
+    "backlight": "none",
+    "camera": "webcam",
+    "colors": [
+      "#d04635",
+      "#201927"
+    ],
+    "wallpaper": "waves",
+    "featureEn": "TrackPoint, discrete pointing buttons and earlier 16:9 screen",
+    "featureAr": "TrackPoint وأزرار تحكم منفصلة وشاشة 16:9",
+    "trackpoint": true,
+    "metal": false,
+    "angle": 31,
+    "translucent": false,
+    "portLayout": [],
+    "portSource": ""
+  },
+  "lap-acer-nitro-v15-anv15": {
+    "finish": "#27292c",
+    "pad": 0.31,
+    "padDepth": 0.245,
+    "hinge": "dual",
+    "rear": 0.06,
+    "bezel": 0.065,
+    "chin": 0.17,
+    "radius": 0.017,
+    "keyboard": "numeric",
+    "backlight": "white",
+    "camera": "webcam",
+    "colors": [
+      "#7f94db",
+      "#211d3b"
+    ],
+    "wallpaper": "shards",
+    "featureEn": "Black gaming chassis with full-size keyboard",
+    "featureAr": "هيكل ألعاب أسود بكيبورد كامل",
+    "trackpoint": false,
+    "metal": false,
+    "angle": 37,
+    "translucent": false,
+    "portLayout": [],
+    "portSource": ""
+  },
+  "lap-gigabyte-g5-kf": {
+    "finish": "#323236",
+    "pad": 0.3,
+    "padDepth": 0.25,
+    "hinge": "dual",
+    "rear": 0.06,
+    "bezel": 0.066,
+    "chin": 0.17,
+    "radius": 0.018,
+    "keyboard": "numeric",
+    "backlight": "violet",
+    "camera": "webcam",
+    "colors": [
+      "#e17c43",
+      "#382339"
+    ],
+    "wallpaper": "circuit",
+    "featureEn": "Full-size numeric keyboard; up to 15 lighting colors",
+    "featureAr": "كيبورد رقمي كامل بإضاءة متعددة الألوان",
+    "trackpoint": false,
+    "metal": false,
+    "angle": -34,
+    "translucent": false,
+    "portLayout": [],
+    "portSource": ""
+  },
+  "lap-razer-blade-14-2024": {
+    "finish": "#191b20",
+    "pad": 0.39,
+    "padDepth": 0.32,
+    "hinge": "bar",
+    "rear": 0.025,
+    "bezel": 0.036,
+    "chin": 0.095,
+    "radius": 0.024,
+    "keyboard": "compact",
+    "backlight": "green",
+    "camera": "webcam",
+    "colors": [
+      "#58b673",
+      "#103727"
+    ],
+    "wallpaper": "shards",
+    "featureEn": "Compact CNC aluminium gaming chassis",
+    "featureAr": "هيكل ألعاب ألمنيوم مدمج",
+    "trackpoint": false,
+    "metal": true,
+    "angle": 24,
+    "translucent": false,
+    "portLayout": [],
+    "portSource": ""
+  },
+  "lap-samsung-book4-pro-14": {
+    "finish": "#6f747f",
+    "pad": 0.4,
+    "padDepth": 0.33,
+    "hinge": "bar",
+    "rear": 0.018,
+    "bezel": 0.034,
+    "chin": 0.085,
+    "radius": 0.036,
+    "keyboard": "compact",
+    "backlight": "white",
+    "camera": "webcam",
+    "colors": [
+      "#6a75e4",
+      "#20254e"
+    ],
+    "wallpaper": "petals",
+    "featureEn": "Ultrathin aluminium chassis and AMOLED display",
+    "featureAr": "هيكل ألمنيوم فائق النحافة وشاشة AMOLED",
+    "trackpoint": false,
+    "metal": true,
+    "angle": -28,
+    "translucent": false,
+    "portLayout": [],
+    "portSource": ""
+  },
+  "lap-surface-laptop-7-13": {
+    "finish": "#a6a9af",
+    "pad": 0.4,
+    "padDepth": 0.35,
+    "hinge": "bar",
+    "rear": 0.012,
+    "bezel": 0.034,
+    "chin": 0.065,
+    "radius": 0.038,
+    "keyboard": "compact",
+    "backlight": "white",
+    "camera": "webcam",
+    "colors": [
+      "#5ca5a1",
+      "#1a414c"
+    ],
+    "wallpaper": "waves",
+    "featureEn": "3:2 PixelSense display and aluminium chassis",
+    "featureAr": "شاشة PixelSense بنسبة 3:2 وهيكل ألمنيوم",
+    "trackpoint": false,
+    "metal": true,
+    "angle": -29,
+    "translucent": false,
+    "portLayout": [],
+    "portSource": ""
+  },
+  "lap-thinkpad-t14-g5-21ml00ekiu": {
+    "finish": "#252829",
+    "pad": 0.364,
+    "padDepth": 0.268,
+    "hinge": "dual",
+    "rear": 0.035,
+    "bezel": 0.044,
+    "chin": 0.105,
+    "radius": 0.022,
+    "keyboard": "compact",
+    "backlight": "white",
+    "camera": "bump",
+    "colors": [
+      "#a52944",
+      "#252036"
+    ],
+    "wallpaper": "circuit",
+    "featureEn": "Arabic backlit keyboard and 115×60 mm three-button TrackPad",
+    "featureAr": "كيبورد عربي بإضاءة ولوحة لمس 115×60 مم بثلاثة أزرار",
+    "trackpoint": true,
+    "metal": false,
+    "angle": 33,
+    "translucent": false,
+    "portLayout": [],
+    "portSource": ""
+  },
+  "lap-macbook-air-m4-13": {
+    "finish": "#a6b6c5",
+    "pad": 0.43,
+    "padDepth": 0.34,
+    "hinge": "bar",
+    "rear": 0.018,
+    "bezel": 0.035,
+    "chin": 0.045,
+    "radius": 0.038,
+    "keyboard": "compact",
+    "backlight": "white",
+    "camera": "notch",
+    "colors": [
+      "#82b8df",
+      "#314d83"
+    ],
+    "wallpaper": "petals",
+    "featureEn": "Aluminium unibody with a notched 13.6-inch display",
+    "featureAr": "هيكل ألمنيوم وشاشة 13.6 بوصة بنوتش",
+    "trackpoint": false,
+    "metal": true,
+    "angle": -34,
+    "translucent": false,
+    "portLayout": [
+      {
+        "id": "magsafe",
+        "side": "left",
+        "labelEn": "MagSafe 3",
+        "labelAr": "منفذ MagSafe 3",
+        "specEn": "Magnetic charging",
+        "specAr": "شحن مغناطيسي"
+      },
+      {
+        "id": "thunderbolt",
+        "side": "left",
+        "labelEn": "2× Thunderbolt / USB-C",
+        "labelAr": "منفذا Thunderbolt / USB-C",
+        "specEn": "Display, data and charging",
+        "specAr": "العرض والبيانات والشحن"
+      },
+      {
+        "id": "headphone",
+        "side": "right",
+        "labelEn": "3.5mm Audio Jack",
+        "labelAr": "منفذ صوت 3.5 مم",
+        "specEn": "Headphones",
+        "specAr": "سماعات"
+      }
+    ],
+    "portSource": "https://support.apple.com/en-eg/guide/macbook-air/apd7e765329d/mac"
+  },
+  "lap-legion-slim-5-16aph8": {
+    "finish": "#3a404a",
+    "pad": 0.34,
+    "padDepth": 0.25,
+    "hinge": "dual",
+    "rear": 0.13,
+    "bezel": 0.04,
+    "chin": 0.06,
+    "radius": 0.02,
+    "keyboard": "numpad",
+    "backlight": "rgb",
+    "camera": "bump",
+    "colors": [
+      "#2563eb",
+      "#1e293b"
+    ],
+    "wallpaper": "ribbons",
+    "featureEn": "16-inch Legion rear exhaust shelf and TrueStrike numpad",
+    "featureAr": "شاشة 16 بوصة مع خلفية تهوية Legion ولوحة أرقام",
+    "trackpoint": false,
+    "metal": true,
+    "angle": 28,
+    "translucent": false,
+    "portLayout": [
+      {
+        "id": "usbc-1",
+        "side": "left",
+        "labelEn": "USB-C 3.2 Gen 2",
+        "labelAr": "USB-C",
+        "specEn": "DisplayPort 1.4",
+        "specAr": "عرض DP 1.4"
+      },
+      {
+        "id": "usbc-2",
+        "side": "left",
+        "labelEn": "USB-C 3.2 Gen 2",
+        "labelAr": "USB-C",
+        "specEn": "PD 140W / DP 1.4",
+        "specAr": "شحن 140W وعرض"
+      },
+      {
+        "id": "sd",
+        "side": "right",
+        "labelEn": "SD Card Reader",
+        "labelAr": "قارئ SD",
+        "specEn": "Full-size SD",
+        "specAr": "قارئ بطاقات SD"
+      },
+      {
+        "id": "audio",
+        "side": "right",
+        "labelEn": "3.5mm Audio",
+        "labelAr": "صوت 3.5مم",
+        "specEn": "Combo Jack",
+        "specAr": "سماعة ومايك"
+      },
+      {
+        "id": "rj45",
+        "side": "rear",
+        "labelEn": "RJ-45",
+        "labelAr": "إيثرنت",
+        "specEn": "Gigabit LAN (Rear)",
+        "specAr": "شبكة خلفية"
+      },
+      {
+        "id": "usba-1",
+        "side": "rear",
+        "labelEn": "USB-A 3.2 Gen 2",
+        "labelAr": "USB-A خلفي",
+        "specEn": "10Gbps",
+        "specAr": "10 جيجابت/ث"
+      },
+      {
+        "id": "usba-2",
+        "side": "rear",
+        "labelEn": "USB-A 3.2 Gen 2",
+        "labelAr": "USB-A خلفي",
+        "specEn": "Always On 10Gbps",
+        "specAr": "شحن دائم"
+      },
+      {
+        "id": "hdmi",
+        "side": "rear",
+        "labelEn": "HDMI 2.1",
+        "labelAr": "HDMI 2.1",
+        "specEn": "Rear Display Output",
+        "specAr": "مخرج شاشة خلفي"
+      },
+      {
+        "id": "dc-in",
+        "side": "rear",
+        "labelEn": "Slim-Tip Power",
+        "labelAr": "منفذ الشحن",
+        "specEn": "230W Lenovo Slim-Tip",
+        "specAr": "شاحن خلفي 230 واط"
+      }
+    ],
+    "portSource": "https://download.lenovo.com/consumer/mobiles_pub/legion_slim_5_hmm.pdf"
+  },
+  "lap-ideapad-slim-5-16imh9": {
+    "finish": "#64748b",
+    "pad": 0.34,
+    "padDepth": 0.25,
+    "hinge": "bar",
+    "rear": 0.02,
+    "bezel": 0.045,
+    "chin": 0.065,
+    "radius": 0.028,
+    "keyboard": "numpad",
+    "backlight": "white",
+    "camera": "bump",
+    "colors": [
+      "#38bdf8",
+      "#1e293b"
+    ],
+    "wallpaper": "waves",
+    "featureEn": "Slim aluminum 16-inch student chassis with numpad",
+    "featureAr": "هيكل ألمنيوم نحيف 16 بوصة مع لوحة أرقام",
+    "trackpoint": false,
+    "metal": true,
+    "angle": 22,
+    "translucent": false,
+    "portLayout": [
+      {
+        "id": "usbc-1",
+        "side": "left",
+        "labelEn": "USB-C 3.2 Gen 1",
+        "labelAr": "USB-C",
+        "specEn": "PD 3.0 / DP 1.4",
+        "specAr": "شحن وعرض"
+      },
+      {
+        "id": "hdmi",
+        "side": "left",
+        "labelEn": "HDMI 1.4b",
+        "labelAr": "HDMI 1.4b",
+        "specEn": "Display Output",
+        "specAr": "مخرج شاشة"
+      },
+      {
+        "id": "usbc-2",
+        "side": "left",
+        "labelEn": "USB-C 3.2 Gen 1",
+        "labelAr": "USB-C",
+        "specEn": "PD 3.0 / DP 1.4",
+        "specAr": "شحن وعرض"
+      },
+      {
+        "id": "audio",
+        "side": "left",
+        "labelEn": "3.5mm Audio",
+        "labelAr": "صوت 3.5مم",
+        "specEn": "Combo Jack",
+        "specAr": "سماعة ومايك"
+      },
+      {
+        "id": "microsd",
+        "side": "right",
+        "labelEn": "microSD",
+        "labelAr": "microSD",
+        "specEn": "Card Reader",
+        "specAr": "قارئ بطاقات"
+      },
+      {
+        "id": "usba-1",
+        "side": "right",
+        "labelEn": "USB-A 3.2 Gen 1",
+        "labelAr": "USB-A",
+        "specEn": "5Gbps",
+        "specAr": "5 جيجابت/ث"
+      },
+      {
+        "id": "usba-2",
+        "side": "right",
+        "labelEn": "USB-A 3.2 Gen 1",
+        "labelAr": "USB-A",
+        "specEn": "Always On",
+        "specAr": "يدعم الشحن"
+      }
+    ],
+    "portSource": "https://psref.lenovo.com/Product/IdeaPad/IdeaPad_Slim_5_16IMH9"
+  },
+  "lap-yoga-7-14iml9": {
+    "finish": "#3b5962",
+    "pad": 0.39,
+    "padDepth": 0.3,
+    "hinge": "dual",
+    "rear": 0.015,
+    "bezel": 0.04,
+    "chin": 0.055,
+    "radius": 0.036,
+    "keyboard": "compact",
+    "backlight": "white",
+    "camera": "bump",
+    "colors": [
+      "#2dd4bf",
+      "#134e4a"
+    ],
+    "wallpaper": "petals",
+    "featureEn": "360-degree rounded-edge 2-in-1 aluminum convertible",
+    "featureAr": "هيكل ألمنيوم 2 في 1 قابل للطي 360 درجة بحواف دائرية",
+    "trackpoint": false,
+    "metal": true,
+    "angle": -24,
+    "translucent": false,
+    "portLayout": [
+      {
+        "id": "hdmi",
+        "side": "left",
+        "labelEn": "HDMI 2.1",
+        "labelAr": "HDMI 2.1",
+        "specEn": "TMDS Output",
+        "specAr": "مخرج شاشة"
+      },
+      {
+        "id": "tb4-1",
+        "side": "left",
+        "labelEn": "Thunderbolt 4",
+        "labelAr": "Thunderbolt 4",
+        "specEn": "40Gbps / PD / DP",
+        "specAr": "شحن وعرض"
+      },
+      {
+        "id": "tb4-2",
+        "side": "left",
+        "labelEn": "Thunderbolt 4",
+        "labelAr": "Thunderbolt 4",
+        "specEn": "40Gbps / PD / DP",
+        "specAr": "شحن وعرض"
+      },
+      {
+        "id": "microsd",
+        "side": "right",
+        "labelEn": "microSD",
+        "labelAr": "microSD",
+        "specEn": "Card Reader",
+        "specAr": "قارئ بطاقات"
+      },
+      {
+        "id": "usba",
+        "side": "right",
+        "labelEn": "USB-A 3.2 Gen 1",
+        "labelAr": "USB-A",
+        "specEn": "Always On",
+        "specAr": "يدعم الشحن"
+      },
+      {
+        "id": "audio",
+        "side": "right",
+        "labelEn": "3.5mm Audio",
+        "labelAr": "صوت 3.5مم",
+        "specEn": "Combo Jack",
+        "specAr": "سماعة ومايك"
+      }
+    ],
+    "portSource": "https://psref.lenovo.com/Product/Yoga/Yoga_7_2_in_1_14IML9"
+  },
+  "lap-xps-13-9340": {
+    "finish": "#94a3b8",
+    "pad": 0.39,
+    "padDepth": 0.3,
+    "hinge": "bar",
+    "rear": 0.012,
+    "bezel": 0.025,
+    "chin": 0.04,
+    "radius": 0.024,
+    "keyboard": "compact",
+    "backlight": "white",
+    "camera": "none",
+    "colors": [
+      "#64748b",
+      "#e2e8f0"
+    ],
+    "wallpaper": "horizon",
+    "featureEn": "Zero-lattice keyboard, invisible glass haptic touchpad and capacitive row",
+    "featureAr": "كيبورد بدون فراغات ولوحة لمس زجاجية مخفية",
+    "trackpoint": false,
+    "metal": true,
+    "angle": 16,
+    "translucent": false,
+    "portLayout": [
+      {
+        "id": "tb4-l",
+        "side": "left",
+        "labelEn": "Thunderbolt 4",
+        "labelAr": "Thunderbolt 4",
+        "specEn": "USB-C 40Gbps / PD / DP",
+        "specAr": "شحن وعرض"
+      },
+      {
+        "id": "tb4-r",
+        "side": "right",
+        "labelEn": "Thunderbolt 4",
+        "labelAr": "Thunderbolt 4",
+        "specEn": "USB-C 40Gbps / PD / DP",
+        "specAr": "شحن وعرض"
+      }
+    ],
+    "portSource": "https://www.dell.com/en-us/shop/dell-laptops/xps-13-laptop/spd/xps-13-9340-laptop"
+  },
+  "lap-inspiron-15-3530": {
+    "finish": "#333b48",
+    "pad": 0.34,
+    "padDepth": 0.25,
+    "hinge": "bar",
+    "rear": 0.03,
+    "bezel": 0.06,
+    "chin": 0.09,
+    "radius": 0.022,
+    "keyboard": "numpad",
+    "backlight": "none",
+    "camera": "none",
+    "colors": [
+      "#3b82f6",
+      "#1e3a8a"
+    ],
+    "wallpaper": "waves",
+    "featureEn": "Lift-hinge 15.6-inch chassis with full numpad",
+    "featureAr": "هيكل 15.6 بوصة بمفصلة رفع ولوحة أرقام كاملة",
+    "trackpoint": false,
+    "metal": false,
+    "angle": 20,
+    "translucent": false,
+    "portLayout": [
+      {
+        "id": "dc-in",
+        "side": "left",
+        "labelEn": "DC-in",
+        "labelAr": "منفذ الشحن",
+        "specEn": "65W Barrel Power",
+        "specAr": "شاحن 65 واط"
+      },
+      {
+        "id": "hdmi",
+        "side": "left",
+        "labelEn": "HDMI 1.4",
+        "labelAr": "HDMI 1.4",
+        "specEn": "Display Output",
+        "specAr": "مخرج شاشة"
+      },
+      {
+        "id": "usba-l",
+        "side": "left",
+        "labelEn": "USB-A 3.2 Gen 1",
+        "labelAr": "USB-A",
+        "specEn": "5Gbps",
+        "specAr": "5 جيجابت/ث"
+      },
+      {
+        "id": "usbc",
+        "side": "left",
+        "labelEn": "USB-C 3.2 Gen 1",
+        "labelAr": "USB-C",
+        "specEn": "Data / PD / DP (metal SKU)",
+        "specAr": "بيانات وشحن حسب الإصدار"
+      },
+      {
+        "id": "sd",
+        "side": "right",
+        "labelEn": "SD Card Reader",
+        "labelAr": "قارئ SD",
+        "specEn": "Full-size SD",
+        "specAr": "قارئ بطاقات SD"
+      },
+      {
+        "id": "usb2-r",
+        "side": "right",
+        "labelEn": "USB 2.0",
+        "labelAr": "USB 2.0",
+        "specEn": "Peripheral port",
+        "specAr": "منفذ ملحقات"
+      },
+      {
+        "id": "audio",
+        "side": "right",
+        "labelEn": "3.5mm Audio",
+        "labelAr": "صوت 3.5مم",
+        "specEn": "Combo Jack",
+        "specAr": "سماعة ومايك"
+      }
+    ],
+    "portSource": "https://www.dell.com/en-us/shop/dell-laptops/inspiron-15-laptop/spd/inspiron-15-3530-laptop"
+  },
+  "lap-alienware-m16-r2": {
+    "finish": "#1b2029",
+    "pad": 0.34,
+    "padDepth": 0.25,
+    "hinge": "dual",
+    "rear": 0.14,
+    "bezel": 0.042,
+    "chin": 0.06,
+    "radius": 0.024,
+    "keyboard": "compact",
+    "backlight": "rgb",
+    "camera": "bump",
+    "colors": [
+      "#06b6d4",
+      "#1d4ed8"
+    ],
+    "wallpaper": "ribbons",
+    "featureEn": "Compact Stealth-capable Legend 3.0 chassis with rear exhaust stadium",
+    "featureAr": "هيكل Alienware Legend 3.0 مع مخارج تهوية خلفية",
+    "trackpoint": false,
+    "metal": true,
+    "angle": 32,
+    "translucent": false,
+    "portLayout": [
+      {
+        "id": "rj45",
+        "side": "left",
+        "labelEn": "RJ-45",
+        "labelAr": "إيثرنت",
+        "specEn": "2.5GbE LAN",
+        "specAr": "شبكة 2.5 جيجابت"
+      },
+      {
+        "id": "audio",
+        "side": "left",
+        "labelEn": "3.5mm Audio",
+        "labelAr": "صوت 3.5مم",
+        "specEn": "Combo Jack",
+        "specAr": "سماعة ومايك"
+      },
+      {
+        "id": "microsd",
+        "side": "right",
+        "labelEn": "microSD",
+        "labelAr": "microSD",
+        "specEn": "Card Reader",
+        "specAr": "قارئ بطاقات"
+      },
+      {
+        "id": "usba-r1",
+        "side": "right",
+        "labelEn": "USB-A 3.2 Gen 1",
+        "labelAr": "USB-A",
+        "specEn": "5Gbps",
+        "specAr": "5 جيجابت/ث"
+      },
+      {
+        "id": "usba-r2",
+        "side": "right",
+        "labelEn": "USB-A 3.2 Gen 1",
+        "labelAr": "USB-A",
+        "specEn": "PowerShare",
+        "specAr": "مع شحن"
+      },
+      {
+        "id": "dc-in",
+        "side": "rear",
+        "labelEn": "DC-in",
+        "labelAr": "منفذ الشحن",
+        "specEn": "240W/280W Rear Power",
+        "specAr": "شاحن خلفي"
+      },
+      {
+        "id": "tb4",
+        "side": "rear",
+        "labelEn": "Thunderbolt 4",
+        "labelAr": "Thunderbolt 4",
+        "specEn": "Rear USB-C 40Gbps",
+        "specAr": "منفذ خلفي 40Gbps"
+      },
+      {
+        "id": "usbc",
+        "side": "rear",
+        "labelEn": "USB-C 3.2 Gen 2",
+        "labelAr": "USB-C خلفي",
+        "specEn": "10Gbps / DP",
+        "specAr": "منفذ عرض خلفي"
+      },
+      {
+        "id": "hdmi",
+        "side": "rear",
+        "labelEn": "HDMI 2.1",
+        "labelAr": "HDMI 2.1",
+        "specEn": "Rear Display Output",
+        "specAr": "مخرج شاشة خلفي"
+      }
+    ],
+    "portSource": "https://www.dell.com/en-us/shop/dell-laptops/alienware-m16-r2-gaming-laptop/spd/alienware-m16-r2-laptop"
+  },
+  "lap-rog-strix-g16-g614": {
+    "finish": "#252a34",
+    "pad": 0.34,
+    "padDepth": 0.25,
+    "hinge": "dual",
+    "rear": 0.15,
+    "bezel": 0.04,
+    "chin": 0.065,
+    "radius": 0.018,
+    "keyboard": "compact",
+    "backlight": "rgb",
+    "camera": "bump",
+    "colors": [
+      "#ef4444",
+      "#06b6d4"
+    ],
+    "wallpaper": "ribbons",
+    "featureEn": "Tri-fan 16-inch ROG chassis with rear wraparound lightbar",
+    "featureAr": "هيكل ROG بثلاث مراوح وشريط إضاءة خلفي",
+    "trackpoint": false,
+    "metal": false,
+    "angle": -28,
+    "translucent": false,
+    "portLayout": [
+      {
+        "id": "dc-in",
+        "side": "left",
+        "labelEn": "DC-in",
+        "labelAr": "منفذ الشحن",
+        "specEn": "280W Barrel Power",
+        "specAr": "شاحن 280 واط"
+      },
+      {
+        "id": "rj45",
+        "side": "left",
+        "labelEn": "RJ-45",
+        "labelAr": "إيثرنت",
+        "specEn": "Gigabit LAN",
+        "specAr": "شبكة سلكية"
+      },
+      {
+        "id": "hdmi",
+        "side": "left",
+        "labelEn": "HDMI 2.1 FRL",
+        "labelAr": "HDMI 2.1",
+        "specEn": "4K120 / 8K60 Output",
+        "specAr": "مخرج شاشة FRL"
+      },
+      {
+        "id": "tb4",
+        "side": "left",
+        "labelEn": "Thunderbolt 4",
+        "labelAr": "Thunderbolt 4",
+        "specEn": "DP / G-SYNC 40Gbps",
+        "specAr": "منفذ 40Gbps"
+      },
+      {
+        "id": "usbc",
+        "side": "left",
+        "labelEn": "USB-C 3.2 Gen 2",
+        "labelAr": "USB-C",
+        "specEn": "DP / PD 100W / G-SYNC",
+        "specAr": "شحن وعرض"
+      },
+      {
+        "id": "audio",
+        "side": "left",
+        "labelEn": "3.5mm Audio",
+        "labelAr": "صوت 3.5مم",
+        "specEn": "Combo Jack",
+        "specAr": "سماعة ومايك"
+      },
+      {
+        "id": "usba-1",
+        "side": "right",
+        "labelEn": "USB-A 3.2 Gen 2",
+        "labelAr": "USB-A",
+        "specEn": "10Gbps",
+        "specAr": "10 جيجابت/ث"
+      },
+      {
+        "id": "usba-2",
+        "side": "right",
+        "labelEn": "USB-A 3.2 Gen 2",
+        "labelAr": "USB-A",
+        "specEn": "10Gbps",
+        "specAr": "10 جيجابت/ث"
+      }
+    ],
+    "portSource": "https://rog.asus.com/laptops/rog-strix/rog-strix-g16-2024/spec/"
+  },
+  "lap-vivobook-15-x1504": {
+    "finish": "#2b3a4e",
+    "pad": 0.34,
+    "padDepth": 0.25,
+    "hinge": "dual",
+    "rear": 0.025,
+    "bezel": 0.055,
+    "chin": 0.085,
+    "radius": 0.022,
+    "keyboard": "numpad",
+    "backlight": "white",
+    "camera": "none",
+    "colors": [
+      "#60a5fa",
+      "#1e3a5f"
+    ],
+    "wallpaper": "waves",
+    "featureEn": "Quiet Blue 15.6-inch student chassis with physical webcam shield",
+    "featureAr": "هيكل 15.6 بوصة بلون أزرق هادئ مع غطاء كاميرا",
+    "trackpoint": false,
+    "metal": false,
+    "angle": 24,
+    "translucent": false,
+    "portLayout": [
+      {
+        "id": "usb2-l",
+        "side": "left",
+        "labelEn": "USB 2.0",
+        "labelAr": "USB 2.0",
+        "specEn": "Peripheral port",
+        "specAr": "منفذ ملحقات"
+      },
+      {
+        "id": "dc-in",
+        "side": "right",
+        "labelEn": "DC-in",
+        "labelAr": "منفذ الشحن",
+        "specEn": "45W Barrel Power",
+        "specAr": "شاحن 45 واط"
+      },
+      {
+        "id": "hdmi",
+        "side": "right",
+        "labelEn": "HDMI 1.4",
+        "labelAr": "HDMI 1.4",
+        "specEn": "Display Output",
+        "specAr": "مخرج شاشة"
+      },
+      {
+        "id": "usba-1",
+        "side": "right",
+        "labelEn": "USB-A 3.2 Gen 1",
+        "labelAr": "USB-A",
+        "specEn": "5Gbps",
+        "specAr": "5 جيجابت/ث"
+      },
+      {
+        "id": "usbc",
+        "side": "right",
+        "labelEn": "USB-C 3.2 Gen 1",
+        "labelAr": "USB-C",
+        "specEn": "5Gbps Data",
+        "specAr": "نقل بيانات"
+      },
+      {
+        "id": "usba-2",
+        "side": "right",
+        "labelEn": "USB-A 3.2 Gen 1",
+        "labelAr": "USB-A",
+        "specEn": "5Gbps",
+        "specAr": "5 جيجابت/ث"
+      },
+      {
+        "id": "audio",
+        "side": "right",
+        "labelEn": "3.5mm Audio",
+        "labelAr": "صوت 3.5مم",
+        "specEn": "Combo Jack",
+        "specAr": "سماعة ومايك"
+      }
+    ],
+    "portSource": "https://www.asus.com/laptops/for-home/vivobook/asus-vivobook-15-x1504/techspec/"
+  },
+  "lap-proart-p16-h7606": {
+    "finish": "#15181f",
+    "pad": 0.34,
+    "padDepth": 0.25,
+    "hinge": "bar",
+    "rear": 0.04,
+    "bezel": 0.032,
+    "chin": 0.045,
+    "radius": 0.02,
+    "keyboard": "compact",
+    "backlight": "white",
+    "camera": "bump",
+    "colors": [
+      "#94a3b8",
+      "#0f172a"
+    ],
+    "wallpaper": "horizon",
+    "featureEn": "Nano Black CNC aluminum chassis with ASUS DialPad and tri-fan cooling",
+    "featureAr": "هيكل ألمنيوم CNC مع ASUS DialPad وثلاث مراوح",
+    "trackpoint": false,
+    "metal": true,
+    "angle": -20,
+    "translucent": false,
+    "portLayout": [
+      {
+        "id": "dc-in",
+        "side": "left",
+        "labelEn": "ASUS Slim Power",
+        "labelAr": "منفذ الشحن",
+        "specEn": "200W Rectangular Power",
+        "specAr": "شاحن 200 واط"
+      },
+      {
+        "id": "hdmi",
+        "side": "left",
+        "labelEn": "HDMI 2.1 FRL",
+        "labelAr": "HDMI 2.1",
+        "specEn": "Creator Display Out",
+        "specAr": "مخرج شاشة"
+      },
+      {
+        "id": "usb4",
+        "side": "left",
+        "labelEn": "USB4",
+        "labelAr": "USB4",
+        "specEn": "40Gbps / PD / DP",
+        "specAr": "شحن وعرض 40Gbps"
+      },
+      {
+        "id": "usba-l",
+        "side": "left",
+        "labelEn": "USB-A 3.2 Gen 2",
+        "labelAr": "USB-A",
+        "specEn": "10Gbps",
+        "specAr": "10 جيجابت/ث"
+      },
+      {
+        "id": "audio",
+        "side": "left",
+        "labelEn": "3.5mm Audio",
+        "labelAr": "صوت 3.5مم",
+        "specEn": "Combo Jack",
+        "specAr": "سماعة ومايك"
+      },
+      {
+        "id": "usbc-r",
+        "side": "right",
+        "labelEn": "USB-C 3.2 Gen 2",
+        "labelAr": "USB-C",
+        "specEn": "10Gbps / PD / DP",
+        "specAr": "شحن وعرض"
+      },
+      {
+        "id": "usba-r",
+        "side": "right",
+        "labelEn": "USB-A 3.2 Gen 2",
+        "labelAr": "USB-A",
+        "specEn": "10Gbps",
+        "specAr": "10 جيجابت/ث"
+      },
+      {
+        "id": "sd-exp",
+        "side": "right",
+        "labelEn": "SD Express 7.0",
+        "labelAr": "SD Express 7.0",
+        "specEn": "Full-size high-speed SD",
+        "specAr": "قارئ SD عالي السرعة"
+      }
+    ],
+    "portSource": "https://www.asus.com/laptops/for-creators/proart/proart-p16-h7606/techspec/"
+  },
+  "lap-victus-15-fa1093dx": {
+    "finish": "#2c3d5e",
+    "pad": 0.34,
+    "padDepth": 0.25,
+    "hinge": "bar",
+    "rear": 0.045,
+    "bezel": 0.05,
+    "chin": 0.08,
+    "radius": 0.022,
+    "keyboard": "numpad",
+    "backlight": "white",
+    "camera": "none",
+    "colors": [
+      "#38bdf8",
+      "#1e3a8a"
+    ],
+    "wallpaper": "waves",
+    "featureEn": "Performance Blue 15.6-inch chassis with angular rear vents",
+    "featureAr": "هيكل أزرق 15.6 بوصة مع فتحات تهوية خلفية عريضة",
+    "trackpoint": false,
+    "metal": false,
+    "angle": 26,
+    "translucent": false,
+    "portLayout": [
+      {
+        "id": "dc-in",
+        "side": "left",
+        "labelEn": "DC-in",
+        "labelAr": "منفذ الشحن",
+        "specEn": "200W HP Smart Pin",
+        "specAr": "شاحن HP 200 واط"
+      },
+      {
+        "id": "usba-l",
+        "side": "left",
+        "labelEn": "USB-A 5Gbps",
+        "labelAr": "USB-A",
+        "specEn": "HP Sleep & Charge",
+        "specAr": "شحن أثناء السكون"
+      },
+      {
+        "id": "audio",
+        "side": "left",
+        "labelEn": "3.5mm Audio",
+        "labelAr": "صوت 3.5مم",
+        "specEn": "Combo Jack",
+        "specAr": "سماعة ومايك"
+      },
+      {
+        "id": "sd",
+        "side": "left",
+        "labelEn": "SD Reader",
+        "labelAr": "قارئ SD",
+        "specEn": "Multi-format SD",
+        "specAr": "قارئ بطاقات"
+      },
+      {
+        "id": "rj45",
+        "side": "right",
+        "labelEn": "RJ-45",
+        "labelAr": "إيثرنت",
+        "specEn": "Gigabit LAN",
+        "specAr": "شبكة سلكية"
+      },
+      {
+        "id": "hdmi",
+        "side": "right",
+        "labelEn": "HDMI 2.1",
+        "labelAr": "HDMI 2.1",
+        "specEn": "Display Output",
+        "specAr": "مخرج شاشة"
+      },
+      {
+        "id": "usba-r",
+        "side": "right",
+        "labelEn": "USB-A 5Gbps",
+        "labelAr": "USB-A",
+        "specEn": "5Gbps",
+        "specAr": "5 جيجابت/ث"
+      },
+      {
+        "id": "usbc",
+        "side": "right",
+        "labelEn": "USB-C 5Gbps",
+        "labelAr": "USB-C",
+        "specEn": "DisplayPort 1.4",
+        "specAr": "عرض DP 1.4"
+      }
+    ],
+    "portSource": "https://support.hp.com/us-en/document/ish_8147551-8147616-16"
+  },
+  "lap-omen-16-wd0": {
+    "finish": "#181a20",
+    "pad": 0.34,
+    "padDepth": 0.25,
+    "hinge": "dual",
+    "rear": 0.11,
+    "bezel": 0.042,
+    "chin": 0.065,
+    "radius": 0.018,
+    "keyboard": "compact",
+    "backlight": "rgb",
+    "camera": "none",
+    "colors": [
+      "#22d3ee",
+      "#4f46e5"
+    ],
+    "wallpaper": "ribbons",
+    "featureEn": "16.1-inch OMEN shadow black chassis with rear ports",
+    "featureAr": "هيكل OMEN 16.1 بوصة أسود مطفي مع منافذ خلفية",
+    "trackpoint": false,
+    "metal": true,
+    "angle": 30,
+    "translucent": false,
+    "portLayout": [
+      {
+        "id": "rj45",
+        "side": "left",
+        "labelEn": "RJ-45",
+        "labelAr": "إيثرنت",
+        "specEn": "Gigabit LAN",
+        "specAr": "شبكة سلكية"
+      },
+      {
+        "id": "usba-l",
+        "side": "left",
+        "labelEn": "USB-A 5Gbps",
+        "labelAr": "USB-A",
+        "specEn": "HP Sleep & Charge",
+        "specAr": "شحن أثناء السكون"
+      },
+      {
+        "id": "audio",
+        "side": "left",
+        "labelEn": "3.5mm Audio",
+        "labelAr": "صوت 3.5مم",
+        "specEn": "Combo Jack",
+        "specAr": "سماعة ومايك"
+      },
+      {
+        "id": "usbc",
+        "side": "left",
+        "labelEn": "USB-C 10Gbps",
+        "labelAr": "USB-C",
+        "specEn": "PD / DP 1.4",
+        "specAr": "شحن وعرض"
+      },
+      {
+        "id": "usba-r1",
+        "side": "right",
+        "labelEn": "USB-A 5Gbps",
+        "labelAr": "USB-A",
+        "specEn": "5Gbps",
+        "specAr": "5 جيجابت/ث"
+      },
+      {
+        "id": "usba-r2",
+        "side": "right",
+        "labelEn": "USB-A 5Gbps",
+        "labelAr": "USB-A",
+        "specEn": "5Gbps",
+        "specAr": "5 جيجابت/ث"
+      },
+      {
+        "id": "hdmi",
+        "side": "rear",
+        "labelEn": "HDMI 2.1",
+        "labelAr": "HDMI 2.1",
+        "specEn": "Rear Display Output",
+        "specAr": "مخرج شاشة خلفي"
+      },
+      {
+        "id": "dc-in",
+        "side": "rear",
+        "labelEn": "DC-in",
+        "labelAr": "منفذ الشحن",
+        "specEn": "230W Rear Power",
+        "specAr": "شاحن خلفي 230 واط"
+      }
+    ],
+    "portSource": "https://www.hp.com/us-en/gaming-pc/laptops/2023-omen-16-intel.html"
+  },
+  "lap-elitebook-840-g10": {
+    "finish": "#9ca3af",
+    "pad": 0.39,
+    "padDepth": 0.3,
+    "hinge": "bar",
+    "rear": 0.018,
+    "bezel": 0.042,
+    "chin": 0.06,
+    "radius": 0.028,
+    "keyboard": "compact",
+    "backlight": "white",
+    "camera": "bump",
+    "colors": [
+      "#cbd5e1",
+      "#475569"
+    ],
+    "wallpaper": "horizon",
+    "featureEn": "Natural Silver recycled aluminum 16:10 business ultrabook",
+    "featureAr": "هيكل ألمنيوم فضي 16:10 مخصص للأعمال",
+    "trackpoint": false,
+    "metal": true,
+    "angle": 18,
+    "translucent": false,
+    "portLayout": [
+      {
+        "id": "hdmi",
+        "side": "left",
+        "labelEn": "HDMI 2.1",
+        "labelAr": "HDMI 2.1",
+        "specEn": "Display Output",
+        "specAr": "مخرج شاشة"
+      },
+      {
+        "id": "usba-l",
+        "side": "left",
+        "labelEn": "USB-A 5Gbps",
+        "labelAr": "USB-A",
+        "specEn": "Charging port",
+        "specAr": "يدعم الشحن"
+      },
+      {
+        "id": "tb4-1",
+        "side": "left",
+        "labelEn": "Thunderbolt 4",
+        "labelAr": "Thunderbolt 4",
+        "specEn": "40Gbps / PD / DP",
+        "specAr": "شحن وعرض"
+      },
+      {
+        "id": "tb4-2",
+        "side": "left",
+        "labelEn": "Thunderbolt 4",
+        "labelAr": "Thunderbolt 4",
+        "specEn": "40Gbps / PD / DP",
+        "specAr": "شحن وعرض"
+      },
+      {
+        "id": "usba-r",
+        "side": "right",
+        "labelEn": "USB-A 5Gbps",
+        "labelAr": "USB-A",
+        "specEn": "5Gbps",
+        "specAr": "5 جيجابت/ث"
+      },
+      {
+        "id": "audio",
+        "side": "right",
+        "labelEn": "3.5mm Audio",
+        "labelAr": "صوت 3.5مم",
+        "specEn": "Combo Jack",
+        "specAr": "سماعة ومايك"
+      }
+    ],
+    "portSource": "https://www.hp.com/us-en/shop/pdp/hp-elitebook-840-14-inch-g10-notebook-pc"
+  },
+  "lap-probook-450-g10": {
+    "finish": "#8e96a3",
+    "pad": 0.34,
+    "padDepth": 0.25,
+    "hinge": "bar",
+    "rear": 0.024,
+    "bezel": 0.05,
+    "chin": 0.075,
+    "radius": 0.024,
+    "keyboard": "numpad",
+    "backlight": "white",
+    "camera": "none",
+    "colors": [
+      "#94a3b8",
+      "#334155"
+    ],
+    "wallpaper": "waves",
+    "featureEn": "Pike Silver 15.6-inch business chassis with RJ-45 and numpad",
+    "featureAr": "هيكل فضي 15.6 بوصة مع منفذ إيثرنت ولوحة أرقام",
+    "trackpoint": false,
+    "metal": true,
+    "angle": 22,
+    "translucent": false,
+    "portLayout": [
+      {
+        "id": "rj45",
+        "side": "left",
+        "labelEn": "RJ-45",
+        "labelAr": "إيثرنت",
+        "specEn": "Gigabit LAN",
+        "specAr": "شبكة سلكية"
+      },
+      {
+        "id": "usba-l",
+        "side": "left",
+        "labelEn": "USB-A 5Gbps",
+        "labelAr": "USB-A",
+        "specEn": "5Gbps",
+        "specAr": "5 جيجابت/ث"
+      },
+      {
+        "id": "dc-in",
+        "side": "right",
+        "labelEn": "DC-in",
+        "labelAr": "منفذ الشحن",
+        "specEn": "65W HP Barrel",
+        "specAr": "شاحن 65 واط"
+      },
+      {
+        "id": "usbc-1",
+        "side": "right",
+        "labelEn": "USB-C 10Gbps",
+        "labelAr": "USB-C",
+        "specEn": "PD / DP",
+        "specAr": "شحن وعرض"
+      },
+      {
+        "id": "usbc-2",
+        "side": "right",
+        "labelEn": "USB-C 10Gbps",
+        "labelAr": "USB-C",
+        "specEn": "PD / DP",
+        "specAr": "شحن وعرض"
+      },
+      {
+        "id": "usba-r",
+        "side": "right",
+        "labelEn": "USB-A 5Gbps",
+        "labelAr": "USB-A",
+        "specEn": "5Gbps",
+        "specAr": "5 جيجابت/ث"
+      },
+      {
+        "id": "hdmi",
+        "side": "right",
+        "labelEn": "HDMI 2.1",
+        "labelAr": "HDMI 2.1",
+        "specEn": "Display Output",
+        "specAr": "مخرج شاشة"
+      },
+      {
+        "id": "audio",
+        "side": "right",
+        "labelEn": "3.5mm Audio",
+        "labelAr": "صوت 3.5مم",
+        "specEn": "Combo Jack",
+        "specAr": "سماعة ومايك"
+      }
+    ],
+    "portSource": "https://www.hp.com/us-en/shop/pdp/hp-probook-450-156-inch-g10-notebook-pc"
+  },
+  "lap-zbook-power-15-g10": {
+    "finish": "#6b7280",
+    "pad": 0.34,
+    "padDepth": 0.25,
+    "hinge": "bar",
+    "rear": 0.032,
+    "bezel": 0.05,
+    "chin": 0.075,
+    "radius": 0.02,
+    "keyboard": "numpad",
+    "backlight": "white",
+    "camera": "none",
+    "colors": [
+      "#38bdf8",
+      "#334155"
+    ],
+    "wallpaper": "horizon",
+    "featureEn": "MIL-STD aluminum workstation chassis with full numpad",
+    "featureAr": "هيكل محطة عمل ألمنيوم مع لوحة أرقام كاملة",
+    "trackpoint": false,
+    "metal": true,
+    "angle": 25,
+    "translucent": false,
+    "portLayout": [
+      {
+        "id": "rj45",
+        "side": "left",
+        "labelEn": "RJ-45",
+        "labelAr": "إيثرنت",
+        "specEn": "Gigabit LAN",
+        "specAr": "شبكة سلكية"
+      },
+      {
+        "id": "usba-l",
+        "side": "left",
+        "labelEn": "USB-A 5Gbps",
+        "labelAr": "USB-A",
+        "specEn": "Charging",
+        "specAr": "يدعم الشحن"
+      },
+      {
+        "id": "hdmi",
+        "side": "left",
+        "labelEn": "HDMI 2.1",
+        "labelAr": "HDMI 2.1",
+        "specEn": "Display Output",
+        "specAr": "مخرج شاشة"
+      },
+      {
+        "id": "dc-in",
+        "side": "right",
+        "labelEn": "DC-in",
+        "labelAr": "منفذ الشحن",
+        "specEn": "150W Barrel Power",
+        "specAr": "شاحن 150 واط"
+      },
+      {
+        "id": "tb4",
+        "side": "right",
+        "labelEn": "Thunderbolt 4",
+        "labelAr": "Thunderbolt 4",
+        "specEn": "40Gbps / PD / DP",
+        "specAr": "شحن وعرض"
+      },
+      {
+        "id": "usba-r1",
+        "side": "right",
+        "labelEn": "USB-A 5Gbps",
+        "labelAr": "USB-A",
+        "specEn": "5Gbps",
+        "specAr": "5 جيجابت/ث"
+      },
+      {
+        "id": "usba-r2",
+        "side": "right",
+        "labelEn": "USB-A 5Gbps",
+        "labelAr": "USB-A",
+        "specEn": "5Gbps",
+        "specAr": "5 جيجابت/ث"
+      },
+      {
+        "id": "audio",
+        "side": "right",
+        "labelEn": "3.5mm Audio",
+        "labelAr": "صوت 3.5مم",
+        "specEn": "Combo Jack",
+        "specAr": "سماعة ومايك"
+      }
+    ],
+    "portSource": "https://www.hp.com/us-en/workstations/zbook-power.html"
+  },
+  "lap-katana-15-b13vfk": {
+    "finish": "#1c1c22",
+    "pad": 0.34,
+    "padDepth": 0.25,
+    "hinge": "dual",
+    "rear": 0.08,
+    "bezel": 0.05,
+    "chin": 0.08,
+    "radius": 0.018,
+    "keyboard": "numpad",
+    "backlight": "rgb",
+    "camera": "none",
+    "colors": [
+      "#06b6d4",
+      "#ef4444"
+    ],
+    "wallpaper": "ribbons",
+    "featureEn": "Angular black gaming chassis with 4-zone RGB and numpad",
+    "featureAr": "هيكل ألعاب أسود مع إضاءة RGB ولوحة أرقام",
+    "trackpoint": false,
+    "metal": false,
+    "angle": -30,
+    "translucent": false,
+    "portLayout": [
+      {
+        "id": "dc-in",
+        "side": "left",
+        "labelEn": "DC-in",
+        "labelAr": "منفذ الشحن",
+        "specEn": "200W Barrel Power",
+        "specAr": "شاحن 200 واط"
+      },
+      {
+        "id": "usba-l",
+        "side": "left",
+        "labelEn": "USB-A 3.2 Gen 1",
+        "labelAr": "USB-A",
+        "specEn": "5Gbps",
+        "specAr": "5 جيجابت/ث"
+      },
+      {
+        "id": "usb2-l",
+        "side": "left",
+        "labelEn": "USB 2.0",
+        "labelAr": "USB 2.0",
+        "specEn": "Peripheral port",
+        "specAr": "منفذ ملحقات"
+      },
+      {
+        "id": "rj45",
+        "side": "right",
+        "labelEn": "RJ-45",
+        "labelAr": "إيثرنت",
+        "specEn": "Gigabit LAN",
+        "specAr": "شبكة سلكية"
+      },
+      {
+        "id": "hdmi",
+        "side": "right",
+        "labelEn": "HDMI 2.1",
+        "labelAr": "HDMI 2.1",
+        "specEn": "4K120 / 8K60",
+        "specAr": "مخرج شاشة"
+      },
+      {
+        "id": "usbc",
+        "side": "right",
+        "labelEn": "USB-C 3.2 Gen 1",
+        "labelAr": "USB-C",
+        "specEn": "DisplayPort Alt Mode",
+        "specAr": "منفذ عرض"
+      },
+      {
+        "id": "usba-r",
+        "side": "right",
+        "labelEn": "USB-A 3.2 Gen 1",
+        "labelAr": "USB-A",
+        "specEn": "5Gbps",
+        "specAr": "5 جيجابت/ث"
+      },
+      {
+        "id": "audio",
+        "side": "right",
+        "labelEn": "3.5mm Audio",
+        "labelAr": "صوت 3.5مم",
+        "specEn": "Combo Jack",
+        "specAr": "سماعة ومايك"
+      }
+    ],
+    "portSource": "https://www.msi.com/Laptop/Katana-15-B13VX/Specification"
+  },
+  "lap-stealth-16-studio-a13v": {
+    "finish": "#202a3a",
+    "pad": 0.34,
+    "padDepth": 0.25,
+    "hinge": "dual",
+    "rear": 0.06,
+    "bezel": 0.038,
+    "chin": 0.055,
+    "radius": 0.022,
+    "keyboard": "numpad",
+    "backlight": "rgb",
+    "camera": "bump",
+    "colors": [
+      "#60a5fa",
+      "#1e293b"
+    ],
+    "wallpaper": "horizon",
+    "featureEn": "Magnesium-aluminum alloy Star Blue creator chassis",
+    "featureAr": "هيكل ألمنيوم ومغنيسيوم بلون أزرق داكن للمبدعين",
+    "trackpoint": false,
+    "metal": true,
+    "angle": 20,
+    "translucent": false,
+    "portLayout": [
+      {
+        "id": "dc-in",
+        "side": "left",
+        "labelEn": "DC-in",
+        "labelAr": "منفذ الشحن",
+        "specEn": "240W Slim Power",
+        "specAr": "شاحن 240 واط"
+      },
+      {
+        "id": "rj45",
+        "side": "left",
+        "labelEn": "RJ-45",
+        "labelAr": "إيثرنت",
+        "specEn": "2.5GbE LAN",
+        "specAr": "شبكة 2.5 جيجابت"
+      },
+      {
+        "id": "hdmi",
+        "side": "left",
+        "labelEn": "HDMI 2.1",
+        "labelAr": "HDMI 2.1",
+        "specEn": "8K60 / 4K120",
+        "specAr": "مخرج شاشة"
+      },
+      {
+        "id": "tb4",
+        "side": "left",
+        "labelEn": "Thunderbolt 4",
+        "labelAr": "Thunderbolt 4",
+        "specEn": "PD 100W / DP",
+        "specAr": "شحن وعرض"
+      },
+      {
+        "id": "usbc",
+        "side": "right",
+        "labelEn": "USB-C 3.2 Gen 2",
+        "labelAr": "USB-C",
+        "specEn": "DP / PD",
+        "specAr": "شحن وعرض"
+      },
+      {
+        "id": "usba",
+        "side": "right",
+        "labelEn": "USB-A 3.2 Gen 2",
+        "labelAr": "USB-A",
+        "specEn": "10Gbps",
+        "specAr": "10 جيجابت/ث"
+      },
+      {
+        "id": "microsd",
+        "side": "right",
+        "labelEn": "microSD",
+        "labelAr": "microSD",
+        "specEn": "Card Reader",
+        "specAr": "قارئ بطاقات"
+      },
+      {
+        "id": "audio",
+        "side": "right",
+        "labelEn": "3.5mm Audio",
+        "labelAr": "صوت 3.5مم",
+        "specEn": "Combo Jack",
+        "specAr": "سماعة ومايك"
+      }
+    ],
+    "portSource": "https://www.msi.com/Laptop/Stealth-16-Studio-A13VX/Specification"
+  },
+  "lap-predator-helios-neo-16-phn16": {
+    "finish": "#181c26",
+    "pad": 0.34,
+    "padDepth": 0.25,
+    "hinge": "dual",
+    "rear": 0.145,
+    "bezel": 0.042,
+    "chin": 0.065,
+    "radius": 0.018,
+    "keyboard": "numpad",
+    "backlight": "rgb",
+    "camera": "none",
+    "colors": [
+      "#06b6d4",
+      "#2563eb"
+    ],
+    "wallpaper": "ribbons",
+    "featureEn": "16-inch Predator rear exhaust chassis with laser-etched lid",
+    "featureAr": "هيكل Predator 16 بوصة مع مخارج تهوية خلفية بارزة",
+    "trackpoint": false,
+    "metal": true,
+    "angle": 34,
+    "translucent": false,
+    "portLayout": [
+      {
+        "id": "rj45",
+        "side": "left",
+        "labelEn": "RJ-45",
+        "labelAr": "إيثرنت",
+        "specEn": "Killer E2600 LAN",
+        "specAr": "شبكة Killer"
+      },
+      {
+        "id": "usba-l",
+        "side": "left",
+        "labelEn": "USB-A 3.2 Gen 1",
+        "labelAr": "USB-A",
+        "specEn": "5Gbps",
+        "specAr": "5 جيجابت/ث"
+      },
+      {
+        "id": "microsd",
+        "side": "left",
+        "labelEn": "microSD",
+        "labelAr": "microSD",
+        "specEn": "Card Reader",
+        "specAr": "قارئ بطاقات"
+      },
+      {
+        "id": "audio",
+        "side": "left",
+        "labelEn": "3.5mm Audio",
+        "labelAr": "صوت 3.5مم",
+        "specEn": "Combo Jack",
+        "specAr": "سماعة ومايك"
+      },
+      {
+        "id": "usba-r1",
+        "side": "right",
+        "labelEn": "USB-A 3.2 Gen 2",
+        "labelAr": "USB-A",
+        "specEn": "10Gbps",
+        "specAr": "10 جيجابت/ث"
+      },
+      {
+        "id": "usba-r2",
+        "side": "right",
+        "labelEn": "USB-A 3.2 Gen 2",
+        "labelAr": "USB-A",
+        "specEn": "Power-off charging",
+        "specAr": "شحن أثناء الإغلاق"
+      },
+      {
+        "id": "tb4-1",
+        "side": "rear",
+        "labelEn": "Thunderbolt 4",
+        "labelAr": "Thunderbolt 4",
+        "specEn": "Rear 40Gbps / PD",
+        "specAr": "منفذ خلفي 40Gbps"
+      },
+      {
+        "id": "tb4-2",
+        "side": "rear",
+        "labelEn": "Thunderbolt 4",
+        "labelAr": "Thunderbolt 4",
+        "specEn": "Rear 40Gbps / DP",
+        "specAr": "منفذ خلفي 40Gbps"
+      },
+      {
+        "id": "hdmi",
+        "side": "rear",
+        "labelEn": "HDMI 2.1",
+        "labelAr": "HDMI 2.1",
+        "specEn": "Rear Display Output",
+        "specAr": "مخرج شاشة خلفي"
+      },
+      {
+        "id": "dc-in",
+        "side": "rear",
+        "labelEn": "DC-in",
+        "labelAr": "منفذ الشحن",
+        "specEn": "330W Rear Power",
+        "specAr": "شاحن خلفي 330 واط"
+      }
+    ],
+    "portSource": "https://www.acer.com/us-en/predator/laptops/helios/helios-neo-16"
+  },
+  "lap-aspire-5-a515-58": {
+    "finish": "#59606d",
+    "pad": 0.34,
+    "padDepth": 0.25,
+    "hinge": "bar",
+    "rear": 0.026,
+    "bezel": 0.055,
+    "chin": 0.085,
+    "radius": 0.022,
+    "keyboard": "numpad",
+    "backlight": "none",
+    "camera": "none",
+    "colors": [
+      "#64748b",
+      "#1e293b"
+    ],
+    "wallpaper": "waves",
+    "featureEn": "Steel Gray 15.6-inch budget aluminum-lid chassis with numpad",
+    "featureAr": "هيكل رمادي 15.6 بوصة بغطاء ألمنيوم ولوحة أرقام",
+    "trackpoint": false,
+    "metal": false,
+    "angle": 18,
+    "translucent": false,
+    "portLayout": [
+      {
+        "id": "dc-in",
+        "side": "left",
+        "labelEn": "DC-in",
+        "labelAr": "منفذ الشحن",
+        "specEn": "65W Barrel Power",
+        "specAr": "شاحن 65 واط"
+      },
+      {
+        "id": "usbc",
+        "side": "left",
+        "labelEn": "USB-C",
+        "labelAr": "USB-C",
+        "specEn": "TB4 on select SKUs",
+        "specAr": "TB4 حسب الإصدار"
+      },
+      {
+        "id": "hdmi",
+        "side": "left",
+        "labelEn": "HDMI 2.1",
+        "labelAr": "HDMI 2.1",
+        "specEn": "Display Output",
+        "specAr": "مخرج شاشة"
+      },
+      {
+        "id": "usba-l",
+        "side": "left",
+        "labelEn": "USB-A 3.2 Gen 1",
+        "labelAr": "USB-A",
+        "specEn": "Power-off charging",
+        "specAr": "شحن أثناء الإغلاق"
+      },
+      {
+        "id": "usba-r",
+        "side": "right",
+        "labelEn": "USB-A 3.2 Gen 1",
+        "labelAr": "USB-A",
+        "specEn": "5Gbps",
+        "specAr": "5 جيجابت/ث"
+      },
+      {
+        "id": "audio",
+        "side": "right",
+        "labelEn": "3.5mm Audio",
+        "labelAr": "صوت 3.5مم",
+        "specEn": "Combo Jack",
+        "specAr": "سماعة ومايك"
+      }
+    ],
+    "portSource": "https://www.acer.com/us-en/laptops/aspire/aspire-5-intel"
+  },
+  "lap-swift-go-14-sfg14-73": {
+    "finish": "#94a3b8",
+    "pad": 0.39,
+    "padDepth": 0.3,
+    "hinge": "bar",
+    "rear": 0.018,
+    "bezel": 0.04,
+    "chin": 0.055,
+    "radius": 0.026,
+    "keyboard": "compact",
+    "backlight": "white",
+    "camera": "bump",
+    "colors": [
+      "#38bdf8",
+      "#64748b"
+    ],
+    "wallpaper": "petals",
+    "featureEn": "Pure Silver thin-and-light 14-inch aluminum chassis",
+    "featureAr": "هيكل ألمنيوم فضي خفيف ونحيف 14 بوصة",
+    "trackpoint": false,
+    "metal": true,
+    "angle": -22,
+    "translucent": false,
+    "portLayout": [
+      {
+        "id": "tb4-1",
+        "side": "left",
+        "labelEn": "Thunderbolt 4",
+        "labelAr": "Thunderbolt 4",
+        "specEn": "40Gbps / PD / DP",
+        "specAr": "شحن وعرض"
+      },
+      {
+        "id": "tb4-2",
+        "side": "left",
+        "labelEn": "Thunderbolt 4",
+        "labelAr": "Thunderbolt 4",
+        "specEn": "40Gbps / PD / DP",
+        "specAr": "شحن وعرض"
+      },
+      {
+        "id": "hdmi",
+        "side": "left",
+        "labelEn": "HDMI 2.1",
+        "labelAr": "HDMI 2.1",
+        "specEn": "Display Output",
+        "specAr": "مخرج شاشة"
+      },
+      {
+        "id": "usba-l",
+        "side": "left",
+        "labelEn": "USB-A 3.2 Gen 1",
+        "labelAr": "USB-A",
+        "specEn": "5Gbps",
+        "specAr": "5 جيجابت/ث"
+      },
+      {
+        "id": "usba-r",
+        "side": "right",
+        "labelEn": "USB-A 3.2 Gen 1",
+        "labelAr": "USB-A",
+        "specEn": "5Gbps",
+        "specAr": "5 جيجابت/ث"
+      },
+      {
+        "id": "microsd",
+        "side": "right",
+        "labelEn": "microSD",
+        "labelAr": "microSD",
+        "specEn": "Card Reader",
+        "specAr": "قارئ بطاقات"
+      },
+      {
+        "id": "audio",
+        "side": "right",
+        "labelEn": "3.5mm Audio",
+        "labelAr": "صوت 3.5مم",
+        "specEn": "Combo Jack",
+        "specAr": "سماعة ومايك"
+      }
+    ],
+    "portSource": "https://www.acer.com/us-en/laptops/swift/swift-go-14"
+  },
+  "lap-macbook-pro-14-m3-pro": {
+    "finish": "#181a1f",
+    "pad": 0.39,
+    "padDepth": 0.3,
+    "hinge": "bar",
+    "rear": 0.022,
+    "bezel": 0.032,
+    "chin": 0.042,
+    "radius": 0.034,
+    "keyboard": "compact",
+    "backlight": "white",
+    "camera": "notch",
+    "colors": [
+      "#475569",
+      "#0f172a"
+    ],
+    "wallpaper": "petals",
+    "featureEn": "Space Black aluminum unibody with notched 14.2-inch XDR display",
+    "featureAr": "هيكل ألمنيوم Space Black مع شاشة 14.2 بوصة XDR بنوتش",
+    "trackpoint": false,
+    "metal": true,
+    "angle": -26,
+    "translucent": false,
+    "portLayout": [
+      {
+        "id": "magsafe3",
+        "side": "left",
+        "labelEn": "MagSafe 3",
+        "labelAr": "MagSafe 3",
+        "specEn": "Magnetic Fast Charge",
+        "specAr": "شحن سريع مغناطيسي"
+      },
+      {
+        "id": "tb4-1",
+        "side": "left",
+        "labelEn": "Thunderbolt 4",
+        "labelAr": "Thunderbolt 4",
+        "specEn": "40Gbps / PD / DP",
+        "specAr": "شحن وعرض"
+      },
+      {
+        "id": "tb4-2",
+        "side": "left",
+        "labelEn": "Thunderbolt 4",
+        "labelAr": "Thunderbolt 4",
+        "specEn": "40Gbps / PD / DP",
+        "specAr": "شحن وعرض"
+      },
+      {
+        "id": "audio",
+        "side": "left",
+        "labelEn": "3.5mm Audio",
+        "labelAr": "صوت 3.5مم",
+        "specEn": "High-impedance audio",
+        "specAr": "مخرج سماعات احترافي"
+      },
+      {
+        "id": "tb4-3",
+        "side": "right",
+        "labelEn": "Thunderbolt 4",
+        "labelAr": "Thunderbolt 4",
+        "specEn": "40Gbps / PD / DP",
+        "specAr": "شحن وعرض"
+      },
+      {
+        "id": "hdmi",
+        "side": "right",
+        "labelEn": "HDMI 2.1",
+        "labelAr": "HDMI 2.1",
+        "specEn": "Up to 8K60 / 4K240",
+        "specAr": "مخرج شاشة HDMI 2.1"
+      },
+      {
+        "id": "sdxc",
+        "side": "right",
+        "labelEn": "SDXC Card Slot",
+        "labelAr": "قارئ SDXC",
+        "specEn": "UHS-II Full-size",
+        "specAr": "قارئ بطاقات UHS-II"
+      }
+    ],
+    "portSource": "https://www.apple.com/macbook-pro/specs/"
+  },
+  "lap-aorus-15-bkf": {
+    "finish": "#181b24",
+    "pad": 0.34,
+    "padDepth": 0.25,
+    "hinge": "dual",
+    "rear": 0.125,
+    "bezel": 0.042,
+    "chin": 0.068,
+    "radius": 0.018,
+    "keyboard": "compact",
+    "backlight": "rgb",
+    "camera": "bump",
+    "colors": [
+      "#22d3ee",
+      "#0f172a"
+    ],
+    "wallpaper": "ribbons",
+    "featureEn": "Echo-inspired angular gaming chassis with rear ports and RGB",
+    "featureAr": "هيكل ألعاب هندسي مع منافذ خلفية وإضاءة RGB",
+    "trackpoint": false,
+    "metal": true,
+    "angle": 28,
+    "translucent": false,
+    "portLayout": [
+      {
+        "id": "usba-l",
+        "side": "left",
+        "labelEn": "USB-A 3.2 Gen 1",
+        "labelAr": "USB-A",
+        "specEn": "5Gbps",
+        "specAr": "5 جيجابت/ث"
+      },
+      {
+        "id": "audio",
+        "side": "left",
+        "labelEn": "3.5mm Audio",
+        "labelAr": "صوت 3.5مم",
+        "specEn": "Combo Jack",
+        "specAr": "سماعة ومايك"
+      },
+      {
+        "id": "tb4",
+        "side": "right",
+        "labelEn": "Thunderbolt 4",
+        "labelAr": "Thunderbolt 4",
+        "specEn": "40Gbps / PD / DP",
+        "specAr": "شحن وعرض"
+      },
+      {
+        "id": "usba-r1",
+        "side": "right",
+        "labelEn": "USB-A 3.2 Gen 2",
+        "labelAr": "USB-A",
+        "specEn": "10Gbps",
+        "specAr": "10 جيجابت/ث"
+      },
+      {
+        "id": "usba-r2",
+        "side": "right",
+        "labelEn": "USB-A 3.2 Gen 2",
+        "labelAr": "USB-A",
+        "specEn": "10Gbps",
+        "specAr": "10 جيجابت/ث"
+      },
+      {
+        "id": "rj45",
+        "side": "rear",
+        "labelEn": "RJ-45",
+        "labelAr": "إيثرنت",
+        "specEn": "Gigabit LAN (Rear)",
+        "specAr": "شبكة خلفية"
+      },
+      {
+        "id": "hdmi",
+        "side": "rear",
+        "labelEn": "HDMI 2.1",
+        "labelAr": "HDMI 2.1",
+        "specEn": "Rear Display Output",
+        "specAr": "مخرج شاشة خلفي"
+      },
+      {
+        "id": "minidp",
+        "side": "rear",
+        "labelEn": "Mini DP 1.4",
+        "labelAr": "Mini DP 1.4",
+        "specEn": "Rear DisplayPort",
+        "specAr": "مخرج DisplayPort"
+      },
+      {
+        "id": "usbc-r",
+        "side": "rear",
+        "labelEn": "USB-C 3.2 Gen 2",
+        "labelAr": "USB-C خلفي",
+        "specEn": "10Gbps / DP",
+        "specAr": "منفذ عرض خلفي"
+      },
+      {
+        "id": "dc-in",
+        "side": "rear",
+        "labelEn": "DC-in",
+        "labelAr": "منفذ الشحن",
+        "specEn": "240W Rear Power",
+        "specAr": "شاحن خلفي 240 واط"
+      }
+    ],
+    "portSource": "https://www.gigabyte.com/Laptop/AORUS-15--2023/sp"
+  }
+}

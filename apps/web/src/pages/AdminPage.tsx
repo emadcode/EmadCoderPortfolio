@@ -1,4 +1,5 @@
-import { getLaptopAssetManifest, PC_BUILD_CATEGORIES, RGB_PRESETS, SKILL_CATEGORY_META, VERIFIED_PROFILE, type LaptopGalleryAngle } from '@emadcoder/shared';
+import { PC_BUILD_CATEGORIES, RGB_PRESETS, SKILL_CATEGORY_META, VERIFIED_PROFILE, type LaptopGalleryAngle } from '@emadcoder/shared';
+import { useLaptopManifestMap } from '../lib/assetManifestClient.js';
 import { Database, Download, Gamepad2, LogOut, RefreshCw, Shield, Sliders, Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -35,6 +36,7 @@ export function AdminPage() {
   const [hwSyncOverview, setHwSyncOverview] = useState<any>(null);
   const [hwCategoryFilter, setHwCategoryFilter] = useState<string>('all');
   const [cmsLaptops, setCmsLaptops] = useState<any[]>([]);
+  const laptopManifestMap = useLaptopManifestMap();
   const [laptopDraft, setLaptopDraft] = useState({
     id: 'lap-loq-15irx9',
     brand: 'Lenovo',
@@ -49,6 +51,7 @@ export function AdminPage() {
     angle: 'overview' as LaptopGalleryAngle,
     mediaUrl: '',
     sourceName: '',
+    sourceUrl: '',
     license: '',
     verificationStatus: 'verified_sku' as 'verified_sku' | 'family_reference' | 'pending',
   });
@@ -1660,9 +1663,13 @@ export function AdminPage() {
                 e.preventDefault();
                 const existing = cmsLaptops.find((l) => l.id === laptopDraft.id);
                 const prevGallery = Array.isArray(existing?.gallery) ? existing.gallery : [];
+                if (laptopDraft.mediaUrl.trim() && (!laptopDraft.sourceName.trim() || !laptopDraft.license.trim() || !/^https:\/\//i.test(laptopDraft.sourceUrl.trim()))) {
+                  setFeedback(isAr ? 'أدخل مصدر الصورة ورابطه الآمن والرخصة قبل حفظها.' : 'Provide the photo source, HTTPS source link and license before saving.');
+                  return;
+                }
                 const nextGallery = laptopDraft.mediaUrl.trim()
                   ? [
-                      ...prevGallery.filter((g: any) => g.angle !== laptopDraft.angle),
+                      ...prevGallery.filter((g: any) => !(g.angle === laptopDraft.angle && g.url === laptopDraft.mediaUrl.trim())),
                       {
                         url: laptopDraft.mediaUrl.trim(),
                         angle: laptopDraft.angle,
@@ -1670,6 +1677,7 @@ export function AdminPage() {
                         captionAr: `${laptopDraft.name} (${laptopDraft.angle})`,
                         isExactSku: laptopDraft.verificationStatus === 'verified_sku',
                         sourceName: laptopDraft.sourceName.trim() || undefined,
+                        sourceUrl: laptopDraft.sourceUrl.trim() || undefined,
                         license: laptopDraft.license.trim() || undefined,
                         verificationStatus: laptopDraft.verificationStatus,
                       },
@@ -1778,8 +1786,13 @@ export function AdminPage() {
                 onChange={(e) => setLaptopDraft({ ...laptopDraft, sourceName: e.target.value })}
                 className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
               />
+              <input type="url" placeholder="Source page HTTPS URL" aria-label="Photo source link"
+                value={laptopDraft.sourceUrl}
+                onChange={(e) => setLaptopDraft({ ...laptopDraft, sourceUrl: e.target.value })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
+              />
               <input
-                placeholder="License (e.g. Press Kit / CC-BY-4.0)"
+                placeholder="License (e.g. CC-BY-4.0)"
                 value={laptopDraft.license}
                 onChange={(e) => setLaptopDraft({ ...laptopDraft, license: e.target.value })}
                 className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
@@ -1811,7 +1824,7 @@ export function AdminPage() {
 
             <div className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] text-xs">
               {cmsLaptops.map((lap) => {
-                const asset = getLaptopAssetManifest(lap.id);
+                const asset = laptopManifestMap[lap.id];
                 return (
                 <div key={lap.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
                   <div>
@@ -1844,6 +1857,7 @@ export function AdminPage() {
                           angle: 'overview',
                           mediaUrl: '',
                           sourceName: '',
+                          sourceUrl: '',
                           license: '',
                           verificationStatus: 'verified_sku',
                         })

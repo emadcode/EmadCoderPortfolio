@@ -1,4 +1,4 @@
-import { VERIFIED_GAMING_LIBRARY } from '@emadcoder/shared';
+import { VERIFIED_GAMING_LIBRARY } from '@emadcoder/shared/core';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
@@ -455,6 +455,10 @@ export function HomePage() {
               <img
                 src={`${baseUrl}images/studio-workstation.jpg`}
                 alt="Custom desktop PC workstation"
+                decoding="async"
+                fetchPriority="high"
+                width={1200}
+                height={800}
                 className="h-[340px] w-full rounded-2xl border border-[var(--hairline-strong)] object-cover sm:h-[440px] md:h-[480px] lg:h-[560px]"
               />
             )}

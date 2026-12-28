@@ -5,7 +5,7 @@ import {
   VERIFIED_PROJECTS,
   VERIFIED_SERVICES,
   VERIFIED_SKILLS,
-} from '@emadcoder/shared';
+} from '@emadcoder/shared/core';
 import {
   Award,
   Cpu,

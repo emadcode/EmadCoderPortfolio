@@ -72,8 +72,10 @@ def load_bold_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
 
 
 def img_to_png_bytes(img: Image.Image) -> bytes:
+    """Quantize PNG to 128-color palette for sharp 1024px UI/hardware textures at compact GLB size."""
+    q = img.convert("RGB").quantize(colors=128, method=Image.Quantize.MEDIANCUT)
     buf = io.BytesIO()
-    img.save(buf, format="PNG", optimize=True, compress_level=9)
+    q.save(buf, format="PNG", optimize=True, compress_level=9)
     return buf.getvalue()
 
 
@@ -470,7 +472,7 @@ def make_screen_texture(lap: dict[str, Any], prof: dict[str, Any]) -> bytes:
 
 
 def make_keyboard_texture(lap: dict[str, Any], prof: dict[str, Any]) -> bytes:
-    w, h = 512, 224
+    w, h = 1024, 448
     deck = hex_to_rgb(prof["deck_color"])
     img = Image.new("RGB", (w, h), deck)
     draw = ImageDraw.Draw(img)
@@ -479,48 +481,70 @@ def make_keyboard_texture(lap: dict[str, Any], prof: dict[str, Any]) -> bytes:
     has_numpad = bool(prof.get("has_numpad"))
     wasd = hex_to_rgb(prof["wasd_highlight"]) if prof.get("wasd_highlight") else None
     is_light_deck = sum(deck) > 420
-    key_fill = (206, 212, 220) if (zero_lat and is_light_deck) else (26, 30, 38)
-    key_edge = (120, 128, 140) if (zero_lat and is_light_deck) else (62, 70, 84)
-    legend_col = (55, 65, 81) if (zero_lat and is_light_deck) else (190, 200, 216)
-    if prof.get("rgb_lightbar"):
-        backlight = hex_to_rgb(prof["rgb_lightbar"])
-    else:
-        backlight = (150, 165, 185)
+    key_fill = (212, 218, 226) if (zero_lat and is_light_deck) else (24, 28, 36)
+    key_edge = (118, 126, 138) if (zero_lat and is_light_deck) else (62, 70, 84)
+    legend_col = (44, 52, 66) if (zero_lat and is_light_deck) else (210, 218, 232)
+    backlight = hex_to_rgb(prof["rgb_lightbar"]) if prof.get("rgb_lightbar") else (150, 165, 185)
+    f_key = load_bold_font(12)
+    f_sm = load_bold_font(10)
 
-    # Recess frame
-    kb_right = w - 16 if not has_numpad else int(w * 0.77)
-    draw.rectangle([(12, 10), (kb_right, h - 12)], fill=(12, 15, 20), outline=key_edge, width=2)
+    kb_rows = [
+        ["ESC", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "DEL"],
+        ["~", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "BKSP"],
+        ["TAB", "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "[", "]", "\\"],
+        ["CAPS", "A", "S", "D", "F", "G", "H", "J", "K", "L", ";", "'", "ENTER"],
+        ["SHIFT", "Z", "X", "C", "V", "B", "N", "M", ",", ".", "/", "SHIFT"],
+        ["CTRL", "FN", "WIN", "ALT", "SPACE", "ALT", "←", "↑↓", "→"],
+    ]
+    num_rows = [
+        ["NUM", "/", "*", "-"],
+        ["7", "8", "9", "+"],
+        ["4", "5", "6", ""],
+        ["1", "2", "3", "ENT"],
+        ["0", ".", "", ""],
+    ]
 
-    rows = [14, 14, 13, 12, 9]
-    row_h = (h - 34) / len(rows)
-    for r_idx, cols in enumerate(rows):
-        y0 = int(16 + r_idx * row_h)
-        y1 = int(y0 + row_h - (2 if zero_lat else 4))
-        avail_w = (kb_right - 18)
-        kw = avail_w / cols
-        for c_idx in range(cols):
-            x0 = int(16 + c_idx * kw)
-            x1 = int(x0 + kw - (2 if zero_lat else 4))
-            is_wasd = wasd and ((r_idx == 1 and c_idx == 2) or (r_idx == 2 and c_idx in (1, 2, 3)))
+    kb_right = w - 28 if not has_numpad else int(w * 0.77)
+    draw.rounded_rectangle([(20, 16), (kb_right, h - 20)], radius=10, fill=(11, 14, 19), outline=key_edge, width=3)
+
+    row_h = (h - 56) / len(kb_rows)
+    for r_idx, keys in enumerate(kb_rows):
+        y0 = int(26 + r_idx * row_h)
+        y1 = int(y0 + row_h - (4 if zero_lat else 7))
+        weights = [
+            2.6 if k == "SPACE" else 1.75 if k in ("BKSP", "ENTER", "SHIFT", "CAPS") else 1.3 if k in ("TAB", "CTRL") else 1.0
+            for k in keys
+        ]
+        total_w = sum(weights)
+        x_cur = 30.0
+        usable = float(kb_right - 40)
+        for label, wt in zip(keys, weights):
+            kw = usable * (wt / total_w)
+            x0, x1 = int(x_cur), int(x_cur + kw - (3 if zero_lat else 6))
+            x_cur += kw
+            is_wasd = wasd and label in ("W", "A", "S", "D")
             fill = wasd if is_wasd else key_fill
-            draw.rounded_rectangle([(x0, y0), (x1, y1)], radius=2 if zero_lat else 3, fill=fill, outline=backlight if (r_idx == 0 and prof.get("rgb_lightbar")) else key_edge, width=1)
-            # Crisp key legend glyph mark
-            if not zero_lat:
-                draw.rectangle([(x0 + 5, y0 + 5), (x0 + 12, y0 + 8)], fill=(18, 22, 28) if is_wasd else legend_col)
+            border = backlight if (prof.get("rgb_lightbar") and (r_idx == 0 or is_wasd)) else key_edge
+            draw.rounded_rectangle([(x0, y0), (x1, y1)], radius=3 if zero_lat else 6, fill=fill, outline=border, width=2 if is_wasd else 1)
+            tx = x0 + max(5, (x1 - x0) // 2 - len(label) * 3)
+            ty = y0 + max(4, (y1 - y0) // 2 - 6)
+            draw.text((tx, ty), label, fill=(18, 22, 28) if is_wasd else legend_col, font=f_sm if len(label) > 2 else f_key)
 
-    # Optional Numpad
     if has_numpad:
-        nx0 = kb_right + 10
-        nw = (w - 16 - nx0) / 4
-        draw.rectangle([(nx0 - 2, 10), (w - 12, h - 12)], fill=(12, 15, 20), outline=key_edge, width=2)
-        for r_idx in range(5):
-            y0 = int(16 + r_idx * row_h)
-            y1 = int(y0 + row_h - 4)
-            for c_idx in range(4):
+        nx0 = kb_right + 18
+        nw = (w - 28 - nx0) / 4
+        draw.rounded_rectangle([(nx0 - 6, 16), (w - 20, h - 20)], radius=10, fill=(11, 14, 19), outline=key_edge, width=3)
+        np_row_h = (h - 56) / len(num_rows)
+        for r_idx, keys in enumerate(num_rows):
+            y0 = int(26 + r_idx * np_row_h)
+            y1 = int(y0 + np_row_h - 7)
+            for c_idx, label in enumerate(keys):
+                if not label:
+                    continue
                 x0 = int(nx0 + c_idx * nw)
-                x1 = int(x0 + nw - 3)
-                draw.rounded_rectangle([(x0, y0), (x1, y1)], radius=3, fill=key_fill, outline=key_edge, width=1)
-                draw.rectangle([(x0 + 4, y0 + 5), (x0 + 10, y0 + 8)], fill=legend_col)
+                x1 = int(x0 + nw - 6)
+                draw.rounded_rectangle([(x0, y0), (x1, y1)], radius=6, fill=key_fill, outline=key_edge, width=1)
+                draw.text((x0 + 10, y0 + 16), label, fill=legend_col, font=f_sm if len(label) > 1 else f_key)
 
     return img_to_png_bytes(img)
 
@@ -1453,7 +1477,7 @@ def generate_one_laptop(lap: dict[str, Any]) -> dict[str, Any]:
 
 
 def main() -> None:
-    tmp_json = Path(os.environ["TEMP"]) / "laptops36_enriched.json"
+    tmp_json = Path(os.environ["TEMP"]) / "laptops39_enriched.json"
     if not tmp_json.exists():
         print(f"ERROR: Missing {tmp_json}", file=sys.stderr)
         sys.exit(1)

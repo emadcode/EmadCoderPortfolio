@@ -207,7 +207,7 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => setLanguage(language === 'en' ? 'ar' : 'en')}
-            aria-label={isAr ? 'تبديل اللغة إلى الإنجليزية' : 'Switch Language to Arabic'}
+            aria-label={isAr ? 'EN — تبديل اللغة إلى الإنجليزية' : 'AR — Switch Language to Arabic'}
             className="inline-flex h-10 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
           >
             <Globe className="h-3.5 w-3.5" aria-hidden="true" />
