@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
-import { FRAMEWORK_CAD, OFFICIAL_CAD_ASSETS, MAX_CAD_BYTES, validateStepInput, autoCadRotation, cadBounds } from './cadImportTypes.js';
+import { FRAMEWORK_CAD, OFFICIAL_CAD_ASSETS, MAX_CAD_BYTES, validateStepInput, autoCadRotation, cadBounds, cadFitDistance } from './cadImportTypes.js';
 
 describe('CAD source and local import validation', () => {
   it('accepts STEP/STP and rejects invalid or oversized inputs', () => {
@@ -27,6 +27,12 @@ describe('CAD source and local import validation', () => {
     expect(autoCadRotation([20,2,10])).toEqual([0,0,0]);
     expect(autoCadRotation([20,10,2])).toEqual([-Math.PI/2,0,0]);
     expect(autoCadRotation([20,15,10])).toEqual([0,0,0]);
+  });
+  it('fits exploded geometry and narrow mobile frames without clipping',()=>{
+    const dims: [number,number,number] = [287,20.61,213.88];
+    expect(cadFitDistance(dims, 1.1, 1)).toBeGreaterThan(cadFitDistance(dims, 1.1, 0));
+    expect(cadFitDistance(dims, 0.7, 1)).toBeGreaterThan(cadFitDistance(dims, 2.4, 1));
+    expect(cadFitDistance(dims, 1.1, 1)).toBeLessThan(35);
   });
   it('uses the real OCCT kernel to tessellate a known STEP cube from the pinned package', async () => {
     const require = createRequire(import.meta.url);

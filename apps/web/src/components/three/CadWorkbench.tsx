@@ -1,8 +1,9 @@
 import { OrbitControls, Environment, Lightformer } from '@react-three/drei';
+import { useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Box, FileUp, Layers, RotateCcw } from 'lucide-react';
 import * as THREE from 'three';
-import { OFFICIAL_CAD_ASSETS, MAX_CAD_BYTES, validateStepInput, cadBounds, autoCadRotation, type CadMesh, type CadImportResult } from '../../lib/cadImportTypes.js';
+import { OFFICIAL_CAD_ASSETS, MAX_CAD_BYTES, validateStepInput, cadBounds, autoCadRotation, cadFitDistance, type CadMesh, type CadImportResult } from '../../lib/cadImportTypes.js';
 import { SceneContainer } from './SceneContainer.js';
 import kernelLicense from 'occt-import-js/dist/license.occt-import-js.txt?url';
 import occtLicense from 'occt-import-js/dist/license.occt.txt?url';
@@ -56,6 +57,22 @@ function CadAssembly({ meshes, exploded, selected, isolated, onSelect, rotation 
       </group>
     </group>
   );
+}
+
+/** Reframe the full assembly as geometry separates or viewport dimensions change. */
+function CadFitCamera({ bounds, exploded }: { bounds: [number,number,number] | null; exploded: number }) {
+  const { camera, size, controls, invalidate } = useThree();
+  useEffect(()=>{
+    if (!(camera instanceof THREE.PerspectiveCamera) || size.width <= 0 || size.height <= 0) return;
+    const orbit = controls as unknown as {target?: THREE.Vector3; update?: ()=>void} | null;
+    const direction = camera.position.clone().sub(orbit?.target ?? new THREE.Vector3()).normalize();
+    if (!direction.lengthSq()) direction.set(1,1,1).normalize();
+    const distance = cadFitDistance(bounds, size.width/size.height, exploded, camera.fov);
+    orbit?.target?.set(0,0,0);
+    camera.position.copy(direction.multiplyScalar(distance));
+    camera.lookAt(0,0,0); orbit?.update?.(); invalidate();
+  },[bounds, exploded, camera, size.width, size.height, controls, invalidate]);
+  return null;
 }
 
 /** Explicitly loaded manufacturer CAD or a local, private user file. Never claims CAD for another SKU. */
@@ -180,7 +197,8 @@ export default function CadWorkbench({ isAr }: { isAr: boolean }) {
         <SceneContainer key={reset} allowWeakDevice renderOnDemand className="h-[clamp(260px,80vw,400px)] sm:h-[500px] min-w-0 w-full" cameraPosition={[3.1, 3.1, 3.9]} transparent fallback={fallback} ariaLabel={model.name}>
           <color attach="background" args={['#202630']}/><ambientLight intensity={0.6}/><directionalLight position={[3, 6, 5]} intensity={2.3}/>
           <Environment resolution={64} frames={1}><Lightformer intensity={2} position={[0, 3, 2]} scale={[4, 4, 1]}/><Lightformer intensity={1} position={[-3, 1, -3]} scale={[3, 3, 1]}/></Environment>
-          <OrbitControls minDistance={1.8} maxDistance={14} enablePan/>
+          <OrbitControls makeDefault minDistance={1.8} maxDistance={35} enablePan/>
+          <CadFitCamera bounds={bounds} exploded={exploded}/>
           <CadAssembly meshes={model.meshes} exploded={exploded} selected={selected} isolated={isolated} onSelect={setSelected} rotation={rotation}/>
         </SceneContainer>
         <div className="grid min-w-0 gap-3 p-4 sm:grid-cols-2">

@@ -55,3 +55,13 @@ export function validateStepInput(name: string, size: number): string | null {
   if (!Number.isFinite(size) || size <= 0 || size > MAX_CAD_BYTES) return 'size';
   return null;
 }
+
+/** Distance to fit the complete normalized assembly in either viewport dimension. */
+export function cadFitDistance(bounds: [number, number, number] | null, aspect: number, exploded: number, fov=42): number {
+  const dim = bounds ?? [3.1, 2.2, 0.3];
+  const scale = 3.1 / Math.max(1e-6, ...dim);
+  const radius = Math.hypot(...dim) * scale * 0.5 * (1 + 0.65 * Math.max(0, Math.min(1, exploded)));
+  const halfVertical = fov * Math.PI / 360;
+  const halfHorizontal = Math.atan(Math.tan(halfVertical) * Math.max(0.2, aspect));
+  return Math.max(3, radius * 1.12 / Math.sin(Math.min(halfVertical, halfHorizontal)));
+}
