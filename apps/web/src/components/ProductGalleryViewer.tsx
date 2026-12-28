@@ -68,7 +68,7 @@ export function ProductGalleryViewer({
             if (startX.current === null) return;
             const delta = e.changedTouches[0].clientX - startX.current;
             startX.current = null;
-            if (Math.abs(delta) > 55 && photos.length > 1) select(index + (delta < 0 ? 1 : -1));
+            if (Math.abs(delta) > 55 && photos.length > 1) select(index + ((delta < 0) !== isAr ? 1 : -1));
           }}>
           <img key={url} src={url} alt={caption || title} decoding="async" onError={() => setFailed(url)}
             className={`h-full w-full object-contain p-3 motion-safe:transition-transform ${zoomed ? 'scale-[1.6]' : ''}`} />
@@ -108,10 +108,12 @@ export function ProductGalleryViewer({
         {(sourceName || verifiedDate) && <p>{isAr ? 'مصدر المواصفات:' : 'Specification source:'} {sourceName} {verifiedDate}</p>}
       </div>
       <dialog ref={dialogRef} aria-label={title} onCancel={() => setLightboxOpen(false)} onClose={() => {setLightboxOpen(false); openerRef.current?.focus();}}
-        onKeyDown={e => { if (e.key === 'ArrowRight') select(index + 1); if (e.key === 'ArrowLeft') select(index - 1); }}
+        onKeyDown={e => { if (e.key === 'ArrowRight') select(index + (isAr ? -1 : 1)); if (e.key === 'ArrowLeft') select(index + (isAr ? 1 : -1)); }}
         className="m-auto max-h-[96dvh] w-[min(94vw,1100px)] max-w-none rounded-lg bg-black p-4 text-white backdrop:bg-black/80">
         <div className="flex items-center justify-between gap-3"><p className="text-sm">{title}</p><button autoFocus type="button" onClick={() => setLightboxOpen(false)} aria-label={isAr ? 'إغلاق' : 'Close'} className="grid size-11 place-items-center"><X size={24}/></button></div>
-        {lightboxOpen && active && <img src={url} alt={caption || title} className="mx-auto max-h-[74dvh] max-w-full object-contain"/>}
+        {lightboxOpen && active && (failed === url
+          ? <p role="status" className="py-8 text-center">{isAr ? 'تعذر تحميل الصورة. اختر زاوية أخرى أو افتح المصدر.' : 'Unable to load this photo. Choose another angle or open the source.'}</p>
+          : <img src={url} alt={caption || title} onError={() => setFailed(url)} className="mx-auto max-h-[74dvh] max-w-full object-contain"/>)}
         {photos.length > 1 && <div className="flex justify-center gap-4"><button type="button" onClick={() => select(index-1)} aria-label={isAr ? 'السابق' : 'Previous'} className="grid size-11 place-items-center"><ChevronLeft/></button><button type="button" onClick={() => select(index+1)} aria-label={isAr ? 'التالي' : 'Next'} className="grid size-11 place-items-center"><ChevronRight/></button></div>}
       </dialog>
     </section>

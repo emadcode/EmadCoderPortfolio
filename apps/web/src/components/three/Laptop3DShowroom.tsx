@@ -49,6 +49,7 @@ export interface Laptop3DShowroomProps {
   laptopId?: string;
   laptopName?: string;
   modelNumber?: string;
+  chassisDimensions?: string;
   modelVariant: 'gaming' | 'pro';
   internalLayout?: LaptopInternalLayoutProfile;
   fanCount?: 0 | 1 | 2;
@@ -122,6 +123,7 @@ export default function Laptop3DShowroom({
   laptopId,
   laptopName,
   modelNumber,
+  chassisDimensions,
   modelVariant,
   internalLayout,
   fanCount = 1,
@@ -647,16 +649,18 @@ export default function Laptop3DShowroom({
         <div className={`relative ${isFullscreen ? 'min-h-0 flex-1' : ''}`}>
           <SceneContainer
             captureEnabled
+            renderOnDemand={!defaultInternals}
             transparent
             fov={35}
             resetKey={resetKey}
             onRetry={() => setResetKey((k) => k + 1)}
-            className={isFullscreen ? 'h-full w-full' : 'h-[430px] w-full sm:h-[520px]'}
+            className={isFullscreen ? 'h-full w-full' : 'h-[340px] w-full sm:h-[520px]'}
             cameraPosition={[3.15, 2.05, 3.85]}
             ariaLabel="Interactive 3D Laptop Disassembly Stage"
             fallback={fallback}
           >
             <LaptopDiagnosticScene
+              chassisDimensions={chassisDimensions}
               modelVariant={modelVariant}
               internalLayout={internalLayout}
               thermalMode={thermalMode}

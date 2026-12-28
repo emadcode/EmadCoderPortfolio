@@ -1573,7 +1573,7 @@ export function AdminPage() {
                 }
                 const nextGallery = laptopDraft.mediaUrl.trim()
                   ? [
-                      ...prevGallery.filter((g: any) => g.angle !== laptopDraft.angle),
+                      ...prevGallery.filter((g: any) => !(g.angle === laptopDraft.angle && g.url === laptopDraft.mediaUrl.trim())),
                       {
                         url: laptopDraft.mediaUrl.trim(),
                         angle: laptopDraft.angle,

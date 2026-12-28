@@ -1,3 +1,4 @@
+import { laptopFootprintScale } from './laptopDimensions.js';
 import type { LaptopInternalLayoutProfile } from '@emadcoder/shared';
 import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -77,6 +78,7 @@ export const LAPTOP_HOTSPOTS: LaptopHotspotMeta[] = [
 
 export interface LaptopDiagnosticSceneProps {
   modelVariant?: 'gaming' | 'pro';
+  chassisDimensions?: string;
   internalLayout?: LaptopInternalLayoutProfile;
   thermalMode?: boolean;
   fanCount?: 0 | 1 | 2;
@@ -1316,6 +1318,7 @@ function LaptopInternalLayout({
 
 function LaptopInner({
   modelVariant = 'gaming',
+  chassisDimensions,
   internalLayout,
   thermalMode = false,
   fanCount = 1,
@@ -1341,6 +1344,7 @@ function LaptopInner({
   anchorDotsRef,
 }: LaptopDiagnosticSceneProps) {
   const { camera, size, invalidate } = useThree();
+  const footprint = laptopFootprintScale(chassisDimensions);
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const userDragging = useRef(false);
   const goalPos = useRef(new THREE.Vector3(...LAPTOP_CAMERA_VIEWS.overview.pos));
@@ -1407,6 +1411,8 @@ function LaptopInner({
         controlsRef.current.target.distanceTo(goalTarget.current) < 0.03
       ) {
         transitioning.current = false;
+      } else {
+        invalidate();
       }
     }
 
@@ -1452,7 +1458,7 @@ function LaptopInner({
         else if (h.id === 'cover') py -= ex * 0.6;
       }
 
-      projVec.current.set(px, py, h.pos[2]).project(camera);
+      projVec.current.set(px * footprint[0], py, h.pos[2] * footprint[2]).project(camera);
       if (projVec.current.z > 1 || projVec.current.z < -1) continue;
 
       const anchorX = (projVec.current.x * 0.5 + 0.5) * size.width;
@@ -1574,6 +1580,7 @@ function LaptopInner({
         color={isLight ? '#18181B' : '#000000'}
       />
 
+      <group scale={footprint}>
       {!openInternals ? (
         <Suspense fallback={null}>
           <NormalizedGLBPart
@@ -1604,6 +1611,7 @@ function LaptopInner({
           onSelectPart={onSelectPart}
         />
       )}
+      </group>
     </>
   );
 }
