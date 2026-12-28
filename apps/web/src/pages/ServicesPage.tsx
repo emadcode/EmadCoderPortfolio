@@ -12,6 +12,7 @@ import { Link } from 'react-router-dom';
 import { HardwareReviewsPanel } from '../components/HardwareReviewsPanel.js';
 import { LaptopStudioCard } from '../components/LaptopStudioCard.js';
 import { LaptopTechnicalDiagram } from '../components/LaptopTechnicalDiagram.js';
+import { galleryAssetUrl, primaryLaptopPhoto } from '../lib/productGallery.js';
 import { ProductGalleryViewer } from '../components/ProductGalleryViewer.js';
 import { SplitHeading } from '../components/SplitHeading.js';
 import type { LaptopComponentInspectorMeta } from '../components/three/Laptop3DShowroom.js';
@@ -514,7 +515,7 @@ export function ServicesPage() {
     }
   };
 
-  // Keep viewer synchronized with HardwareDetailPage & E.C.O commands
+  // Keep viewer synchronized with HardwareDetailPage commands
   useEffect(() => {
     if (!laptopViewerCommand) return;
     if (laptopViewerCommand.brandFilter) {
@@ -680,7 +681,7 @@ export function ServicesPage() {
                       type="button"
                       aria-pressed={activeConfigIdx === idx}
                       onClick={() => setLaptopConfigIdx(activeLaptop.id, idx)}
-                      className={`rounded-md border px-2 py-1 font-mono-tech text-[10px] font-medium transition ${activeConfigIdx === idx
+                      className={`rounded-md border px-2 py-1 font-mono-tech text-xs font-medium transition ${activeConfigIdx === idx
                         ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
                         : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
                         }`}
@@ -1036,7 +1037,7 @@ export function ServicesPage() {
                           <img
                             src={`${baseUrl}${activeLaptop.image}`}
                             alt={activeLaptop.name}
-                            className="h-full w-full object-cover"
+                            className="h-full w-full object-contain"
                           />
                         ) : (
                           <LaptopStudioCard
@@ -1958,7 +1959,8 @@ export function ServicesPage() {
               const rowConfig = lap.regionalConfigurations[rowConfigIdx] ?? lap.regionalConfigurations[0];
               const isSaved = savedLaptopIds.includes(lap.id);
               const isCompared = compareIds.includes(lap.id);
-              const hasPhoto = Boolean(lap.image) && !failedThumbIds[lap.id];
+              const thumb = primaryLaptopPhoto(lap.gallery);
+              const hasPhoto = Boolean(thumb) && !failedThumbIds[lap.id];
               const rowPrice =
                 market === 'eg' && lap.lowestVerifiedPriceEgp
                   ? `${lap.lowestVerifiedPriceEgp.toLocaleString('en-US')} EGP`
@@ -1973,30 +1975,21 @@ export function ServicesPage() {
                     {hasPhoto ? (
                       <>
                         <img
-                          src={`${baseUrl}${lap.image}`}
+                          src={galleryAssetUrl(thumb!.url, baseUrl)}
                           alt={`${lap.name} (${lap.modelNumber})`}
                           loading="lazy"
                           onError={() => setFailedThumbIds((p) => ({ ...p, [lap.id]: true }))}
-                          className="h-full w-full object-cover"
+                          className="h-full w-full object-contain"
                         />
                         <span className="pointer-events-none absolute bottom-2 start-2 rounded bg-[var(--bg-surface)]/92 px-1.5 py-0.5 font-mono-tech text-[9px] font-medium text-[var(--text-primary)] shadow-sm">
-                          {lap.photoType === 'exact_sku' ? (isAr ? 'صورة SKU' : 'Exact SKU') : isAr ? 'مرجع السلسلة' : 'Family render'}
+                          {lap.photoType === 'exact_sku' ? (isAr ? 'صورة SKU' : 'Exact SKU') : isAr ? 'صورة الموديل' : 'Model photo'}
                         </span>
                       </>
                     ) : (
-                      <LaptopStudioCard
-                        compact
-                        brand={lap.brand}
-                        name={lap.name}
-                        modelNumber={lap.modelNumber}
-                        category={lap.category}
-                        screenInches={lap.screenInches}
-                        cpu={rowConfig?.cpu || lap.specs.cpu}
-                        gpu={rowConfig?.gpu || lap.specs.gpu}
-                        fanCount={lap.internalLayout?.fanCount ?? lap.coolingFansCount ?? 1}
-                        accentColor={lap.accentColor}
-                        isAr={isAr}
-                      />
+                      <div className="flex h-full flex-col items-start justify-center gap-1 px-4 py-3 text-start">
+                          <span className="text-sm font-semibold text-[var(--text-primary)]">{lap.brand}</span>
+                          <a href={lap.manufacturerUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-[var(--accent-text)] underline underline-offset-4">{isAr ? 'صور الشركة الرسمية' : 'Official photos'}</a>
+                        </div>
                     )}
                   </div>
 
@@ -2013,7 +2006,7 @@ export function ServicesPage() {
                         {`${rowConfig?.cpu || lap.specs.cpu} · ${rowConfig?.gpu || lap.specs.gpu}`}
                       </p>
                       <p className="font-mono-tech text-[10px] text-[var(--text-muted)]">
-                        {`${lap.ramGb}GB RAM · ${lap.storageGb >= 1000 ? `${lap.storageGb / 1000}TB` : `${lap.storageGb}GB`} SSD · ${rowPrice}`}
+                        {`${lap.ramGb > 0 ? `${lap.ramGb}GB RAM` : isAr ? "الرام حسب النسخة" : "RAM varies"} · ${lap.storageGb > 0 ? (lap.storageGb >= 1000 ? `${lap.storageGb / 1000}TB SSD` : `${lap.storageGb}GB SSD`) : isAr ? "التخزين حسب النسخة" : "SSD varies"} · ${rowPrice}`}
                       </p>
                     </div>
 
@@ -2070,7 +2063,8 @@ export function ServicesPage() {
               const rowConfig = lap.regionalConfigurations[rowConfigIdx] ?? lap.regionalConfigurations[0];
               const isSaved = savedLaptopIds.includes(lap.id);
               const isCompared = compareIds.includes(lap.id);
-              const hasPhoto = Boolean(lap.image) && !failedThumbIds[lap.id];
+              const thumb = primaryLaptopPhoto(lap.gallery);
+              const hasPhoto = Boolean(thumb) && !failedThumbIds[lap.id];
               const rowPrice =
                 market === 'eg' && lap.lowestVerifiedPriceEgp
                   ? `${lap.lowestVerifiedPriceEgp.toLocaleString('en-US')} EGP`
@@ -2082,29 +2076,20 @@ export function ServicesPage() {
                   className={`flex flex-col gap-4 py-4 transition sm:flex-row sm:items-center sm:justify-between ${active ? 'rounded-xl bg-[var(--accent-soft)]/55 px-3 -mx-3' : ''}`}
                 >
                   <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center">
-                    <div className="relative h-36 w-full shrink-0 overflow-hidden rounded-xl border border-[var(--hairline-strong)] bg-[var(--studio-bg)] sm:h-20 sm:w-36">
+                    <div className="relative h-24 w-full shrink-0 overflow-hidden rounded-xl border border-[var(--hairline-strong)] bg-[var(--studio-bg)] sm:h-20 sm:w-36">
                       {hasPhoto ? (
                         <img
-                          src={`${baseUrl}${lap.image}`}
+                          src={galleryAssetUrl(thumb!.url, baseUrl)}
                           alt={`${lap.name} (${lap.modelNumber})`}
                           loading="lazy"
                           onError={() => setFailedThumbIds((p) => ({ ...p, [lap.id]: true }))}
-                          className="h-full w-full object-cover"
+                          className="h-full w-full object-contain"
                         />
                       ) : (
-                        <LaptopStudioCard
-                          compact
-                          brand={lap.brand}
-                          name={lap.name}
-                          modelNumber={lap.modelNumber}
-                          category={lap.category}
-                          screenInches={lap.screenInches}
-                          cpu={rowConfig?.cpu || lap.specs.cpu}
-                          gpu={rowConfig?.gpu || lap.specs.gpu}
-                          fanCount={lap.internalLayout?.fanCount ?? lap.coolingFansCount ?? 1}
-                          accentColor={lap.accentColor}
-                          isAr={isAr}
-                        />
+                        <div className="flex h-full flex-col items-start justify-center gap-1 px-4 py-3 text-start">
+                          <span className="text-sm font-semibold text-[var(--text-primary)]">{lap.brand}</span>
+                          <a href={lap.manufacturerUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-[var(--accent-text)] underline underline-offset-4">{isAr ? 'صور الشركة الرسمية' : 'Official photos'}</a>
+                        </div>
                       )}
                     </div>
 

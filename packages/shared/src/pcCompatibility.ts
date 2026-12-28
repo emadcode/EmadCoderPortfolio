@@ -138,6 +138,7 @@ export interface LaptopGalleryItem {
   captionAr: string;
   isExactSku: boolean;
   sourceName?: string;
+  sourceUrl?: string;
   license?: string;
   verificationStatus?: 'verified_sku' | 'family_reference' | 'pending';
 }

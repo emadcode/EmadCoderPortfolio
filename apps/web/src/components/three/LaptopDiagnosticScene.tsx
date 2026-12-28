@@ -1,5 +1,5 @@
 import type { LaptopInternalLayoutProfile } from '@emadcoder/shared';
-import { ContactShadows, Environment, OrbitControls } from '@react-three/drei';
+import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
@@ -15,6 +15,7 @@ import {
   createVentPerforationMap,
   createWifiCardPbrSet,
 } from './hardwarePbrTextures.js';
+import { laptopCameraFrame } from './laptopCameraFrame.js';
 import { resolveHotspotScreenPositions } from './hotspotLayout.js';
 
 export type LaptopPartId =
@@ -1339,7 +1340,7 @@ function LaptopInner({
   leaderLinesRef,
   anchorDotsRef,
 }: LaptopDiagnosticSceneProps) {
-  const { camera, size } = useThree();
+  const { camera, size, invalidate } = useThree();
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const userDragging = useRef(false);
   const goalPos = useRef(new THREE.Vector3(...LAPTOP_CAMERA_VIEWS.overview.pos));
@@ -1363,11 +1364,12 @@ function LaptopInner({
       viewKey = openInternals ? 'internals' : 'overview';
     }
     const v = LAPTOP_CAMERA_VIEWS[viewKey];
-    const pull = !selectedPart ? 1 + explodeDistance * 0.22 : 1;
-    goalPos.current.set(v.pos[0] * pull, v.pos[1] * pull, v.pos[2] * pull);
-    goalTarget.current.set(v.target[0], v.target[1] + explodeDistance * 0.22, v.target[2]);
+    const frame = laptopCameraFrame(v, size.width, size.height, selectedPart ? 0 : explodeDistance);
+    goalPos.current.set(...frame.pos);
+    goalTarget.current.set(...frame.target);
     transitioning.current = true;
-  }, [selectedPart, modelVariant, openInternals, portSide, explodeDistance]);
+    invalidate();
+  }, [selectedPart, modelVariant, openInternals, portSide, explodeDistance, size.width, size.height, invalidate]);
 
   useEffect(() => {
     if (!zoomCommand) return;
@@ -1377,19 +1379,22 @@ function LaptopInner({
         : openInternals
           ? LAPTOP_CAMERA_VIEWS.internals
           : LAPTOP_CAMERA_VIEWS.overview;
-      goalPos.current.set(...v.pos);
-      goalTarget.current.set(...v.target);
+      const frame = laptopCameraFrame(v, size.width, size.height, explodeDistance);
+      goalPos.current.set(...frame.pos);
+      goalTarget.current.set(...frame.target);
       transitioning.current = true;
+      invalidate();
       return;
     }
     const target = controlsRef.current?.target ?? goalTarget.current;
     const offset = camera.position.clone().sub(target);
     const factor = zoomCommand.dir === 'in' ? 0.78 : 1.28;
-    offset.setLength(THREE.MathUtils.clamp(offset.length() * factor, 1.5, 9.0));
+    offset.setLength(THREE.MathUtils.clamp(offset.length() * factor, 1.5, 18.0));
     goalPos.current.copy(target).add(offset);
     goalTarget.current.copy(target);
     transitioning.current = true;
-  }, [zoomCommand, camera, openInternals, explodeDistance]);
+    invalidate();
+  }, [zoomCommand, camera, openInternals, explodeDistance, size.width, size.height, invalidate]);
 
   useFrame((_, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
@@ -1523,7 +1528,7 @@ function LaptopInner({
         dampingFactor={0.07}
         enablePan
         minDistance={1.5}
-        maxDistance={9.0}
+        maxDistance={18.0}
         maxPolarAngle={Math.PI * 0.49}
         onStart={() => {
           userDragging.current = true;
@@ -1535,7 +1540,11 @@ function LaptopInner({
       />
 
       <Suspense fallback={null}>
-        <Environment preset="studio" environmentIntensity={isLight ? 0.68 : 0.72} />
+        <Environment resolution={128} frames={1} environmentIntensity={isLight ? 0.68 : 0.72}>
+          <Lightformer intensity={2.5} color="#ffffff" position={[0, 4, 3]} scale={[5, 3, 1]} rotation={[Math.PI / 3, 0, 0]} />
+          <Lightformer intensity={1.8} color="#dceaff" position={[-4, 2, -2]} scale={[4, 2, 1]} rotation={[0, -Math.PI / 2, 0]} />
+          <Lightformer intensity={0.7} color="#f5eee4" position={[4, 1, 1]} scale={[2, 4, 1]} rotation={[0, Math.PI / 2, 0]} />
+        </Environment>
       </Suspense>
       <hemisphereLight
         args={[

@@ -646,6 +646,7 @@ export default function Laptop3DShowroom({
         {/* Large 3D Viewport + SVG Leader Lines + Collision-Free Pins */}
         <div className={`relative ${isFullscreen ? 'min-h-0 flex-1' : ''}`}>
           <SceneContainer
+            captureEnabled
             transparent
             fov={35}
             resetKey={resetKey}

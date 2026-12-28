@@ -47,21 +47,6 @@ export interface PendingAboutFocus {
   ts: number;
 }
 
-export type EcoSyncVisualState =
-  | 'standby'
-  | 'listening'
-  | 'thinking'
-  | 'processing'
-  | 'speaking'
-  | 'interrupted'
-  | 'disconnected'
-  | 'error';
-
-export interface EcoOpenRequest {
-  prompt?: string;
-  ts: number;
-}
-
 export interface PendingComponentChange {
   category: PCComponentCategory;
   componentId: string;
@@ -107,10 +92,8 @@ interface AppState {
   hardware3DCommand: Hardware3DCommand | null;
   reviewVideoQuery: ReviewVideoQueryState | null;
   pendingAboutFocus: PendingAboutFocus | null;
-  ecoOpenRequest: EcoOpenRequest | null;
   laptopViewerCommand: LaptopViewerCommand | null;
   hardwareCameraResetTick: number;
-  ecoVisualState: EcoSyncVisualState;
   portraitColorPreset: PortraitColorPresetId;
   portraitDefaultMode: PortraitModeId;
   setLanguage: (lang: 'en' | 'ar') => void;
@@ -141,12 +124,9 @@ interface AppState {
   clearHardware3DCommand: () => void;
   setReviewVideoQuery: (q: Omit<ReviewVideoQueryState, 'ts'> | null) => void;
   setPendingAboutFocus: (f: Omit<PendingAboutFocus, 'ts'> | null) => void;
-  requestOpenEco: (prompt?: string) => void;
-  clearEcoOpenRequest: () => void;
   dispatchLaptopViewerCommand: (cmd: Omit<LaptopViewerCommand, 'ts'>) => void;
   clearLaptopViewerCommand: () => void;
   triggerHardwareCameraReset: () => void;
-  setEcoVisualState: (s: EcoSyncVisualState) => void;
   setPortraitColorPreset: (p: PortraitColorPresetId) => void;
   setPortraitDefaultMode: (m: PortraitModeId) => void;
 }
@@ -180,10 +160,8 @@ export const useAppStore = create<AppState>()(
       hardware3DCommand: null,
       reviewVideoQuery: null,
       pendingAboutFocus: null,
-      ecoOpenRequest: null,
       laptopViewerCommand: null,
       hardwareCameraResetTick: 0,
-      ecoVisualState: 'standby',
       portraitColorPreset: 'electric-blue',
       portraitDefaultMode: 'hybrid',
       setLanguage: (language) => set({ language }),
@@ -230,15 +208,11 @@ export const useAppStore = create<AppState>()(
         set({ reviewVideoQuery: q ? { ...q, ts: Date.now() } : null }),
       setPendingAboutFocus: (f) =>
         set({ pendingAboutFocus: f ? { ...f, ts: Date.now() } : null }),
-      requestOpenEco: (prompt) =>
-        set({ ecoOpenRequest: { prompt, ts: Date.now() } }),
-      clearEcoOpenRequest: () => set({ ecoOpenRequest: null }),
       dispatchLaptopViewerCommand: (cmd) =>
         set({ laptopViewerCommand: { ...cmd, ts: Date.now() } }),
       clearLaptopViewerCommand: () => set({ laptopViewerCommand: null }),
       triggerHardwareCameraReset: () =>
         set((s) => ({ hardwareCameraResetTick: s.hardwareCameraResetTick + 1 })),
-      setEcoVisualState: (ecoVisualState) => set({ ecoVisualState }),
       setPortraitColorPreset: (portraitColorPreset) => set({ portraitColorPreset }),
       setPortraitDefaultMode: (portraitDefaultMode) => set({ portraitDefaultMode }),
     }),
