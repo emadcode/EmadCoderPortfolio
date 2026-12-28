@@ -14,6 +14,7 @@ import { LaptopStudioCard } from '../components/LaptopStudioCard.js';
 import { LaptopTechnicalDiagram } from '../components/LaptopTechnicalDiagram.js';
 import { compareLaptopFacts, hasMatchingPriceIdentifier, matchesVerifiedBudget } from '../lib/laptopComparison.js';
 import { galleryAssetUrl, primaryLaptopPhoto } from '../lib/productGallery.js';
+import { HardwareEvidencePanel } from '../components/HardwareEvidencePanel.js';
 import { ProductGalleryViewer } from '../components/ProductGalleryViewer.js';
 import { SplitHeading } from '../components/SplitHeading.js';
 import type { LaptopComponentInspectorMeta } from '../components/three/Laptop3DShowroom.js';
@@ -1260,6 +1261,7 @@ export function ServicesPage() {
               </div>
             )}
 
+            <HardwareEvidencePanel id={activeLaptop.id} manufacturerUrl={activeLaptop.manufacturerUrl} isAr={isAr}/>
             {visualMode === 'videos' && (
               <div className="space-y-2.5 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
@@ -1435,7 +1437,7 @@ export function ServicesPage() {
       </section>
 
       <section id="cad-lab" className="scroll-mt-24">
-        {showCadLab ? <Suspense fallback={<p role="status" className="p-4 text-sm text-[var(--text-secondary)]">{isAr ? 'جاري تحميل معمل CAD…' : 'Loading CAD lab…'}</p>}><LazyCadWorkbench isAr={isAr}/></Suspense> : <button type="button" onClick={() => setShowCadLab(true)} className="flex min-h-16 w-full items-center justify-between gap-4 rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-4 text-start"><span><span className="block font-semibold">{isAr ? 'CAD هندسي حقيقي' : 'Real engineering CAD'}</span><span className="block text-xs text-[var(--text-secondary)]">{isAr ? 'ملف Framework الرسمي أو STEP من جهازك' : 'Official Framework assembly or your own STEP file'}</span></span><Box size={22} className="text-[var(--accent-text)]"/></button>}
+        {showCadLab ? <Suspense fallback={<p role="status" className="p-4 text-sm text-[var(--text-secondary)]">{isAr ? 'جاري تحميل معمل CAD…' : 'Loading CAD lab…'}</p>}><LazyCadWorkbench isAr={isAr}/></Suspense> : <button type="button" onClick={() => setShowCadLab(true)} className="flex min-h-16 w-full items-center justify-between gap-4 rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-4 text-start"><span><span className="block font-semibold">{isAr ? 'CAD هندسي حقيقي' : 'Real engineering CAD'}</span><span className="block text-xs text-[var(--text-secondary)]">{isAr ? 'مكتبة Framework الهندسية الأصلية أو STEP من جهازك' : 'Official Framework CAD library or your own STEP file'}</span></span><Box size={22} className="text-[var(--accent-text)]"/></button>}
       </section>
       {/* 1.5 Dedicated Upgradeability Center & Honest 8-Workload Performance Matrix */}
       <section className="grid gap-10 border-t border-[var(--hairline)] pt-12 lg:grid-cols-12">
