@@ -350,7 +350,7 @@ class IntelligentAudioEngine {
     const ctx = this.ensureContext();
     if (!ctx || !this.uiGain) return;
     try {
-      const isMechanical = this.state.section === 'hardware';
+      const isMechanical = this.state.section === 'hardware' || this.state.section === 'services';
       const osc = ctx.createOscillator();
       const filter = ctx.createBiquadFilter();
       const gain = ctx.createGain();

@@ -1,5 +1,6 @@
 import type { EgyptianLaptopProduct, LaptopGalleryItem } from '@emadcoder/shared';
 import { hasMatchingPriceIdentifier } from './laptopComparison.js';
+import { getLaptopVisualProfile } from './laptopVisuals.js';
 import { verifiedLaptopPhotos } from './productGallery.js';
 
 export function studioImages(id: string): LaptopGalleryItem[] {
@@ -29,7 +30,8 @@ export function catalogPayload(laptops: EgyptianLaptopProduct[]) {
       warranty: { en: lap.warrantyNoteEn, ar: lap.warrantyNoteAr },
       images: { photographs: verifiedLaptopPhotos(lap.gallery), referenceRenders: studioImages(lap.id) },
       source: { url: lap.manufacturerUrl, name: lap.specSourceName, verifiedDate: lap.verifiedDate },
-      visualAssetClass: lap.visualAssetClass,
+      visualAssetClass: lap.visualAssetClass, exteriorReference: getLaptopVisualProfile(lap.id),
+      wallpaper: `images/hardware/wallpapers/${lap.id}.webp`,
     })),
   };
 }

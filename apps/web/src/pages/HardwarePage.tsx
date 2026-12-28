@@ -251,9 +251,16 @@ export function HardwarePage() {
   };
 
   // GPU & CPU Explorer + Fuzzy Search state
-  const [explorerTab, setExplorerTab] = useState<'gpu' | 'cpu' | 'all'>('gpu');
+  const [explorerTab, setExplorerTab] = useState<'gpu' | 'cpu' | 'all'>(()=>searchParams.get('category')==='all'?'all':searchParams.get('category')==='cpu'?'cpu':'gpu');
   const [explorerBrand, setExplorerBrand] = useState<'all' | 'NVIDIA' | 'AMD' | 'Intel'>('all');
-  const [explorerQuery, setExplorerQuery] = useState('');
+  const [explorerQuery, setExplorerQuery] = useState(()=>searchParams.get('q') ?? '');
+  useEffect(()=>{
+    if(!searchParams.has('category') && !searchParams.has('q'))return;
+    const cat=searchParams.get('category');setExplorerTab(cat==='cpu'?'cpu':cat==='gpu'?'gpu':'all');setExplorerBrand('all');setExplorerQuery(searchParams.get('q')??'');
+    const t=window.setTimeout(()=>document.getElementById('hw-explorer-section')?.scrollIntoView({block:'start'}),100);
+    return ()=>window.clearTimeout(t);
+  },[searchParams]);
+
   const [activeVideoTopicId, setActiveVideoTopicId] = useState<string>(CURATED_HARDWARE_VIDEO_TOPICS[0].id);
   const [openReviewId, setOpenReviewId] = useState<string | null>(null);
   const [activeReviewPanelQuery, setActiveReviewPanelQuery] = useState<string | null>(null);
@@ -1761,7 +1768,7 @@ export function HardwarePage() {
                 value={explorerQuery}
                 onChange={(e) => setExplorerQuery(e.target.value)}
                 placeholder={isAr ? 'ابحث: rtx4070, 7800x3d, كرت...' : 'Search: rtx4070, 7800x3d...'}
-                className="h-9 w-56 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] ps-8 pe-3 text-xs text-[var(--text-primary)]"
+                aria-label={isAr?"بحث قطع الهاردوير":"Search hardware parts"} className="min-h-11 w-56 max-w-full rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] ps-8 pe-3 text-xs text-[var(--text-primary)]"
               />
             </div>
           </div>
@@ -1792,6 +1799,10 @@ export function HardwarePage() {
                 className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-4"
               >
                 <div className="space-y-2.5">
+                  {part.image && <Link to={`/hardware/${part.id}`} aria-label={`${isAr?'معاينة':'Inspect'} ${part.name}`} className="group relative block aspect-[16/10] overflow-hidden rounded-lg border border-[var(--hairline)] bg-[var(--studio-bg)]">
+                    <img src={`${baseUrl}${part.image}`} alt={`${part.name} — reference visual`} loading="lazy" decoding="async" className="h-full w-full object-contain motion-safe:transition-transform motion-safe:group-hover:scale-[1.03]" onError={e=>{e.currentTarget.style.display='none';}}/>
+                    <span className="absolute bottom-2 start-2 rounded bg-[var(--bg-surface)] px-2 py-1 text-[10px] text-[var(--text-primary)]">{isAr?'معاينة مرجعية':'Reference visual'}</span>
+                  </Link>}
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-mono-tech text-[10px] uppercase text-[var(--accent-text)]">
@@ -1843,7 +1854,7 @@ export function HardwarePage() {
                         setOwnedPcSlot(part.category, false);
                         setBanner(isAr ? `تمت إضافة ${part.name} للتجميعة.` : `Added ${part.name} to your build.`);
                       }}
-                      className="flex-1 rounded-lg bg-[var(--accent)] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[var(--accent-hover)]"
+                      className="min-h-11 flex-1 rounded-lg bg-[var(--accent)] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[var(--accent-hover)]"
                     >
                       {isAr ? 'أضف للتجميعة' : 'Add to Build'}
                     </button>
@@ -1859,7 +1870,7 @@ export function HardwarePage() {
                             : `Marked ${part.name} as Already Owned (excluded from price, still validated).`,
                         );
                       }}
-                      className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                      className={`inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
                         isOwnedSelected
                           ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]'
                           : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--status-success-border)] hover:text-[var(--status-success)]'
@@ -1873,7 +1884,7 @@ export function HardwarePage() {
                       aria-expanded={reviewOpen}
                       aria-label={`Review videos for ${part.name}`}
                       onClick={() => setOpenReviewId((cur) => (cur === part.id ? null : part.id))}
-                      className={`inline-flex items-center justify-center rounded-lg border px-2 py-1.5 transition ${
+                      className={`inline-flex min-h-11 items-center justify-center rounded-lg border px-2 py-1.5 transition ${
                         reviewOpen
                           ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
                           : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
@@ -1887,7 +1898,7 @@ export function HardwarePage() {
                       to={`/hardware/${part.id}`}
                       className="font-mono-tech text-[10px] font-semibold text-[var(--accent-text)] hover:underline"
                     >
-                      {isAr ? 'المواصفات الكاملة ←' : 'Full Specs →'}
+                      {isAr ? 'المواصفات والمعاينة 3D' : 'Full specs & 3D'}
                     </Link>
                     {part.specs.recommendedPsuWatts && part.category === 'gpu' && (
                       <span className="font-mono-tech text-[9px] text-[var(--text-muted)]">
@@ -1895,6 +1906,7 @@ export function HardwarePage() {
                       </span>
                     )}
                   </div>
+                  {part.manufacturerUrl && <a href={part.manufacturerUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-xs text-[var(--accent-text)] underline">{isAr?'المصدر الرسمي':'Official product source'}</a>}
                   {reviewOpen && <HardwareReviewsPanel query={part.name} isAr={isAr} compact />}
                 </div>
               </article>

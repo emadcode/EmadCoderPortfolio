@@ -6,13 +6,15 @@ import {
   type EgyptianLaptopProduct,
 } from '@emadcoder/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Bookmark, Box, Check, ExternalLink, GitCompare, HardDrive, Image as ImageIcon, Info, Layers, LayoutGrid, List, Search, ShieldCheck, Video, Wrench } from 'lucide-react';
+import { Bookmark, Box, Check, ExternalLink, GitCompare, HardDrive, Image as ImageIcon, Info, Layers, LayoutGrid, List, Search, ShieldCheck, Video, Volume2, VolumeX, Wrench } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { HardwareReviewsPanel } from '../components/HardwareReviewsPanel.js';
 import { LaptopStudioCard } from '../components/LaptopStudioCard.js';
 import { LaptopTechnicalDiagram } from '../components/LaptopTechnicalDiagram.js';
 import { compareLaptopFacts, hasMatchingPriceIdentifier, matchesVerifiedBudget } from '../lib/laptopComparison.js';
+import { getLaptopVisualProfile, matchesLaptopSearch } from '../lib/laptopVisuals.js';
+import { audioEngine } from '../lib/audioEngine.js';
 import { studioImages, downloadCatalog } from '../lib/laptopStudio.js';
 import { galleryAssetUrl, primaryLaptopPhoto } from '../lib/productGallery.js';
 import { HardwareEvidencePanel } from '../components/HardwareEvidencePanel.js';
@@ -113,6 +115,7 @@ export function ServicesPage() {
   const {
     language,
     classicMode,
+    soundEnabled, setSoundEnabled,
     market,
     setMarket,
     laptopViewerCommand,
@@ -298,16 +301,7 @@ export function ServicesPage() {
       return true;
     });
     const q = laptopSearch.trim().toLowerCase();
-    const matched = !q
-      ? facetFiltered
-      : facetFiltered.filter(
-          (l) =>
-            l.name.toLowerCase().includes(q) ||
-            l.modelNumber.toLowerCase().includes(q) ||
-            l.brand.toLowerCase().includes(q) ||
-            l.specs.cpu.toLowerCase().includes(q) ||
-            l.specs.gpu.toLowerCase().includes(q),
-        );
+    const matched = !q ? facetFiltered : facetFiltered.filter(l => matchesLaptopSearch(l, q));
     const sorted = [...matched];
     switch (sortBy) {
       case 'name':
@@ -979,7 +973,7 @@ export function ServicesPage() {
                 </div>}
                 {!classicMode && canUse3D && (studioExterior || activeLaptop.visualAssetClass === 'photography_only') ? (
                   <Suspense fallback={<div className="h-[340px]" role="status">{isAr ? 'جاري التحميل…' : 'Loading…'}</div>}>
-                    <LazyReferenceLaptopViewer key={activeLaptop.id} name={activeLaptop.name} dimensions={activeLaptop.chassisSpecs.dimensionsMm} display={activeLaptop.screenInches} displaySpec={activeLaptop.specs.display} cooling={activeLaptop.specs.cooling} ports={activeLaptop.verifiedPorts} fallbackImage={galleryAssetUrl(studioImages(activeLaptop.id)[0].url, baseUrl)} isAr={isAr} />
+                    <LazyReferenceLaptopViewer key={activeLaptop.id} name={activeLaptop.name} laptopId={activeLaptop.id} sourceUrl={activeLaptop.manufacturerUrl} dimensions={activeLaptop.chassisSpecs.dimensionsMm} display={activeLaptop.screenInches} displaySpec={activeLaptop.specs.display} cooling={activeLaptop.specs.cooling} ports={activeLaptop.verifiedPorts} fallbackImage={galleryAssetUrl(studioImages(activeLaptop.id)[0].url, baseUrl)} isAr={isAr} />
                   </Suspense>
                 ) : !classicMode && canUse3D ? (
                   <Suspense
@@ -1079,7 +1073,7 @@ export function ServicesPage() {
               <div>
                 {activeLaptop.internalDetails.mediaClass === 'unavailable' && !classicMode && canUse3D ? (
                   <Suspense fallback={<div className="h-[340px]" role="status">{isAr ? 'جاري التحميل…' : 'Loading…'}</div>}>
-                    <LazyReferenceLaptopViewer key={activeLaptop.id} name={activeLaptop.name} dimensions={activeLaptop.chassisSpecs.dimensionsMm} display={activeLaptop.screenInches} displaySpec={activeLaptop.specs.display} cooling={activeLaptop.specs.cooling} ports={activeLaptop.verifiedPorts} fallbackImage={galleryAssetUrl(studioImages(activeLaptop.id)[0].url, baseUrl)} isAr={isAr} shellOnly />
+                    <LazyReferenceLaptopViewer key={activeLaptop.id} name={activeLaptop.name} laptopId={activeLaptop.id} sourceUrl={activeLaptop.manufacturerUrl} dimensions={activeLaptop.chassisSpecs.dimensionsMm} display={activeLaptop.screenInches} displaySpec={activeLaptop.specs.display} cooling={activeLaptop.specs.cooling} ports={activeLaptop.verifiedPorts} fallbackImage={galleryAssetUrl(studioImages(activeLaptop.id)[0].url, baseUrl)} isAr={isAr} shellOnly />
                   </Suspense>
                 ) : activeLaptop.internalDetails.mediaClass === 'unavailable' ? (
                   <div className="flex flex-col items-center justify-center gap-3 border-b border-[var(--hairline)] bg-[var(--studio-bg)] px-6 py-12 text-center">
@@ -1564,11 +1558,12 @@ export function ServicesPage() {
                 list="svc-laptop-autocomplete"
                 value={laptopSearch}
                 onChange={(e) => setLaptopSearch(e.target.value)}
-                placeholder={isAr ? 'ابحث بالموديل أو المعالج...' : 'Search model, CPU...'}
+                placeholder={isAr ? 'موديل، SKU، CPU، GPU...' : 'Model, SKU, CPU, GPU...'}
                 aria-label={isAr ? 'البحث عن لابتوب' : 'Search laptops'}
-                className="min-h-11 w-full max-w-56 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] ps-8 pe-3 text-xs text-[var(--text-primary)]"
+                className="min-h-11 w-full min-w-52 max-w-72 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] ps-8 pe-3 text-xs text-[var(--text-primary)]"
               />
               <datalist id="svc-laptop-autocomplete">
+                {Array.from(new Set(allLaptops.flatMap(l=>l.regionalConfigurations.map(c=>c.sku)))).filter(Boolean).map(sku=><option key={`sku-${sku}`} value={sku}/>)}
                 {allBrands.map((b) => (
                   <option key={`brand-${b}`} value={b} />
                 ))}
@@ -1938,6 +1933,10 @@ export function ServicesPage() {
           </div>
         )}
 
+        <div className="flex flex-wrap gap-2">
+          <Link to="/hardware?category=all#hw-explorer-section" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--hairline-strong)] px-4 text-sm font-semibold"><HardDrive size={16}/>{isAr?'بحث كروت الشاشة والهاردوير':'GPU, CPU & hardware search'}</Link>
+          <button type="button" data-sound-managed aria-pressed={soundEnabled} onClick={()=>{setSoundEnabled(!soundEnabled);audioEngine.syncPreferences({soundEnabled:!soundEnabled});if(!soundEnabled)audioEngine.playUiTick(true);}} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--hairline-strong)] px-4 text-sm font-semibold">{soundEnabled?<Volume2 size={16}/>:<VolumeX size={16}/>} {isAr?(soundEnabled?'الصوت مفعّل':'تشغيل صوت الأزرار'):(soundEnabled?'Sound on':'Enable button sound')}</button>
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-3"><button type="button" onClick={() => downloadCatalog(allLaptops)} className="min-h-11 rounded-lg border border-[var(--hairline-strong)] px-4 text-sm font-medium">{isAr ? 'تصدير مواصفات المتجر (JSON)' : 'Export store catalog (JSON)'}</button><p className="text-xs text-[var(--text-muted)]">{isAr ? 'صور 3D توضيحية؛ الصور المرخصة مميزة بشكل منفصل.' : '3D renders are illustrative; licensed photos are labeled separately.'}</p></div>
         <p role="status" className="text-xs text-[var(--text-muted)]">{isAr ? `عرض ${visibleLaptops.length} من ${filteredLaptops.length} نتيجة` : `Showing ${visibleLaptops.length} of ${filteredLaptops.length} results`}</p>
         {/* Catalog Results: Responsive Grid OR Compact List */}
@@ -1966,14 +1965,14 @@ export function ServicesPage() {
                   key={lap.id}
                   className={`flex flex-col overflow-hidden rounded-xl border bg-[var(--bg-surface)] transition ${active ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/40' : 'border-[var(--hairline-strong)] hover:border-[var(--accent)]/60'}`}
                 >
-                  <div className="relative aspect-[3/2] w-full overflow-hidden border-b border-[var(--hairline)] bg-[var(--studio-bg)]">
+                  <button type="button" aria-label={`${isAr?'معاينة':'Preview'} ${lap.name}`} onClick={()=>{selectLaptop(lap,'gallery');window.requestAnimationFrame(()=>document.getElementById('laptop-product-viewer')?.scrollIntoView({block:'start'}));}} className="group relative aspect-[3/2] w-full overflow-hidden border-b border-[var(--hairline)] bg-[var(--studio-bg)]">
                     <img src={galleryAssetUrl(previewImage.url, baseUrl)}
                           alt={hasPhoto ? lap.name : previewImage.captionEn + ' ' + lap.name}
                           loading="lazy" decoding="async" width={720} height={480}
                           onError={() => { if (hasPhoto) setFailedThumbIds(p => ({...p, [lap.id]: true})); }}
-                          className="h-full w-full object-contain"/>
+                          className="h-full w-full object-contain motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.035]"/>
                       <span className="absolute bottom-2 start-2 rounded bg-[var(--bg-surface)] px-2 py-1 text-[10px] text-[var(--text-primary)]">{hasPhoto ? (isAr ? 'صورة الجهاز' : 'Model photo') : (isAr ? 'تصور 3D' : '3D render')}</span>
-                  </div>
+                  </button>
 
                   <div className="flex flex-1 flex-col justify-between gap-3 p-4">
                     <div className="space-y-1.5">
@@ -1984,7 +1983,8 @@ export function ServicesPage() {
                         </span>
                       </div>
                       <h3 className="font-display text-base font-bold leading-snug text-[var(--text-primary)]">{lap.name}</h3>
-                      <p dir="ltr" className="line-clamp-2 text-start text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                      {getLaptopVisualProfile(lap.id) && <p className="text-xs leading-relaxed text-[var(--text-secondary)]">{isAr?getLaptopVisualProfile(lap.id).featureAr:getLaptopVisualProfile(lap.id).featureEn}</p>}
+                      <p dir="ltr" className="line-clamp-2 text-start text-xs leading-relaxed text-[var(--text-secondary)]">
                         {`${rowConfig?.cpu || lap.specs.cpu} · ${rowConfig?.gpu || lap.specs.gpu}`}
                       </p>
                       <p className="text-xs text-[var(--text-secondary)]">
@@ -1996,6 +1996,7 @@ export function ServicesPage() {
                       </dl>
                     </div>
 
+                    <a href={lap.manufacturerUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-xs text-[var(--accent-text)] underline underline-offset-4">{isAr?'صور ومواصفات الشركة':'Official product gallery & specs'} <ExternalLink size={13}/></a>
                     <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--hairline)] pt-3">
                       <button
                         type="button"

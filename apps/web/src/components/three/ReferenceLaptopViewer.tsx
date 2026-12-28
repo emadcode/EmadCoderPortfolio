@@ -1,12 +1,15 @@
 import type { LaptopVerifiedPort } from '@emadcoder/shared';
-import { Environment, Lightformer, OrbitControls, RoundedBox } from '@react-three/drei';
+import { Environment, Lightformer, OrbitControls, RoundedBox, useTexture } from '@react-three/drei';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ExternalLink, RotateCcw } from 'lucide-react';
 import * as THREE from 'three';
+import { getLaptopVisualProfile } from '../../lib/laptopVisuals.js';
 import { SceneContainer } from './SceneContainer.js';
 
 interface Props {
   name: string;
+  laptopId?: string;
+  sourceUrl?: string;
   dimensions: string;
   display: number;
   displaySpec?: string;
@@ -40,7 +43,7 @@ const keyRows: string[][] = [
   ['shift','Z','X','C','V','B','N','M',',','.','/','shift'],
   ['ctrl','fn','alt','space','alt','←','↑','↓','→'],
 ];
-function Keyboard({ width, depth, y, z, numpad }: { width: number; depth: number; y: number; z: number; numpad?: boolean }) {
+function Keyboard({ width, depth, y, z, numpad, lighting }: { width: number; depth: number; y: number; z: number; numpad?: boolean; lighting?: string }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   const keys = useMemo(() => {
     const mainWidth = numpad ? width * 0.75 : width;
@@ -69,12 +72,12 @@ function Keyboard({ width, depth, y, z, numpad }: { width: number; depth: number
       const x=(k.x/width+0.5)*c.width; const y0=(k.z/depth+0.5)*c.height;
       const w=k.w/width*c.width; const h=k.d/depth*c.height;
       ctx.fillStyle='#252930'; ctx.fillRect(x-w/2,y0-h/2,w,h);
-      ctx.strokeStyle='#3d4149';ctx.strokeRect(x-w/2+1,y0-h/2+1,w-2,h-2);
+      ctx.strokeStyle=lighting || '#3d4149';ctx.strokeRect(x-w/2+1,y0-h/2+1,w-2,h-2);
       ctx.fillStyle='#d8dbe1';ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.font=`${k.key.length>3?13:20}px system-ui`; if(k.key!=='space')ctx.fillText(k.key,x,y0);
     }
     const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=2; return t;
-  }, [keys, width, depth]);
+  }, [keys, width, depth, lighting]);
   useEffect(()=>()=>texture.dispose(),[texture]);
   useEffect(()=>{
     if(!mesh.current) return;
@@ -88,22 +91,24 @@ function Keyboard({ width, depth, y, z, numpad }: { width: number; depth: number
   </group>;
 }
 
-function Screen({ width, height }: { width: number; height: number }) {
-  const texture=useMemo(()=>{
-    const c=document.createElement('canvas'); c.width=1024;c.height=640;
-    const ctx=c.getContext('2d')!;
-    const g=ctx.createLinearGradient(0,0,c.width,c.height);
-    g.addColorStop(0,'#0b182c');g.addColorStop(0.52,'#254564');g.addColorStop(1,'#09121b');
-    ctx.fillStyle=g;ctx.fillRect(0,0,c.width,c.height);
-    for(let i=0;i<3;i++){const grad=ctx.createLinearGradient(0,i*150,c.width,490+i*100);grad.addColorStop(0,'#2d5070');grad.addColorStop(1,'#789bb3');ctx.fillStyle=grad;ctx.beginPath();ctx.moveTo(-100,580+i*65);ctx.bezierCurveTo(270,100+i*55,700,520+i*70,1100,30+i*75);ctx.lineTo(1100,840);ctx.lineTo(-100,840);ctx.fill();}
+function Screen({ width, height, laptopId, mode }: { width: number; height: number; laptopId?: string; mode: 'wallpaper' | 'black' | 'test' }) {
+  const wallpaper=useTexture(`${import.meta.env.BASE_URL}images/hardware/wallpapers/${laptopId ?? 'lap-thinkpad-e14-g5'}.webp`);
+  wallpaper.colorSpace=THREE.SRGBColorSpace;
+  const test=useMemo(()=>{
+    const c=document.createElement('canvas');c.width=720;c.height=480;
+    const ctx=c.getContext('2d')!;const colors=['#ffffff','#ffff00','#00ffff','#00ff00','#ff00ff','#ff0000','#0000ff','#000000'];
+    colors.forEach((color,i)=>{ctx.fillStyle=color;ctx.fillRect(i*90,0,90,380);});
+    for(let i=0;i<16;i++){const v=Math.round(i/15*255);ctx.fillStyle=`rgb(${v},${v},${v})`;ctx.fillRect(i*45,380,45,100);}
     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
   },[]);
-  useEffect(()=>()=>texture.dispose(),[texture]);
-  return <mesh><planeGeometry args={[width,height]}/><meshBasicMaterial map={texture}/></mesh>;
+  useEffect(()=>()=>test.dispose(),[test]);
+  return <mesh><planeGeometry args={[width,height]}/><meshBasicMaterial color={mode==='black'?'#080a0f':'#ffffff'} map={mode==='wallpaper'?wallpaper:mode==='test'?test:null}/></mesh>;
 }
 
 /** Product-shaped reconstruction using published dimensions. Not manufacturer CAD or an exact teardown. */
-export default function ReferenceLaptopViewer({ name, dimensions, display, displaySpec, cooling, isAr, shellOnly = false, ports = [], fallbackImage }: Props) {
+export default function ReferenceLaptopViewer({ name, laptopId, sourceUrl, dimensions, display, displaySpec, cooling, isAr, shellOnly = false, ports = [], fallbackImage }: Props) {
+  const [backdrop,setBackdrop]=useState<'studio'|'dark'|'light'>('studio');
+  const [screenMode,setScreenMode]=useState<'wallpaper'|'black'|'test'>('wallpaper');
   const [open, setOpen] = useState(true);
   const [spread, setSpread] = useState(0);
   const [reset, setReset] = useState(0);
@@ -117,7 +122,16 @@ export default function ReferenceLaptopViewer({ name, dimensions, display, displ
   ];
   const [cameraView, setCameraView] = useState(0);
   const [community, setCommunity] = useState(false);
-  const p=styleFor(name);
+  const original=styleFor(name);
+  const profile=getLaptopVisualProfile(laptopId ?? '');
+  const p=profile?{...original, finish:profile.finish, pad:profile.pad,radius:profile.radius,numpad:profile.keyboard==='numeric',trackpoint:profile.trackpoint,notch:profile.camera==='notch'}:original;
+  const metalness=profile?.metal?0.63:0.16;
+  const portLayout: LaptopVerifiedPort[]=ports.length?ports:(profile?.portLayout ?? []).map(port=>({...port,side:port.side as LaptopVerifiedPort['side']}));
+  const hingeOffset=profile?.rear ?? .045;
+  const chin=profile?.chin ?? .10;
+  const bezel=profile?.bezel ?? .05;
+  const lighting=({white:'#8e9bba',blue:'#2681d7',amber:'#bd8b35',violet:'#914fd4',green:'#2fbd72'} as Record<string,string>)[profile?.backlight ?? ''];
+
   const [w, d, h] = dimensions.match(/\d+(?:\.\d+)?/g)?.map(Number) ?? [];
   const width = 2.8;
   const depth = w && d ? width * d / w : 1.9;
@@ -127,9 +141,10 @@ export default function ReferenceLaptopViewer({ name, dimensions, display, displ
   const scale=w ? width/w : 0.009;
   const panelDiagonal=display*25.4*scale;
   const panelHeight=Math.min(depth*0.9,panelDiagonal/Math.sqrt(1+ratio*ratio));
-  const panelWidth=Math.min(width*0.96,panelHeight*ratio);
-  const lidHeight=panelHeight+0.12, lidDepth=Math.max(0.033,thickness*0.29), body=thickness-lidDepth;
-  const kbW=width*(p.numpad?0.93:0.83),kbD=depth*0.42;
+  const panelWidth=Math.min(width-bezel*2,panelHeight*ratio);
+  const lidHeight=panelHeight+chin+bezel, lidDepth=Math.max(0.033,thickness*0.29), body=thickness-lidDepth;
+  const kbW=width*(p.numpad?0.93:0.83),kbD=depth*0.40;
+  const padDepth=profile?.padDepth ?? .25;
   const button = 'inline-flex min-h-11 items-center gap-2 rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3 text-xs font-medium text-[var(--text-primary)]';
   const fallback = fallbackImage ? <div className="relative h-full"><img src={fallbackImage} alt={name + " — illustrative 3D render"} className="h-full w-full object-contain"/><p className="absolute bottom-3 start-3 rounded bg-[var(--bg-surface)] p-2 text-xs">{isAr ? "معاينة 3D ثابتة" : "Static 3D reference"}</p></div> : <div className="flex h-full items-center justify-center p-6 text-center text-sm text-[var(--text-secondary)]">{isAr ? 'تعذر عرض WebGL. راجع الأبعاد والمواصفات أدناه.' : 'WebGL is unavailable. See dimensions and specifications below.'}</div>;
   const m4=/MacBook Air 13-inch M4/i.test(name);
@@ -138,12 +153,19 @@ export default function ReferenceLaptopViewer({ name, dimensions, display, displ
       <div className="flex flex-wrap items-center gap-2 p-3">
         <button type="button" className={button} aria-pressed={open} onClick={() => setOpen(!open)}>{open ? (isAr ? 'إغلاق الشاشة' : 'Close lid') : (isAr ? 'فتح الشاشة' : 'Open lid')}</button>
         {shellOnly && <button type="button" className={button} aria-pressed={spread > 0} onClick={() => setSpread(spread ? 0 : 0.65)}>{spread ? (isAr ? 'إعادة تجميع الهيكل' : 'Reassemble shell') : (isAr ? 'فصل طبقات الهيكل' : 'Separate shell layers')}</button>}
-        <button type="button" className={button} onClick={() => { setOpen(true); setSpread(0); setCameraView(0); setReset(v => v + 1); }}><RotateCcw size={14}/>{isAr ? 'إعادة ضبط' : 'Reset view'}</button>
+        <button type="button" className={button} onClick={() => { setOpen(true); setSpread(0); setCameraView(0); setScreenMode('wallpaper'); setBackdrop('studio'); setReset(v => v + 1); }}><RotateCcw size={14}/>{isAr ? 'إعادة ضبط' : 'Reset view'}</button>
       </div>
       <div className="flex flex-wrap gap-2 px-3 pb-3" role="group" aria-label={isAr ? 'زوايا العرض' : 'Camera views'}>
         {cameraViews.map((view, i) => <button type="button" key={i} aria-pressed={cameraView === i} onClick={() => { setCameraView(i); setReset(v=>v+1); }} className={button + ' aria-pressed:border-[var(--accent)] aria-pressed:text-[var(--accent-text)]'}>{view.label[isAr ? 1 : 0]}</button>)}
       </div>
+      {!shellOnly && <div className="flex flex-wrap items-center gap-2 px-3 pb-3" aria-label={isAr ? 'معاينة الشاشة' : 'Screen preview'}>
+        {(['wallpaper','black','test'] as const).map(mode=><button type="button" key={mode} className={button+' aria-pressed:border-[var(--accent)] aria-pressed:text-[var(--accent-text)]'} onClick={()=>setScreenMode(mode)} aria-pressed={screenMode===mode}>{isAr?({wallpaper:'خلفية الجهاز',black:'شاشة مغلقة',test:'ألوان الاختبار'}[mode]):({wallpaper:'Studio wallpaper',black:'Screen off',test:'Color test'}[mode])}</button>)}
+      </div>}
+      <div className="flex flex-wrap gap-2 px-3 pb-3" role="group" aria-label={isAr?'خلفية الاستوديو':'Studio backdrop'}>
+        {(['studio','dark','light'] as const).map(bg=><button key={bg} type="button" className={button+' aria-pressed:border-[var(--accent)]'} aria-pressed={backdrop===bg} onClick={()=>setBackdrop(bg)}>{isAr?({studio:'استوديو',dark:'خلفية داكنة',light:'خلفية فاتحة'}[bg]):({studio:'Studio',dark:'Dark backdrop',light:'Light backdrop'}[bg])}</button>)}
+      </div>
       <SceneContainer key={reset} allowWeakDevice renderOnDemand className="h-[340px] w-full sm:h-[450px]" cameraPosition={cameraViews[cameraView].position} fallback={fallback} ariaLabel={name}>
+        <color attach="background" args={[backdrop==='dark'?'#111318':backdrop==='light'?'#e5e5e3':'#535961']}/>
         <ambientLight intensity={0.7}/>
         <directionalLight position={[4,6,4]} intensity={1.8}/>
         <Environment resolution={64} frames={1}>
@@ -154,20 +176,23 @@ export default function ReferenceLaptopViewer({ name, dimensions, display, displ
         <OrbitControls enablePan={false} minDistance={2.4} maxDistance={9} />
         <group position={[0,-0.35,0]}>
           <RoundedBox args={[width, Math.max(0.025,body*0.40),depth]} radius={Math.min(p.radius,body*0.15)} smoothness={3} position={[0,-spread,0]}>
-            <meshStandardMaterial color={p.finish} metalness={0.6} roughness={0.36}/>
+            <meshStandardMaterial color={p.finish} metalness={metalness} roughness={0.36}/>
           </RoundedBox>
           <RoundedBox args={[width*0.995, Math.max(0.025,body*0.58),depth*0.99]} radius={Math.min(p.radius,body*0.22)} smoothness={3} position={[0,body*0.49+spread,0]}>
-            <meshStandardMaterial color={p.finish} metalness={0.6} roughness={0.34}/>
+            <meshStandardMaterial color={p.finish} metalness={metalness} roughness={0.34}/>
           </RoundedBox>
           {[-1,1].map(i=><RoundedBox key={i} args={[width*0.67,0.014,0.07]} radius={0.006} smoothness={2} position={[0,-body*0.22-spread-0.009,depth*0.40*i]}><meshStandardMaterial color="#17191c" roughness={0.9}/></RoundedBox>)}
-          <group position={[0,body*0.8+spread,-depth/2+0.04]} rotation={[open ? -0.23 : Math.PI/2,0,0]}>
-            <RoundedBox args={[width,lidHeight,lidDepth]} radius={Math.min(p.radius,lidDepth*0.42)} smoothness={3} position={[0,lidHeight/2,0]}><meshStandardMaterial color={p.finish} metalness={0.64} roughness={0.33}/></RoundedBox>
+          <group position={[0,body*0.8+spread,-depth/2+depth*hingeOffset]} rotation={[open ? -0.23 : Math.PI/2,0,0]}>
+            <RoundedBox args={[width,lidHeight,lidDepth]} radius={Math.min(p.radius,lidDepth*0.42)} smoothness={3} position={[0,lidHeight/2,0]}><meshStandardMaterial color={p.finish} metalness={metalness} roughness={0.33}/></RoundedBox>
             <RoundedBox args={[width*0.979,lidHeight*0.982,0.012]} radius={0.005} smoothness={3} position={[0,lidHeight/2,lidDepth/2+0.002]}><meshStandardMaterial color="#101316" roughness={0.35}/></RoundedBox>
-            <group position={[0,panelHeight/2+0.04,lidDepth/2+0.009]}><Screen width={panelWidth} height={panelHeight}/></group>
+            <group position={[0,panelHeight/2+chin,lidDepth/2+0.009]}><Screen width={panelWidth} height={panelHeight} laptopId={profile?laptopId:undefined} mode={screenMode}/></group>
+            {profile?.camera==='bump' && <RoundedBox args={[width*.16,.035,lidDepth]} radius={.006} smoothness={2} position={[0,lidHeight+.012,0]}><meshStandardMaterial color={p.finish} roughness={.45}/></RoundedBox>}
             {p.notch ? <mesh position={[0,lidHeight-0.06,lidDepth/2+0.012]}><boxGeometry args={[0.25,0.075,0.01]}/><meshStandardMaterial color="#0e1115" roughness={0.3}/></mesh> : <mesh position={[0,lidHeight-0.027,lidDepth/2+0.01]}><circleGeometry args={[0.012,12]}/><meshBasicMaterial color="#303844"/></mesh>}
           </group>
-          <RoundedBox args={[width*0.72,0.065,0.085]} radius={0.024} smoothness={3} position={[0,body*0.78+spread,-depth*0.46]}><meshStandardMaterial color={p.dark?'#17191c':'#777f89'} metalness={0.45} roughness={0.36}/></RoundedBox>
-          {(['left','right','rear'] as const).flatMap(side => ports.filter(port => port.side === side && !/optional|Rear \//i.test(port.labelEn)).map((port, i, list) => {
+          {(profile?.hinge==='dual'?[-.32,.32]:[0]).map(x=><RoundedBox key={x} args={[width*(profile?.hinge==='dual'?.16:.78),Math.min(body*.60,.065),.085]} radius={.012} smoothness={2} position={[x*width,body*.78+spread,-depth/2+depth*hingeOffset]}><meshStandardMaterial color={p.dark?'#17191c':'#777f89'} metalness={.35} roughness={.36}/></RoundedBox>)}
+          {hingeOffset>.07 && <RoundedBox args={[width*.96,body*.27,depth*hingeOffset*.8]} radius={.012} smoothness={2} position={[0,body*.72+spread,-depth*.43]}><meshStandardMaterial color={p.finish} roughness={.55}/></RoundedBox>}
+          {profile?.translucent && [-1,1].map(side=><mesh key={side} position={[side*width*.498,body*.28,0]}><boxGeometry args={[.021,body*.34,depth*.86]}/><meshStandardMaterial color="#164b62" metalness={.25} roughness={.27}/></mesh>)}
+          {(['left','right','rear'] as const).flatMap(side => portLayout.filter(port => port.side === side && !/optional|Rear \//i.test(port.labelEn)).flatMap(port=>Array.from({length:Number(port.labelEn.match(/^(\d+)×/)?.[1]??1)},(_,n)=>({...port,id:port.id+'-'+n}))).map((port, i, list) => {
             const rear = side === 'rear';
             const size = /USB-A|Type-A|HDMI|Ethernet/i.test(port.labelEn) ? .12 : /USB-C|Thunderbolt/i.test(port.labelEn) ? .085 : .045;
             const x = rear ? -width*.36 + i*width*.72/Math.max(1,list.length) : (side==='left'?-1:1)*width*.5;
@@ -175,16 +200,19 @@ export default function ReferenceLaptopViewer({ name, dimensions, display, displ
             return <RoundedBox key={port.id} args={[rear?size:.016, Math.min(body*.42,.035), rear?.016:size]} radius={.003} smoothness={2} position={[x,body*.24+spread,z]}><meshStandardMaterial color="#07090d" roughness={.75}/></RoundedBox>;
           }))}
           {[-1,1].map(side => <group key={side}>{Array.from({length:12},(_,i)=><mesh key={i} position={[side*width*.455,body*.81+spread,-depth*.29+i*depth*.042]}><boxGeometry args={[.028,.004,.012]}/><meshStandardMaterial color="#121318" roughness={.8}/></mesh>)}</group>)}
-          <Keyboard width={kbW} depth={kbD} y={body*0.8+spread+0.013} z={-depth*0.14} numpad={p.numpad}/>
-          <RoundedBox args={[width*p.pad,0.007,depth*0.25]} radius={0.003} smoothness={3} position={[p.numpad?-width*0.1:0,body*0.8+spread+0.006,depth*0.275]}><meshStandardMaterial color={p.finish} metalness={0.26} roughness={0.62}/></RoundedBox>
+          <Keyboard width={kbW} depth={kbD} y={body*0.8+spread+0.013} z={-depth*(.12-hingeOffset*.31)} numpad={p.numpad} lighting={lighting}/>
+          <RoundedBox args={[width*p.pad,0.007,depth*padDepth]} radius={0.003} smoothness={3} position={[p.numpad?-width*0.1:0,body*0.8+spread+0.006,depth*0.275]}><meshStandardMaterial color={p.finish} metalness={0.26} roughness={0.62}/></RoundedBox>
+          {p.trackpoint && [-1,0,1].map(i=><RoundedBox key={i} args={[width*p.pad/3-.008,.012,.052]} radius={.003} smoothness={2} position={[i*width*p.pad/3,body*.8+spread+.014,depth*(.275-padDepth/2)-.035]}><meshStandardMaterial color="#303136" roughness={.6}/></RoundedBox>)}
           {p.trackpoint && <mesh position={[0,body*0.8+spread+0.028,-depth*0.10]}><sphereGeometry args={[0.025,10,8]}/><meshStandardMaterial color="#c4262c" roughness={0.75}/></mesh>}
         </group>
       </SceneContainer>
       <div className="space-y-1 p-4 text-xs leading-relaxed text-[var(--text-secondary)]">
         <p className="font-semibold text-[var(--text-primary)]">{isAr ? 'معاينة واقعية تقريبية مبنية على الأبعاد المنشورة — ليست CAD أصليًا.' : 'Realistic dimensional approximation — not original CAD.'}</p>
+        {profile && <p className="font-medium text-[var(--text-primary)]">{isAr?profile.featureAr:profile.featureEn}</p>}
+        {sourceUrl && <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-[var(--accent-text)] underline">{isAr?'الشكل والمواصفات من الشركة':'Manufacturer design reference'} <ExternalLink size={14}/></a>}
         <p dir="ltr">{dimensions} · {display}″</p>
         <p>{isAr ? 'التبريد حسب المواصفات المنشورة:' : 'Cooling from published specifications:'} {cooling}</p>
-        {ports.length > 0 && <div className="pt-2"><p className="font-semibold">{isAr ? 'المنافذ المنشورة (المواضع تقريبية)' : 'Published ports (positions approximate)'}</p><ul className="mt-1 grid gap-1 sm:grid-cols-2">{ports.map(port=><li key={port.id}>{isAr ? port.labelAr : port.labelEn} — {isAr ? ({left:'يسار',right:'يمين',rear:'خلف'}[port.side]) : port.side}</li>)}</ul></div>}
+        {portLayout.length > 0 && <div className="pt-2"><p className="font-semibold">{isAr ? 'المنافذ المنشورة (المواضع تقريبية)' : 'Published ports (positions approximate)'}</p><ul className="mt-1 grid gap-1 sm:grid-cols-2">{portLayout.map(port=><li key={port.id}>{isAr ? port.labelAr : port.labelEn} — {isAr ? ({left:'يسار',right:'يمين',rear:'خلف'}[port.side]) : port.side}</li>)}</ul>{profile?.portSource && <a href={profile.portSource} target="_blank" rel="noopener noreferrer" className="text-[var(--accent-text)] underline">{isAr?'مرجع توزيع المنافذ':'Port layout reference'}</a>}</div>}
         <p>{isAr ? 'اللون والكيبورد والتفاصيل الخارجية توضيحية؛ مواضع المكونات غير المؤكدة لا تُعرض كمواقع حقيقية.' : 'Finish, keyboard and exterior details are illustrative. Unverified internal placements are not depicted as real.'}</p>
       </div>
       {m4 && !shellOnly && <div className="border-t border-[var(--hairline)] p-4">
