@@ -14,6 +14,7 @@ const ANGLES: Record<LaptopGalleryAngle, [string, string]> = {
 export interface ProductGalleryViewerProps {
   title: string;
   items: LaptopGalleryItem[];
+  referenceImages?: LaptopGalleryItem[];
   isAr: boolean;
   photoTypeLabel?: string;
   sourceName?: string;
@@ -29,10 +30,10 @@ export interface ProductGalleryViewerProps {
 }
 
 export function ProductGalleryViewer({
-  title, items, isAr, photoTypeLabel, sourceName, sourceNote, verifiedDate,
+  title, items, referenceImages, isAr, photoTypeLabel, sourceName, sourceNote, verifiedDate,
   aspectClass = 'aspect-[4/3] sm:aspect-[16/10]', manufacturerUrl, studioFallback, onJumpTo3DPreset,
 }: ProductGalleryViewerProps) {
-  const photos = useMemo(() => studioFallback ? verifiedLaptopPhotos(items) : items.filter(i => Boolean(i.url)), [items, studioFallback]);
+  const photos = useMemo(() => [...(studioFallback ? verifiedLaptopPhotos(items) : items.filter(i => Boolean(i.url))), ...(referenceImages ?? [])], [items, studioFallback, referenceImages]);
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState<string | null>(null);
   const [zoomed, setZoomed] = useState(false);
@@ -57,7 +58,8 @@ export function ProductGalleryViewer({
   }, [lightboxOpen]);
   const caption = active ? (isAr ? active.captionAr : active.captionEn) : '';
   const galleryLink = manufacturerUrl ? officialGalleryUrl(manufacturerUrl) : undefined;
-  const label = active?.isExactSku ? (isAr ? 'صورة الموديل المطابق' : 'Exact SKU photo')
+  const isReference = referenceImages?.some(image => image.url === active?.url);
+  const label = isReference ? (isAr ? 'تصور 3D — ليس صورة حقيقية' : '3D render — not a photograph') : active?.isExactSku ? (isAr ? 'صورة الموديل المطابق' : 'Exact SKU photo')
     : studioFallback ? (isAr ? 'صورة الجهاز؛ قد تختلف النسخة' : 'Model photo; configuration may vary') : photoTypeLabel;
   return (
     <section className="bg-[var(--bg-primary)]" aria-label={isAr ? 'معرض صور الجهاز' : 'Product gallery'}>
@@ -70,7 +72,7 @@ export function ProductGalleryViewer({
             startX.current = null;
             if (Math.abs(delta) > 55 && photos.length > 1) select(index + ((delta < 0) !== isAr ? 1 : -1));
           }}>
-          <img key={url} src={url} alt={caption || title} decoding="async" onError={() => setFailed(url)}
+          <img key={url} src={url} alt={caption || title} decoding="async" onError={() => { const fallbackIndex = photos.findIndex(photo => referenceImages?.some(image => image.url === photo.url)); if (!isReference && fallbackIndex >= 0) select(fallbackIndex); else setFailed(url); }}
             className={`h-full w-full object-contain p-3 motion-safe:transition-transform ${zoomed ? 'scale-[1.6]' : ''}`} />
           {label && <span className="absolute start-3 top-3 rounded bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--text-primary)]">{label}</span>}
           <div className="absolute bottom-3 end-3 flex gap-2">
@@ -96,7 +98,7 @@ export function ProductGalleryViewer({
         {photos.map((photo,i) => <button key={`${photo.url}-${i}`} type="button" aria-pressed={index === i} onClick={() => select(i)}
           className={`flex min-h-11 items-center gap-2 rounded-md border px-3 text-sm ${index===i ? 'border-[var(--accent)] text-[var(--accent-text)]' : 'border-[var(--hairline)] text-[var(--text-secondary)]'}`}>
           <img src={galleryAssetUrl(photo.url, import.meta.env.BASE_URL)} alt="" loading="lazy" decoding="async" className="h-8 w-10 object-contain"/>
-          {ANGLES[photo.angle]?.[isAr ? 1 : 0] ?? photo.angle}
+          {referenceImages?.some(image => image.url === photo.url) && '3D · '}{ANGLES[photo.angle]?.[isAr ? 1 : 0] ?? photo.angle}
           {photos.filter(p => p.angle === photo.angle).length > 1 && ` ${i+1}`}
         </button>)}
         {onJumpTo3DPreset && <button type="button" onClick={() => onJumpTo3DPreset(active?.angle === 'cooling' ? 'cooling' : 'ports')}
