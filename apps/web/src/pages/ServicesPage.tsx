@@ -22,6 +22,7 @@ import { apiFetch, fetchServicesWithFallback, hasLiveBackend } from '../lib/api.
 import { isWebGLAvailable } from '../lib/webgl.js';
 import { useAppStore } from '../store/useAppStore.js';
 
+const LazyCadWorkbench = lazy(() => import('../components/three/CadWorkbench.js'));
 const LazyReferenceLaptopViewer = lazy(() => import('../components/three/ReferenceLaptopViewer.js'));
 const LazyLaptop3DShowroom = lazy(() => import('../components/three/Laptop3DShowroom.js'));
 
@@ -118,6 +119,7 @@ export function ServicesPage() {
   const isAr = language === 'ar';
   const baseUrl = import.meta.env.BASE_URL;
   const isStaticMode = !hasLiveBackend();
+  const [showCadLab, setShowCadLab] = useState(false);
   const [canUse3D] = useState(isWebGLAvailable);
   const [visualMode, setVisualMode] = useState<'gallery' | '3d' | 'internals' | 'diagram' | 'videos'>('gallery');
   const [expandedWorkspace, setExpandedWorkspace] = useState(false);
@@ -633,6 +635,7 @@ export function ServicesPage() {
                 ? 'استكشف موديلات حقيقية متوفرة في مصر بمواصفاتها الفعلية، إمكانية الترقية، ومقارنة روابط المتاجر المصرية المعتمدة بدون أسعار وهمية.'
                 : 'Inspect verified laptop models sold in Egypt with exact model numbers, upgradeability notes, direct Egyptian retailer links, and interactive 3D hardware inspection.'}
             </p>
+            <button type="button" onClick={() => { setShowCadLab(true); window.setTimeout(() => document.getElementById('cad-lab')?.scrollIntoView({ block: 'start' }), 60); }} className="inline-flex min-h-11 items-center gap-2 rounded-md border border-[var(--hairline-strong)] px-4 text-sm font-semibold text-[var(--accent-text)]"><Box size={18}/>{isAr ? 'معمل CAD الأصلي' : 'Open CAD Lab'}</button>
           </div>
 
           <div className="space-y-4 rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-5">
@@ -965,7 +968,7 @@ export function ServicesPage() {
               >
                 {!classicMode && canUse3D && activeLaptop.visualAssetClass === 'photography_only' ? (
                   <Suspense fallback={<div className="h-[340px]" role="status">{isAr ? 'جاري التحميل…' : 'Loading…'}</div>}>
-                    <LazyReferenceLaptopViewer key={activeLaptop.id} name={activeLaptop.name} dimensions={activeLaptop.chassisSpecs.dimensionsMm} display={activeLaptop.screenInches} cooling={activeLaptop.specs.cooling} isAr={isAr} />
+                    <LazyReferenceLaptopViewer key={activeLaptop.id} name={activeLaptop.name} dimensions={activeLaptop.chassisSpecs.dimensionsMm} display={activeLaptop.screenInches} displaySpec={activeLaptop.specs.display} cooling={activeLaptop.specs.cooling} isAr={isAr} />
                   </Suspense>
                 ) : !classicMode && canUse3D ? (
                   <Suspense
@@ -1081,7 +1084,7 @@ export function ServicesPage() {
               <div>
                 {activeLaptop.internalDetails.mediaClass === 'unavailable' && !classicMode && canUse3D ? (
                   <Suspense fallback={<div className="h-[340px]" role="status">{isAr ? 'جاري التحميل…' : 'Loading…'}</div>}>
-                    <LazyReferenceLaptopViewer key={activeLaptop.id} name={activeLaptop.name} dimensions={activeLaptop.chassisSpecs.dimensionsMm} display={activeLaptop.screenInches} cooling={activeLaptop.specs.cooling} isAr={isAr} shellOnly />
+                    <LazyReferenceLaptopViewer key={activeLaptop.id} name={activeLaptop.name} dimensions={activeLaptop.chassisSpecs.dimensionsMm} display={activeLaptop.screenInches} displaySpec={activeLaptop.specs.display} cooling={activeLaptop.specs.cooling} isAr={isAr} shellOnly />
                   </Suspense>
                 ) : activeLaptop.internalDetails.mediaClass === 'unavailable' ? (
                   <div className="flex flex-col items-center justify-center gap-3 border-b border-[var(--hairline)] bg-[var(--studio-bg)] px-6 py-12 text-center">
@@ -1431,6 +1434,9 @@ export function ServicesPage() {
         </div>
       </section>
 
+      <section id="cad-lab" className="scroll-mt-24">
+        {showCadLab ? <Suspense fallback={<p role="status" className="p-4 text-sm text-[var(--text-secondary)]">{isAr ? 'جاري تحميل معمل CAD…' : 'Loading CAD lab…'}</p>}><LazyCadWorkbench isAr={isAr}/></Suspense> : <button type="button" onClick={() => setShowCadLab(true)} className="flex min-h-16 w-full items-center justify-between gap-4 rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-4 text-start"><span><span className="block font-semibold">{isAr ? 'CAD هندسي حقيقي' : 'Real engineering CAD'}</span><span className="block text-xs text-[var(--text-secondary)]">{isAr ? 'ملف Framework الرسمي أو STEP من جهازك' : 'Official Framework assembly or your own STEP file'}</span></span><Box size={22} className="text-[var(--accent-text)]"/></button>}
+      </section>
       {/* 1.5 Dedicated Upgradeability Center & Honest 8-Workload Performance Matrix */}
       <section className="grid gap-10 border-t border-[var(--hairline)] pt-12 lg:grid-cols-12">
         {/* Upgradeability Center */}

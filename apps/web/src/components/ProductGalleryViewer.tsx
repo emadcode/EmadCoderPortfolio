@@ -105,6 +105,7 @@ export function ProductGalleryViewer({
       <div className="space-y-2 border-t border-[var(--hairline)] px-4 py-3 text-xs leading-relaxed text-[var(--text-secondary)]">
         {active && <p>{caption}{active.sourceName ? ` · ${active.sourceName}` : ''}{active.license ? ` · ${active.license}` : ''}{active.sourceUrl && /^https:\/\//i.test(active.sourceUrl) && <> · <a className="underline" href={active.sourceUrl} target="_blank" rel="noopener noreferrer">{isAr ? 'مصدر الصورة' : 'Photo source'}</a></>}</p>}
         {!active && !studioFallback && sourceNote && <p>{sourceNote}</p>}
+        {active && galleryLink && <p><a href={galleryLink} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 font-semibold underline underline-offset-4">{isAr ? 'معرض الشركة المصنعة' : 'Manufacturer product gallery'} <ArrowUpRight size={14}/></a></p>}
         {(sourceName || verifiedDate) && <p>{isAr ? 'مصدر المواصفات:' : 'Specification source:'} {sourceName} {verifiedDate}</p>}
       </div>
       <dialog ref={dialogRef} aria-label={title} onCancel={() => setLightboxOpen(false)} onClose={() => {setLightboxOpen(false); openerRef.current?.focus();}}
