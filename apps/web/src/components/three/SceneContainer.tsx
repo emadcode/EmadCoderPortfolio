@@ -48,6 +48,7 @@ interface SceneContainerProps {
   fov?: number;
   transparent?: boolean;
   captureEnabled?: boolean;
+  renderOnDemand?: boolean;
   className?: string;
   ariaLabel?: string;
   resetKey?: number;
@@ -61,6 +62,7 @@ export function SceneContainer({
   fov = 42,
   transparent = false,
   captureEnabled = false,
+  renderOnDemand = false,
   className = 'h-[420px] w-full',
   ariaLabel = 'Interactive 3D Scene',
   resetKey,
@@ -138,7 +140,7 @@ export function SceneContainer({
         <Canvas
           shadows={tier === 'ultra' ? 'percentage' : tier === 'balanced'}
           dpr={detectDeviceDpr(qualityPreset)}
-          frameloop={tabHidden || !inView ? 'never' : reducedMotion ? 'demand' : 'always'}
+          frameloop={tabHidden || !inView ? 'never' : (reducedMotion || renderOnDemand) ? 'demand' : 'always'}
           camera={{ position: cameraPosition, fov }}
           gl={{
             antialias: tier !== 'performance',

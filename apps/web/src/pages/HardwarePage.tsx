@@ -698,8 +698,8 @@ export function HardwarePage() {
           </SplitHeading>
           <p className="text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
             {isAr
-              ? 'عاين تجميعتك ثلاثية الأبعاد بمجسمات PBR حقيقية، كابلات، مراوح RGB، وفحص توافق ومصادر تسعير Amazon Egypt الموثقة.'
-              : 'Inspect your exact PC build in interactive PBR 3D with spinning RGB fans, braided cables, live swap animations, verified compatibility checks, and direct Amazon.eg links.'}
+              ? 'عاين تخطيطًا ثلاثي الأبعاد تقريبيًا لتجميعتك، كابلات، مراوح RGB، وفحص توافق ومصادر تسعير Amazon Egypt الموثقة.'
+              : 'Inspect a representative 3D layout of your selected PC build with spinning RGB fans, braided cables, live swap animations, verified compatibility checks, and direct Amazon.eg links.'}
           </p>
         </div>
 
@@ -1488,6 +1488,7 @@ export function HardwarePage() {
                   label: isAr ? 'خلوص كرت الشاشة' : 'GPU Clearance',
                   value: `${gpuLen ? `${gpuLen} mm` : unavail} / ${caseMaxGpu ? `${caseMaxGpu} mm` : unavail}`,
                   fit: gpuFit,
+                  margin: gpuLen && caseMaxGpu ? caseMaxGpu - gpuLen : null,
                 },
                 {
                   label: radMm
@@ -1497,16 +1498,19 @@ export function HardwarePage() {
                     ? `${radMm} mm / ${caseMaxRad ? `${caseMaxRad} mm` : unavail}`
                     : `${coolerH ? `${coolerH} mm` : unavail} / ${caseMaxCooler ? `${caseMaxCooler} mm` : unavail}`,
                   fit: coolerFit,
+                  margin: radMm && caseMaxRad ? caseMaxRad - radMm : coolerH && caseMaxCooler ? caseMaxCooler - coolerH : null,
                 },
                 {
                   label: isAr ? 'توافق اللوحة والكيس' : 'Board / Case',
                   value: `${mb?.specs.formFactor ?? unavail} / ${pcCase?.specs.supportedFormFactors?.join(', ') ?? unavail}`,
                   fit: mbFit,
+                  margin: null,
                 },
                 {
                   label: isAr ? 'موصلات الطاقة' : 'Power Connectors',
                   value: `${gpu?.specs.powerConnector ?? unavail} ← ${psu?.specs.connectors ?? unavail}`,
                   fit: null as boolean | null,
+                  margin: null,
                 },
               ];
               return (
@@ -1516,7 +1520,7 @@ export function HardwarePage() {
                       {isAr ? 'الأبعاد والموصلات والخلوص' : 'Dimensions, Connectors & Clearances'}
                     </p>
                     <span className="font-mono-tech text-[9px] text-[var(--text-muted)]">
-                      {`${isAr ? 'موثق' : 'Verified'}: ${gpu?.verifiedDate || gpu?.lastUpdated || '2026-12-26'}`}
+                      {`${isAr ? 'موثق' : 'Verified'}: ${gpu?.verifiedDate || gpu?.lastUpdated || unavail}`}
                     </span>
                   </div>
                   <dl className="space-y-1.5 text-[11px]">
@@ -1534,6 +1538,7 @@ export function HardwarePage() {
                           }`}
                         >
                           {r.value}
+                          {r.margin !== null && <span className="block text-xs" dir={isAr ? 'rtl' : 'ltr'}>{r.margin >= 0 ? (isAr ? 'المساحة المتبقية: ' : 'Remaining: ') : (isAr ? 'يتجاوز الحد بـ ' : 'Exceeds limit by ')}{Math.abs(r.margin)} {isAr ? 'مم' : 'mm'}</span>}
                         </dd>
                       </div>
                     ))}

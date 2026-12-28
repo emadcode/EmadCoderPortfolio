@@ -12,6 +12,7 @@ import { Link } from 'react-router-dom';
 import { HardwareReviewsPanel } from '../components/HardwareReviewsPanel.js';
 import { LaptopStudioCard } from '../components/LaptopStudioCard.js';
 import { LaptopTechnicalDiagram } from '../components/LaptopTechnicalDiagram.js';
+import { compareLaptopFacts, matchesVerifiedBudget } from '../lib/laptopComparison.js';
 import { galleryAssetUrl, primaryLaptopPhoto } from '../lib/productGallery.js';
 import { ProductGalleryViewer } from '../components/ProductGalleryViewer.js';
 import { SplitHeading } from '../components/SplitHeading.js';
@@ -103,10 +104,6 @@ function parseWeightKg(raw: string): number {
   return m ? Number(m[1]) : 99;
 }
 
-function parseTgpWatts(raw: string): number {
-  const m = raw.match(/(\d+)\s*W/i);
-  return m ? Number(m[1]) : 0;
-}
 
 export function ServicesPage() {
   const {
@@ -184,6 +181,9 @@ export function ServicesPage() {
     }
   });
   const [showCompare, setShowCompare] = useState(false);
+  const [showDifferences, setShowDifferences] = useState(false);
+  const [budget, setBudget] = useState('');
+  const [includeUnknownPrice, setIncludeUnknownPrice] = useState(true);
   const [compareIds, setCompareIds] = useState<string[]>([
     EGYPTIAN_MARKET_LAPTOPS[2].id,
     EGYPTIAN_MARKET_LAPTOPS[3].id,
@@ -270,6 +270,7 @@ export function ServicesPage() {
   const egRetailers = marketData?.retailers ?? EGYPTIAN_HARDWARE_RETAILERS;
   const activeRetailers = market === 'eu' ? EUROPEAN_HARDWARE_RETAILERS : egRetailers;
 
+  const photoCoverage = useMemo(() => allLaptops.filter(l => primaryLaptopPhoto(l.gallery)).length, [allLaptops]);
   const allBrands = useMemo(
     () => Array.from(new Set(allLaptops.map((l) => l.brand))).sort((a, b) => a.localeCompare(b)),
     [allLaptops],
@@ -283,6 +284,7 @@ export function ServicesPage() {
           ? allLaptops.filter((l) => savedLaptopIds.includes(l.id))
           : allLaptops.filter((l) => l.category === categoryFilter);
     const facetFiltered = base.filter((l) => {
+      if (market === 'eg' && !matchesVerifiedBudget(l, Number(budget), includeUnknownPrice)) return false;
       if (brandFilter !== 'all' && l.brand !== brandFilter) return false;
       if (cpuBrandFilter !== 'all' && l.cpuBrand !== cpuBrandFilter) return false;
       if (gpuBrandFilter !== 'all' && l.gpuBrand !== gpuBrandFilter) return false;
@@ -326,11 +328,11 @@ export function ServicesPage() {
         break;
     }
     return sorted;
-  }, [allLaptops, categoryFilter, brandFilter, cpuBrandFilter, gpuBrandFilter, ramFilter, storageFilter, laptopSearch, savedLaptopIds, sortBy]);
+  }, [allLaptops, categoryFilter, brandFilter, cpuBrandFilter, gpuBrandFilter, ramFilter, storageFilter, laptopSearch, savedLaptopIds, sortBy, market, budget, includeUnknownPrice]);
 
   useEffect(() => {
     setVisibleCount(8);
-  }, [categoryFilter, brandFilter, cpuBrandFilter, gpuBrandFilter, ramFilter, storageFilter, laptopSearch, sortBy]);
+  }, [categoryFilter, brandFilter, cpuBrandFilter, gpuBrandFilter, ramFilter, storageFilter, laptopSearch, sortBy, budget, includeUnknownPrice]);
 
   const comparedLaptops = useMemo(
     () =>
@@ -925,7 +927,7 @@ export function ServicesPage() {
                       setVisualMode(tab.id);
                       setSelectedPart(null);
                     }}
-                    className={`inline-flex min-h-8 items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono-tech text-[10px] font-medium transition ${tab.disabled
+                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono-tech text-[10px] font-medium transition ${tab.disabled
                       ? 'cursor-not-allowed border-transparent text-[var(--text-muted)] opacity-50'
                       : active
                         ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
@@ -1016,6 +1018,7 @@ export function ServicesPage() {
                       laptopId={activeLaptop.id}
                       laptopName={activeLaptop.name}
                       modelNumber={activeLaptop.modelNumber}
+                      chassisDimensions={activeLaptop.chassisSpecs.dimensionsMm}
                       isAr={isAr}
                       modelVariant={activeLaptop.modelVariant}
                       internalLayout={activeLaptop.internalLayout}
@@ -1124,6 +1127,7 @@ export function ServicesPage() {
                           laptopId={activeLaptop.id}
                           laptopName={activeLaptop.name}
                           modelNumber={activeLaptop.modelNumber}
+                          chassisDimensions={activeLaptop.chassisSpecs.dimensionsMm}
                           isAr={isAr}
                           modelVariant={activeLaptop.modelVariant}
                           internalLayout={activeLaptop.internalLayout}
@@ -1548,18 +1552,19 @@ export function ServicesPage() {
         </div>
       </section>
 
-      {/* 2. Verified Egyptian Market Laptop Catalog */}
+      {/* 2. Verified Laptop catalog */}
       <section className="space-y-6 border-t border-[var(--hairline)] pt-14">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1">
             <SplitHeading as="h2" className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-              {isAr ? 'موديلات لابتوب متداولة في مصر' : 'Egyptian Market Laptop Catalog'}
+              {isAr ? 'كتالوج موديلات اللابتوب' : 'Laptop catalog'}
             </SplitHeading>
             <p className="text-xs text-[var(--text-muted)]">
               {isAr
-                ? `${allLaptops.length} موديل موثق عبر ${allBrands.length} شركات مصنّعة — بدون تكرار صور بين العلامات التجارية.`
-                : `${allLaptops.length} verified models across ${allBrands.length} brands — zero cross-brand photo reuse.`}
+                ? `${allLaptops.length} موديل موثق عبر ${allBrands.length} شركات مصنّعة — التوافر المحلي غير مضمون.`
+                : `${allLaptops.length} verified models across ${allBrands.length} brands — local availability is not guaranteed.`}
             </p>
+            <p className="text-xs text-[var(--text-muted)]">{isAr ? 'صور مرخّصة في المعرض: ' : 'Licensed gallery coverage: '}{photoCoverage}/{allLaptops.length}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
@@ -1572,7 +1577,8 @@ export function ServicesPage() {
                 value={laptopSearch}
                 onChange={(e) => setLaptopSearch(e.target.value)}
                 placeholder={isAr ? 'ابحث بالموديل أو المعالج...' : 'Search model, CPU...'}
-                className="h-9 w-56 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] ps-8 pe-3 text-xs text-[var(--text-primary)]"
+                aria-label={isAr ? 'البحث عن لابتوب' : 'Search laptops'}
+                className="min-h-11 w-full max-w-56 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] ps-8 pe-3 text-xs text-[var(--text-primary)]"
               />
               <datalist id="svc-laptop-autocomplete">
                 {allBrands.map((b) => (
@@ -1592,7 +1598,7 @@ export function ServicesPage() {
                 aria-pressed={viewLayout === 'grid'}
                 aria-label={isAr ? 'عرض شبكي' : 'Grid view'}
                 onClick={() => setViewLayout('grid')}
-                className={`inline-flex h-9 w-9 items-center justify-center transition ${viewLayout === 'grid' ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
+                className={`inline-flex h-11 w-11 items-center justify-center transition ${viewLayout === 'grid' ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
               >
                 <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -1601,7 +1607,7 @@ export function ServicesPage() {
                 aria-pressed={viewLayout === 'list'}
                 aria-label={isAr ? 'عرض قائمة' : 'List view'}
                 onClick={() => setViewLayout('list')}
-                className={`inline-flex h-9 w-9 items-center justify-center transition ${viewLayout === 'list' ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
+                className={`inline-flex h-11 w-11 items-center justify-center transition ${viewLayout === 'list' ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
               >
                 <List className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -1610,7 +1616,7 @@ export function ServicesPage() {
               type="button"
               onClick={() => setShowCompare((v) => !v)}
               aria-pressed={showCompare}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition ${showCompare
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition ${showCompare
                 ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
                 : 'border-[var(--hairline-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent)]'
                 }`}
@@ -1631,7 +1637,7 @@ export function ServicesPage() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setCategoryFilter(tab.id)}
-                className={`min-h-9 rounded-lg border px-3 text-xs font-medium transition ${active
+                className={`min-h-11 rounded-lg border px-3 text-xs font-medium transition ${active
                   ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
                   : 'border-[var(--hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--hairline-strong)]'
                   }`}
@@ -1651,7 +1657,7 @@ export function ServicesPage() {
               name="brandFilter"
               value={brandFilter}
               onChange={(e) => setBrandFilter(e.target.value)}
-              className="h-8 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+              className="min-h-11 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
             >
               <option value="all">{isAr ? `الكل (${allBrands.length})` : `All (${allBrands.length})`}</option>
               {allBrands.map((b) => (
@@ -1666,7 +1672,7 @@ export function ServicesPage() {
               name="cpuBrandFilter"
               value={cpuBrandFilter}
               onChange={(e) => setCpuBrandFilter(e.target.value as 'all' | 'Intel' | 'AMD' | 'Apple' | 'Qualcomm')}
-              className="h-8 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+              className="min-h-11 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
             >
               <option value="all">{isAr ? 'الكل' : 'All'}</option>
               <option value="Intel">Intel</option>
@@ -1682,7 +1688,7 @@ export function ServicesPage() {
               name="gpuBrandFilter"
               value={gpuBrandFilter}
               onChange={(e) => setGpuBrandFilter(e.target.value as 'all' | 'NVIDIA' | 'AMD' | 'Intel' | 'Apple' | 'Qualcomm')}
-              className="h-8 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+              className="min-h-11 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
             >
               <option value="all">{isAr ? 'الكل' : 'All'}</option>
               <option value="NVIDIA">NVIDIA</option>
@@ -1699,7 +1705,7 @@ export function ServicesPage() {
               name="ramFilter"
               value={ramFilter}
               onChange={(e) => setRamFilter(e.target.value as 'all' | '8' | '16' | '32')}
-              className="h-8 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+              className="min-h-11 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
             >
               <option value="all">{isAr ? 'الكل' : 'Any'}</option>
               <option value="8">8GB+</option>
@@ -1714,7 +1720,7 @@ export function ServicesPage() {
               name="storageFilter"
               value={storageFilter}
               onChange={(e) => setStorageFilter(e.target.value as 'all' | '256' | '512' | '1000')}
-              className="h-8 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+              className="min-h-11 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
             >
               <option value="all">{isAr ? 'الكل' : 'Any'}</option>
               <option value="256">256GB+</option>
@@ -1729,7 +1735,7 @@ export function ServicesPage() {
               name="sortBy"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="h-8 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+              className="min-h-11 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
             >
               <option value="recommended">{isAr ? 'المقترح' : 'Recommended'}</option>
               <option value="name">{isAr ? 'الاسم' : 'Name (A–Z)'}</option>
@@ -1739,10 +1745,19 @@ export function ServicesPage() {
               <option value="screen">{isAr ? 'أكبر شاشة' : 'Largest Screen'}</option>
             </select>
           </label>
-          {(brandFilter !== 'all' || cpuBrandFilter !== 'all' || gpuBrandFilter !== 'all' || ramFilter !== 'all' || storageFilter !== 'all' || laptopSearch.trim() || sortBy !== 'recommended') && (
+          {market === 'eg' && <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2">
+              <span>{isAr ? 'الميزانية (ج.م)' : 'Budget (EGP)'}</span>
+              <input aria-label={isAr ? 'أقصى ميزانية' : 'Maximum budget'} type="number" inputMode="numeric" min="0" value={budget} onChange={e => setBudget(e.target.value)} placeholder={isAr ? 'بدون حد' : 'No limit'} className="min-h-11 w-32 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2"/>
+            </label>
+            {Number(budget) > 0 && <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={includeUnknownPrice} onChange={e => setIncludeUnknownPrice(e.target.checked)}/>{isAr ? 'عرض الأسعار غير الموثقة أيضاً' : 'Include unknown prices'}</label>}
+          </div>}
+          {(budget || brandFilter !== 'all' || cpuBrandFilter !== 'all' || gpuBrandFilter !== 'all' || ramFilter !== 'all' || storageFilter !== 'all' || laptopSearch.trim() || sortBy !== 'recommended') && (
             <button
               type="button"
               onClick={() => {
+                setBudget('');
+                setIncludeUnknownPrice(true);
                 setBrandFilter('all');
                 setCpuBrandFilter('all');
                 setGpuBrandFilter('all');
@@ -1760,7 +1775,7 @@ export function ServicesPage() {
 
         {/* Up-to-4-Laptop Side-by-Side Comparison Matrix + Workload Recommendations */}
         {showCompare && (
-          <div id="laptop-compare" className="scroll-mt-24 space-y-4 overflow-x-auto rounded-xl border border-[var(--accent)]/40 bg-[var(--bg-surface)] p-4">
+          <div id="laptop-compare" className="scroll-mt-24 min-w-0 space-y-4 rounded-xl border border-[var(--accent)]/40 bg-[var(--bg-surface)] p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
@@ -1771,6 +1786,8 @@ export function ServicesPage() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <label className="flex min-h-11 items-center gap-2 text-xs"><input type="checkbox" checked={showDifferences} onChange={e => setShowDifferences(e.target.checked)}/>{isAr ? 'الاختلافات فقط' : 'Differences only'}</label>
+                <button type="button" onClick={() => setCompareIds([])} className="min-h-11 px-3 text-xs underline">{isAr ? 'مسح المقارنة' : 'Clear comparison'}</button>
                 {compareIds.length < 4 && (
                   <select
                     id="svc-compare-add"
@@ -1780,7 +1797,7 @@ export function ServicesPage() {
                     onChange={(e) => {
                       if (e.target.value) toggleCompareLaptop(e.target.value);
                     }}
-                    className="h-8 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2.5 text-xs"
+                    className="min-h-11 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2.5 text-xs"
                   >
                     <option value="">{isAr ? '+ إضافة جهاز...' : '+ Add laptop...'}</option>
                     {allLaptops
@@ -1810,7 +1827,7 @@ export function ServicesPage() {
                   <table className="w-full min-w-[600px] text-start text-xs">
                     <thead>
                       <tr className="border-b border-[var(--hairline-strong)] font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">
-                        <th className="w-36 py-2.5 pe-3 text-start">{isAr ? 'المواصفة' : 'Spec'}</th>
+                        <th scope="col" className="sticky start-0 z-10 w-36 bg-[var(--bg-surface)] py-2.5 pe-3 text-start">{isAr ? 'المواصفة' : 'Spec'}</th>
                         {comparedLaptops.map((lap) => (
                           <th key={lap.id} className="min-w-[165px] py-2.5 pe-3 text-start align-top">
                             <div className="flex items-start justify-between gap-1.5">
@@ -1899,9 +1916,10 @@ export function ServicesPage() {
                       ]).map((row) => {
                         const vals = comparedLaptops.map(row.fn);
                         const differs = new Set(vals).size > 1;
+                        if (showDifferences && !differs) return null;
                         return (
                           <tr key={row.key} className={differs ? 'bg-[var(--accent-soft)]/25' : ''}>
-                            <td className="py-2 pe-3 font-mono-tech text-[10px] font-medium text-[var(--text-muted)]">{row.label}</td>
+                            <th scope="row" className="sticky start-0 z-10 bg-[var(--bg-surface)] py-2 pe-3 text-start text-xs font-medium text-[var(--text-secondary)]">{row.label}</th>
                             {vals.map((v, i) => (
                               <td key={`${row.key}-${comparedLaptops[i].id}`} dir="ltr" className="py-2 pe-3 text-start text-[11px] leading-snug text-[var(--text-primary)]">
                                 {v}
@@ -1914,38 +1932,23 @@ export function ServicesPage() {
                   </table>
                 </div>
 
-                {/* Spec-Based Workload Recommendations */}
-                {(() => {
-                  const gamingPick = [...comparedLaptops].sort((a, b) => parseTgpWatts(b.gpuTgp) - parseTgpWatts(a.gpuTgp))[0];
-                  const creatorPick =
-                    comparedLaptops.find((l) => /oled|dci-p3|100%\s*srgb/i.test(l.panelDetails || l.specs.display) && (l.gpuBrand === 'NVIDIA' || l.gpuBrand === 'Apple')) ??
-                    gamingPick;
-                  const portablePick = [...comparedLaptops].sort((a, b) => parseWeightKg(a.chassisSpecs.weight) - parseWeightKg(b.chassisSpecs.weight))[0];
-                  const upgradePick =
-                    comparedLaptops.find((l) => !l.internalLayout?.ramSoldered && (l.internalLayout?.ssdSlots ?? 1) >= 2) ??
-                    comparedLaptops.find((l) => !l.internalLayout?.ramSoldered) ??
-                    comparedLaptops[0];
-                  return (
-                    <div className="grid gap-2 border-t border-[var(--hairline)] pt-3 sm:grid-cols-2 lg:grid-cols-4">
-                      {[
-                        { en: 'Gaming & 3D (TGP)', ar: 'الألعاب و3D (TGP)', lap: gamingPick },
-                        { en: 'Creator & Editing', ar: 'المونتاج وصنّاع المحتوى', lap: creatorPick },
-                        { en: 'Most Portable', ar: 'الأخف تنقلاً', lap: portablePick },
-                        { en: 'Best Upgradeability', ar: 'الأفضل للترقية', lap: upgradePick },
-                      ].map((rec) => (
-                        <div key={rec.en} className="rounded-lg border border-[var(--hairline)] bg-[var(--bg-primary)] px-3 py-2 text-[11px]">
-                          <p className="font-mono-tech text-[9px] uppercase text-[var(--accent-text)]">{isAr ? rec.ar : rec.en}</p>
-                          <p className="mt-0.5 truncate font-semibold text-[var(--text-primary)]">{rec.lap.name}</p>
-                        </div>
-                      ))}
-                    </div>
-                  );
-                })()}
+                <div className="border-t border-[var(--hairline)] pt-4">
+                  <h4 className="text-sm font-semibold">{isAr ? 'فروق قابلة للقياس' : 'Measurable differences'}</h4>
+                  <p className="mt-1 text-xs text-[var(--text-muted)]">{isAr ? 'المقارنة حسب التهيئة المختارة؛ سعة البطارية ليست مدة التشغيل، ولا تمثل هذه الفروق اختبارات أداء.' : 'Based on selected configurations; battery capacity is not runtime, and these are not performance benchmarks.'}</p>
+                  <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {compareLaptopFacts(comparedLaptops, selectedConfigByLaptop).map(fact => <div key={fact.key} className="border-b border-[var(--hairline)] pb-3">
+                      <dt className="text-xs text-[var(--text-muted)]">{isAr ? fact.ar : fact.en}</dt>
+                      <dd className="mt-1 text-sm font-semibold">{fact.best === null ? (isAr ? 'بيانات غير كافية للمقارنة' : 'Insufficient comparable data') : <>{fact.best} {fact.unit} · {fact.winners.join(' / ')}</>}</dd>
+                    </div>)}
+                  </dl>
+                  <p className="mt-3 text-xs text-[var(--text-secondary)]">{isAr ? 'للألعاب والمونتاج والبرمجة راجع المعالج والرسوميات والذاكرة والاختبارات المستقلة لنفس التهيئة؛ لا يوجد ترتيب أداء مخترع.' : 'For gaming, editing and development, consult CPU, graphics, memory and independent tests of the exact configuration; no invented performance ranking.'}</p>
+                </div>
               </>
             )}
           </div>
         )}
 
+        <p role="status" className="text-xs text-[var(--text-muted)]">{isAr ? `عرض ${visibleLaptops.length} من ${filteredLaptops.length} نتيجة` : `Showing ${visibleLaptops.length} of ${filteredLaptops.length} results`}</p>
         {/* Catalog Results: Responsive Grid OR Compact List */}
         {visibleLaptops.length === 0 ? (
           <div className="rounded-xl border border-[var(--hairline)] bg-[var(--bg-surface)] px-6 py-12 text-center text-sm text-[var(--text-muted)]">

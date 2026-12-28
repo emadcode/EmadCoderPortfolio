@@ -1,3 +1,4 @@
+import { ADDITIONAL_VERIFIED_LAPTOPS } from './verifiedLaptopExpansion.js';
 import type {
   EgyptianLaptopProduct,
   EgyptianRetailerMeta,
@@ -3352,6 +3353,7 @@ export const EGYPTIAN_MARKET_LAPTOPS: EgyptianLaptopProduct[] = [
     warrantyNoteEn: 'Verify Windows on ARM software compatibility and import warranty before purchase.',
     warrantyNoteAr: 'تحقق من توافق برامجك مع معمارية ARM والضمان قبل الشراء.',
   },
+  ...ADDITIONAL_VERIFIED_LAPTOPS,
 ];
 
 export const LAPTOP_CATEGORIES: LaptopCategorySpec[] = [
