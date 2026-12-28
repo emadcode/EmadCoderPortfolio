@@ -48,8 +48,11 @@ All models are **illustrative CC-BY-4.0 reference assets** (not official manufac
 | `ssd-990pro.glb` | M.2 NVMe SSD Samsung 990 Pro 1TB | lime.ball.animations | https://sketchfab.com/3d-models/m2-nvme-ssd-samsung-990-pro-1tb-3d-model-41b7bfda7eab40f8b13330913fd66fc2 | CC-BY-4.0 |
 | `cpu-processor.glb` | PC CPU Processor | apleesee | https://sketchfab.com/3d-models/pc-cpu-processor-efb6b95b255c4a37a9661df178ea3bb3 | CC-BY-4.0 |
 | `psu-atx.glb` | PSU Power Supply Unit | dhafintaufiqi21 / Groovex | https://sketchfab.com/3d-models/psu-power-supply-unit-69ccd1be3a77497cb2acc9e39e7c52b3 | CC-BY-4.0 |
-| `laptop-gaming.glb` | Gaming Laptop | Blue Lantern / Vivien Deroche | https://sketchfab.com/3d-models/gaming-laptop-4e72a2078b3c4a75a821ab09830693fe | CC-BY-4.0 |
-| `laptop-pro.glb` | MacBook Pro M3 16 inch 2024 | jackbaeten | https://sketchfab.com/3d-models/macbook-pro-m3-16-inch-2024-8e34fc2b303144f78490007d91ff57c4 | CC-BY-4.0 |
+
+### Per-Model Reference-Based Laptop GLB Library (`apps/web/public/models/laptops/`)
+- Legacy shared generic laptop GLBs (`laptop-gaming.glb`, `laptop-pro.glb`) have been **removed** so no two laptops share identical geometry.
+- All **36 laptops** ship independent glTF 2.0 `.glb` files (`8.17 MB` total; lazy-loaded individually on demand) generated deterministically by `scripts/generate_laptop_glbs.py` + `scripts/laptop_blueprints.py` with manifest metadata in `apps/web/public/models/laptops/manifest.json` and `packages/shared/src/laptopAssetManifest.ts`.
+- **License & Accuracy:** Original Reference-Based 3D Geometry — MIT / Repository Internal (**Not official OEM CAD**). Each file includes SHA-256 hash, geometry fingerprint, verified mm dimensions, port layout, and honest EN/AR accuracy disclosure.
 
 *(Note: Core desktop GLBs mirrored via open-source CC-BY-4.0 collections `mmukeshbabu2010-dot/rigcraft-3d`, `zavada123/edu-pc`, `Samuel1390/samuel-nelo-portfolio`, and `Stitchable-ai/editable-frames`.)*
 
@@ -74,10 +77,10 @@ All 21 local studio renders originate from **CC-BY-4.0** Sketchfab models listed
   - `parts/ssd.jpg` — Crucial P510 NVMe SSD by Maayan080 (`67e037c9395d49b0b7c8f8267cb0b75c`, CC-BY-4.0)
   - `parts/psu.jpg` — M1000 Modular PSU by Igor.Jop (`6d122273398b446a876600401ba08b55`, CC-BY-4.0)
   - `parts/case.jpg` — Fractal Design Meshify C by MUSHROOM_BUILDS (`a46526af2ac84fa098edc3f01c012450`, CC-BY-4.0)
-- **Laptops (2 family renders kept, zero cross-brand reuse):**
+- **Laptops (2 family renders kept, zero cross-brand reuse across 36 verified models):**
   - `laptops/business.jpg` — Dell Latitude 5400 by Yolala3D (`c3dfc53a600e427c9db9be83aec9860d`, CC-BY-4.0) — used **only** on Dell Latitude 5440 (`lap-latitude-5440`).
   - `laptops/thin-light.jpg` — MacBook Pro 13" by timblewee (`efab224280fd4c3993c808107f7c0b38`, CC-BY-4.0) — used **only** on Apple MacBook Air 13" M3 (`lap-macbook-air-m3-13`).
-  - All other 13 laptop models (Lenovo, HP, ASUS, MSI, Dell Precision, Acer, GIGABYTE, Razer, Samsung, Microsoft) have `image: ''` / `gallery: []` and render distinct per-model studio elevation cards (`LaptopStudioCard.tsx`) with honest *"Official OEM photography pending"* notices and official manufacturer gallery links until verified SKU OEM photos are uploaded via `/admin`.
+  - All other 34 laptop models (across Lenovo, Dell, ASUS, HP, MSI, Acer, Apple MacBook Pro, GIGABYTE, Razer, Samsung, Microsoft) have `image: ''` / `gallery: []` and render distinct per-model studio elevation cards (`LaptopStudioCard.tsx` with `productFamily`, `releaseYear`, `chassisColorHex`, and `availableColors`) plus honest *"Official OEM photography pending"* notices and direct manufacturer gallery links until verified SKU OEM photos are uploaded via `/admin`.
   - *(Note: `laptop-pro.glb` was compressed via `gltfpack -cc -noq` from `4,469.5 KB` → `2,286.1 KB`, `48.9%` reduction, `61` → `35` draw calls.)*
 
 ## 7. Real Monocular 3D Portrait Reconstruction Assets (`apps/web/public/images/portrait/`)

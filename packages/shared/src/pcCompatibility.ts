@@ -142,6 +142,63 @@ export interface LaptopGalleryItem {
   verificationStatus?: 'verified_sku' | 'family_reference' | 'pending';
 }
 
+export type LaptopAssetAccuracyStatus =
+  | 'oem_cad_verified'
+  | 'reference_based_model'
+  | 'unavailable';
+
+export interface LaptopAssetManifestEntry {
+  modelId: string;
+  brand: string;
+  modelName: string;
+  modelNumber: string;
+  generation: string;
+  assetPath: string | null;
+  assetSha256: string | null;
+  geometryFingerprint: string | null;
+  archetype: string;
+  vertexCount: number;
+  triangleCount: number;
+  fileSizeBytes: number;
+  dimensionsMm: {
+    width: number;
+    depth: number;
+    heightFront: number;
+    heightRear: number;
+  };
+  fanCount: 0 | 1 | 2 | 3;
+  hasDiscreteGpu: boolean;
+  ramSoldered: boolean;
+  ssdSlots: 0 | 1 | 2;
+  exhaustVents: Array<{
+    side: 'rear' | 'left' | 'right';
+    pos: [number, number, number];
+    dir: [number, number, number];
+  }>;
+  hingePivot: [number, number, number];
+  partAnchors: Record<
+    | 'display'
+    | 'keyboard'
+    | 'ports'
+    | 'cover'
+    | 'cooling'
+    | 'motherboard'
+    | 'ram'
+    | 'ssd'
+    | 'wifi'
+    | 'speakers'
+    | 'battery',
+    [number, number, number]
+  >;
+  source: string;
+  sourceUrl: string;
+  license: string;
+  accuracyStatus: LaptopAssetAccuracyStatus;
+  accuracyDisclosureEn: string;
+  accuracyDisclosureAr: string;
+  verifiedDate: string;
+}
+
 export interface LaptopInternalLayoutProfile {
   layoutId:
     | 'latitude_5440'
@@ -149,16 +206,38 @@ export interface LaptopInternalLayoutProfile {
     | 'tuf_a15_fa507nu'
     | 'cyborg_15_a13vf'
     | 'thinkpad_e14_g5'
+    | 'thinkpad_t14_g2'
     | 'precision_3581'
+    | 'macbook_air_m3_fanless'
+    | 'macbook_pro_14_m3'
+    | 'rog_strix_g16_trifan'
+    | 'legion_slim_5_rear_shelf'
+    | 'alienware_m16_r2_stadium'
+    | 'predator_helios_neo_16'
+    | 'omen_16_tempest'
+    | 'victus_15_gaming'
+    | 'razer_blade_14_vapor'
+    | 'xps_13_9340_compact'
+    | 'proart_p16_creator'
+    | 'surface_laptop_7_arm'
+    | 'yoga_7_convertible'
+    | 'zenbook_14_oled'
+    | 'book4_pro_14'
+    | 'swift_go_14'
+    | 'stealth_16_studio'
+    | 'katana_15_cooling'
+    | 'aorus_15_windforce'
+    | 'gigabyte_g5_kf'
+    | 'nitro_v15_gaming'
     | 'standard_single_fan'
     | 'standard_dual_fan';
   hasDiscreteGpu: boolean;
-  fanCount: 0 | 1 | 2;
-  exhaustVents: 1 | 2 | 4;
+  fanCount: 0 | 1 | 2 | 3;
+  exhaustVents: 0 | 1 | 2 | 4;
   heatpipeCount: number;
   ramShieldType: 'none' | 'metal_plate' | 'black_foil';
   ramSoldered: boolean;
-  ssdSlots: 1 | 2;
+  ssdSlots: 0 | 1 | 2;
   ssdHasEmptyFootprint?: boolean;
   bottomScrewCount: number;
   batteryCells: 3 | 4;
@@ -214,7 +293,17 @@ export interface LaptopInternalDetails {
 }
 
 export interface LaptopWorkloadEntry {
-  id: 'gaming' | 'programming' | 'office' | 'video_editing' | 'rendering_3d' | 'ai' | 'battery' | 'thermals';
+  id:
+    | 'gaming'
+    | 'programming'
+    | 'office'
+    | 'graphic_design'
+    | 'engineering'
+    | 'video_editing'
+    | 'rendering_3d'
+    | 'ai'
+    | 'battery'
+    | 'thermals';
   labelEn: string;
   labelAr: string;
   ratingEn: string;
@@ -234,6 +323,16 @@ export interface EgyptianLaptopProduct {
   identifierLabelEn: string;
   identifierLabelAr: string;
   brand: string;
+  productFamily?: string;
+  generation?: string;
+  releaseYear?: number;
+  cpuArchitecture?: string;
+  chargerWatts?: number;
+  wifiBluetooth?: string;
+  osCompatibility?: string;
+  availableColors?: string[];
+  chassisColorHex?: string;
+  chassisThicknessClass?: 'ultrabook' | 'standard' | 'gaming';
   name: string;
   category: 'business' | 'gaming' | 'thin_light' | 'workstation' | 'creator' | 'student' | 'budget' | 'refurbished';
   condition: 'new' | 'refurbished';
@@ -252,7 +351,7 @@ export interface EgyptianLaptopProduct {
   verifiedPorts?: LaptopVerifiedPort[];
   wifiModuleDetailEn?: string;
   wifiModuleDetailAr?: string;
-  coolingFansCount?: 0 | 1 | 2;
+  coolingFansCount?: 0 | 1 | 2 | 3;
   ssdFormFactor?: 'M.2 2230' | 'M.2 2242' | 'M.2 2280' | 'Soldered';
   serviceManualUrl?: string;
   speakersDetailEn?: string;

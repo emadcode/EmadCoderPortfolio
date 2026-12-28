@@ -1,6 +1,11 @@
-import type { LaptopInternalLayoutProfile } from '@emadcoder/shared';
+import type {
+  LaptopAssetManifestEntry,
+  LaptopGalleryItem,
+  LaptopInternalLayoutProfile,
+} from '@emadcoder/shared';
 import {
   AlertTriangle,
+  Box,
   Camera,
   ChevronLeft,
   ChevronRight,
@@ -8,6 +13,7 @@ import {
   Eye,
   Flame,
   Focus,
+  Info,
   Layers,
   MapPin,
   Maximize2,
@@ -49,9 +55,10 @@ export interface Laptop3DShowroomProps {
   laptopId?: string;
   laptopName?: string;
   modelNumber?: string;
-  modelVariant: 'gaming' | 'pro';
+  assetManifest?: LaptopAssetManifestEntry;
   internalLayout?: LaptopInternalLayoutProfile;
-  fanCount?: 0 | 1 | 2;
+  gallery?: LaptopGalleryItem[];
+  fanCount?: 0 | 1 | 2 | 3;
   ssdFormFactor?: 'M.2 2230' | 'M.2 2242' | 'M.2 2280' | 'Soldered';
   ramSoldered?: boolean;
   batteryLabel?: string;
@@ -122,12 +129,12 @@ export default function Laptop3DShowroom({
   laptopId,
   laptopName,
   modelNumber,
-  modelVariant,
+  assetManifest,
   internalLayout,
+  gallery,
   fanCount = 1,
   ssdFormFactor = 'M.2 2230',
   ramSoldered = false,
-  batteryLabel = '54Wh 3-CELL · 11.4V',
   serviceManualUrl,
   componentSpecs,
   selectedPart,
@@ -158,10 +165,13 @@ export default function Laptop3DShowroom({
   const [showAirflow, setShowAirflow] = useState(defaultThermalMode);
   const [thermalMode, setThermalMode] = useState(defaultThermalMode);
   const [treeOpen, setTreeOpen] = useState(true);
+  const [teardownRefOpen, setTeardownRefOpen] = useState(false);
+  const [assetInfoOpen, setAssetInfoOpen] = useState(false);
   const [screenshotFeedback, setScreenshotFeedback] = useState(false);
   const [isolatedPart, setIsolatedPart] = useState<LaptopPartId | null>(null);
   const [lightingPreset, setLightingPreset] = useState<LaptopLightingPreset>('studio');
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [cameraView, setCameraView] = useState<'front' | 'rear'>('front');
   const [resetKey, setResetKey] = useState(0);
   const [zoomCommand, setZoomCommand] = useState<{ dir: 'in' | 'out' | 'reset'; ts: number } | null>(null);
 
@@ -181,8 +191,52 @@ export default function Laptop3DShowroom({
     setIsolatedPart(null);
     setShowAirflow(defaultThermalMode);
     setThermalMode(defaultThermalMode);
+    setAssetInfoOpen(false);
+    setCameraView('front');
     setLidOpen(true);
-  }, [laptopId, modelVariant, defaultInternals, defaultStep, defaultThermalMode]);
+  }, [laptopId, assetManifest?.assetPath, defaultInternals, defaultStep, defaultThermalMode]);
+
+  // Strict no-generic-fallback gate: if this laptop has no dedicated GLB asset, show honest notice + real reference photos
+  if (!assetManifest || assetManifest.accuracyStatus === 'unavailable' || !assetManifest.assetPath) {
+    return (
+      <div className="overflow-hidden bg-[var(--bg-surface)]" data-testid="laptop-3d-unavailable">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-4 py-2.5 text-xs text-amber-950 dark:text-amber-200">
+          <span className="inline-flex items-center gap-2 font-semibold">
+            <Box className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {isAr
+              ? 'نموذج 3D مخصص غير متوفر لهذا الموديل'
+              : 'Dedicated 3D model unavailable for this laptop'}
+          </span>
+          <span className="font-mono-tech text-[10px]">
+            {modelNumber || laptopName || 'SKU'}
+          </span>
+        </div>
+        <div className="p-4">
+          <p className="mb-3 text-xs leading-relaxed text-[var(--text-secondary)]">
+            {isAr
+              ? 'تمت إزالة المجسم العام المشترك لضمان دقة المواصفات الهندسية. لا يتوفر مجسم مخصص لهذا الإصدار بعد، لذلك نعرض الصور المرجعية والمواصفات الموثقة فقط.'
+              : 'Shared generic chassis fallbacks have been removed for engineering honesty. No dedicated 3D asset exists for this exact model yet, so reference photography and verified documentation are shown instead.'}
+          </p>
+          <div className="overflow-hidden rounded-xl border border-[var(--hairline-strong)] bg-[var(--studio-bg)]">
+            {fallback}
+          </div>
+          {serviceManualUrl && (
+            <div className="mt-3 flex justify-end">
+              <a
+                href={serviceManualUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 font-mono-tech text-[11px] font-semibold text-[var(--accent-text)] hover:underline"
+              >
+                <span>{isAr ? 'دليل الخدمة الرسمي من الشركة المصنّعة' : 'Official Service Manual'}</span>
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   const captureScreenshot = () => {
     const canvas = hostRef.current?.querySelector('canvas');
@@ -262,6 +316,58 @@ export default function Laptop3DShowroom({
         isFullscreen ? 'flex h-screen w-screen flex-col bg-[var(--bg-surface)]' : ''
       }`}
     >
+      {/* Model Identity & Accuracy Bar (per-model dedicated GLB manifest info) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-[10px]">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-tech text-[var(--text-secondary)]">
+          <span className="font-semibold text-[var(--text-primary)]">{assetManifest.modelNumber}</span>
+          <span className="text-[var(--text-muted)]">·</span>
+          <span>{assetManifest.generation}</span>
+          <span className="hidden text-[var(--text-muted)] sm:inline">·</span>
+          <span className="hidden sm:inline">
+            {`${assetManifest.dimensionsMm.width} × ${assetManifest.dimensionsMm.depth} × ${assetManifest.dimensionsMm.heightFront}–${assetManifest.dimensionsMm.heightRear} mm`}
+          </span>
+          <span className="text-[var(--text-muted)]">·</span>
+          <span>
+            {assetManifest.fanCount === 0
+              ? isAr ? 'صامت (0 مروحة)' : 'Fanless (0)'
+              : assetManifest.fanCount === 3
+                ? isAr ? 'Tri-Fan (3 مراوح)' : 'Tri-Fan (3)'
+                : isAr ? `${assetManifest.fanCount} مروحة` : `${assetManifest.fanCount} Fan${assetManifest.fanCount === 1 ? '' : 's'}`}
+          </span>
+        </div>
+        <button
+          type="button"
+          aria-expanded={assetInfoOpen}
+          onClick={() => setAssetInfoOpen((v) => !v)}
+          className="inline-flex items-center gap-1 rounded border border-[var(--hairline-strong)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono-tech text-[9px] font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)]"
+        >
+          <Info className="h-3 w-3 text-[var(--accent-text)]" aria-hidden="true" />
+          <span>
+            {assetManifest.accuracyStatus === 'oem_cad_verified'
+              ? isAr ? 'CAD رسمي موثق' : 'Verified OEM CAD'
+              : isAr ? 'نموذج مرجعي (ليس CAD رسمياً)' : 'Reference-Based Model (Not OEM CAD)'}
+          </span>
+        </button>
+      </div>
+
+      {assetInfoOpen && (
+        <div className="space-y-1.5 border-b border-[var(--hairline-strong)] bg-[var(--bg-elevated)] px-3.5 py-2.5 text-[11px] text-[var(--text-secondary)]">
+          <p className="font-medium text-[var(--text-primary)]">
+            {isAr ? assetManifest.accuracyDisclosureAr : assetManifest.accuracyDisclosureEn}
+          </p>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono-tech text-[10px] text-[var(--text-muted)]">
+            <span>{`Asset: ${assetManifest.assetPath}`}</span>
+            <span>{`Archetype: ${assetManifest.archetype}`}</span>
+            <span>{`Geometry: ${assetManifest.vertexCount.toLocaleString()} verts / ${assetManifest.triangleCount.toLocaleString()} tris`}</span>
+            <span>{`Size: ${(assetManifest.fileSizeBytes / 1024).toFixed(1)} KB`}</span>
+            <span>{`SHA-256: ${assetManifest.assetSha256?.slice(0, 12)}…`}</span>
+          </div>
+          <p className="text-[10px] text-[var(--text-muted)]">
+            {`${assetManifest.source} · ${assetManifest.license} · Verified ${assetManifest.verifiedDate}`}
+          </p>
+        </div>
+      )}
+
       {/* Compact Row 1: Studio Toolbar (Mode, Explode Slider, Airflow, Lighting, Camera) */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[var(--bg-elevated)] px-3 py-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -345,6 +451,18 @@ export default function Laptop3DShowroom({
               </button>
               <button
                 type="button"
+                aria-pressed={teardownRefOpen}
+                onClick={() => setTeardownRefOpen((v) => !v)}
+                className={`inline-flex h-8 items-center gap-1 rounded-md border px-2 text-[10px] font-medium transition ${
+                  teardownRefOpen
+                    ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                    : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
+                }`}
+              >
+                <span>{isAr ? 'مرجع التفكيك' : 'Teardown Ref'}</span>
+              </button>
+              <button
+                type="button"
                 aria-pressed={lidOpen}
                 onClick={() => setLidOpen((v) => !v)}
                 className="inline-flex h-8 items-center rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2 font-mono-tech text-[10px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
@@ -355,6 +473,24 @@ export default function Laptop3DShowroom({
           )}
           {!defaultInternals && (
             <div className="flex flex-wrap items-center gap-1">
+              <div className="me-1 inline-flex overflow-hidden rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)]">
+                {(['front', 'rear'] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={cameraView === v && !selectedPart}
+                    onClick={() => {
+                      onSelectPart(null);
+                      setCameraView(v);
+                    }}
+                    className={`h-7 px-2 font-mono-tech text-[10px] font-medium transition ${
+                      cameraView === v && !selectedPart ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    {v === 'front' ? (isAr ? 'أمامي' : 'Front') : (isAr ? 'خلفي' : 'Rear')}
+                  </button>
+                ))}
+              </div>
               {(['display', 'keyboard', 'ports', 'cooling'] as LaptopPartId[])
                 .filter((id) => verifiedHotspots.includes(id))
                 .map((id) => (
@@ -650,19 +786,15 @@ export default function Laptop3DShowroom({
             fov={35}
             resetKey={resetKey}
             onRetry={() => setResetKey((k) => k + 1)}
-            className={isFullscreen ? 'h-full w-full' : 'h-[430px] w-full sm:h-[520px]'}
+            className={isFullscreen ? 'h-full w-full' : 'h-[400px] w-full sm:h-[460px]'}
             cameraPosition={[3.15, 2.05, 3.85]}
             ariaLabel="Interactive 3D Laptop Disassembly Stage"
             fallback={fallback}
           >
             <LaptopDiagnosticScene
-              modelVariant={modelVariant}
+              assetManifest={assetManifest}
               internalLayout={internalLayout}
               thermalMode={thermalMode}
-              fanCount={fanCount}
-              ssdFormFactor={ssdFormFactor}
-              ramSoldered={ramSoldered}
-              batteryLabel={batteryLabel}
               selectedPart={selectedPart}
               onSelectPart={(p) => onSelectPart(p)}
               showHotspots={showHotspots}
@@ -675,6 +807,7 @@ export default function Laptop3DShowroom({
               lightingPreset={lightingPreset}
               showAirflow={showAirflow}
               portSide={portSide}
+              cameraViewOverride={cameraView}
               verifiedHotspots={verifiedHotspots}
               zoomCommand={zoomCommand}
               hotspotButtonsRef={hotspotButtonsRef}
@@ -736,6 +869,68 @@ export default function Laptop3DShowroom({
           </div>
         </div>
       </div>
+
+      {/* Real Teardown Photography & Official Service Manual Reference Drawer */}
+      {defaultInternals && teardownRefOpen && (() => {
+        const teardownPhotos = (gallery ?? []).filter(
+          (g) => g.angle === 'internals' || g.angle === 'cooling' || g.angle === 'bottom',
+        );
+        return (
+          <div className="space-y-3 border-t border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="font-mono-tech text-[10px] font-semibold uppercase text-[var(--accent-text)]">
+                  {isAr ? 'مرجع التفكيك الحقيقي ووثائق الصيانة' : 'Real Teardown & Service Documentation'}
+                </p>
+                <p className="text-xs font-semibold text-[var(--text-primary)]">
+                  {`${laptopName || 'Laptop'} ${modelNumber ? `(${modelNumber})` : ''}`}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTeardownRefOpen(false)}
+                className="rounded-md border border-[var(--hairline-strong)] px-2 py-1 text-[10px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                {isAr ? 'إغلاق' : 'Close'}
+              </button>
+            </div>
+            {teardownPhotos.length > 0 ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {teardownPhotos.map((p) => (
+                  <figure key={`${p.angle}-${p.url}`} className="overflow-hidden rounded-lg border border-[var(--hairline)] bg-[var(--bg-primary)]">
+                    <img src={p.url.startsWith('http') ? p.url : `${baseUrl}${p.url.replace(/^\//, '')}`} alt={isAr ? p.captionAr : p.captionEn} className="h-44 w-full object-cover" />
+                    <figcaption className="px-2.5 py-1.5 text-[10px] text-[var(--text-muted)]">
+                      {`${isAr ? p.captionAr : p.captionEn}${p.sourceName ? ` · ${p.sourceName}` : ''}`}
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-lg border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-3 text-xs text-amber-950 dark:text-amber-200">
+                {isAr
+                  ? 'صورة التفكيك الحقيقية لنفس رقم SKU غير متوفرة محلياً بعد — يمكن رفع صورة موثقة من لوحة الإدارة (/admin). لا نعرض صورة جهاز مختلف كمرجع بديل.'
+                  : 'Verified SKU teardown photograph pending upload via /admin. No unrelated laptop teardown image is substituted.'}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)]">
+              <span>
+                {`${isAr ? 'المسامير:' : 'Screws:'} ${internalLayout?.bottomScrewCount ?? 'Verify'} · ${isAr ? 'التخزين:' : 'SSD:'} ${ssdFormFactor} · ${isAr ? 'الرام:' : 'RAM:'} ${ramSoldered ? (isAr ? 'ملحومة' : 'Soldered') : (isAr ? 'SO-DIMM قابلة للترقية' : 'Socketed SO-DIMM')}`}
+              </span>
+              {serviceManualUrl && (
+                <a
+                  href={serviceManualUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 font-mono-tech text-[10px] font-semibold text-[var(--accent-text)] hover:underline"
+                >
+                  <span>{isAr ? 'دليل الخدمة الرسمي' : 'Official Service Manual'}</span>
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Contextual Component Information Drawer (Real Ref Photo + Verified Spec + Function + Upgradeability) */}
       {selectedPart && activeMeta && defaultInternals && (

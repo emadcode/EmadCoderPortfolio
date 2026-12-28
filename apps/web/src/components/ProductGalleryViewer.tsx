@@ -30,14 +30,18 @@ export interface ProductGalleryViewerProps {
   manufacturerUrl?: string;
   studioFallback?: {
     brand: string;
+    productFamily?: string;
+    releaseYear?: number;
     name: string;
     modelNumber: string;
     category: string;
     screenInches: number;
     cpu: string;
     gpu: string;
-    fanCount?: 0 | 1 | 2;
+    fanCount?: 0 | 1 | 2 | 3;
     accentColor: string;
+    chassisColorHex?: string;
+    availableColors?: string[];
   };
   onJumpTo3DPreset?: (preset: 'ports' | 'cooling') => void;
 }

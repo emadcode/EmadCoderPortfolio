@@ -1,0 +1,4409 @@
+[
+  {
+    "modelId": "lap-thinkpad-e14-g5",
+    "brand": "Lenovo",
+    "modelName": "Lenovo ThinkPad E14 Gen 5",
+    "modelNumber": "21JK",
+    "generation": "Gen 5 · Intel 13th Gen (2023)",
+    "assetPath": "models/laptops/lap-thinkpad-e14-g5.glb",
+    "assetSha256": "686fc7e11cfd65d5ebc2f3d1c684eca0736bb8ff59f439de897fc1b74909783c",
+    "geometryFingerprint": "8b15be20f0d5035dccc134d1",
+    "archetype": "thinkpad_classic",
+    "vertexCount": 2886,
+    "triangleCount": 1622,
+    "fileSizeBytes": 207600,
+    "dimensionsMm": {
+      "width": 313.0,
+      "depth": 219.3,
+      "heightFront": 17.99,
+      "heightRear": 17.99
+    },
+    "fanCount": 1,
+    "hasDiscreteGpu": false,
+    "ramSoldered": true,
+    "ssdSlots": 2,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.5738,
+          0.0727,
+          -0.9338
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1204,
+      -0.8638
+    ],
+    "partAnchors": {
+      "cover": [
+        0.7825,
+        0.018,
+        0.6396
+      ],
+      "keyboard": [
+        0.0,
+        0.1719,
+        0.8224
+      ],
+      "display": [
+        1.0955,
+        1.8865,
+        -1.3036
+      ],
+      "ports": [
+        1.3442,
+        0.0807,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2559
+      ],
+      "cooling": [
+        -1.1477,
+        0.138,
+        -0.8041
+      ],
+      "ram": [
+        -0.5697,
+        0.101,
+        -0.0387
+      ],
+      "ssd": [
+        0.5697,
+        0.101,
+        -0.019
+      ],
+      "wifi": [
+        0.8545,
+        0.091,
+        -0.2953
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.6097
+      ],
+      "speakers": [
+        -1.0545,
+        0.086,
+        0.6097
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.lenovo.com/eg/en/p/laptops/thinkpad/thinkpade/thinkpad-e14-gen-5-(14-inch-intel)/len101t0064",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified Lenovo 21JK dimensions (313.0 × 219.3 × 17.99–17.99 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد Lenovo 21JK الموثقة (313.0 × 219.3 × 17.99–17.99 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-latitude-5440",
+    "brand": "Dell",
+    "modelName": "Dell Latitude 5440",
+    "modelNumber": "Latitude 5440",
+    "generation": "13th Gen Raptor Lake-U (2023)",
+    "assetPath": "models/laptops/lap-latitude-5440.glb",
+    "assetSha256": "bad326a55dd83e3d2df10016f995e5d26c1de70a2517e1c726f3497133ab116a",
+    "geometryFingerprint": "0d398b4ef982cf96d0781fac",
+    "archetype": "dell_enterprise",
+    "vertexCount": 2690,
+    "triangleCount": 1494,
+    "fileSizeBytes": 198564,
+    "dimensionsMm": {
+      "width": 321.4,
+      "depth": 212.0,
+      "heightFront": 19.1,
+      "heightRear": 21.0
+    },
+    "fanCount": 1,
+    "hasDiscreteGpu": false,
+    "ramSoldered": false,
+    "ssdSlots": 1,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.5892,
+          0.0837,
+          -0.9033
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1437,
+      -0.8333
+    ],
+    "partAnchors": {
+      "cover": [
+        0.8035,
+        0.018,
+        0.6183
+      ],
+      "keyboard": [
+        0.0,
+        0.1893,
+        0.795
+      ],
+      "display": [
+        1.1249,
+        1.851,
+        -1.2575
+      ],
+      "ports": [
+        1.3792,
+        0.0845,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2473
+      ],
+      "cooling": [
+        -1.1785,
+        0.138,
+        -0.7773
+      ],
+      "ram": [
+        -0.5849,
+        0.101,
+        -0.0375
+      ],
+      "ssd": [
+        0.5849,
+        0.101,
+        -0.0184
+      ],
+      "wifi": [
+        0.8774,
+        0.091,
+        -0.2855
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.5836
+      ],
+      "speakers": [
+        -1.0886,
+        0.086,
+        0.5836
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.dell.com/en-us/shop/dell-laptops/latitude-5440-laptop/spd/latitude-14-5440-laptop",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified Dell Latitude 5440 dimensions (321.4 × 212.0 × 19.1–21.0 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد Dell Latitude 5440 الموثقة (321.4 × 212.0 × 19.1–21.0 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-loq-15irx9",
+    "brand": "Lenovo",
+    "modelName": "Lenovo LOQ 15IRX9 (RTX 4060)",
+    "modelNumber": "83DV",
+    "generation": "Gen 9 · Intel HX (2024)",
+    "assetPath": "models/laptops/lap-loq-15irx9.glb",
+    "assetSha256": "46be62be07e2d4eae501de2f40f56cd69f076d131a8c63db6286780da781e26a",
+    "geometryFingerprint": "c7acc95575d32ea330641485",
+    "archetype": "loq_hyperchamber",
+    "vertexCount": 4110,
+    "triangleCount": 2278,
+    "fileSizeBytes": 255028,
+    "dimensionsMm": {
+      "width": 359.86,
+      "depth": 258.7,
+      "heightFront": 21.9,
+      "heightRear": 23.9
+    },
+    "fanCount": 2,
+    "hasDiscreteGpu": true,
+    "ramSoldered": false,
+    "ssdSlots": 2,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.8397,
+          0.0926,
+          -1.0979
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "rear",
+        "pos": [
+          0.8397,
+          0.0926,
+          -1.0979
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1633,
+      -0.9113
+    ],
+    "partAnchors": {
+      "cover": [
+        0.8996,
+        0.018,
+        0.7545
+      ],
+      "keyboard": [
+        0.0,
+        0.2075,
+        0.9701
+      ],
+      "display": [
+        1.2595,
+        2.158,
+        -1.4119
+      ],
+      "ports": [
+        1.5394,
+        0.0943,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.3018
+      ],
+      "cooling": [
+        -1.3195,
+        0.138,
+        -0.9486
+      ],
+      "ram": [
+        -0.6549,
+        0.101,
+        -0.0457
+      ],
+      "ssd": [
+        0.6549,
+        0.101,
+        -0.0224
+      ],
+      "wifi": [
+        0.9824,
+        0.091,
+        -0.3484
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.719
+      ],
+      "speakers": [
+        -1.2302,
+        0.086,
+        0.719
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://psref.lenovo.com/Product/LOQ/LOQ_15IRX9",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified Lenovo 83DV dimensions (359.86 × 258.7 × 21.9–23.9 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد Lenovo 83DV الموثقة (359.86 × 258.7 × 21.9–23.9 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-tuf-a15-fa507nu",
+    "brand": "ASUS",
+    "modelName": "ASUS TUF Gaming A15 (FA507NU)",
+    "modelNumber": "FA507NU",
+    "generation": "FA507NU · Ryzen 7035HS (2023)",
+    "assetPath": "models/laptops/lap-tuf-a15-fa507nu.glb",
+    "assetSha256": "471558e685289cdfde2a2d3b1503d21215de4980200df409dd2c834592143e4f",
+    "geometryFingerprint": "21ff139b3677d89e47e783c1",
+    "archetype": "tuf_armored",
+    "vertexCount": 4930,
+    "triangleCount": 2726,
+    "fileSizeBytes": 287432,
+    "dimensionsMm": {
+      "width": 354.0,
+      "depth": 251.0,
+      "heightFront": 22.4,
+      "heightRear": 24.9
+    },
+    "fanCount": 2,
+    "hasDiscreteGpu": true,
+    "ramSoldered": false,
+    "ssdSlots": 2,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.826,
+          0.0961,
+          -1.0658
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "rear",
+        "pos": [
+          0.826,
+          0.0961,
+          -1.0658
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "left",
+        "pos": [
+          -1.495,
+          0.0928,
+          -0.6275
+        ],
+        "dir": [
+          -1.0,
+          0.06,
+          -0.15
+        ]
+      },
+      {
+        "side": "right",
+        "pos": [
+          1.495,
+          0.0928,
+          -0.6275
+        ],
+        "dir": [
+          1.0,
+          0.06,
+          -0.15
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1708,
+      -0.9958
+    ],
+    "partAnchors": {
+      "cover": [
+        0.885,
+        0.018,
+        0.7321
+      ],
+      "keyboard": [
+        0.0,
+        0.2134,
+        0.9413
+      ],
+      "display": [
+        1.239,
+        2.1921,
+        -1.5036
+      ],
+      "ports": [
+        1.515,
+        0.096,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2928
+      ],
+      "cooling": [
+        -1.298,
+        0.138,
+        -0.9203
+      ],
+      "ram": [
+        -0.6443,
+        0.101,
+        -0.0443
+      ],
+      "ssd": [
+        0.6443,
+        0.101,
+        -0.0218
+      ],
+      "wifi": [
+        0.9664,
+        0.091,
+        -0.338
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.6581
+      ],
+      "speakers": [
+        -1.266,
+        0.086,
+        0.6581
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.asus.com/laptops/for-gaming/tuf-gaming/asus-tuf-gaming-a15-2023/",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified ASUS FA507NU dimensions (354.0 × 251.0 × 22.4–24.9 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد ASUS FA507NU الموثقة (354.0 × 251.0 × 22.4–24.9 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-msi-cyborg-15-a13vf",
+    "brand": "MSI",
+    "modelName": "MSI Cyborg 15 A13VF",
+    "modelNumber": "A13VF",
+    "generation": "A13VF · Intel 13th Gen (2023)",
+    "assetPath": "models/laptops/lap-msi-cyborg-15-a13vf.glb",
+    "assetSha256": "6650f086deee80ca4d711a2e9e9f7a04a9bc68dd6a633c864dad366f51e3cac9",
+    "geometryFingerprint": "232f991a5ec36cf87c413a8e",
+    "archetype": "cyborg_translucent",
+    "vertexCount": 3508,
+    "triangleCount": 1958,
+    "fileSizeBytes": 235140,
+    "dimensionsMm": {
+      "width": 359.36,
+      "depth": 250.34,
+      "heightFront": 21.95,
+      "heightRear": 22.9
+    },
+    "fanCount": 1,
+    "hasDiscreteGpu": true,
+    "ramSoldered": false,
+    "ssdSlots": 1,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.6588,
+          0.0885,
+          -1.0631
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1548,
+      -0.9931
+    ],
+    "partAnchors": {
+      "cover": [
+        0.8984,
+        0.018,
+        0.7302
+      ],
+      "keyboard": [
+        0.0,
+        0.2022,
+        0.9388
+      ],
+      "display": [
+        1.2578,
+        2.1709,
+        -1.4994
+      ],
+      "ports": [
+        1.5373,
+        0.0945,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2921
+      ],
+      "cooling": [
+        -1.3177,
+        0.138,
+        -0.9179
+      ],
+      "ram": [
+        -0.654,
+        0.101,
+        -0.0442
+      ],
+      "ssd": [
+        0.654,
+        0.101,
+        -0.0217
+      ],
+      "wifi": [
+        0.9811,
+        0.091,
+        -0.3371
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.7017
+      ],
+      "speakers": [
+        -1.2162,
+        0.086,
+        0.7017
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.msi.com/Laptop/Cyborg-15-A13VX",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified MSI A13VF dimensions (359.36 × 250.34 × 21.95–22.9 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد MSI A13VF الموثقة (359.36 × 250.34 × 21.95–22.9 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-macbook-air-m3-13",
+    "brand": "Apple",
+    "modelName": "Apple MacBook Air 13\" M3",
+    "modelNumber": "MRXN3",
+    "generation": "M3 · 13.6\" Liquid Retina (2024)",
+    "assetPath": "models/laptops/lap-macbook-air-m3-13.glb",
+    "assetSha256": "748ed025f43796199fa9cce87d251f77480c10cf186219be88de138250eeb434",
+    "geometryFingerprint": "489d46774231efae3eb8a2b8",
+    "archetype": "macbook_air_fanless",
+    "vertexCount": 1604,
+    "triangleCount": 898,
+    "fileSizeBytes": 157924,
+    "dimensionsMm": {
+      "width": 304.1,
+      "depth": 215.0,
+      "heightFront": 11.3,
+      "heightRear": 11.3
+    },
+    "fanCount": 0,
+    "hasDiscreteGpu": false,
+    "ramSoldered": true,
+    "ssdSlots": 0,
+    "exhaustVents": [],
+    "hingePivot": [
+      0.0,
+      0.0734,
+      -0.8458
+    ],
+    "partAnchors": {
+      "cover": [
+        0.7602,
+        0.018,
+        0.6271
+      ],
+      "keyboard": [
+        0.0,
+        0.1247,
+        0.8063
+      ],
+      "display": [
+        1.0643,
+        1.8048,
+        -1.2764
+      ],
+      "ports": [
+        1.3071,
+        0.0533,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2508
+      ],
+      "cooling": [
+        0.0,
+        0.138,
+        -0.7883
+      ],
+      "ram": [
+        -0.14,
+        0.101,
+        -0.0853
+      ],
+      "ssd": [
+        0.448,
+        0.101,
+        -0.0702
+      ],
+      "wifi": [
+        0.6721,
+        0.091,
+        -0.2809
+      ],
+      "battery": [
+        0.0,
+        0.0978,
+        0.5943
+      ],
+      "speakers": [
+        -1.0278,
+        0.0578,
+        0.5943
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.apple.com/macbook-air/",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified Apple MRXN3 dimensions (304.1 × 215.0 × 11.3–11.3 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد Apple MRXN3 الموثقة (304.1 × 215.0 × 11.3–11.3 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-zenbook-14-ux3405ma",
+    "brand": "ASUS",
+    "modelName": "ASUS Zenbook 14 OLED (UX3405MA)",
+    "modelNumber": "UX3405MA",
+    "generation": "UX3405MA · Core Ultra Series 1 (2024)",
+    "assetPath": "models/laptops/lap-zenbook-14-ux3405ma.glb",
+    "assetSha256": "b4ca2931c969ea6dc44000bb88df031763df722beb23d6230ab55082719241c4",
+    "geometryFingerprint": "c30d5a042f4267953479ed65",
+    "archetype": "zenbook_monogram",
+    "vertexCount": 2396,
+    "triangleCount": 1338,
+    "fileSizeBytes": 196112,
+    "dimensionsMm": {
+      "width": 312.4,
+      "depth": 220.1,
+      "heightFront": 14.9,
+      "heightRear": 14.9
+    },
+    "fanCount": 1,
+    "hasDiscreteGpu": false,
+    "ramSoldered": true,
+    "ssdSlots": 1,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.5727,
+          0.0632,
+          -0.9371
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.0996,
+      -0.8671
+    ],
+    "partAnchors": {
+      "cover": [
+        0.781,
+        0.018,
+        0.642
+      ],
+      "keyboard": [
+        0.0,
+        0.1522,
+        0.8254
+      ],
+      "display": [
+        1.0934,
+        1.8721,
+        -1.3086
+      ],
+      "ports": [
+        1.3417,
+        0.0698,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2568
+      ],
+      "cooling": [
+        -1.1455,
+        0.138,
+        -0.807
+      ],
+      "ram": [
+        -0.5686,
+        0.101,
+        -0.0389
+      ],
+      "ssd": [
+        0.5686,
+        0.101,
+        -0.0191
+      ],
+      "wifi": [
+        0.8529,
+        0.091,
+        -0.2964
+      ],
+      "battery": [
+        0.0,
+        0.1164,
+        0.5854
+      ],
+      "speakers": [
+        -1.0926,
+        0.0764,
+        0.5854
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.asus.com/laptops/for-home/zenbook/asus-zenbook-14-oled-ux3405/",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified ASUS UX3405MA dimensions (312.4 × 220.1 × 14.9–14.9 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد ASUS UX3405MA الموثقة (312.4 × 220.1 × 14.9–14.9 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-dell-precision-3581",
+    "brand": "Dell",
+    "modelName": "Dell Precision 3581 Workstation",
+    "modelNumber": "Precision 3581",
+    "generation": "13th Gen H-Series (2023)",
+    "assetPath": "models/laptops/lap-dell-precision-3581.glb",
+    "assetSha256": "18f7c218b4e62cb21119015696fa453dac760133cd903e2606b515df6445ac50",
+    "geometryFingerprint": "0ea7dc97fb068ea21e62e4cc",
+    "archetype": "dell_workstation",
+    "vertexCount": 3934,
+    "triangleCount": 2146,
+    "fileSizeBytes": 249404,
+    "dimensionsMm": {
+      "width": 357.8,
+      "depth": 233.3,
+      "heightFront": 22.7,
+      "heightRear": 24.7
+    },
+    "fanCount": 2,
+    "hasDiscreteGpu": true,
+    "ramSoldered": false,
+    "ssdSlots": 2,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.8349,
+          0.095,
+          -0.9921
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "rear",
+        "pos": [
+          0.8349,
+          0.095,
+          -0.9921
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1686,
+      -0.9221
+    ],
+    "partAnchors": {
+      "cover": [
+        0.8945,
+        0.018,
+        0.6805
+      ],
+      "keyboard": [
+        0.0,
+        0.2126,
+        0.8749
+      ],
+      "display": [
+        1.2523,
+        2.0474,
+        -1.3919
+      ],
+      "ports": [
+        1.5308,
+        0.0971,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2722
+      ],
+      "cooling": [
+        -1.3119,
+        0.138,
+        -0.8554
+      ],
+      "ram": [
+        -0.6512,
+        0.101,
+        -0.0412
+      ],
+      "ssd": [
+        0.6512,
+        0.101,
+        -0.0202
+      ],
+      "wifi": [
+        0.9768,
+        0.091,
+        -0.3142
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.6373
+      ],
+      "speakers": [
+        -1.2307,
+        0.086,
+        0.6373
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.dell.com/en-us/shop/dell-laptops/precision-3581-workstation/spd/precision-15-3581-laptop",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified Dell Precision 3581 dimensions (357.8 × 233.3 × 22.7–24.7 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد Dell Precision 3581 الموثقة (357.8 × 233.3 × 22.7–24.7 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-hp-250-g9",
+    "brand": "HP",
+    "modelName": "HP 250 G9 (Core i5-1235U)",
+    "modelNumber": "250 G9",
+    "generation": "G9 · Intel 12th Gen (2022)",
+    "assetPath": "models/laptops/lap-hp-250-g9.glb",
+    "assetSha256": "8954a462a4a54c21b4aee030b1c8f70c222bb365b1a356ad53a48ad70aec7076",
+    "geometryFingerprint": "9a90cd076fb0cbd33d40f7bf",
+    "archetype": "hp_budget",
+    "vertexCount": 2810,
+    "triangleCount": 1578,
+    "fileSizeBytes": 208004,
+    "dimensionsMm": {
+      "width": 358.0,
+      "depth": 242.0,
+      "heightFront": 19.9,
+      "heightRear": 19.9
+    },
+    "fanCount": 1,
+    "hasDiscreteGpu": false,
+    "ramSoldered": false,
+    "ssdSlots": 1,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.6563,
+          0.0785,
+          -1.0283
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1332,
+      -0.9583
+    ],
+    "partAnchors": {
+      "cover": [
+        0.895,
+        0.018,
+        0.7058
+      ],
+      "keyboard": [
+        0.0,
+        0.184,
+        0.9075
+      ],
+      "display": [
+        1.253,
+        2.0821,
+        -1.4468
+      ],
+      "ports": [
+        1.5317,
+        0.0873,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2823
+      ],
+      "cooling": [
+        -1.3127,
+        0.138,
+        -0.8873
+      ],
+      "ram": [
+        -0.6516,
+        0.101,
+        -0.0428
+      ],
+      "ssd": [
+        0.6516,
+        0.101,
+        -0.021
+      ],
+      "wifi": [
+        0.9773,
+        0.091,
+        -0.3259
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.6797
+      ],
+      "speakers": [
+        -1.2062,
+        0.086,
+        0.6797
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.hp.com/us-en/shop/pdp/hp-250-g9-notebook-pc",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified HP 250 G9 dimensions (358.0 × 242.0 × 19.9–19.9 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد HP 250 G9 الموثقة (358.0 × 242.0 × 19.9–19.9 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-thinkpad-t14-g2-refurb",
+    "brand": "Lenovo",
+    "modelName": "Lenovo ThinkPad T14 Gen 2 (Refurbished)",
+    "modelNumber": "T14 Gen 2 (Import)",
+    "generation": "Gen 2 · Intel 11th Gen (2021)",
+    "assetPath": "models/laptops/lap-thinkpad-t14-g2-refurb.glb",
+    "assetSha256": "98875394efa9b73902fe79f0214f3e98872c6fcfbdb951159c9d070ba02ceda2",
+    "geometryFingerprint": "3840570da156fdbf4c448580",
+    "archetype": "thinkpad_classic",
+    "vertexCount": 2800,
+    "triangleCount": 1570,
+    "fileSizeBytes": 206212,
+    "dimensionsMm": {
+      "width": 329.0,
+      "depth": 227.0,
+      "heightFront": 17.9,
+      "heightRear": 17.9
+    },
+    "fanCount": 1,
+    "hasDiscreteGpu": false,
+    "ramSoldered": true,
+    "ssdSlots": 1,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.6032,
+          0.0724,
+          -0.9658
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1198,
+      -0.8958
+    ],
+    "partAnchors": {
+      "cover": [
+        0.8225,
+        0.018,
+        0.6621
+      ],
+      "keyboard": [
+        0.0,
+        0.1714,
+        0.8512
+      ],
+      "display": [
+        1.1515,
+        1.9479,
+        -1.3521
+      ],
+      "ports": [
+        1.4108,
+        0.0804,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2648
+      ],
+      "cooling": [
+        -1.2063,
+        0.138,
+        -0.8323
+      ],
+      "ram": [
+        -0.5988,
+        0.101,
+        -0.0401
+      ],
+      "ssd": [
+        0.5988,
+        0.101,
+        -0.0197
+      ],
+      "wifi": [
+        0.8982,
+        0.091,
+        -0.3057
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.6334
+      ],
+      "speakers": [
+        -1.1085,
+        0.086,
+        0.6334
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://psref.lenovo.com/Product/ThinkPad/ThinkPad_T14_Gen_2_Intel",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified Lenovo T14 Gen 2 (Import) dimensions (329.0 × 227.0 × 17.9–17.9 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد Lenovo T14 Gen 2 (Import) الموثقة (329.0 × 227.0 × 17.9–17.9 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-acer-nitro-v15-anv15",
+    "brand": "Acer",
+    "modelName": "Acer Nitro V 15 (ANV15-51)",
+    "modelNumber": "ANV15-51",
+    "generation": "ANV15-51 · Intel 13th Gen (2024)",
+    "assetPath": "models/laptops/lap-acer-nitro-v15-anv15.glb",
+    "assetSha256": "e5f7e9e2f66d64707d09bdc7638efd93883002544e4d38308e02f016e64f68d1",
+    "geometryFingerprint": "01b7ef7cf317c7909b8cd89d",
+    "archetype": "nitro_gaming",
+    "vertexCount": 4318,
+    "triangleCount": 2398,
+    "fileSizeBytes": 258192,
+    "dimensionsMm": {
+      "width": 362.3,
+      "depth": 239.9,
+      "heightFront": 23.5,
+      "heightRear": 23.5
+    },
+    "fanCount": 2,
+    "hasDiscreteGpu": true,
+    "ramSoldered": false,
+    "ssdSlots": 2,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.8454,
+          0.0894,
+          -1.0196
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "rear",
+        "pos": [
+          0.8454,
+          0.0894,
+          -1.0196
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1573,
+      -0.9496
+    ],
+    "partAnchors": {
+      "cover": [
+        0.9057,
+        0.018,
+        0.6997
+      ],
+      "keyboard": [
+        0.0,
+        0.2068,
+        0.8996
+      ],
+      "display": [
+        1.268,
+        2.0627,
+        -1.4265
+      ],
+      "ports": [
+        1.5496,
+        0.0999,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2799
+      ],
+      "cooling": [
+        -1.3284,
+        0.138,
+        -0.8796
+      ],
+      "ram": [
+        -0.6594,
+        0.101,
+        -0.0424
+      ],
+      "ssd": [
+        0.6594,
+        0.101,
+        -0.0208
+      ],
+      "wifi": [
+        0.9891,
+        0.091,
+        -0.3231
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.6655
+      ],
+      "speakers": [
+        -1.2328,
+        0.086,
+        0.6655
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.acer.com/us-en/laptops/nitro/nitro-v-15",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified Acer ANV15-51 dimensions (362.3 × 239.9 × 23.5–23.5 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد Acer ANV15-51 الموثقة (362.3 × 239.9 × 23.5–23.5 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-gigabyte-g5-kf",
+    "brand": "GIGABYTE",
+    "modelName": "GIGABYTE G5 KF (RTX 4060)",
+    "modelNumber": "KF-E3EE313SD",
+    "generation": "KF · Intel 12th Gen H + RTX 4060 (2023)",
+    "assetPath": "models/laptops/lap-gigabyte-g5-kf.glb",
+    "assetSha256": "286f23ce3e85249900580c1bce7d8db416517d1878a3482917c26fe54be4da5c",
+    "geometryFingerprint": "0ad349bd5caa70298c1f58c6",
+    "archetype": "clevo_gaming",
+    "vertexCount": 4730,
+    "triangleCount": 2606,
+    "fileSizeBytes": 282252,
+    "dimensionsMm": {
+      "width": 360.0,
+      "depth": 238.0,
+      "heightFront": 22.7,
+      "heightRear": 22.7
+    },
+    "fanCount": 2,
+    "hasDiscreteGpu": true,
+    "ramSoldered": false,
+    "ssdSlots": 2,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.84,
+          0.087,
+          -1.0117
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "rear",
+        "pos": [
+          0.84,
+          0.087,
+          -1.0117
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "left",
+        "pos": [
+          -1.52,
+          0.0841,
+          -0.595
+        ],
+        "dir": [
+          -1.0,
+          0.06,
+          -0.15
+        ]
+      },
+      {
+        "side": "right",
+        "pos": [
+          1.52,
+          0.0841,
+          -0.595
+        ],
+        "dir": [
+          1.0,
+          0.06,
+          -0.15
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1519,
+      -0.8917
+    ],
+    "partAnchors": {
+      "cover": [
+        0.9,
+        0.018,
+        0.6942
+      ],
+      "keyboard": [
+        0.0,
+        0.2018,
+        0.8925
+      ],
+      "display": [
+        1.26,
+        2.0155,
+        -1.3574
+      ],
+      "ports": [
+        1.54,
+        0.0971,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2777
+      ],
+      "cooling": [
+        -1.32,
+        0.138,
+        -0.8727
+      ],
+      "ram": [
+        -0.6552,
+        0.101,
+        -0.042
+      ],
+      "ssd": [
+        0.6552,
+        0.101,
+        -0.0206
+      ],
+      "wifi": [
+        0.9828,
+        0.091,
+        -0.3205
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.6633
+      ],
+      "speakers": [
+        -1.2193,
+        0.086,
+        0.6633
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.gigabyte.com/Laptop/G5--2023",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified GIGABYTE KF-E3EE313SD dimensions (360.0 × 238.0 × 22.7–22.7 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد GIGABYTE KF-E3EE313SD الموثقة (360.0 × 238.0 × 22.7–22.7 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-razer-blade-14-2024",
+    "brand": "Razer",
+    "modelName": "Razer Blade 14 (2024)",
+    "modelNumber": "RZ09-0508",
+    "generation": "2024 · Ryzen 9 8945HS + RTX 40 (2024)",
+    "assetPath": "models/laptops/lap-razer-blade-14-2024.glb",
+    "assetSha256": "e0740f5ffa47a804ff4b3d07b9ac8434257bfa3085f307a46ef306f6d1231bc7",
+    "geometryFingerprint": "fe9376d34681412d92b850bc",
+    "archetype": "razer_vapor_cnc",
+    "vertexCount": 3844,
+    "triangleCount": 2134,
+    "fileSizeBytes": 245892,
+    "dimensionsMm": {
+      "width": 310.7,
+      "depth": 228.0,
+      "heightFront": 17.99,
+      "heightRear": 17.99
+    },
+    "fanCount": 2,
+    "hasDiscreteGpu": true,
+    "ramSoldered": false,
+    "ssdSlots": 1,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.725,
+          0.0727,
+          -0.97
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "rear",
+        "pos": [
+          0.725,
+          0.0727,
+          -0.97
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1204,
+      -0.9
+    ],
+    "partAnchors": {
+      "cover": [
+        0.7767,
+        0.018,
+        0.665
+      ],
+      "keyboard": [
+        0.0,
+        0.1719,
+        0.855
+      ],
+      "display": [
+        1.0874,
+        1.9566,
+        -1.3585
+      ],
+      "ports": [
+        1.3346,
+        0.0807,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.266
+      ],
+      "cooling": [
+        -1.1392,
+        0.138,
+        -0.836
+      ],
+      "ram": [
+        -0.5655,
+        0.101,
+        -0.0403
+      ],
+      "ssd": [
+        0.5655,
+        0.101,
+        -0.0198
+      ],
+      "wifi": [
+        0.8482,
+        0.091,
+        -0.307
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.6166
+      ],
+      "speakers": [
+        -1.0754,
+        0.086,
+        0.6166
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.razer.com/gaming-laptops/razer-blade-14",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified Razer RZ09-0508 dimensions (310.7 × 228.0 × 17.99–17.99 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد Razer RZ09-0508 الموثقة (310.7 × 228.0 × 17.99–17.99 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-samsung-book4-pro-14",
+    "brand": "Samsung",
+    "modelName": "Samsung Galaxy Book4 Pro 14",
+    "modelNumber": "NP940XGK",
+    "generation": "NP940XGK · Core Ultra Series 1 (2024)",
+    "assetPath": "models/laptops/lap-samsung-book4-pro-14.glb",
+    "assetSha256": "7e2532eb21c7e475e2d6ca02a33209dc2d3a92f862dca2c863afb253ee8f1ec7",
+    "geometryFingerprint": "9bb2eeb9afcd313c8bcf7bba",
+    "archetype": "samsung_razor",
+    "vertexCount": 3132,
+    "triangleCount": 1722,
+    "fileSizeBytes": 225804,
+    "dimensionsMm": {
+      "width": 312.3,
+      "depth": 223.8,
+      "heightFront": 11.6,
+      "heightRear": 11.6
+    },
+    "fanCount": 2,
+    "hasDiscreteGpu": false,
+    "ramSoldered": true,
+    "ssdSlots": 2,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.7287,
+          0.0506,
+          -0.9525
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "rear",
+        "pos": [
+          0.7287,
+          0.0506,
+          -0.9525
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.0734,
+      -0.8825
+    ],
+    "partAnchors": {
+      "cover": [
+        0.7807,
+        0.018,
+        0.6527
+      ],
+      "keyboard": [
+        0.0,
+        0.1255,
+        0.8393
+      ],
+      "display": [
+        1.0931,
+        1.8757,
+        -1.332
+      ],
+      "ports": [
+        1.3413,
+        0.0547,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2611
+      ],
+      "cooling": [
+        -1.1451,
+        0.138,
+        -0.8206
+      ],
+      "ram": [
+        -0.5684,
+        0.101,
+        -0.0395
+      ],
+      "ssd": [
+        0.5684,
+        0.101,
+        -0.0194
+      ],
+      "wifi": [
+        0.8526,
+        0.091,
+        -0.3014
+      ],
+      "battery": [
+        0.0,
+        0.0993,
+        0.6098
+      ],
+      "speakers": [
+        -1.0725,
+        0.0593,
+        0.6098
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.samsung.com/us/computing/galaxy-books/galaxy-book4-series/",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified Samsung NP940XGK dimensions (312.3 × 223.8 × 11.6–11.6 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد Samsung NP940XGK الموثقة (312.3 × 223.8 × 11.6–11.6 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-surface-laptop-7-13",
+    "brand": "Microsoft",
+    "modelName": "Microsoft Surface Laptop 7 (13.8\")",
+    "modelNumber": "ZGP (13.8\")",
+    "generation": "7th Edition · Snapdragon X Plus (2024)",
+    "assetPath": "models/laptops/lap-surface-laptop-7-13.glb",
+    "assetSha256": "019c629f3017e3b0e8f0a907bc87f6e2c3dd19d3fff5edf00e1f14568345a851",
+    "geometryFingerprint": "a7e93b453aa7abaa94ec55ef",
+    "archetype": "surface_3_2",
+    "vertexCount": 2288,
+    "triangleCount": 1270,
+    "fileSizeBytes": 185476,
+    "dimensionsMm": {
+      "width": 301.0,
+      "depth": 220.0,
+      "heightFront": 17.5,
+      "heightRear": 17.5
+    },
+    "fanCount": 1,
+    "hasDiscreteGpu": false,
+    "ramSoldered": true,
+    "ssdSlots": 1,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.5518,
+          0.0712,
+          -0.9367
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1171,
+      -0.8667
+    ],
+    "partAnchors": {
+      "cover": [
+        0.7525,
+        0.018,
+        0.6417
+      ],
+      "keyboard": [
+        0.0,
+        0.1688,
+        0.825
+      ],
+      "display": [
+        1.0535,
+        1.8888,
+        -1.308
+      ],
+      "ports": [
+        1.2942,
+        0.079,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2567
+      ],
+      "cooling": [
+        -1.1037,
+        0.138,
+        -0.8067
+      ],
+      "ram": [
+        -0.5478,
+        0.101,
+        -0.0389
+      ],
+      "ssd": [
+        0.5478,
+        0.101,
+        -0.0191
+      ],
+      "wifi": [
+        0.8217,
+        0.091,
+        -0.2963
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.6081
+      ],
+      "speakers": [
+        -1.0195,
+        0.086,
+        0.6081
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.microsoft.com/en-us/surface/devices/surface-laptop-7th-edition",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified Microsoft ZGP (13.8\") dimensions (301.0 × 220.0 × 17.5–17.5 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد Microsoft ZGP (13.8\") الموثقة (301.0 × 220.0 × 17.5–17.5 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-legion-slim-5-16aph8",
+    "brand": "Lenovo",
+    "modelName": "Lenovo Legion Slim 5 16APH8",
+    "modelNumber": "16APH8 (82Y9)",
+    "generation": "Gen 8 · 16APH8 (82Y9) (2023)",
+    "assetPath": "models/laptops/lap-legion-slim-5-16aph8.glb",
+    "assetSha256": "0518981284f4f9319d09fb90e0aa4c09dd958644be4bcf2a0eb8d70907bbcb46",
+    "geometryFingerprint": "07704375ef59512650d00b4f",
+    "archetype": "legion_rear_shelf",
+    "vertexCount": 4678,
+    "triangleCount": 2562,
+    "fileSizeBytes": 287044,
+    "dimensionsMm": {
+      "width": 359.7,
+      "depth": 260.3,
+      "heightFront": 19.9,
+      "heightRear": 25.2
+    },
+    "fanCount": 2,
+    "hasDiscreteGpu": true,
+    "ramSoldered": false,
+    "ssdSlots": 2,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.8393,
+          0.0997,
+          -1.1046
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "rear",
+        "pos": [
+          0.8393,
+          0.0997,
+          -1.1046
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "left",
+        "pos": [
+          -1.5188,
+          0.0963,
+          -0.6508
+        ],
+        "dir": [
+          -1.0,
+          0.06,
+          -0.15
+        ]
+      },
+      {
+        "side": "right",
+        "pos": [
+          1.5188,
+          0.0963,
+          -0.6508
+        ],
+        "dir": [
+          1.0,
+          0.06,
+          -0.15
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1774,
+      -0.8846
+    ],
+    "partAnchors": {
+      "cover": [
+        0.8992,
+        0.018,
+        0.7592
+      ],
+      "keyboard": [
+        0.0,
+        0.2127,
+        0.9761
+      ],
+      "display": [
+        1.259,
+        2.1673,
+        -1.384
+      ],
+      "ports": [
+        1.5388,
+        0.0873,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.3037
+      ],
+      "cooling": [
+        -1.3189,
+        0.138,
+        -0.9544
+      ],
+      "ram": [
+        -0.6547,
+        0.101,
+        -0.046
+      ],
+      "ssd": [
+        0.6547,
+        0.101,
+        -0.0226
+      ],
+      "wifi": [
+        0.982,
+        0.091,
+        -0.3505
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.6979
+      ],
+      "speakers": [
+        -1.2674,
+        0.086,
+        0.6979
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://psref.lenovo.com/Product/Legion/Legion_Slim_5_16APH8",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified Lenovo 16APH8 (82Y9) dimensions (359.7 × 260.3 × 19.9–25.2 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد Lenovo 16APH8 (82Y9) الموثقة (359.7 × 260.3 × 19.9–25.2 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-ideapad-slim-5-16imh9",
+    "brand": "Lenovo",
+    "modelName": "Lenovo IdeaPad Slim 5 16IMH9",
+    "modelNumber": "16IMH9 (83DC)",
+    "generation": "Gen 9 · 16IMH9 (83DC) (2024)",
+    "assetPath": "models/laptops/lap-ideapad-slim-5-16imh9.glb",
+    "assetSha256": "6a45ac06dcd1563bc29c1958c3f54656f7912dc303aaef3250e50b30acfc6567",
+    "geometryFingerprint": "8853508b3f70e4555c73eb37",
+    "archetype": "ideapad_slim",
+    "vertexCount": 2766,
+    "triangleCount": 1554,
+    "fileSizeBytes": 208272,
+    "dimensionsMm": {
+      "width": 356.0,
+      "depth": 251.0,
+      "heightFront": 16.9,
+      "heightRear": 16.9
+    },
+    "fanCount": 1,
+    "hasDiscreteGpu": false,
+    "ramSoldered": true,
+    "ssdSlots": 2,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.6527,
+          0.0694,
+          -1.0658
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1131,
+      -0.9958
+    ],
+    "partAnchors": {
+      "cover": [
+        0.89,
+        0.018,
+        0.7321
+      ],
+      "keyboard": [
+        0.0,
+        0.165,
+        0.9413
+      ],
+      "display": [
+        1.246,
+        2.1345,
+        -1.5036
+      ],
+      "ports": [
+        1.5233,
+        0.0769,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2928
+      ],
+      "cooling": [
+        -1.3053,
+        0.138,
+        -0.9203
+      ],
+      "ram": [
+        -0.6479,
+        0.101,
+        -0.0443
+      ],
+      "ssd": [
+        0.6479,
+        0.101,
+        -0.0218
+      ],
+      "wifi": [
+        0.9719,
+        0.091,
+        -0.338
+      ],
+      "battery": [
+        0.0,
+        0.1244,
+        0.6756
+      ],
+      "speakers": [
+        -1.2469,
+        0.0844,
+        0.6756
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://psref.lenovo.com/Product/IdeaPad/IdeaPad_Slim_5_16IMH9",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified Lenovo 16IMH9 (83DC) dimensions (356.0 × 251.0 × 16.9–16.9 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد Lenovo 16IMH9 (83DC) الموثقة (356.0 × 251.0 × 16.9–16.9 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-yoga-7-14iml9",
+    "brand": "Lenovo",
+    "modelName": "Lenovo Yoga 7 2-in-1 (14IML9)",
+    "modelNumber": "14IML9 (83DJ)",
+    "generation": "Gen 9 · 2-in-1 14IML9 (83DJ) (2024)",
+    "assetPath": "models/laptops/lap-yoga-7-14iml9.glb",
+    "assetSha256": "c82bc5049585f90868ea48460a6c6038a88afc508ce614b2ed1ddb6647b56f64",
+    "geometryFingerprint": "a0a7ff784a89dbec219b3325",
+    "archetype": "yoga_convertible",
+    "vertexCount": 2718,
+    "triangleCount": 1538,
+    "fileSizeBytes": 200976,
+    "dimensionsMm": {
+      "width": 317.7,
+      "depth": 222.1,
+      "heightFront": 16.64,
+      "heightRear": 16.64
+    },
+    "fanCount": 1,
+    "hasDiscreteGpu": false,
+    "ramSoldered": true,
+    "ssdSlots": 1,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.5825,
+          0.0686,
+          -0.9454
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1114,
+      -0.8754
+    ],
+    "partAnchors": {
+      "cover": [
+        0.7943,
+        0.018,
+        0.6478
+      ],
+      "keyboard": [
+        0.0,
+        0.1634,
+        0.8329
+      ],
+      "display": [
+        1.1119,
+        1.9,
+        -1.3212
+      ],
+      "ports": [
+        1.3638,
+        0.076,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2591
+      ],
+      "cooling": [
+        -1.1649,
+        0.138,
+        -0.8144
+      ],
+      "ram": [
+        -0.5782,
+        0.101,
+        -0.0392
+      ],
+      "ssd": [
+        0.5782,
+        0.101,
+        -0.0192
+      ],
+      "wifi": [
+        0.8673,
+        0.091,
+        -0.2991
+      ],
+      "battery": [
+        0.0,
+        0.1233,
+        0.5958
+      ],
+      "speakers": [
+        -1.1044,
+        0.0833,
+        0.5958
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://psref.lenovo.com/Product/Yoga/Yoga_7_2_in_1_14IML9",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified Lenovo 14IML9 (83DJ) dimensions (317.7 × 222.1 × 16.64–16.64 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد Lenovo 14IML9 (83DJ) الموثقة (317.7 × 222.1 × 16.64–16.64 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-xps-13-9340",
+    "brand": "Dell",
+    "modelName": "Dell XPS 13 (9340)",
+    "modelNumber": "9340",
+    "generation": "9340 · Core Ultra (2024)",
+    "assetPath": "models/laptops/lap-xps-13-9340.glb",
+    "assetSha256": "44af6a015fa9589a314a2f75c054ed6766f7fde8ae275b412390bb90a9532a91",
+    "geometryFingerprint": "97d2a2b1a2cfe494c1430570",
+    "archetype": "xps_zero_lattice",
+    "vertexCount": 2842,
+    "triangleCount": 1562,
+    "fileSizeBytes": 201236,
+    "dimensionsMm": {
+      "width": 295.3,
+      "depth": 199.1,
+      "heightFront": 15.3,
+      "heightRear": 15.3
+    },
+    "fanCount": 2,
+    "hasDiscreteGpu": false,
+    "ramSoldered": true,
+    "ssdSlots": 1,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.689,
+          0.0645,
+          -0.8496
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "rear",
+        "pos": [
+          0.689,
+          0.0645,
+          -0.8496
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1024,
+      -0.7796
+    ],
+    "partAnchors": {
+      "cover": [
+        0.7382,
+        0.018,
+        0.5807
+      ],
+      "keyboard": [
+        0.0,
+        0.1549,
+        0.7466
+      ],
+      "display": [
+        1.0335,
+        1.7058,
+        -1.1761
+      ],
+      "ports": [
+        1.2704,
+        0.0713,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2323
+      ],
+      "cooling": [
+        -1.0828,
+        0.138,
+        -0.73
+      ],
+      "ram": [
+        -0.4351,
+        0.101,
+        -0.0352
+      ],
+      "ssd": [
+        0.4351,
+        0.101,
+        -0.0173
+      ],
+      "wifi": [
+        0.6526,
+        0.091,
+        -0.2681
+      ],
+      "battery": [
+        0.0,
+        0.1181,
+        0.5431
+      ],
+      "speakers": [
+        -1.0017,
+        0.0781,
+        0.5431
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.dell.com/en-us/shop/dell-laptops/xps-13-laptop/spd/xps-13-9340-laptop",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified Dell 9340 dimensions (295.3 × 199.1 × 15.3–15.3 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد Dell 9340 الموثقة (295.3 × 199.1 × 15.3–15.3 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-inspiron-15-3530",
+    "brand": "Dell",
+    "modelName": "Dell Inspiron 15 (3530)",
+    "modelNumber": "3530",
+    "generation": "3530 · Intel 13th Gen (2023)",
+    "assetPath": "models/laptops/lap-inspiron-15-3530.glb",
+    "assetSha256": "192e8dc6170fa6183dae445701dc4057c91b7bcc6e72f47f0fdfc8c0711a141d",
+    "geometryFingerprint": "c6e56602df1aef007bcc8b8e",
+    "archetype": "dell_everyday",
+    "vertexCount": 2824,
+    "triangleCount": 1590,
+    "fileSizeBytes": 205340,
+    "dimensionsMm": {
+      "width": 358.5,
+      "depth": 235.6,
+      "heightFront": 16.9,
+      "heightRear": 22.4
+    },
+    "fanCount": 1,
+    "hasDiscreteGpu": false,
+    "ramSoldered": false,
+    "ssdSlots": 1,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.6573,
+          0.0914,
+          -1.0017
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.159,
+      -0.9317
+    ],
+    "partAnchors": {
+      "cover": [
+        0.8962,
+        0.018,
+        0.6872
+      ],
+      "keyboard": [
+        0.0,
+        0.1948,
+        0.8835
+      ],
+      "display": [
+        1.2547,
+        2.0563,
+        -1.4064
+      ],
+      "ports": [
+        1.5337,
+        0.0769,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2749
+      ],
+      "cooling": [
+        -1.3145,
+        0.138,
+        -0.8639
+      ],
+      "ram": [
+        -0.6525,
+        0.101,
+        -0.0416
+      ],
+      "ssd": [
+        0.6525,
+        0.101,
+        -0.0204
+      ],
+      "wifi": [
+        0.9787,
+        0.091,
+        -0.3173
+      ],
+      "battery": [
+        0.0,
+        0.1244,
+        0.656
+      ],
+      "speakers": [
+        -1.2142,
+        0.0844,
+        0.656
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.dell.com/en-us/shop/dell-laptops/inspiron-15-laptop/spd/inspiron-15-3530-laptop",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified Dell 3530 dimensions (358.5 × 235.6 × 16.9–22.4 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد Dell 3530 الموثقة (358.5 × 235.6 × 16.9–22.4 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-alienware-m16-r2",
+    "brand": "Dell",
+    "modelName": "Dell Alienware m16 R2",
+    "modelNumber": "m16 R2",
+    "generation": "R2 · Core Ultra H + RTX 40 (2024)",
+    "assetPath": "models/laptops/lap-alienware-m16-r2.glb",
+    "assetSha256": "65c783b12135fe5d33c463161ff5a46ce2b38e5ed3c36f7a0434bad93bf4806f",
+    "geometryFingerprint": "838d766a3b74ef5a3b86a38f",
+    "archetype": "alienware_stadium",
+    "vertexCount": 4994,
+    "triangleCount": 2742,
+    "fileSizeBytes": 288764,
+    "dimensionsMm": {
+      "width": 363.9,
+      "depth": 249.4,
+      "heightFront": 23.5,
+      "heightRear": 23.5
+    },
+    "fanCount": 2,
+    "hasDiscreteGpu": true,
+    "ramSoldered": false,
+    "ssdSlots": 2,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.8491,
+          0.0894,
+          -1.0592
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "rear",
+        "pos": [
+          0.8491,
+          0.0894,
+          -1.0592
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "left",
+        "pos": [
+          -1.5362,
+          0.0865,
+          -0.6235
+        ],
+        "dir": [
+          -1.0,
+          0.06,
+          -0.15
+        ]
+      },
+      {
+        "side": "right",
+        "pos": [
+          1.5362,
+          0.0865,
+          -0.6235
+        ],
+        "dir": [
+          1.0,
+          0.06,
+          -0.15
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1573,
+      -0.8225
+    ],
+    "partAnchors": {
+      "cover": [
+        0.9097,
+        0.018,
+        0.7274
+      ],
+      "keyboard": [
+        0.0,
+        0.2068,
+        0.9352
+      ],
+      "display": [
+        1.2736,
+        2.0506,
+        -1.2962
+      ],
+      "ports": [
+        1.5562,
+        0.0999,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.291
+      ],
+      "cooling": [
+        -1.3343,
+        0.138,
+        -0.9145
+      ],
+      "ram": [
+        -0.6623,
+        0.101,
+        -0.0441
+      ],
+      "ssd": [
+        0.6623,
+        0.101,
+        -0.0216
+      ],
+      "wifi": [
+        0.9934,
+        0.091,
+        -0.3359
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.6535
+      ],
+      "speakers": [
+        -1.3014,
+        0.086,
+        0.6535
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.dell.com/en-us/shop/dell-laptops/alienware-m16-r2-gaming-laptop/spd/alienware-m16-r2-laptop",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified Dell m16 R2 dimensions (363.9 × 249.4 × 23.5–23.5 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد Dell m16 R2 الموثقة (363.9 × 249.4 × 23.5–23.5 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-rog-strix-g16-g614",
+    "brand": "ASUS",
+    "modelName": "ASUS ROG Strix G16 (G614)",
+    "modelNumber": "G614",
+    "generation": "G614 · Intel HX + RTX 40 (2024)",
+    "assetPath": "models/laptops/lap-rog-strix-g16-g614.glb",
+    "assetSha256": "4922dbed51b2920f7d46f1aae51bf40d61e524fefb37268676c4dbb7d79eccb1",
+    "geometryFingerprint": "1145f8e932c2c9efade4758a",
+    "archetype": "rog_strix_g16",
+    "vertexCount": 5536,
+    "triangleCount": 3050,
+    "fileSizeBytes": 310796,
+    "dimensionsMm": {
+      "width": 354.0,
+      "depth": 264.0,
+      "heightFront": 22.6,
+      "heightRear": 30.4
+    },
+    "fanCount": 3,
+    "hasDiscreteGpu": true,
+    "ramSoldered": false,
+    "ssdSlots": 2,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.826,
+          0.1179,
+          -1.12
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "rear",
+        "pos": [
+          0.826,
+          0.1179,
+          -1.12
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "left",
+        "pos": [
+          -1.495,
+          0.1137,
+          -0.66
+        ],
+        "dir": [
+          -1.0,
+          0.06,
+          -0.15
+        ]
+      },
+      {
+        "side": "right",
+        "pos": [
+          1.495,
+          0.1137,
+          -0.66
+        ],
+        "dir": [
+          1.0,
+          0.06,
+          -0.15
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.2163,
+      -0.9167
+    ],
+    "partAnchors": {
+      "cover": [
+        0.885,
+        0.018,
+        0.77
+      ],
+      "keyboard": [
+        0.0,
+        0.2434,
+        0.99
+      ],
+      "display": [
+        1.239,
+        2.2449,
+        -1.4263
+      ],
+      "ports": [
+        1.515,
+        0.0967,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.308
+      ],
+      "cooling": [
+        -1.298,
+        0.138,
+        -0.968
+      ],
+      "ram": [
+        -0.6443,
+        0.101,
+        -0.0466
+      ],
+      "ssd": [
+        0.6443,
+        0.101,
+        -0.0229
+      ],
+      "wifi": [
+        0.9664,
+        0.091,
+        -0.3555
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.6956
+      ],
+      "speakers": [
+        -1.266,
+        0.086,
+        0.6956
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://rog.asus.com/laptops/rog-strix/rog-strix-g16-2024/spec/",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified ASUS G614 dimensions (354.0 × 264.0 × 22.6–30.4 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد ASUS G614 الموثقة (354.0 × 264.0 × 22.6–30.4 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-vivobook-15-x1504",
+    "brand": "ASUS",
+    "modelName": "ASUS Vivobook 15 (X1504)",
+    "modelNumber": "X1504",
+    "generation": "X1504 · Intel 13th Gen (2023)",
+    "assetPath": "models/laptops/lap-vivobook-15-x1504.glb",
+    "assetSha256": "cf0e51b6e61dbfc81a9bf45a5ef8ec8a15991e2673e25fe401b1509c65af180a",
+    "geometryFingerprint": "00fa149e1be4a4bb22b01126",
+    "archetype": "vivobook_everyday",
+    "vertexCount": 2780,
+    "triangleCount": 1590,
+    "fileSizeBytes": 205660,
+    "dimensionsMm": {
+      "width": 359.7,
+      "depth": 232.5,
+      "heightFront": 17.9,
+      "heightRear": 17.9
+    },
+    "fanCount": 1,
+    "hasDiscreteGpu": false,
+    "ramSoldered": true,
+    "ssdSlots": 1,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.6594,
+          0.0724,
+          -0.9888
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1198,
+      -0.9187
+    ],
+    "partAnchors": {
+      "cover": [
+        0.8992,
+        0.018,
+        0.6781
+      ],
+      "keyboard": [
+        0.0,
+        0.1714,
+        0.8719
+      ],
+      "display": [
+        1.259,
+        1.9922,
+        -1.3868
+      ],
+      "ports": [
+        1.5388,
+        0.0804,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2713
+      ],
+      "cooling": [
+        -1.3189,
+        0.138,
+        -0.8525
+      ],
+      "ram": [
+        -0.6547,
+        0.101,
+        -0.0411
+      ],
+      "ssd": [
+        0.6547,
+        0.101,
+        -0.0202
+      ],
+      "wifi": [
+        0.982,
+        0.091,
+        -0.3131
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.6504
+      ],
+      "speakers": [
+        -1.2119,
+        0.086,
+        0.6504
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.asus.com/laptops/for-home/vivobook/asus-vivobook-15-x1504/techspec/",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified ASUS X1504 dimensions (359.7 × 232.5 × 17.9–17.9 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد ASUS X1504 الموثقة (359.7 × 232.5 × 17.9–17.9 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-proart-p16-h7606",
+    "brand": "ASUS",
+    "modelName": "ASUS ProArt P16 (H7606)",
+    "modelNumber": "H7606",
+    "generation": "H7606 · Ryzen AI 300 + RTX 40 (2024)",
+    "assetPath": "models/laptops/lap-proart-p16-h7606.glb",
+    "assetSha256": "a7a0a974a53dc29a973af38a609d129f7b0b5a4baf4420310739a84511546db1",
+    "geometryFingerprint": "5175de874a4160b7763e028a",
+    "archetype": "proart_dialpad",
+    "vertexCount": 4696,
+    "triangleCount": 2614,
+    "fileSizeBytes": 281964,
+    "dimensionsMm": {
+      "width": 354.9,
+      "depth": 246.9,
+      "heightFront": 14.9,
+      "heightRear": 17.3
+    },
+    "fanCount": 3,
+    "hasDiscreteGpu": true,
+    "ramSoldered": true,
+    "ssdSlots": 2,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.8281,
+          0.0728,
+          -1.0488
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "rear",
+        "pos": [
+          0.8281,
+          0.0728,
+          -1.0488
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1196,
+      -0.9788
+    ],
+    "partAnchors": {
+      "cover": [
+        0.8872,
+        0.018,
+        0.7201
+      ],
+      "keyboard": [
+        0.0,
+        0.1652,
+        0.9259
+      ],
+      "display": [
+        1.2421,
+        2.1079,
+        -1.4777
+      ],
+      "ports": [
+        1.5187,
+        0.0698,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2881
+      ],
+      "cooling": [
+        -1.3013,
+        0.138,
+        -0.9053
+      ],
+      "ram": [
+        -0.6459,
+        0.101,
+        -0.0436
+      ],
+      "ssd": [
+        0.6459,
+        0.101,
+        -0.0214
+      ],
+      "wifi": [
+        0.9689,
+        0.091,
+        -0.3325
+      ],
+      "battery": [
+        0.0,
+        0.1164,
+        0.6463
+      ],
+      "speakers": [
+        -1.2692,
+        0.0764,
+        0.6463
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.asus.com/laptops/for-creators/proart/proart-p16-h7606/techspec/",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified ASUS H7606 dimensions (354.9 × 246.9 × 14.9–17.3 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد ASUS H7606 الموثقة (354.9 × 246.9 × 14.9–17.3 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-victus-15-fa1093dx",
+    "brand": "HP",
+    "modelName": "HP Victus 15 (15-fa1093dx)",
+    "modelNumber": "15-fa1093dx",
+    "generation": "15-fa · Intel 13th Gen H (2023)",
+    "assetPath": "models/laptops/lap-victus-15-fa1093dx.glb",
+    "assetSha256": "10a1ba6f66c42bee7b12f309c7569f01253f951e96ca7f8b6435685ea5bd82f3",
+    "geometryFingerprint": "339de0341a57168ae3e8f732",
+    "archetype": "victus_angular",
+    "vertexCount": 3924,
+    "triangleCount": 2174,
+    "fileSizeBytes": 248684,
+    "dimensionsMm": {
+      "width": 357.9,
+      "depth": 255.0,
+      "heightFront": 23.5,
+      "heightRear": 23.5
+    },
+    "fanCount": 2,
+    "hasDiscreteGpu": true,
+    "ramSoldered": false,
+    "ssdSlots": 1,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.8351,
+          0.0894,
+          -1.0825
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "rear",
+        "pos": [
+          0.8351,
+          0.0894,
+          -1.0825
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1573,
+      -0.9958
+    ],
+    "partAnchors": {
+      "cover": [
+        0.8947,
+        0.018,
+        0.7437
+      ],
+      "keyboard": [
+        0.0,
+        0.2068,
+        0.9563
+      ],
+      "display": [
+        1.2526,
+        2.1754,
+        -1.5027
+      ],
+      "ports": [
+        1.5312,
+        0.0999,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2975
+      ],
+      "cooling": [
+        -1.3123,
+        0.138,
+        -0.935
+      ],
+      "ram": [
+        -0.6514,
+        0.101,
+        -0.0451
+      ],
+      "ssd": [
+        0.6514,
+        0.101,
+        -0.0221
+      ],
+      "wifi": [
+        0.9771,
+        0.091,
+        -0.3434
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.6951
+      ],
+      "speakers": [
+        -1.2423,
+        0.086,
+        0.6951
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://support.hp.com/us-en/document/ish_8147551-8147616-16",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified HP 15-fa1093dx dimensions (357.9 × 255.0 × 23.5–23.5 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد HP 15-fa1093dx الموثقة (357.9 × 255.0 × 23.5–23.5 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-omen-16-wd0",
+    "brand": "HP",
+    "modelName": "HP OMEN 16 (16-wd0)",
+    "modelNumber": "16-wd0",
+    "generation": "16-wd0 · Intel 13th Gen H (2023)",
+    "assetPath": "models/laptops/lap-omen-16-wd0.glb",
+    "assetSha256": "9055297c0ec6c16827b8a2284dfbd96bb560c2548cce4189fd84a2f15d5df742",
+    "geometryFingerprint": "cb34f9095c71c403f633a4ab",
+    "archetype": "omen_tempest",
+    "vertexCount": 4430,
+    "triangleCount": 2394,
+    "fileSizeBytes": 265788,
+    "dimensionsMm": {
+      "width": 369.0,
+      "depth": 259.4,
+      "heightFront": 23.5,
+      "heightRear": 23.5
+    },
+    "fanCount": 2,
+    "hasDiscreteGpu": true,
+    "ramSoldered": false,
+    "ssdSlots": 2,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.861,
+          0.0894,
+          -1.1008
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "rear",
+        "pos": [
+          0.861,
+          0.0894,
+          -1.1008
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "left",
+        "pos": [
+          -1.5575,
+          0.0865,
+          -0.6485
+        ],
+        "dir": [
+          -1.0,
+          0.06,
+          -0.15
+        ]
+      },
+      {
+        "side": "right",
+        "pos": [
+          1.5575,
+          0.0865,
+          -0.6485
+        ],
+        "dir": [
+          1.0,
+          0.06,
+          -0.15
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1573,
+      -0.9642
+    ],
+    "partAnchors": {
+      "cover": [
+        0.9225,
+        0.018,
+        0.7566
+      ],
+      "keyboard": [
+        0.0,
+        0.2068,
+        0.9728
+      ],
+      "display": [
+        1.2915,
+        2.1843,
+        -1.4734
+      ],
+      "ports": [
+        1.5775,
+        0.0999,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.3026
+      ],
+      "cooling": [
+        -1.353,
+        0.138,
+        -0.9511
+      ],
+      "ram": [
+        -0.6716,
+        0.101,
+        -0.0458
+      ],
+      "ssd": [
+        0.6716,
+        0.101,
+        -0.0225
+      ],
+      "wifi": [
+        1.0074,
+        0.091,
+        -0.3493
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.6914
+      ],
+      "speakers": [
+        -1.306,
+        0.086,
+        0.6914
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.hp.com/us-en/gaming-pc/laptops/2023-omen-16-intel.html",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified HP 16-wd0 dimensions (369.0 × 259.4 × 23.5–23.5 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد HP 16-wd0 الموثقة (369.0 × 259.4 × 23.5–23.5 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-elitebook-840-g10",
+    "brand": "HP",
+    "modelName": "HP EliteBook 840 G10",
+    "modelNumber": "840 G10",
+    "generation": "G10 · Intel 13th Gen (2023)",
+    "assetPath": "models/laptops/lap-elitebook-840-g10.glb",
+    "assetSha256": "22261cea2776dc9c06b3eea50d84b611fdd832d9a35e1c23a571df687ea7593d",
+    "geometryFingerprint": "1e160f17f8304f6996c6bff1",
+    "archetype": "hp_elitebook",
+    "vertexCount": 2662,
+    "triangleCount": 1466,
+    "fileSizeBytes": 190960,
+    "dimensionsMm": {
+      "width": 315.6,
+      "depth": 224.0,
+      "heightFront": 19.2,
+      "heightRear": 19.2
+    },
+    "fanCount": 1,
+    "hasDiscreteGpu": false,
+    "ramSoldered": false,
+    "ssdSlots": 1,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.5786,
+          0.0764,
+          -0.9533
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1285,
+      -0.8833
+    ],
+    "partAnchors": {
+      "cover": [
+        0.789,
+        0.018,
+        0.6533
+      ],
+      "keyboard": [
+        0.0,
+        0.1796,
+        0.84
+      ],
+      "display": [
+        1.1046,
+        1.9324,
+        -1.3332
+      ],
+      "ports": [
+        1.355,
+        0.0849,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2613
+      ],
+      "cooling": [
+        -1.1572,
+        0.138,
+        -0.8213
+      ],
+      "ram": [
+        -0.5744,
+        0.101,
+        -0.0396
+      ],
+      "ssd": [
+        0.5744,
+        0.101,
+        -0.0194
+      ],
+      "wifi": [
+        0.8616,
+        0.091,
+        -0.3017
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.6238
+      ],
+      "speakers": [
+        -1.064,
+        0.086,
+        0.6238
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.hp.com/us-en/shop/pdp/hp-elitebook-840-14-inch-g10-notebook-pc",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified HP 840 G10 dimensions (315.6 × 224.0 × 19.2–19.2 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد HP 840 G10 الموثقة (315.6 × 224.0 × 19.2–19.2 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-probook-450-g10",
+    "brand": "HP",
+    "modelName": "HP ProBook 450 G10",
+    "modelNumber": "450 G10",
+    "generation": "G10 · Intel 13th Gen (2023)",
+    "assetPath": "models/laptops/lap-probook-450-g10.glb",
+    "assetSha256": "6f76bb9d45771168648e138e09bda6cdff48f41562668d85fbed2ab374489924",
+    "geometryFingerprint": "d566a72ae5e0f3d8e6f0dae8",
+    "archetype": "hp_probook",
+    "vertexCount": 2686,
+    "triangleCount": 1498,
+    "fileSizeBytes": 192020,
+    "dimensionsMm": {
+      "width": 359.4,
+      "depth": 233.9,
+      "heightFront": 19.9,
+      "heightRear": 19.9
+    },
+    "fanCount": 1,
+    "hasDiscreteGpu": false,
+    "ramSoldered": false,
+    "ssdSlots": 1,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.6589,
+          0.0785,
+          -0.9946
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1332,
+      -0.9246
+    ],
+    "partAnchors": {
+      "cover": [
+        0.8985,
+        0.018,
+        0.6822
+      ],
+      "keyboard": [
+        0.0,
+        0.184,
+        0.8771
+      ],
+      "display": [
+        1.2579,
+        2.0169,
+        -1.3957
+      ],
+      "ports": [
+        1.5375,
+        0.0873,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2729
+      ],
+      "cooling": [
+        -1.3178,
+        0.138,
+        -0.8576
+      ],
+      "ram": [
+        -0.6541,
+        0.101,
+        -0.0413
+      ],
+      "ssd": [
+        0.6541,
+        0.101,
+        -0.0203
+      ],
+      "wifi": [
+        0.9812,
+        0.091,
+        -0.315
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.6542
+      ],
+      "speakers": [
+        -1.2116,
+        0.086,
+        0.6542
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.hp.com/us-en/shop/pdp/hp-probook-450-156-inch-g10-notebook-pc",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified HP 450 G10 dimensions (359.4 × 233.9 × 19.9–19.9 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد HP 450 G10 الموثقة (359.4 × 233.9 × 19.9–19.9 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-zbook-power-15-g10",
+    "brand": "HP",
+    "modelName": "HP ZBook Power 15.6 G10",
+    "modelNumber": "Power 15.6 G10",
+    "generation": "G10 · ISV Workstation (2023)",
+    "assetPath": "models/laptops/lap-zbook-power-15-g10.glb",
+    "assetSha256": "7c8f79c086efafd3dc7e50dc5b884d71f37e272d992f8e45932befd3180a42d7",
+    "geometryFingerprint": "4538340049656210837baac4",
+    "archetype": "hp_zbook",
+    "vertexCount": 4132,
+    "triangleCount": 2278,
+    "fileSizeBytes": 252552,
+    "dimensionsMm": {
+      "width": 359.4,
+      "depth": 233.9,
+      "heightFront": 22.8,
+      "heightRear": 22.8
+    },
+    "fanCount": 2,
+    "hasDiscreteGpu": true,
+    "ramSoldered": false,
+    "ssdSlots": 2,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.8386,
+          0.0873,
+          -0.9946
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "rear",
+        "pos": [
+          0.8386,
+          0.0873,
+          -0.9946
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1526,
+      -0.9246
+    ],
+    "partAnchors": {
+      "cover": [
+        0.8985,
+        0.018,
+        0.6822
+      ],
+      "keyboard": [
+        0.0,
+        0.2024,
+        0.8771
+      ],
+      "display": [
+        1.2579,
+        2.0363,
+        -1.3957
+      ],
+      "ports": [
+        1.5375,
+        0.0974,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2729
+      ],
+      "cooling": [
+        -1.3178,
+        0.138,
+        -0.8576
+      ],
+      "ram": [
+        -0.6541,
+        0.101,
+        -0.0413
+      ],
+      "ssd": [
+        0.6541,
+        0.101,
+        -0.0203
+      ],
+      "wifi": [
+        0.9812,
+        0.091,
+        -0.315
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.6169
+      ],
+      "speakers": [
+        -1.2721,
+        0.086,
+        0.6169
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.hp.com/us-en/workstations/zbook-power.html",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified HP Power 15.6 G10 dimensions (359.4 × 233.9 × 22.8–22.8 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد HP Power 15.6 G10 الموثقة (359.4 × 233.9 × 22.8–22.8 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-katana-15-b13vfk",
+    "brand": "MSI",
+    "modelName": "MSI Katana 15 (B13VFK)",
+    "modelNumber": "B13VFK",
+    "generation": "B13VFK · Intel 13th Gen H (2023)",
+    "assetPath": "models/laptops/lap-katana-15-b13vfk.glb",
+    "assetSha256": "d9bd55f962daefe8e356bf483f32eacaeb7cc11b32b45e0097e1df64eb5907a5",
+    "geometryFingerprint": "b489b30d27f7440d31dffb1b",
+    "archetype": "katana_gaming",
+    "vertexCount": 4936,
+    "triangleCount": 2738,
+    "fileSizeBytes": 284576,
+    "dimensionsMm": {
+      "width": 359.0,
+      "depth": 259.0,
+      "heightFront": 24.9,
+      "heightRear": 24.9
+    },
+    "fanCount": 2,
+    "hasDiscreteGpu": true,
+    "ramSoldered": false,
+    "ssdSlots": 2,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.8377,
+          0.0937,
+          -1.0992
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "rear",
+        "pos": [
+          0.8377,
+          0.0937,
+          -1.0992
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "left",
+        "pos": [
+          -1.5158,
+          0.0905,
+          -0.6475
+        ],
+        "dir": [
+          -1.0,
+          0.06,
+          -0.15
+        ]
+      },
+      {
+        "side": "right",
+        "pos": [
+          1.5158,
+          0.0905,
+          -0.6475
+        ],
+        "dir": [
+          1.0,
+          0.06,
+          -0.15
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1667,
+      -1.0292
+    ],
+    "partAnchors": {
+      "cover": [
+        0.8975,
+        0.018,
+        0.7554
+      ],
+      "keyboard": [
+        0.0,
+        0.2157,
+        0.9712
+      ],
+      "display": [
+        1.2565,
+        2.2525,
+        -1.554
+      ],
+      "ports": [
+        1.5358,
+        0.1047,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.3022
+      ],
+      "cooling": [
+        -1.3163,
+        0.138,
+        -0.9497
+      ],
+      "ram": [
+        -0.6534,
+        0.101,
+        -0.0458
+      ],
+      "ssd": [
+        0.6534,
+        0.101,
+        -0.0224
+      ],
+      "wifi": [
+        0.9801,
+        0.091,
+        -0.3488
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.7283
+      ],
+      "speakers": [
+        -1.215,
+        0.086,
+        0.7283
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.msi.com/Laptop/Katana-15-B13VX/Specification",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified MSI B13VFK dimensions (359.0 × 259.0 × 24.9–24.9 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد MSI B13VFK الموثقة (359.0 × 259.0 × 24.9–24.9 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-stealth-16-studio-a13v",
+    "brand": "MSI",
+    "modelName": "MSI Stealth 16 Studio (A13V)",
+    "modelNumber": "A13V",
+    "generation": "A13V · Mg-Al Ultrathin Studio (2023)",
+    "assetPath": "models/laptops/lap-stealth-16-studio-a13v.glb",
+    "assetSha256": "badfb93d3572c8af598aaf4b487500d6d6593a37c58738d4fe266ba46b92e74a",
+    "geometryFingerprint": "c7ae8334be349dec39539dc0",
+    "archetype": "stealth_studio",
+    "vertexCount": 4734,
+    "triangleCount": 2606,
+    "fileSizeBytes": 280640,
+    "dimensionsMm": {
+      "width": 355.8,
+      "depth": 259.7,
+      "heightFront": 19.95,
+      "heightRear": 19.95
+    },
+    "fanCount": 2,
+    "hasDiscreteGpu": true,
+    "ramSoldered": false,
+    "ssdSlots": 2,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.8302,
+          0.0786,
+          -1.1021
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "rear",
+        "pos": [
+          0.8302,
+          0.0786,
+          -1.1021
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "left",
+        "pos": [
+          -1.5025,
+          0.0761,
+          -0.6492
+        ],
+        "dir": [
+          -1.0,
+          0.06,
+          -0.15
+        ]
+      },
+      {
+        "side": "right",
+        "pos": [
+          1.5025,
+          0.0761,
+          -0.6492
+        ],
+        "dir": [
+          1.0,
+          0.06,
+          -0.15
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1335,
+      -1.0321
+    ],
+    "partAnchors": {
+      "cover": [
+        0.8895,
+        0.018,
+        0.7575
+      ],
+      "keyboard": [
+        0.0,
+        0.1843,
+        0.9739
+      ],
+      "display": [
+        1.2453,
+        2.225,
+        -1.5584
+      ],
+      "ports": [
+        1.5225,
+        0.0875,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.303
+      ],
+      "cooling": [
+        -1.3046,
+        0.138,
+        -0.9522
+      ],
+      "ram": [
+        -0.6476,
+        0.101,
+        -0.0459
+      ],
+      "ssd": [
+        0.6476,
+        0.101,
+        -0.0225
+      ],
+      "wifi": [
+        0.9713,
+        0.091,
+        -0.3497
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.6806
+      ],
+      "speakers": [
+        -1.2761,
+        0.086,
+        0.6806
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.msi.com/Laptop/Stealth-16-Studio-A13VX/Specification",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified MSI A13V dimensions (355.8 × 259.7 × 19.95–19.95 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد MSI A13V الموثقة (355.8 × 259.7 × 19.95–19.95 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-predator-helios-neo-16-phn16",
+    "brand": "Acer",
+    "modelName": "Acer Predator Helios Neo 16 (PHN16-71)",
+    "modelNumber": "PHN16-71",
+    "generation": "PHN16-71 · Intel 13th Gen HX (2023)",
+    "assetPath": "models/laptops/lap-predator-helios-neo-16-phn16.glb",
+    "assetSha256": "a993353187f344bf767fa3a319ea749bc9bf17d2a5dc7d552584003de55cde52",
+    "geometryFingerprint": "74e717fdf8076aed93189a05",
+    "archetype": "predator_cowl",
+    "vertexCount": 5188,
+    "triangleCount": 2826,
+    "fileSizeBytes": 304988,
+    "dimensionsMm": {
+      "width": 360.1,
+      "depth": 279.9,
+      "heightFront": 26.6,
+      "heightRear": 28.3
+    },
+    "fanCount": 2,
+    "hasDiscreteGpu": true,
+    "ramSoldered": false,
+    "ssdSlots": 2,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.8402,
+          0.1062,
+          -1.1862
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "rear",
+        "pos": [
+          0.8402,
+          0.1062,
+          -1.1862
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "left",
+        "pos": [
+          -1.5204,
+          0.1026,
+          -0.6997
+        ],
+        "dir": [
+          -1.0,
+          0.06,
+          -0.15
+        ]
+      },
+      {
+        "side": "right",
+        "pos": [
+          1.5204,
+          0.1026,
+          -0.6997
+        ],
+        "dir": [
+          1.0,
+          0.06,
+          -0.15
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1932,
+      -0.9329
+    ],
+    "partAnchors": {
+      "cover": [
+        0.9002,
+        0.018,
+        0.8164
+      ],
+      "keyboard": [
+        0.0,
+        0.2369,
+        1.0496
+      ],
+      "display": [
+        1.2604,
+        2.3233,
+        -1.4696
+      ],
+      "ports": [
+        1.5404,
+        0.1113,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.3265
+      ],
+      "cooling": [
+        -1.3204,
+        0.138,
+        -1.0263
+      ],
+      "ram": [
+        -0.6554,
+        0.101,
+        -0.0494
+      ],
+      "ssd": [
+        0.6554,
+        0.101,
+        -0.0243
+      ],
+      "wifi": [
+        0.9831,
+        0.091,
+        -0.3769
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.7415
+      ],
+      "speakers": [
+        -1.2878,
+        0.086,
+        0.7415
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.acer.com/us-en/predator/laptops/helios/helios-neo-16",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified Acer PHN16-71 dimensions (360.1 × 279.9 × 26.6–28.3 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد Acer PHN16-71 الموثقة (360.1 × 279.9 × 26.6–28.3 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-aspire-5-a515-58",
+    "brand": "Acer",
+    "modelName": "Acer Aspire 5 (A515-58)",
+    "modelNumber": "A515-58",
+    "generation": "A515-58 · Intel 13th Gen (2023)",
+    "assetPath": "models/laptops/lap-aspire-5-a515-58.glb",
+    "assetSha256": "3312654bd79b1c0aad3e5ac15a60f3e6e73cf9f17eb48d2667af4e3cd890ba87",
+    "geometryFingerprint": "0aa2842abf230c6d9f32f577",
+    "archetype": "aspire_everyday",
+    "vertexCount": 2694,
+    "triangleCount": 1534,
+    "fileSizeBytes": 196828,
+    "dimensionsMm": {
+      "width": 361.0,
+      "depth": 237.0,
+      "heightFront": 17.9,
+      "heightRear": 17.9
+    },
+    "fanCount": 1,
+    "hasDiscreteGpu": false,
+    "ramSoldered": true,
+    "ssdSlots": 1,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.6618,
+          0.0724,
+          -1.0075
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1198,
+      -0.9375
+    ],
+    "partAnchors": {
+      "cover": [
+        0.9025,
+        0.018,
+        0.6912
+      ],
+      "keyboard": [
+        0.0,
+        0.1714,
+        0.8887
+      ],
+      "display": [
+        1.2635,
+        2.0284,
+        -1.4152
+      ],
+      "ports": [
+        1.5442,
+        0.0804,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2765
+      ],
+      "cooling": [
+        -1.3237,
+        0.138,
+        -0.869
+      ],
+      "ram": [
+        -0.657,
+        0.101,
+        -0.0419
+      ],
+      "ssd": [
+        0.657,
+        0.101,
+        -0.0205
+      ],
+      "wifi": [
+        0.9855,
+        0.091,
+        -0.3192
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.6643
+      ],
+      "speakers": [
+        -1.2163,
+        0.086,
+        0.6643
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.acer.com/us-en/laptops/aspire/aspire-5-intel",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified Acer A515-58 dimensions (361.0 × 237.0 × 17.9–17.9 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد Acer A515-58 الموثقة (361.0 × 237.0 × 17.9–17.9 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-swift-go-14-sfg14-73",
+    "brand": "Acer",
+    "modelName": "Acer Swift Go 14 (SFG14-73)",
+    "modelNumber": "SFG14-73",
+    "generation": "SFG14-73 · Core Ultra (2024)",
+    "assetPath": "models/laptops/lap-swift-go-14-sfg14-73.glb",
+    "assetSha256": "d5652e1ab4d4eb3f6df966924e7e0cf4165ee6ac9ec4db8d836590f94b617193",
+    "geometryFingerprint": "51226a7f6ce55d2b2f193e12",
+    "archetype": "swift_ultrabook",
+    "vertexCount": 3490,
+    "triangleCount": 1942,
+    "fileSizeBytes": 225988,
+    "dimensionsMm": {
+      "width": 312.9,
+      "depth": 217.9,
+      "heightFront": 14.9,
+      "heightRear": 14.9
+    },
+    "fanCount": 2,
+    "hasDiscreteGpu": false,
+    "ramSoldered": true,
+    "ssdSlots": 2,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.7301,
+          0.0632,
+          -0.9279
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "rear",
+        "pos": [
+          0.7301,
+          0.0632,
+          -0.9279
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.0996,
+      -0.8579
+    ],
+    "partAnchors": {
+      "cover": [
+        0.7823,
+        0.018,
+        0.6355
+      ],
+      "keyboard": [
+        0.0,
+        0.1522,
+        0.8171
+      ],
+      "display": [
+        1.0951,
+        1.8544,
+        -1.2947
+      ],
+      "ports": [
+        1.3438,
+        0.0698,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2542
+      ],
+      "cooling": [
+        -1.1473,
+        0.138,
+        -0.799
+      ],
+      "ram": [
+        -0.5695,
+        0.101,
+        -0.0385
+      ],
+      "ssd": [
+        0.5695,
+        0.101,
+        -0.0189
+      ],
+      "wifi": [
+        0.8542,
+        0.091,
+        -0.2934
+      ],
+      "battery": [
+        0.0,
+        0.1164,
+        0.5898
+      ],
+      "speakers": [
+        -1.0779,
+        0.0764,
+        0.5898
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.acer.com/us-en/laptops/swift/swift-go-14",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified Acer SFG14-73 dimensions (312.9 × 217.9 × 14.9–14.9 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد Acer SFG14-73 الموثقة (312.9 × 217.9 × 14.9–14.9 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-macbook-pro-14-m3-pro",
+    "brand": "Apple",
+    "modelName": "Apple MacBook Pro 14\" (M3 Pro)",
+    "modelNumber": "A2992 (MRX33)",
+    "generation": "M3 Pro · A2992 (Late 2023)",
+    "assetPath": "models/laptops/lap-macbook-pro-14-m3-pro.glb",
+    "assetSha256": "ceb1aa1df125003b4e5d1c2dd2f53351812fd4ab0a1a5a3ca66b2f167d5a8705",
+    "geometryFingerprint": "739c918b6300fb3f19967970",
+    "archetype": "macbook_pro_unibody",
+    "vertexCount": 3428,
+    "triangleCount": 1906,
+    "fileSizeBytes": 231888,
+    "dimensionsMm": {
+      "width": 312.6,
+      "depth": 221.2,
+      "heightFront": 15.5,
+      "heightRear": 15.5
+    },
+    "fanCount": 2,
+    "hasDiscreteGpu": false,
+    "ramSoldered": true,
+    "ssdSlots": 0,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.7294,
+          0.0651,
+          -0.9417
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "rear",
+        "pos": [
+          0.7294,
+          0.0651,
+          -0.9417
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1037,
+      -0.8717
+    ],
+    "partAnchors": {
+      "cover": [
+        0.7815,
+        0.018,
+        0.6452
+      ],
+      "keyboard": [
+        0.0,
+        0.1562,
+        0.8295
+      ],
+      "display": [
+        1.0941,
+        1.8851,
+        -1.3156
+      ],
+      "ports": [
+        1.3425,
+        0.072,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.2581
+      ],
+      "cooling": [
+        -1.1462,
+        0.138,
+        -0.8111
+      ],
+      "ram": [
+        -0.14,
+        0.101,
+        -0.0877
+      ],
+      "ssd": [
+        0.4606,
+        0.101,
+        -0.0723
+      ],
+      "wifi": [
+        0.6908,
+        0.091,
+        -0.289
+      ],
+      "battery": [
+        0.0,
+        0.1189,
+        0.5915
+      ],
+      "speakers": [
+        -1.089,
+        0.0789,
+        0.5915
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.apple.com/macbook-pro/specs/",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified Apple A2992 (MRX33) dimensions (312.6 × 221.2 × 15.5–15.5 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد Apple A2992 (MRX33) الموثقة (312.6 × 221.2 × 15.5–15.5 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  },
+  {
+    "modelId": "lap-aorus-15-bkf",
+    "brand": "GIGABYTE",
+    "modelName": "GIGABYTE AORUS 15 (BKF)",
+    "modelNumber": "BKF",
+    "generation": "BKF · Intel 13th Gen H + RTX 4060 (2023)",
+    "assetPath": "models/laptops/lap-aorus-15-bkf.glb",
+    "assetSha256": "942206c4bf148c372696de06a1ddee593ef6bcf6c9387f444a1fbd7136fb17b3",
+    "geometryFingerprint": "102768e953db0dbdd933060a",
+    "archetype": "aorus_rear_shelf",
+    "vertexCount": 5034,
+    "triangleCount": 2758,
+    "fileSizeBytes": 295212,
+    "dimensionsMm": {
+      "width": 360.0,
+      "depth": 272.0,
+      "heightFront": 20.9,
+      "heightRear": 20.9
+    },
+    "fanCount": 2,
+    "hasDiscreteGpu": true,
+    "ramSoldered": false,
+    "ssdSlots": 2,
+    "exhaustVents": [
+      {
+        "side": "rear",
+        "pos": [
+          -0.84,
+          0.0815,
+          -1.1533
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "rear",
+        "pos": [
+          0.84,
+          0.0815,
+          -1.1533
+        ],
+        "dir": [
+          0.0,
+          0.08,
+          -1.0
+        ]
+      },
+      {
+        "side": "left",
+        "pos": [
+          -1.52,
+          0.0789,
+          -0.68
+        ],
+        "dir": [
+          -1.0,
+          0.06,
+          -0.15
+        ]
+      },
+      {
+        "side": "right",
+        "pos": [
+          1.52,
+          0.0789,
+          -0.68
+        ],
+        "dir": [
+          1.0,
+          0.06,
+          -0.15
+        ]
+      }
+    ],
+    "hingePivot": [
+      0.0,
+      0.1399,
+      -0.95
+    ],
+    "partAnchors": {
+      "cover": [
+        0.9,
+        0.018,
+        0.7933
+      ],
+      "keyboard": [
+        0.0,
+        0.1904,
+        1.02
+      ],
+      "display": [
+        1.26,
+        2.2329,
+        -1.4768
+      ],
+      "ports": [
+        1.54,
+        0.0908,
+        -0.08
+      ],
+      "motherboard": [
+        0.0,
+        0.086,
+        -0.3173
+      ],
+      "cooling": [
+        -1.32,
+        0.138,
+        -0.9973
+      ],
+      "ram": [
+        -0.6552,
+        0.101,
+        -0.0481
+      ],
+      "ssd": [
+        0.6552,
+        0.101,
+        -0.0236
+      ],
+      "wifi": [
+        0.9828,
+        0.091,
+        -0.3663
+      ],
+      "battery": [
+        0.0,
+        0.126,
+        0.716
+      ],
+      "speakers": [
+        -1.2912,
+        0.086,
+        0.716
+      ]
+    },
+    "source": "EmadCoder Parametric Reference-Based 3D Builder (Verified Spec & Teardown Blueprints)",
+    "sourceUrl": "https://www.gigabyte.com/Laptop/AORUS-15--2023/sp",
+    "license": "Original Reference-Based 3D Geometry — MIT / Repository Internal (Not OEM CAD)",
+    "accuracyStatus": "reference_based_model",
+    "accuracyDisclosureEn": "Reference-based 3D model built from verified GIGABYTE BKF dimensions (360.0 × 272.0 × 20.9–20.9 mm), port layout, and documented cooling/upgrade specs. Not an official OEM CAD file.",
+    "accuracyDisclosureAr": "نموذج ثلاثي الأبعاد مرجعي مبني على أبعاد GIGABYTE BKF الموثقة (360.0 × 272.0 × 20.9–20.9 مم) وتوزيع المنافذ والتبريد والترقية. ليس ملف CAD رسمياً من المصنع.",
+    "verifiedDate": "2026-12-28"
+  }
+]

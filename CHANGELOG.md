@@ -2,6 +2,29 @@
 
 All notable changes are documented in this file following [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning](https://semver.org/).
 
+## [2.2.0-wave-i-per-model-3d-library] — 2026-12-28 (Branch `fix/portfolio-improvements` / preview `redesign/v3-visual-overhaul`)
+
+### Removed
+- **Eliminated Shared Generic Laptop 3D Fallbacks:** Deleted `apps/web/public/models/hardware/laptop-gaming.glb` and `laptop-pro.glb`, removed `laptopGaming`/`laptopPro` from `hardwareLoader.tsx`, and added a strict no-generic-fallback gate in `Laptop3DShowroom.tsx` so any laptop lacking a dedicated manifest asset displays reference photography and an explicit unavailable notice instead of a generic 3D model.
+
+### Added & Upgraded
+- **36 Independent Per-Model GLB Assets & Typed Asset Manifest (`scripts/laptop_blueprints.py`, `scripts/generate_laptop_glbs.py`, `packages/shared/src/laptopAssetManifest.ts`, `apps/web/public/models/laptops/manifest.json`):** Built 36 unique glTF 2.0 `.glb` files (`8.17 MB` total, `154.5–304.1 KB` each, lazy-loaded strictly one model on demand) from verified `dimensionsMm`, wedge heights, industrial design archetypes, embedded model-specific PNG PBR textures (lid, screen, keyboard deck, PCB silkscreen, battery label, bottom vent grille), real `verifiedPorts` recesses, and accurate internal topology (0 fans on MacBook Air M3; 1 fan on Cyborg 15 / Latitude 5440 / ThinkPad E14; 2 fans on dual-fan models; **3 Tri-Fan rotors on ROG Strix G16 & ProArt P16**; `gpu_die` strictly only on dGPU models).
+- **Complete Verified Blueprints (`packages/shared/src/laptopBlueprints.ts`, `pcCompatibility.ts`, `seedData.ts`, `laptopsExpanded.ts`):** Backfilled `generation`, `internalLayout`, and `verifiedPorts` across all 36 laptops (`0` missing). Corrected `fanCount: 3` on `lap-rog-strix-g16-g614` and `lap-proart-p16-h7606`.
+- **Manifest-Driven 3D Viewer & Detail Pages (`LaptopDiagnosticScene.tsx`, `Laptop3DShowroom.tsx`, `ServicesPage.tsx`, `HardwareDetailPage.tsx`, `AdminPage.tsx`):** Rewrote `LaptopDiagnosticScene.tsx` to animate named GLB sub-nodes (hinged lid, 8-step disassembly, continuous explode, 0/1/2/3 fan rotation, exhaust airflow at exact `exhaustVents`, geometry-driven hotspots from `partAnchors`, Box3 auto-framing, GPU disposal). Added Model Identity & Accuracy Bar + expandable Asset Info drawer (SHA-256, verts/tris, license). Gated `ServicesPage.tsx` 3D Preview & 3D Disassembly tabs directly on manifest availability. Added `Real Photography` / `3D Inspector` tabs to laptop detail pages (`/hardware/:id`) and 3D asset audit metadata to `/admin`.
+- **Anti-Duplication & Asset Integrity Tests (`packages/shared/src/laptopAssetManifest.test.ts`, `apps/web/src/components/three/Laptop3DShowroom.test.tsx`):** Verifies 1:1 parity across 36 laptops, 36 unique SHA-256 hashes & geometry fingerprints, glTF 2.0 binary headers, required structural nodes, exact `fan_rotor_*` counts, `gpu_die` parity, removal of legacy generic GLBs, and no-generic-fallback rendering.
+
+## [2.1.0-wave-h-expansion-and-eco-removal] — 2026-12-28 (Branch `fix/portfolio-improvements` / preview `redesign/v3-visual-overhaul`)
+
+### Removed
+- **Complete E.C.O Removal (Option 1):** Deleted all 9 E.C.O / Gemini Live / ElevenLabs files across `packages/shared`, `apps/api`, and `apps/web`, removed all assistant UI, store state, audio-engine voice channel, API routes (8 endpoints regression-tested `404`), Worker secret bindings, Admin E.C.O tab, and CSP voice origins/microphone permission. Preserved SQL migrations `0001`–`0007` and all unrelated portfolio/hardware services.
+
+### Added & Upgraded
+- **36 Verified Laptops Across 11 Brands & Product Families (`laptopsExpanded.ts`, `seedData.ts`, `pcCompatibility.ts`):** Added 21 verified real models covering Lenovo (Legion Slim 5, IdeaPad Slim 5, Yoga 7), Dell (XPS 13, Inspiron 15, Alienware m16 R2), ASUS (ROG Strix G16, Vivobook 15, ProArt P16), HP (Victus 15, OMEN 16, EliteBook 840 G10, ProBook 450 G10, ZBook Power 15.6 G10), MSI (Katana 15, Stealth 16 Studio), Acer (Predator Helios Neo 16, Aspire 5, Swift Go 14), Apple (MacBook Pro 14" M3 Pro), and GIGABYTE (AORUS 15 BKF). Added `productFamily`, `releaseYear`, `cpuArchitecture`, `chargerWatts`, `wifiBluetooth`, `osCompatibility`, `availableColors`, `chassisColorHex`, `chassisThicknessClass`, and 2 new workload entries (**Graphic Design**, **Engineering & CAD** — 10 total). Zero fabricated prices, benchmarks, or cross-brand photos.
+- **Expanded PC Component Catalog (`seedData.ts`):** Added verified `AMD Ryzen 5 7500F`, `NVIDIA RTX 4080 SUPER 16GB`, `ASRock B650M Pro RS WiFi`, `NZXT H5 Flow`, `Thermalright Phantom Spirit 120 SE`, `LG 27GR95QE 1440p OLED`, and `Dell U2723QE 4K IPS Black`.
+- **Model-Specific 3D Proportions, Finishes & Teardown Ref Mode (`LaptopDiagnosticScene.tsx`, `Laptop3DShowroom.tsx`, `LaptopStudioCard.tsx`):** Scaled 3D chassis proportions accurately to `screenInches` and `chassisThicknessClass` with per-model `chassisColorHex` rim finish; added **Teardown Ref** drawer displaying verified internal photos or honest pending notice + official Service Manual link.
+- **Catalog Discovery, Shareable 4-Laptop Compare & Skeleton Loading (`ServicesPage.tsx`):** Added **Product-Family**, **Screen Size**, and **Budget** filters (with honest live-price disclosure), **Copy Compare Link** (`?compare=id1,id2,...`), `?previewLaptop=<id>` support, expanded detailed specs, and pulsing 3D Suspense skeletons.
+- **Expanded Admin Hardware CMS (`AdminPage.tsx`):** Added **Product Family**, **Release Year**, **3D Class**, **Spec Source URL**, **Data Completeness Audit** bar, **JSON Export & Import**, and per-row **Preview** links.
+
 ## [2.0.0-wave-g-hardware-realism-eco] — 2026-12-27 (Branch `fix/portfolio-improvements` / preview `redesign/v3-visual-overhaul`)
 
 ### Added & Upgraded

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 export const HARDWARE_MODEL_BASE = `${import.meta.env.BASE_URL}models/hardware/`;
+export const LAPTOP_MODEL_BASE = `${import.meta.env.BASE_URL}models/laptops/`;
 
 export const HARDWARE_MODELS = {
   caseMeshify: `${HARDWARE_MODEL_BASE}case-meshify.glb`,
@@ -17,9 +18,20 @@ export const HARDWARE_MODELS = {
   ssd990Pro: `${HARDWARE_MODEL_BASE}ssd-990pro.glb`,
   cpuProcessor: `${HARDWARE_MODEL_BASE}cpu-processor.glb`,
   psuAtx: `${HARDWARE_MODEL_BASE}psu-atx.glb`,
-  laptopGaming: `${HARDWARE_MODEL_BASE}laptop-gaming.glb`,
-  laptopPro: `${HARDWARE_MODEL_BASE}laptop-pro.glb`,
 } as const;
+
+export function resolveLaptopModelUrl(assetPath: string): string {
+  const clean = assetPath.replace(/^\//, '');
+  return `${import.meta.env.BASE_URL}${clean}`;
+}
+
+export function clearLaptopGLB(url: string): void {
+  try {
+    useGLTF.clear(url);
+  } catch {
+    // ignore cache clear errors
+  }
+}
 
 const configureMeshopt = (loader: { setMeshoptDecoder?: (decoder: unknown) => void }) => {
   loader.setMeshoptDecoder?.(MeshoptDecoder);
@@ -29,7 +41,7 @@ const LOCAL_DRACO_PATH = `${import.meta.env.BASE_URL}draco/`;
 
 export function useHardwareGLTF(url: string) {
   // Uses self-hosted Draco decoder in public/draco/ (zero external gstatic CDN requests)
-  // so Draco-compressed GLBs like laptop-gaming.glb render offline and under strict CSP.
+  // so Draco-compressed GLBs render offline and under strict CSP.
   return useGLTF(url, LOCAL_DRACO_PATH, true, configureMeshopt as never);
 }
 

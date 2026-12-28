@@ -181,17 +181,21 @@ describe('EmadCoder Portfolio API v1', () => {
     expect(data.emailDeliveryStatus).toBe('not_configured');
   });
 
-  it('serves restored E.C.O config with honest unconfigured voice state & blocks unauth admin E.C.O routes', async () => {
-    const cfgRes = await app.request('/api/v1/assistant/config', {}, env);
-    expect(cfgRes.status).toBe(200);
-    const cfg = (await cfgRes.json()) as { ok: boolean; config: { geminiLiveConfigured: boolean; elevenlabsConfigured: boolean; voiceProvider: string } };
-    expect(cfg.ok).toBe(true);
-    expect(cfg.config.geminiLiveConfigured).toBe(false);
-    expect(cfg.config.elevenlabsConfigured).toBe(false);
-    expect(cfg.config.voiceProvider).toBe('browser_fallback');
-
-    const unauthEco = await app.request('/api/v1/admin/eco/studio', {}, env);
-    expect(unauthEco.status).toBe(401);
+  it('verifies all E.C.O assistant routes are completely removed (404) and public market catalog loads', async () => {
+    const removedRoutes: Array<[string, string]> = [
+      ['GET', '/api/v1/assistant/config'],
+      ['POST', '/api/v1/assistant/chat'],
+      ['POST', '/api/v1/assistant/speak'],
+      ['POST', '/api/v1/assistant/gemini-live-session'],
+      ['POST', '/api/v1/assistant/elevenlabs-session'],
+      ['POST', '/api/v1/assistant/stream'],
+      ['GET', '/api/v1/admin/eco/studio'],
+      ['GET', '/api/v1/admin/assistant/settings'],
+    ];
+    for (const [method, url] of removedRoutes) {
+      const res = await app.request(url, { method }, env);
+      expect(res.status, `${method} ${url}`).toBe(404);
+    }
 
     const unauthLaptops = await app.request('/api/v1/admin/laptops', {}, env);
     expect(unauthLaptops.status).toBe(401);
@@ -199,7 +203,7 @@ describe('EmadCoder Portfolio API v1', () => {
     const publicLaptops = await app.request('/api/v1/market/laptops', {}, env);
     expect(publicLaptops.status).toBe(200);
     const pubJson = (await publicLaptops.json()) as { laptops: Array<{ brand: string }> };
-    expect(pubJson.laptops.length).toBeGreaterThanOrEqual(15);
+    expect(pubJson.laptops.length).toBeGreaterThanOrEqual(33);
   });
 
   it('enforces admin authentication, CSRF, and allows overview & project upsert', async () => {
@@ -450,7 +454,7 @@ describe('EmadCoder Portfolio API v1', () => {
     const lapRes = await app.request('/api/v1/market/laptops', {}, env);
     expect(lapRes.status).toBe(200);
     const lapJson = (await lapRes.json()) as { laptops: unknown[]; retailers: unknown[] };
-    expect(lapJson.laptops.length).toBe(15);
+    expect(lapJson.laptops.length).toBe(36);
     expect(lapJson.retailers.length).toBe(7);
 
     // 6. V5 hardware fuzzy search & honest review videos fallback

@@ -12,9 +12,9 @@ This document tracks the **exact visual asset classification**, source/license b
 | `approximate_3d` / `dimension_approximation` | Dimension- or chassis-level 3D approximation used for spatial inspection; always labeled **Approximate 3D** in the viewer. |
 | `photography_only` | Product/reference photography only; 3D preview and internals cutaway are disabled rather than showing a misleading generic chassis. |
 
-## 2. Egyptian Market Laptop Catalog (`EGYPTIAN_MARKET_LAPTOPS` — 15 Models, 11 Brands)
+## 2. Egyptian & European Market Laptop Catalog (`EGYPTIAN_MARKET_LAPTOPS` — 36 Models, 11 Brands)
 
-Zero cross-brand image reuse is permitted. Only `lap-latitude-5440` (`business.jpg`) and `lap-macbook-air-m3-13` (`thin-light.jpg`) retain matching-family CC-BY-4.0 renders; the remaining 13 models render per-model `LaptopStudioCard` elevation placeholders until official OEM photos are uploaded via `/admin` (`0007_laptop_catalog_cms.sql`).
+Zero cross-brand image reuse is permitted. Only `lap-latitude-5440` (`business.jpg`) and `lap-macbook-air-m3-13` (`thin-light.jpg`) retain matching-family CC-BY-4.0 renders; the remaining 34 models render per-model `LaptopStudioCard` elevations (`productFamily`, `releaseYear`, `chassisColorHex`, `availableColors`) until official OEM photos are uploaded via `/admin` (`0007_laptop_catalog_cms.sql`). Wave H adds 21 verified models across Lenovo (Legion, IdeaPad, Yoga), Dell (XPS, Inspiron, Alienware), ASUS (ROG, Vivobook, ProArt), HP (Victus, OMEN, EliteBook, ProBook, ZBook), MSI (Katana, Stealth), Acer (Predator, Aspire, Swift), Apple (MacBook Pro), and GIGABYTE (AORUS), stored in `packages/shared/src/laptopsExpanded.ts`.
 
 | ID | SKU | Model | Brand | Cooling / Internals | Visual Class | Photo Status | Internals Cutaway |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -23,21 +23,27 @@ Zero cross-brand image reuse is permitted. Only `lap-latitude-5440` (`business.j
 | `lap-loq-15irx9` | `83DV` | Lenovo LOQ 15IRX9 | Lenovo | 2 opposing fans · 3 pipes · metal RAM shield · 60Wh · 10 screws | `approximate_3d` | `LaptopStudioCard` (OEM pending) | Yes (model-specific) |
 | `lap-tuf-a15-fa507nu` | `FA507NU` | ASUS TUF Gaming A15 | ASUS | 2 fans · 4 exhaust vents · 5 pipes · black RAM foil · 90Wh · 12 screws | `approximate_3d` | `LaptopStudioCard` (OEM pending) | Yes (model-specific) |
 | `lap-msi-cyborg-15-a13vf` | `A13VF` | MSI Cyborg 15 A13VF | MSI | **1 fan** · 2 vents · 3 pipes · metal RAM shield · empty M.2 footprint · 53.5Wh · 9 screws | `approximate_3d` | `LaptopStudioCard` (OEM pending) | Yes (model-specific) |
-| `lap-macbook-air-m3-13` | `MRXN3` | Apple MacBook Air 13" M3 | Apple | Fanless sealed chassis | `photography_only` | `thin-light.jpg` (CC-BY family) | **Disabled** |
-| `lap-zenbook-14-ux3405ma` | `UX3405MA` | ASUS Zenbook 14 OLED | ASUS | Thin OLED chassis | `photography_only` | `LaptopStudioCard` (OEM pending) | **Disabled** |
+| `lap-macbook-air-m3-13` | `MRXN3` | Apple MacBook Air 13" M3 | Apple | Fanless passive heat spreader (0 fans) · soldered RAM & NAND | `reference_based_model` | `thin-light.jpg` (CC-BY family) | Yes (`lap-macbook-air-m3-13.glb`) |
+| `lap-zenbook-14-ux3405ma` | `UX3405MA` | ASUS Zenbook 14 OLED | ASUS | 1 slim fan · 1 heatpipe · soldered LPDDR5X · 75Wh | `reference_based_model` | `LaptopStudioCard` (OEM pending) | Yes (`lap-zenbook-14-ux3405ma.glb`) |
 | `lap-dell-precision-3581` | `Precision 3581` | Dell Precision 3581 | Dell | Dual-fan workstation layout | `approximate_3d` | `LaptopStudioCard` (OEM pending) | Yes (model-specific) |
 | `lap-hp-250-g9` | `250 G9` | HP 250 G9 | HP | 1 fan · budget chassis | `approximate_3d` | `LaptopStudioCard` (OEM pending) | Yes (schematic) |
 | `lap-thinkpad-t14-g2-refurb` | `T14 Gen 2 (Import)` | Lenovo ThinkPad T14 Gen 2 (Refurbished) | Lenovo | 1 fan · refurb business | `approximate_3d` | `LaptopStudioCard` (OEM pending) | Yes (schematic) |
 | `lap-acer-nitro-v15-anv15` | `ANV15-51` | Acer Nitro V 15 | Acer | Gaming layout | `approximate_3d` | `LaptopStudioCard` (OEM pending) | Yes (schematic) |
 | `lap-gigabyte-g5-kf` | `G5 KF` | GIGABYTE G5 KF | GIGABYTE | Dual-fan gaming | `approximate_3d` | `LaptopStudioCard` (OEM pending) | Yes (schematic) |
 | `lap-razer-blade-14-2024` | `RZ09-0508` | Razer Blade 14 (2024) | Razer | Compact gaming/creator | `approximate_3d` | `LaptopStudioCard` (OEM pending) | Yes (schematic) |
-| `lap-samsung-book4-pro-14` | `NP940XGK` | Samsung Galaxy Book4 Pro 14 | Samsung | Thin OLED creator | `photography_only` | `LaptopStudioCard` (OEM pending) | **Disabled** |
-| `lap-surface-laptop-7-13` | `Surface Laptop 7 13.8"` | Microsoft Surface Laptop 7 (ARM) | Microsoft | Snapdragon ARM thin & light | `photography_only` | `LaptopStudioCard` (OEM pending) | **Disabled** |
+| `lap-samsung-book4-pro-14` | `NP940XGK` | Samsung Galaxy Book4 Pro 14 | Samsung | 2 fans · 2 pipes · soldered LPDDR5X · 2× M.2 2280 · 63Wh | `reference_based_model` | `LaptopStudioCard` (OEM pending) | Yes (`lap-samsung-book4-pro-14.glb`) |
+| `lap-surface-laptop-7-13` | `Surface Laptop 7 13.8"` | Microsoft Surface Laptop 7 (ARM) | Microsoft | 1 fan · 2 pipes · soldered LPDDR5X · 1× M.2 2230 · 54Wh | `reference_based_model` | `LaptopStudioCard` (OEM pending) | Yes (`lap-surface-laptop-7-13.glb`) |
 
-### 3D Laptop GLB Assets Used
-- `gaming` chassis variant: approximate gaming laptop GLB (CC-BY-4.0 attribution in viewer footer).
-- `pro` chassis variant: approximate business/workstation laptop GLB (CC-BY-4.0 attribution in viewer footer).
-- Self-hosted Draco decoder files (`apps/web/public/draco/`) decode `laptop-gaming.glb` (`KHR_draco_mesh_compression`) locally with zero external gstatic CDN requests.
+### 3D Laptop GLB Assets Used (36 Independent Per-Model Assets — Zero Shared Generic Fallback)
+- Legacy shared generic files `apps/web/public/models/hardware/laptop-gaming.glb` and `laptop-pro.glb` have been **deleted** and removed from `hardwareLoader.tsx`.
+- Every one of the **36 laptops** now has its own dedicated, verified GLB file at `apps/web/public/models/laptops/<model-id>.glb`, tracked in `apps/web/public/models/laptops/manifest.json` and `packages/shared/src/laptopAssetManifest.ts` (`8.17 MB` total across all 36 files; only 1 file is ever lazy-loaded on demand).
+- Built deterministically by `scripts/generate_laptop_glbs.py` + `scripts/laptop_blueprints.py` using exact verified `dimensionsMm` (width, depth, wedge front/rear height), distinct industrial design chassis archetypes, embedded model-specific PNG PBR textures (lid, display, keyboard deck, PCB silkscreen, battery label, bottom vent grille), real `verifiedPorts` recesses, and accurate internal topology:
+  - **Fanless (0 fans):** `lap-macbook-air-m3-13` (passive aluminum heat spreader, soldered RAM & NAND)
+  - **Single-fan (1 fan):** `lap-msi-cyborg-15-a13vf` (translucent skirt + empty secondary M.2 footprint), `lap-latitude-5440`, `lap-thinkpad-e14-g5` (TrackPoint + 3 buttons), `lap-thinkpad-t14-g2-refurb`, `lap-zenbook-14-ux3405ma`, `lap-surface-laptop-7-13`, `lap-hp-250-g9`, `lap-elitebook-840-g10`, `lap-probook-450-g10`, `lap-ideapad-slim-5-16imh9`, `lap-yoga-7-14iml9`, `lap-inspiron-15-3530`, `lap-vivobook-15-x1504`, `lap-aspire-5-a515-58`
+  - **Dual-fan (2 fans):** `lap-legion-slim-5-16aph8`, `lap-loq-15irx9`, `lap-alienware-m16-r2` (stadium RGB ring), `lap-macbook-pro-14-m3-pro` (notch + flanking speakers + soldered SoC), `lap-omen-16-wd0`, `lap-victus-15-fa1093dx`, `lap-predator-helios-neo-16-phn16` (rear exhaust cowls), `lap-tuf-a15-fa507nu`, `lap-katana-15-b13vfk`, `lap-stealth-16-studio-a13v`, `lap-acer-nitro-v15-anv15`, `lap-gigabyte-g5-kf`, `lap-aorus-15-bkf`, `lap-razer-blade-14-2024` (vapor chamber), `lap-xps-13-9340` (zero-lattice keyboard + invisible touchpad), `lap-samsung-book4-pro-14`, `lap-swift-go-14-sfg14-73`, `lap-dell-precision-3581`, `lap-zbook-power-15-g10`
+  - **Tri-Fan (3 fans):** `lap-rog-strix-g16-g614` (diagonal-slash lid, wrap-around lightbar, 6 heatpipes), `lap-proart-p16-h7606` (ASUS DialPad ring, 4 heatpipes)
+- Every model carries `accuracyStatus: 'reference_based_model'` with explicit EN/AR disclosure stating it is **not an official OEM CAD file**. Automated tests in `packages/shared/src/laptopAssetManifest.test.ts` enforce 36 unique SHA-256 hashes, 36 unique geometry fingerprints, required glTF structural nodes, exact `fan_rotor_*` counts, and `gpu_die` presence.
+- If a laptop has no dedicated manifest entry or `accuracyStatus === 'unavailable'`, `Laptop3DShowroom` disables 3D rendering completely and shows real reference photography / `LaptopStudioCard` instead of falling back to a generic model.
 
 ## 3. Desktop PC Components (`VERIFIED_PC_COMPONENTS`)
 

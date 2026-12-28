@@ -273,5 +273,14 @@ describe('validatePCCompatibility', () => {
     expect(tuf?.internalLayout?.batteryWh).toBe(90);
     expect(loq?.internalLayout?.ramShieldType).toBe('metal_plate');
     expect(lat?.internalLayout?.bottomScrewCount).toBe(8);
+
+    // Wave H: 36 verified models across 11 brands, productFamily metadata, expanded PC parts
+    expect(EGYPTIAN_MARKET_LAPTOPS.length).toBeGreaterThanOrEqual(33);
+    for (const lap of EGYPTIAN_MARKET_LAPTOPS) {
+      expect(Boolean(lap.productFamily), `Missing productFamily on ${lap.id}`).toBe(true);
+    }
+    expect(byId('cpu-r5-7500f')?.specs.socket).toBe('AM5');
+    expect(byId('gpu-rtx-4080-super')?.specs.vramGb).toBe(16);
+    expect(byId('acc-dell-u2723qe-4k')?.brand).toBe('Dell');
   });
 });

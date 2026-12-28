@@ -1,11 +1,11 @@
-import { PC_BUILD_CATEGORIES, RGB_PRESETS, SKILL_CATEGORY_META, VERIFIED_PROFILE, type LaptopGalleryAngle } from '@emadcoder/shared';
-import { Database, Download, Gamepad2, LogOut, Mic, RefreshCw, Shield, Sliders, Upload } from 'lucide-react';
+import { getLaptopAssetManifest, PC_BUILD_CATEGORIES, RGB_PRESETS, SKILL_CATEGORY_META, VERIFIED_PROFILE, type LaptopGalleryAngle } from '@emadcoder/shared';
+import { Database, Download, Gamepad2, LogOut, RefreshCw, Shield, Sliders, Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch, hasLiveBackend } from '../lib/api.js';
 import { useAppStore } from '../store/useAppStore.js';
 
-type AdminTab = 'overview' | 'profile' | 'projects' | 'hardware' | 'eco' | 'gaming' | 'media' | 'inbox' | 'appearance' | 'preview' | 'system';
+type AdminTab = 'overview' | 'profile' | 'projects' | 'hardware' | 'gaming' | 'media' | 'inbox' | 'appearance' | 'preview' | 'system';
 
 export function AdminPage() {
   const {
@@ -38,9 +38,13 @@ export function AdminPage() {
   const [laptopDraft, setLaptopDraft] = useState({
     id: 'lap-loq-15irx9',
     brand: 'Lenovo',
+    productFamily: 'LOQ',
+    releaseYear: '2024',
     modelNumber: '15IRX9 (83DV)',
     name: 'Lenovo LOQ 15IRX9',
     category: 'gaming',
+    visualAssetClass: 'approximate_3d' as 'approximate_3d' | 'photography_only',
+    specSourceUrl: '',
     published: true,
     angle: 'overview' as LaptopGalleryAngle,
     mediaUrl: '',
@@ -48,9 +52,7 @@ export function AdminPage() {
     license: '',
     verificationStatus: 'verified_sku' as 'verified_sku' | 'family_reference' | 'pending',
   });
-  const [ecoStudio, setEcoStudio] = useState<any>(null);
-  const [ecoUsage, setEcoUsage] = useState<any>(null);
-  const [ecoTestResult, setEcoTestResult] = useState<string | null>(null);
+  const [cmsImportStatus, setCmsImportStatus] = useState<string | null>(null);
   const [amazonSnapForm, setAmazonSnapForm] = useState({
     retailer: 'amazon_eg' as 'amazon_eg' | '2b_eg' | 'btech_eg' | 'sigma_eg' | 'elbadr_eg' | 'maximum_eg' | 'compumarts_eg',
     componentId: 'gpu-rtx-4070-super',
@@ -189,7 +191,7 @@ export function AdminPage() {
 
   const loadDashboard = async () => {
     try {
-      const [ov, pr, ib, lg, hw, syncOv, profCms, lapsRes, ecoRes] = await Promise.all([
+      const [ov, pr, ib, lg, hw, syncOv, profCms, lapsRes] = await Promise.all([
         apiFetch<{ ok: boolean; metrics: any }>('/api/v1/admin/overview'),
         apiFetch<{ ok: boolean; projects: any[] }>('/api/v1/admin/projects'),
         apiFetch<{ ok: boolean; contactMessages: any[]; serviceRequests: any[]; pcBuilds: any[] }>(
@@ -216,7 +218,6 @@ export function AdminPage() {
           ok: true,
           laptops: [],
         })),
-        apiFetch<{ ok: boolean; studio: any; usage: any }>('/api/v1/admin/eco/studio').catch(() => null),
       ]);
       setOverview(ov.metrics);
       setProjects(pr.projects);
@@ -225,10 +226,6 @@ export function AdminPage() {
       setHardwareCatalog(hw.components ?? []);
       setHwSyncOverview(syncOv.overview ?? null);
       setCmsLaptops(lapsRes.laptops ?? []);
-      if (ecoRes?.studio) {
-        setEcoStudio(ecoRes.studio);
-        setEcoUsage(ecoRes.usage ?? null);
-      }
       if (profCms?.profile) {
         const p = profCms.profile;
         setProfileForm((prev) => ({
@@ -417,7 +414,6 @@ export function AdminPage() {
             ['profile', isAr ? 'الملف الشخصي' : 'Profile'],
             ['projects', isAr ? 'المشاريع' : 'Projects'],
             ['hardware', isAr ? 'معرض الهاردوير' : 'Hardware Lab'],
-            ['eco', isAr ? 'المساعد E.C.O' : 'E.C.O Voice'],
             ['gaming', isAr ? 'الألعاب' : 'Gaming'],
             ['media', isAr ? 'الوسائط و 3D' : 'Media & 3D'],
             ['inbox', isAr ? 'الرسائل والطلبات' : 'Inbox & Requests'],
@@ -1559,16 +1555,105 @@ export function AdminPage() {
 
           {/* Laptop Catalog & Per-Angle Media CMS */}
           <div className="surface-panel space-y-4 rounded-xl p-5">
-            <div>
-              <h2 className="font-display text-lg font-bold">
-                {isAr ? 'إدارة كتالوج اللابتوب وصور الزوايا (D1 CMS)' : 'Laptop Catalog & Per-Angle Media CMS'}
-              </h2>
-              <p className="mt-1 text-xs text-[var(--text-muted)]">
-                {isAr
-                  ? 'انشر أو أخفِ الأجهزة وأرفق صورًا رسمية موثّقة لكل زاوية (أمامية، خلفية، منافذ، تبريد...) مع مصدر الصورة والرخصة.'
-                  : 'Publish/unpublish catalog laptops and attach verified OEM photos per angle with source attribution and licensing metadata.'}
-              </p>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-bold">
+                  {isAr ? 'إدارة كتالوج اللابتوب وصور الزوايا (D1 CMS)' : 'Laptop Catalog & Per-Angle Media CMS'}
+                </h2>
+                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                  {isAr
+                    ? 'انشر أو أخفِ الأجهزة وأرفق صورًا رسمية موثّقة لكل زاوية مع مصدر الصورة والرخصة.'
+                    : 'Publish/unpublish catalog laptops, attach verified OEM photos per angle, import/export JSON, and audit missing data.'}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const blob = new Blob([JSON.stringify(cmsLaptops, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `emadcoder-laptop-catalog-${Date.now()}.json`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-1.5 text-xs font-semibold hover:border-[var(--accent)]"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Export JSON</span>
+                </button>
+                <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-1.5 text-xs font-semibold hover:border-[var(--accent)]">
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>Import JSON</span>
+                  <input
+                    type="file"
+                    accept="application/json"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      try {
+                        const rows = JSON.parse(await file.text());
+                        if (!Array.isArray(rows)) throw new Error('JSON must be an array of laptop records.');
+                        let imported = 0;
+                        for (const item of rows.slice(0, 50)) {
+                          if (!item?.id || !item?.brand || !item?.modelNumber || !item?.name) continue;
+                          await apiFetch('/api/v1/admin/laptops', {
+                            method: 'POST',
+                            headers: { 'X-CSRF-Token': csrfToken },
+                            body: JSON.stringify({
+                              id: String(item.id),
+                              brand: String(item.brand),
+                              modelNumber: String(item.modelNumber),
+                              name: String(item.name),
+                              category: String(item.category || 'business'),
+                              published: item.published !== false,
+                              payload: item.payload ?? {},
+                              gallery: Array.isArray(item.gallery) ? item.gallery : [],
+                            }),
+                          });
+                          imported++;
+                        }
+                        setCmsImportStatus(`Imported ${imported} laptop record(s).`);
+                        loadDashboard();
+                      } catch (err) {
+                        setCmsImportStatus(err instanceof Error ? err.message : 'Import failed.');
+                      }
+                    }}
+                  />
+                </label>
+              </div>
             </div>
+            {cmsImportStatus && <p className="font-mono-tech text-[11px] text-[var(--accent-text)]">{cmsImportStatus}</p>}
+
+            {/* Data Completeness Audit */}
+            {cmsLaptops.length > 0 && (
+              <div className="grid gap-2.5 sm:grid-cols-4">
+                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-2.5">
+                  <p className="font-mono-tech text-[9px] uppercase text-[var(--text-muted)]">Total Models</p>
+                  <p className="num font-display text-base font-bold">{cmsLaptops.length}</p>
+                </div>
+                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-2.5">
+                  <p className="font-mono-tech text-[9px] uppercase text-[var(--text-muted)]">With Photos</p>
+                  <p className="num font-display text-base font-bold text-emerald-500">
+                    {cmsLaptops.filter((l) => Boolean(l.image) || (l.gallery?.length ?? 0) > 0).length}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-2.5">
+                  <p className="font-mono-tech text-[9px] uppercase text-[var(--text-muted)]">OEM Photos Pending</p>
+                  <p className="num font-display text-base font-bold text-[var(--status-warning)]">
+                    {cmsLaptops.filter((l) => !l.image && (l.gallery?.length ?? 0) === 0).length}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-2.5">
+                  <p className="font-mono-tech text-[9px] uppercase text-[var(--text-muted)]">Verified Live Prices</p>
+                  <p className="num font-display text-base font-bold">
+                    {cmsLaptops.filter((l) => Boolean(l.lowestVerifiedPriceEgp)).length}
+                  </p>
+                </div>
+              </div>
+            )}
 
             <form
               onSubmit={async (e) => {
@@ -1600,6 +1685,12 @@ export function AdminPage() {
                     name: laptopDraft.name,
                     category: laptopDraft.category,
                     published: laptopDraft.published,
+                    payload: {
+                      productFamily: laptopDraft.productFamily.trim() || undefined,
+                      releaseYear: laptopDraft.releaseYear ? Number(laptopDraft.releaseYear) : undefined,
+                      visualAssetClass: laptopDraft.visualAssetClass,
+                      manufacturerUrl: laptopDraft.specSourceUrl.trim() || undefined,
+                    },
                     gallery: nextGallery,
                   }),
                 });
@@ -1624,6 +1715,19 @@ export function AdminPage() {
                 className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
               />
               <input
+                placeholder="Product Family (e.g. Legion)"
+                value={laptopDraft.productFamily}
+                onChange={(e) => setLaptopDraft({ ...laptopDraft, productFamily: e.target.value })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
+              />
+              <input
+                type="number"
+                placeholder="Release Year (e.g. 2024)"
+                value={laptopDraft.releaseYear}
+                onChange={(e) => setLaptopDraft({ ...laptopDraft, releaseYear: e.target.value })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
+              />
+              <input
                 required
                 placeholder="Model Number"
                 value={laptopDraft.modelNumber}
@@ -1635,6 +1739,21 @@ export function AdminPage() {
                 placeholder="Display Name"
                 value={laptopDraft.name}
                 onChange={(e) => setLaptopDraft({ ...laptopDraft, name: e.target.value })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
+              />
+              <select
+                value={laptopDraft.visualAssetClass}
+                onChange={(e) => setLaptopDraft({ ...laptopDraft, visualAssetClass: e.target.value as 'approximate_3d' | 'photography_only' })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
+              >
+                <option value="approximate_3d">3D Class: Approximate 3D</option>
+                <option value="photography_only">3D Class: Photography Only</option>
+              </select>
+              <input
+                type="url"
+                placeholder="Official Spec / Source URL"
+                value={laptopDraft.specSourceUrl}
+                onChange={(e) => setLaptopDraft({ ...laptopDraft, specSourceUrl: e.target.value })}
                 className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
               />
               <select
@@ -1691,24 +1810,36 @@ export function AdminPage() {
             </form>
 
             <div className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] text-xs">
-              {cmsLaptops.map((lap) => (
+              {cmsLaptops.map((lap) => {
+                const asset = getLaptopAssetManifest(lap.id);
+                return (
                 <div key={lap.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
                   <div>
                     <p className="font-semibold">{`${lap.name} (${lap.modelNumber})`}</p>
                     <p className="font-mono-tech text-[10px] text-[var(--text-muted)]">
-                      {`${lap.brand} · ${lap.category} · ${(lap.gallery?.length ?? 0)} angle photo(s) · ${lap.published === false ? 'HIDDEN' : 'PUBLISHED'}`}
+                      {`${lap.brand}${lap.productFamily ? ` · ${lap.productFamily}` : ''} · ${lap.category} · ${(lap.gallery?.length ?? 0)} angle photo(s) · 3D: ${asset?.assetPath ? `${asset.accuracyStatus} (${(asset.fileSizeBytes / 1024).toFixed(0)}KB · ${asset.assetSha256?.slice(0, 8)})` : 'unavailable'} · ${lap.published === false ? 'HIDDEN' : 'PUBLISHED'}`}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <Link
+                      to={`/services?previewLaptop=${encodeURIComponent(lap.id)}`}
+                      className="text-[var(--text-secondary)] hover:text-[var(--accent-text)] hover:underline"
+                    >
+                      Preview
+                    </Link>
                     <button
                       type="button"
                       onClick={() =>
                         setLaptopDraft({
                           id: lap.id,
                           brand: lap.brand,
+                          productFamily: lap.productFamily || '',
+                          releaseYear: lap.releaseYear ? String(lap.releaseYear) : '',
                           modelNumber: lap.modelNumber,
                           name: lap.name,
                           category: lap.category,
+                          visualAssetClass: lap.visualAssetClass === 'photography_only' ? 'photography_only' : 'approximate_3d',
+                          specSourceUrl: lap.manufacturerUrl || '',
                           published: lap.published !== false,
                           angle: 'overview',
                           mediaUrl: '',
@@ -1758,7 +1889,8 @@ export function AdminPage() {
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
               {cmsLaptops.length === 0 && (
                 <p className="px-4 py-4 text-center text-xs text-[var(--text-muted)]">
                   No laptop records loaded from /api/v1/admin/laptops yet.
@@ -1766,117 +1898,6 @@ export function AdminPage() {
               )}
             </div>
           </div>
-        </div>
-      )}
-
-      {tab === 'eco' && (
-        <div className="surface-panel max-w-2xl space-y-4 rounded-xl p-6">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-[var(--accent-text)]">
-              <Mic className="h-5 w-5" />
-              <h2 className="font-display text-lg font-bold">
-                {isAr ? 'استوديو صوت وإعدادات E.C.O' : 'E.C.O Voice Studio (Server-Side Only)'}
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={async () => {
-                setEcoTestResult('Testing ElevenLabs connection...');
-                try {
-                  const res = await apiFetch<any>('/api/v1/admin/eco/test-connection', {
-                    method: 'POST',
-                    headers: { 'X-CSRF-Token': csrfToken },
-                  });
-                  setEcoTestResult(`OK: ${res.message || 'Connected to ElevenLabs'}`);
-                } catch (err) {
-                  setEcoTestResult(err instanceof Error ? `Status: ${err.message}` : 'Connection test failed.');
-                }
-              }}
-              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-1.5 text-xs font-semibold hover:border-[var(--accent)]"
-            >
-              Test Connection
-            </button>
-          </div>
-          <p className="text-xs text-[var(--text-muted)]">
-            Gemini Live and ElevenLabs API keys remain strictly server-side in Cloudflare Worker secrets and are never returned to the browser.
-          </p>
-          {ecoTestResult && <p className="rounded-lg bg-[var(--bg-primary)] px-3 py-2 font-mono-tech text-[11px]">{ecoTestResult}</p>}
-          {ecoStudio ? (
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                await apiFetch('/api/v1/admin/eco/studio', {
-                  method: 'PUT',
-                  headers: { 'X-CSRF-Token': csrfToken },
-                  body: JSON.stringify(ecoStudio),
-                });
-                setFeedback('E.C.O Voice Studio settings saved.');
-              }}
-              className="space-y-3 text-xs"
-            >
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-1">
-                  <span className="text-[var(--text-muted)]">Assistant Name</span>
-                  <input
-                    value={ecoStudio.assistantName ?? 'E.C.O'}
-                    onChange={(e) => setEcoStudio({ ...ecoStudio, assistantName: e.target.value })}
-                    className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5"
-                  />
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[var(--text-muted)]">ElevenLabs Voice ID</span>
-                  <input
-                    value={ecoStudio.voiceId ?? ''}
-                    onChange={(e) => setEcoStudio({ ...ecoStudio, voiceId: e.target.value })}
-                    className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 font-mono-tech"
-                  />
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[var(--text-muted)]">Voice Model</span>
-                  <select
-                    value={ecoStudio.modelId ?? 'eleven_flash_v2_5'}
-                    onChange={(e) => setEcoStudio({ ...ecoStudio, modelId: e.target.value })}
-                    className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5"
-                  >
-                    <option value="eleven_flash_v2_5">eleven_flash_v2_5 (Low Latency)</option>
-                    <option value="eleven_multilingual_v2">eleven_multilingual_v2</option>
-                  </select>
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[var(--text-muted)]">Default Language</span>
-                  <select
-                    value={ecoStudio.defaultLanguage ?? 'auto'}
-                    onChange={(e) => setEcoStudio({ ...ecoStudio, defaultLanguage: e.target.value })}
-                    className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5"
-                  >
-                    <option value="auto">Auto (EN / EG Arabic)</option>
-                    <option value="en">English</option>
-                    <option value="ar">Arabic</option>
-                  </select>
-                </label>
-              </div>
-              {ecoUsage && (
-                <p className="font-mono-tech text-[11px] text-[var(--text-muted)]">
-                  {`Daily TTS usage: ${ecoUsage.usedChars ?? 0} / ${ecoUsage.dailyCharLimit ?? ecoStudio.dailyCharLimit ?? 0} chars`}
-                </p>
-              )}
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={Boolean(ecoStudio.enabled)}
-                  onChange={(e) => setEcoStudio({ ...ecoStudio, enabled: e.target.checked })}
-                />
-                <span>Enable E.C.O Assistant</span>
-              </label>
-              <button type="submit" className="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white">
-                Save E.C.O Settings
-              </button>
-            </form>
-          ) : (
-            <p className="text-xs text-[var(--text-muted)]">
-              Studio configuration unavailable until /api/v1/admin/eco/studio responds.
-            </p>
-          )}
         </div>
       )}
 

@@ -26,7 +26,7 @@ Technical documentation of the **actual implemented system**, verified directly 
 | **Vitest + jsdom** | `vitest ^5.1.2`, `jsdom ^31.3.0` | `packages/shared`, `apps/api`, `apps/web` | Fast unit and integration tests for compatibility math, social reach, project management, SEO, and API routes |
 | **Node.js** | `>=20.0.0` (CI: `22`) | Local tooling & GitHub Actions | Monorepo workspaces (`npm`), TypeScript builds, and test execution |
 
-*(Wave G restored the lazy-loaded **E.C.O** assistant (`EcoAssistant.tsx`, `AIAssistantWidget.tsx`, `apps/api/src/services/{assistant,elevenlabs,geminiLive}.ts`) with strictly server-side Gemini Live & ElevenLabs secrets, honest local-tool / disabled-voice mode on static GitHub Pages, and natural EN / Egyptian Arabic hardware viewer commands.)*
+*(Wave H permanently removed all E.C.O / Gemini Live / ElevenLabs code, routes, secrets bindings, and CSP voice origins — regression-tested `404` in `apps/api/src/index.test.ts`. Historical SQL migrations `0001`–`0007` remain preserved.)*
 
 ---
 
@@ -85,7 +85,8 @@ flowchart TB
 | PC Core Parts (Case, Mobo, CPU, RAM, SSD, GPU FE/Trio, AIO, Air, PSU) | `exact_licensed` / `dimension_approximation` | CC-BY-4.0 GLBs scaled to mm; part-level fidelity badge shown in viewer header on selection |
 | PC Preset Cover Photos (9 builds) | Category illustration | Labeled `Category illustration` on every card; exact parts listed inside the editor |
 | ThinkPad E14 Gen 5 (`21JK`), Latitude 5440, LOQ (`83DV`), TUF, Cyborg | `approximate_3d` (illustrative schematic) | Generic chassis labeled `Illustrative diagram`; verified specs & Left/Right ports sourced from OEM manuals |
-| MacBook Air 13" M3 (`MRXN3`), Zenbook 14 OLED (`UX3405MA`) | `photography_only` | Sealed/unavailable internals honestly display `Internal view unavailable` with verified specs visible |
+| MacBook Air 13" M3 (`MRXN3`), Zenbook 14 OLED (`UX3405MA`), Book4 Pro 14, Surface Laptop 7 | `reference_based_model` (per-model GLB) | Dedicated GLB in `apps/web/public/models/laptops/` with exact fan counts (0 fanless MacBook Air M3), dimensions, and ports; explicitly labeled **Reference-Based Model (Not OEM CAD)** |
+| All 36 Verified Laptops (`EGYPTIAN_MARKET_LAPTOPS`) | `reference_based_model` (zero generic fallback) | Independent GLB per model indexed in `packages/shared/src/laptopAssetManifest.ts` & `apps/web/public/models/laptops/manifest.json`; legacy shared `laptop-gaming.glb` / `laptop-pro.glb` deleted |
 
 ### Integrations
 - **GitHub Public Activity:** Client fetch (15m `localStorage` cache) in [`GitHubSignals.tsx`](apps/web/src/components/GitHubSignals.tsx) + server KV/D1 cache in [`apps/api/src/services/github.ts`](apps/api/src/services/github.ts).
@@ -134,5 +135,5 @@ flowchart TB
 - Public endpoints enforce rate limiting via `CACHE_KV` (`apps/api/src/security.ts`).
 - Admin endpoints require session auth, RBAC role checks, and `timingSafeEqual` CSRF tokens, with `Cache-Control: no-store`.
 - Contact and service forms escape HTML (`escapeHtml`) and validate strictly with Zod.
-- CSP in [`apps/web/public/_headers`](apps/web/public/_headers) allows only required origins, including `https://generativelanguage.googleapis.com`, `wss://generativelanguage.googleapis.com`, `https://api.elevenlabs.io`, and `wss://api.elevenlabs.io` for real-time E.C.O voice sessions while keeping all API keys strictly server-side in Cloudflare Workers Secrets.
+- CSP in [`apps/web/public/_headers`](apps/web/public/_headers) allows only required origins; all legacy Gemini/ElevenLabs endpoints and microphone permissions have been removed.
 - See [SECURITY.md](SECURITY.md) for the disclosure policy and full checklist.

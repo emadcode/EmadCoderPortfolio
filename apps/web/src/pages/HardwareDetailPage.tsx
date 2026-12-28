@@ -4,6 +4,7 @@ import {
   EUROPEAN_HARDWARE_RETAILERS,
   VERIFIED_PC_COMPONENTS,
   getEffectiveComponentPriceEgp,
+  getLaptopAssetManifest,
   type EgyptianLaptopProduct,
   type PCComponentSpec,
 } from '@emadcoder/shared';
@@ -18,6 +19,9 @@ import { useAppStore } from '../store/useAppStore.js';
 
 const LazyHardwareComponentShowroom = lazy(
   () => import('../components/three/HardwareComponentShowroom.js'),
+);
+const LazyLaptop3DShowroom = lazy(
+  () => import('../components/three/Laptop3DShowroom.js'),
 );
 
 function getComponentFallbackImage(category: PCComponentSpec['category']): string {
@@ -60,6 +64,7 @@ export function HardwareDetailPage() {
   const baseUrl = import.meta.env.BASE_URL;
   const BackIcon = isAr ? ArrowRight : ArrowLeft;
   const [detailViewMode, setDetailViewMode] = useState<'gallery' | '3d'>('gallery');
+  const [laptopSelectedPart, setLaptopSelectedPart] = useState<import('../components/three/LaptopDiagnosticScene.js').LaptopPartId | null>(null);
 
   const component = useMemo<PCComponentSpec | undefined>(
     () => VERIFIED_PC_COMPONENTS.find((c) => c.id === id && !c.specs.isNoneOption),
@@ -240,7 +245,7 @@ export function HardwareDetailPage() {
       {/* Hero Product Header */}
       <section className="grid items-start gap-10 lg:grid-cols-12">
         <div className="overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] lg:col-span-5">
-          {component && component.category !== 'fans' && component.category !== 'accessory' && (
+          {((component && component.category !== 'fans' && component.category !== 'accessory') || laptop) && (
             <div role="tablist" aria-label={isAr ? 'وضع العرض' : 'Inspection mode'} className="flex items-center gap-1 border-b border-[var(--hairline)] bg-[var(--bg-elevated)] px-3 py-2">
               <button
                 type="button"
@@ -269,7 +274,55 @@ export function HardwareDetailPage() {
             </div>
           )}
 
-          {component && detailViewMode === '3d' && component.category !== 'fans' && component.category !== 'accessory' ? (
+          {laptop && detailViewMode === '3d' ? (
+            <Suspense
+              fallback={
+                <div className="flex h-[360px] items-center justify-center text-xs text-[var(--text-muted)]">
+                  {isAr ? 'جاري تحميل العارض 3D...' : 'Loading dedicated 3D model...'}
+                </div>
+              }
+            >
+              <LazyLaptop3DShowroom
+                laptopId={laptop.id}
+                laptopName={laptop.name}
+                modelNumber={laptop.modelNumber}
+                assetManifest={getLaptopAssetManifest(laptop.id)}
+                internalLayout={laptop.internalLayout}
+                gallery={laptop.gallery}
+                fanCount={laptop.internalLayout?.fanCount ?? laptop.coolingFansCount ?? 1}
+                serviceManualUrl={laptop.serviceManualUrl}
+                selectedPart={laptopSelectedPart}
+                onSelectPart={setLaptopSelectedPart}
+                isAr={isAr}
+                verifiedHotspots={laptop.verifiedHotspots}
+                fallback={
+                  <ProductGalleryViewer
+                    title={itemName}
+                    items={laptop.gallery}
+                    isAr={isAr}
+                    sourceName={specSourceName}
+                    verifiedDate={lastUpdated}
+                    manufacturerUrl={manufacturerUrl}
+                    studioFallback={{
+                      brand: laptop.brand,
+                      productFamily: laptop.productFamily,
+                      releaseYear: laptop.releaseYear,
+                      name: laptop.name,
+                      modelNumber: laptop.modelNumber,
+                      category: laptop.category,
+                      screenInches: laptop.screenInches,
+                      cpu: laptop.specs.cpu,
+                      gpu: laptop.specs.gpu,
+                      fanCount: laptop.internalLayout?.fanCount ?? laptop.coolingFansCount ?? 1,
+                      accentColor: laptop.accentColor,
+                      chassisColorHex: laptop.chassisColorHex,
+                      availableColors: laptop.availableColors,
+                    }}
+                  />
+                }
+              />
+            </Suspense>
+          ) : component && detailViewMode === '3d' && component.category !== 'fans' && component.category !== 'accessory' ? (
             <Suspense
               fallback={
                 <div className="flex h-[340px] items-center justify-center text-xs text-[var(--text-muted)]">

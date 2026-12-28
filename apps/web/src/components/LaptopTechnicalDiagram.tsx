@@ -3,7 +3,7 @@ import type { LaptopPartId } from './three/LaptopDiagnosticScene.js';
 interface LaptopTechnicalDiagramProps {
   modelName: string;
   modelNumber: string;
-  fanCount: 0 | 1 | 2;
+  fanCount: 0 | 1 | 2 | 3;
   ssdFormFactor: 'M.2 2230' | 'M.2 2242' | 'M.2 2280' | 'Soldered';
   ramSoldered: boolean;
   hasSecondarySsdBay?: boolean;
@@ -113,7 +113,7 @@ export function LaptopTechnicalDiagram({
               <path d="M 330 156 Q 260 156 220 140" fill="none" stroke="#EA580C" strokeWidth="7" strokeLinecap="round" opacity="0.85" />
             </>
           )}
-          {fanCount === 2 && (
+          {fanCount >= 2 && (
             <>
               <rect x="522" y="42" width="142" height="28" rx="4" fill="#1E293B" stroke="#94A3B8" strokeWidth="1.2" />
               <text x="593" y="60" textAnchor="middle" fill="#CBD5E1" fontSize="9" fontFamily="monospace">
@@ -125,6 +125,15 @@ export function LaptopTechnicalDiagram({
                 FAN 2
               </text>
               <path d="M 420 156 Q 490 156 540 140" fill="none" stroke="#EA580C" strokeWidth="7" strokeLinecap="round" opacity="0.85" />
+            </>
+          )}
+          {fanCount === 3 && (
+            <>
+              <circle cx="380" cy="112" r="32" fill={fillFor('cooling', '#1F2937')} stroke={strokeFor('cooling')} strokeWidth="2" />
+              <circle cx="380" cy="112" r="10" fill="#475569" />
+              <text x="380" y="115" textAnchor="middle" fill="#E2E8F0" fontSize="8" fontFamily="monospace">
+                FAN 3
+              </text>
             </>
           )}
           {fanCount === 0 && (

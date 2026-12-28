@@ -3,14 +3,18 @@ import { ExternalLink } from 'lucide-react';
 
 export interface LaptopStudioCardProps {
   brand: string;
+  productFamily?: string;
+  releaseYear?: number;
   name: string;
   modelNumber: string;
   category: string;
   screenInches: number;
   cpu: string;
   gpu: string;
-  fanCount?: 0 | 1 | 2;
+  fanCount?: 0 | 1 | 2 | 3;
   accentColor: string;
+  chassisColorHex?: string;
+  availableColors?: string[];
   angle?: LaptopGalleryAngle;
   manufacturerUrl?: string;
   isAr?: boolean;
@@ -40,6 +44,8 @@ const ANGLE_LABEL: Record<LaptopGalleryAngle, { en: string; ar: string }> = {
  */
 export function LaptopStudioCard({
   brand,
+  productFamily,
+  releaseYear,
   name,
   modelNumber,
   category,
@@ -48,6 +54,8 @@ export function LaptopStudioCard({
   gpu,
   fanCount = 1,
   accentColor,
+  chassisColorHex,
+  availableColors,
   angle = 'overview',
   manufacturerUrl,
   isAr = false,
@@ -75,12 +83,19 @@ export function LaptopStudioCard({
       {/* Top metadata */}
       <div className="relative z-10 flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <span
-            className="inline-block rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white"
-            style={{ backgroundColor: accentColor }}
-          >
-            {brand}
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span
+              className="inline-block rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white"
+              style={{ backgroundColor: accentColor }}
+            >
+              {brand}
+            </span>
+            {productFamily && (
+              <span className="truncate font-mono-tech text-[9px] font-medium text-slate-300">
+                {`${productFamily}${releaseYear ? ` · ${releaseYear}` : ''}`}
+              </span>
+            )}
+          </div>
           {!compact && (
             <p className="mt-1.5 truncate font-display text-sm font-bold text-white sm:text-base">
               {name}
@@ -159,7 +174,7 @@ export function LaptopStudioCard({
               <text x="180" y="84" textAnchor="middle" fill="#94A3B8" fontSize="9.5" fontFamily="monospace">
                 {`${screenInches}" · ${fanCount === 0 ? 'FANLESS' : `${fanCount} FAN${fanCount > 1 ? 'S' : ''}`}`}
               </text>
-              <polygon points="44,122 316,122 332,148 28,148" fill="#232A38" stroke="#475569" strokeWidth="1.4" />
+              <polygon points="44,122 316,122 332,148 28,148" fill={chassisColorHex || '#232A38'} stroke="#475569" strokeWidth="1.4" />
               <rect x="86" y="128" width="188" height="8" rx="2" fill="#131823" />
               <rect x="148" y="139" width="64" height="5" rx="2" fill="#334155" />
             </g>
@@ -167,13 +182,18 @@ export function LaptopStudioCard({
         </svg>
       </div>
 
-      {/* Bottom honest disclosure */}
+      {/* Bottom honest disclosure + optional color variants */}
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 text-[9px] text-slate-400">
         <span className="truncate">
           {compact
             ? `${modelNumber} · Photo pending`
             : `${shortCpu} · ${shortGpu} · ${isAr ? 'الصور الرسمية قيد الإضافة' : 'Official OEM photography pending'}`}
         </span>
+        {!compact && availableColors && availableColors.length > 0 && (
+          <span className="hidden truncate font-mono-tech text-[8.5px] text-slate-300 sm:inline">
+            {availableColors.slice(0, 3).join(' · ')}
+          </span>
+        )}
         {!compact && manufacturerUrl && (
           <a
             href={manufacturerUrl}
