@@ -1,6 +1,7 @@
 import type { EgyptianLaptopProduct } from './pcCompatibility.js';
 
 type CatalogInput = Pick<EgyptianLaptopProduct, 'id' | 'name' | 'brand' | 'modelNumber' | 'cpuBrand' | 'gpuBrand' | 'category' | 'ramGb' | 'storageGb' | 'screenInches' | 'specs' | 'chassisSpecs' | 'upgradeSlots' | 'manufacturerUrl' | 'specSourceName' | 'prosEn' | 'prosAr' | 'consEn' | 'consAr' | 'upgradeabilityEn' | 'upgradeabilityAr'> & {
+  gallery?: EgyptianLaptopProduct['gallery'];
   confirmed: boolean;
   noteEn: string;
   noteAr: string;
@@ -16,9 +17,9 @@ function verifiedEntry({ confirmed, noteEn, noteAr, ...input }: CatalogInput): E
     modelVariant: 'pro',
     modelFidelity: 'chassis_approximation',
     visualAssetClass: 'photography_only',
-    photoType: 'category_reference',
-    photoSourceEn: 'No licensed photograph bundled; see manufacturer reference.',
-    photoSourceAr: 'لا توجد صورة مرخّصة مضمنة؛ راجع مرجع الشركة المصنّعة.',
+    photoType: input.gallery?.length ? 'family_image' : 'category_reference',
+    photoSourceEn: input.gallery?.length ? 'Wikimedia Commons — licensed family photograph' : 'No licensed photograph bundled; see manufacturer reference.',
+    photoSourceAr: input.gallery?.length ? 'ويكيميديا كومنز — صورة مرخّصة لعائلة الموديل' : 'لا توجد صورة مرخّصة مضمنة؛ راجع مرجع الشركة المصنّعة.',
     verifiedDate: '2026-12-28',
     lastUpdated: '2026-12-28',
     gpuTgp: 'Integrated GPU; no separate published TGP',
@@ -38,9 +39,9 @@ function verifiedEntry({ confirmed, noteEn, noteAr, ...input }: CatalogInput): E
       gpuTgp: 'Integrated GPU; no separate published TGP', ram: input.specs.ram,
       storage: input.specs.storage, display: input.specs.display, battery: input.specs.battery,
     }],
-    gallery: [], hasVerifiedInternals: false, verifiedHotspots: ['display', 'keyboard', 'ports'],
+    gallery: input.gallery ?? [], hasVerifiedInternals: false, verifiedHotspots: ['display', 'keyboard', 'ports'],
     reviewMatchType: confirmed ? 'exact_sku' : 'family_series',
-    image: '', accentColor: '#64748B',
+    image: input.gallery?.[0]?.url ?? '', accentColor: '#64748B',
     warrantyNoteEn: 'Check actual seller stock, condition and written local warranty.',
     warrantyNoteAr: 'تحقق من التوافر والحالة والضمان المحلي المكتوب لدى البائع.',
     retailerOffers: [], lowestVerifiedPriceEgp: null, lowestVerifiedRetailer: null,
@@ -64,6 +65,7 @@ export const ADDITIONAL_VERIFIED_LAPTOPS: EgyptianLaptopProduct[] = [
     upgradeabilityEn: 'Two memory sockets and one replaceable NVMe drive.', upgradeabilityAr: 'منفذا ذاكرة وقرص NVMe قابل للاستبدال.',
   }),
   verifiedEntry({
+    gallery: [{ url: 'images/hardware/laptops/macbook-air-m4-13-cc0.jpg', angle: 'overview', captionEn: 'Silver 13-inch M4 MacBook Air (family photograph)', captionAr: 'ماك بوك إير M4 مقاس 13 بوصة باللون الفضي (صورة العائلة)', isExactSku: false, verificationStatus: 'family_reference', sourceName: 'AzureSaturn / Wikimedia Commons', sourceUrl: 'https://commons.wikimedia.org/wiki/File:MacBook_Air_(13-inch,_M4,_Silver).jpg', license: 'CC0 1.0' }],
     id: 'lap-macbook-air-m4-13', name: 'Apple MacBook Air 13-inch M4 (2025)', brand: 'Apple',
     modelNumber: 'MacBook Air 13-inch M4 (2025)', confirmed: false, category: 'thin_light', cpuBrand: 'Apple', gpuBrand: 'Apple',
     ramGb: 16, storageGb: 256, screenInches: 13.6,

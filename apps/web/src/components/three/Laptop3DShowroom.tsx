@@ -153,7 +153,7 @@ export default function Laptop3DShowroom({
   const [showHotspots, setShowHotspots] = useState(true);
   const [internalPortSide, setInternalPortSide] = useState<'left' | 'right'>('right');
   const [disassemblyStep, setDisassemblyStep] = useState<DisassemblyStepId>(
-    defaultStep ?? (defaultInternals ? 'cover' : 'assembled'),
+    defaultStep ?? (defaultInternals ? (defaultThermalMode ? 'cooling' : 'cover') : 'assembled'),
   );
   const [lidOpen, setLidOpen] = useState(true);
   const [explodeDistance, setExplodeDistance] = useState(0);
@@ -178,13 +178,13 @@ export default function Laptop3DShowroom({
 
   useEffect(() => {
     setZoomCommand({ dir: 'reset', ts: Date.now() });
-    setDisassemblyStep(defaultStep ?? (defaultInternals ? 'cover' : 'assembled'));
+    setDisassemblyStep(defaultStep ?? (defaultInternals ? (defaultThermalMode ? 'cooling' : 'cover') : 'assembled'));
     setExplodeDistance(0);
     setIsolatedPart(null);
-    setShowAirflow(defaultThermalMode);
+    setShowAirflow(defaultThermalMode && (internalLayout?.fanCount ?? fanCount) > 0);
     setThermalMode(defaultThermalMode);
     setLidOpen(true);
-  }, [laptopId, modelVariant, defaultInternals, defaultStep, defaultThermalMode]);
+  }, [laptopId, modelVariant, defaultInternals, defaultStep, defaultThermalMode, internalLayout?.fanCount, fanCount]);
 
   const captureScreenshot = () => {
     const canvas = hostRef.current?.querySelector('canvas');
@@ -224,12 +224,22 @@ export default function Laptop3DShowroom({
     setDisassemblyStep(next);
     const meta = STEP_LABELS[next];
     onSelectPart(meta.part);
-    if (next === 'cooling') setShowAirflow(true);
+    setThermalMode(false);
+    setShowAirflow(next === 'cooling' && (internalLayout?.fanCount ?? fanCount) > 0);
+    setIsolatedPart(null);
     if (next === 'assembled') {
       setExplodeDistance(0);
-      setIsolatedPart(null);
-      setShowAirflow(false);
+      setZoomCommand({ dir: 'reset', ts: Date.now() });
     }
+  };
+
+  const changeExplosion = (value: number) => {
+    if (value === 0) {
+      goToStep('assembled');
+      return;
+    }
+    if (disassemblyStep === 'assembled') goToStep('cover');
+    setExplodeDistance(value);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -280,7 +290,7 @@ export default function Laptop3DShowroom({
                   min={0}
                   max={100}
                   value={Math.round(explodeDistance * 100)}
-                  onChange={(e) => setExplodeDistance(Number(e.target.value) / 100)}
+                  onChange={(e) => changeExplosion(Number(e.target.value) / 100)}
                   className="h-1.5 w-20 cursor-pointer accent-[var(--accent)] sm:w-28"
                 />
                 <span className="w-8 text-end font-mono-tech text-[10px] font-semibold text-[var(--text-primary)]">
@@ -290,8 +300,8 @@ export default function Laptop3DShowroom({
               <button
                 type="button"
                 aria-pressed={explodeDistance > 0.5}
-                onClick={() => setExplodeDistance((v) => (v > 0.5 ? 0 : 0.85))}
-                className={`inline-flex h-8 items-center gap-1 rounded-md border px-2 font-mono-tech text-[10px] font-medium transition ${
+                onClick={() => changeExplosion(explodeDistance > 0.5 ? 0 : 0.85)}
+                className={`inline-flex min-h-11 sm:min-h-8 items-center gap-1 rounded-md border px-2 font-mono-tech text-[10px] font-medium transition ${
                   explodeDistance > 0.5
                     ? 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]'
                     : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-primary)] hover:border-[var(--accent)]'
@@ -305,13 +315,13 @@ export default function Laptop3DShowroom({
                 aria-pressed={thermalMode}
                 onClick={() => {
                   const next = !thermalMode;
+                  if (next) goToStep('cooling');
                   setThermalMode(next);
-                  setShowAirflow(next);
-                  if (next) onSelectPart('cooling');
+                  setShowAirflow(next && (internalLayout?.fanCount ?? fanCount) > 0);
                 }}
-                className={`inline-flex h-8 items-center gap-1 rounded-md border px-2 text-[10px] font-medium transition ${
+                className={`inline-flex min-h-11 sm:min-h-8 items-center gap-1 rounded-md border px-2 text-[10px] font-medium transition ${
                   thermalMode
-                    ? 'border-orange-500/60 bg-orange-500/15 text-orange-600 dark:text-orange-400'
+                    ? 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]'
                     : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
                 }`}
               >
@@ -321,8 +331,9 @@ export default function Laptop3DShowroom({
               <button
                 type="button"
                 aria-pressed={showAirflow}
-                onClick={() => setShowAirflow((v) => !v)}
-                className={`inline-flex h-8 items-center gap-1 rounded-md border px-2 text-[10px] font-medium transition ${
+                disabled={(internalLayout?.fanCount ?? fanCount) === 0}
+                onClick={() => { if (!showAirflow) goToStep('cooling'); setShowAirflow(!showAirflow); }}
+                className={`inline-flex min-h-11 sm:min-h-8 items-center gap-1 rounded-md border px-2 text-[10px] font-medium transition ${
                   showAirflow
                     ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
                     : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
@@ -336,7 +347,7 @@ export default function Laptop3DShowroom({
                 aria-pressed={treeOpen}
                 onClick={() => setTreeOpen((v) => !v)}
                 title={isAr ? 'إظهار/إخفاء قائمة القطع' : 'Toggle component tree'}
-                className={`inline-flex h-8 items-center gap-1 rounded-md border px-2 text-[10px] font-medium transition ${
+                className={`inline-flex min-h-11 sm:min-h-8 items-center gap-1 rounded-md border px-2 text-[10px] font-medium transition ${
                   treeOpen
                     ? 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-primary)]'
                     : 'border-[var(--hairline)] text-[var(--text-muted)]'
@@ -349,7 +360,7 @@ export default function Laptop3DShowroom({
                 type="button"
                 aria-pressed={lidOpen}
                 onClick={() => setLidOpen((v) => !v)}
-                className="inline-flex h-8 items-center rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2 font-mono-tech text-[10px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+                className="inline-flex min-h-11 sm:min-h-8 items-center rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2 font-mono-tech text-[10px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
               >
                 {lidOpen ? (isAr ? 'إغلاق الشاشة' : 'Close Lid') : (isAr ? 'فتح الشاشة' : 'Open Lid')}
               </button>
@@ -402,7 +413,7 @@ export default function Laptop3DShowroom({
               type="button"
               aria-pressed={Boolean(isolatedPart)}
               onClick={() => setIsolatedPart((cur) => (cur ? null : selectedPart))}
-              className={`inline-flex h-8 items-center gap-1 rounded-md border px-2 font-mono-tech text-[10px] font-medium transition ${
+              className={`inline-flex min-h-11 sm:min-h-8 items-center gap-1 rounded-md border px-2 font-mono-tech text-[10px] font-medium transition ${
                 isolatedPart
                   ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
                   : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-primary)] hover:border-[var(--accent)]'
@@ -464,7 +475,7 @@ export default function Laptop3DShowroom({
             type="button"
             aria-pressed={showHotspots}
             onClick={() => setShowHotspots((v) => !v)}
-            className={`inline-flex h-8 items-center gap-1 rounded-md border px-2 font-mono-tech text-[10px] font-medium ${
+            className={`inline-flex min-h-11 sm:min-h-8 items-center gap-1 rounded-md border px-2 font-mono-tech text-[10px] font-medium ${
               showHotspots
                 ? 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-primary)]'
                 : 'border-[var(--hairline)] text-[var(--text-muted)]'
@@ -487,7 +498,7 @@ export default function Laptop3DShowroom({
               type="button"
               aria-pressed={expandedWorkspace}
               onClick={onToggleExpandWorkspace}
-              className={`inline-flex h-8 items-center rounded-md border px-2 text-[10px] font-medium transition ${
+              className={`inline-flex min-h-11 sm:min-h-8 items-center rounded-md border px-2 text-[10px] font-medium transition ${
                 expandedWorkspace
                   ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
                   : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
@@ -562,12 +573,12 @@ export default function Laptop3DShowroom({
 
       {/* Thermal Mode Honest Banner */}
       {defaultInternals && thermalMode && (
-        <div className="flex items-start gap-2 border-b border-orange-500/30 bg-orange-500/10 px-3 py-2 text-[11px] text-orange-700 dark:text-orange-300">
+        <div className="flex items-start gap-2 border-b border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-2 text-[11px] text-[var(--status-warning)]">
           <Flame className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <p className="leading-snug">
-            {isAr
-              ? `وضع الفحص الحراري (${internalLayout?.fanCount ?? fanCount} مروحة · ${internalLayout?.exhaustVents ?? 1} مخارج · ${internalLayout?.heatpipeCount ?? 2} أنابيب): حركة الهواء توضيحية فقط وليست محاكاة أو قياس درجات حرارة.`
-              : `Thermal inspection (${internalLayout?.fanCount ?? fanCount} fan${(internalLayout?.fanCount ?? fanCount) === 1 ? '' : 's'} · ${internalLayout?.exhaustVents ?? 1} vent${(internalLayout?.exhaustVents ?? 1) === 1 ? '' : 's'} · ${internalLayout?.heatpipeCount ?? 2} heatpipes): Illustrative airflow only — not a measured thermal simulation (zero fabricated °C values).`}
+            {(internalLayout?.fanCount ?? fanCount) === 0
+              ? (isAr ? 'تبريد سلبي بلا مراوح. لا يوجد تدفق هواء قسري.' : 'Passive cooling without fans; no forced airflow.')
+              : (isAr ? 'تدفق توضيحي: الأزرق هو هواء الدخول، والبرتقالي هو هواء الخروج. لا يمثل قياسات للحرارة.' : 'Illustrative airflow: blue is intake, orange is exhaust. Not a measured thermal simulation.')}
           </p>
         </div>
       )}
@@ -593,7 +604,7 @@ export default function Laptop3DShowroom({
               style={{ width: `${Math.round(((stepIndex + 1) / DISASSEMBLY_ORDER.length) * 100)}%` }}
             />
           </div>
-          <p className="text-[10px] font-medium text-amber-950/85 dark:text-amber-200/90">
+          <p className="text-[10px] font-medium text-[var(--status-warning)]">
             {isAr
               ? 'محاكاة تعليمية ثلاثية الأبعاد — ليست تعليمات صيانة معتمدة من الشركة المصنّعة. راجع دليل الخدمة الرسمي قبل فتح الجهاز.'
               : 'Educational 3D visualization — not manufacturer-approved repair instructions. Consult the official Service Manual before servicing.'}
@@ -649,6 +660,7 @@ export default function Laptop3DShowroom({
         <div className={`relative ${isFullscreen ? 'min-h-0 flex-1' : ''}`}>
           <SceneContainer
             captureEnabled
+            allowWeakDevice
             renderOnDemand={!defaultInternals}
             transparent
             fov={35}

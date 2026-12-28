@@ -36,3 +36,9 @@ export function matchesVerifiedBudget(laptop: EgyptianLaptopProduct, max: number
   const price = laptop.lowestVerifiedPriceEgp;
   return typeof price === 'number' && Number.isFinite(price) && price > 0 ? price <= max : includeUnknown;
 }
+
+/** The market feed is indexed by laptop model, not arbitrary regional variants. */
+export function hasMatchingPriceIdentifier(laptop: EgyptianLaptopProduct, configIndex?: number): boolean {
+  const config = selectedLaptopConfig(laptop, configIndex);
+  return !config || config.sku === laptop.modelNumber;
+}

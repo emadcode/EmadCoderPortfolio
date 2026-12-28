@@ -391,7 +391,7 @@ export async function getEnrichedLaptopCatalog(db: D1Database): Promise<Egyptian
       }
       const fetchedAt = String(latest.fetched_at);
       const parsedTime = Date.parse(fetchedAt.includes('T') ? fetchedAt : `${fetchedAt.replace(' ', 'T')}Z`);
-      const isStale = Number.isFinite(parsedTime) ? now - parsedTime > STALE_AFTER_MS : false;
+      const isStale = !Number.isFinite(parsedTime) || now - parsedTime > STALE_AFTER_MS || parsedTime > now + 60_000;
       const priceEgp = Number(latest.price_egp);
       const prevPrice = prev ? Number(prev.price_egp) : null;
       const validPrice = Number.isFinite(priceEgp) && priceEgp > 0 ? priceEgp : null;
@@ -412,7 +412,7 @@ export async function getEnrichedLaptopCatalog(db: D1Database): Promise<Egyptian
           validPrice !== null && prevPrice !== null && Number.isFinite(prevPrice) ? validPrice - prevPrice : null,
         priceSource: String(latest.price_source || 'admin_verified'),
       });
-      if (validPrice !== null && avail !== 'out_of_stock' && (lowestPrice === null || validPrice < lowestPrice)) {
+      if (validPrice !== null && !isStale && avail === 'in_stock' && (lowestPrice === null || validPrice < lowestPrice)) {
         lowestPrice = validPrice;
         lowestRetailer = meta.shortName;
       }

@@ -1062,7 +1062,7 @@ function LaptopInternalLayout({
             </mesh>
           )}
           <AirflowStreamlines
-            visible={showAirflow || thermalMode || disassemblyStep === 'cooling'}
+            visible={showAirflow && effFanCount > 0}
             fanCount={effFanCount}
             paused={reducedMotion}
           />
@@ -1352,7 +1352,8 @@ function LaptopInner({
   const transitioning = useRef(true);
   const projVec = useRef(new THREE.Vector3());
 
-  const { theme, reducedMotion } = useAppStore();
+  const { theme, reducedMotion, qualityPreset } = useAppStore();
+  const lightweight = size.width < 500 || qualityPreset === 'performance';
   const isLight = theme === 'light';
 
   // Automatic camera framing pulls back smoothly as explodeDistance grows so entire model stays inside viewport
@@ -1546,7 +1547,7 @@ function LaptopInner({
       />
 
       <Suspense fallback={null}>
-        <Environment resolution={128} frames={1} environmentIntensity={isLight ? 0.68 : 0.72}>
+        <Environment resolution={lightweight ? 64 : 128} frames={1} environmentIntensity={isLight ? 0.68 : 0.72}>
           <Lightformer intensity={2.5} color="#ffffff" position={[0, 4, 3]} scale={[5, 3, 1]} rotation={[Math.PI / 3, 0, 0]} />
           <Lightformer intensity={1.8} color="#dceaff" position={[-4, 2, -2]} scale={[4, 2, 1]} rotation={[0, -Math.PI / 2, 0]} />
           <Lightformer intensity={0.7} color="#f5eee4" position={[4, 1, 1]} scale={[2, 4, 1]} rotation={[0, Math.PI / 2, 0]} />
@@ -1571,14 +1572,14 @@ function LaptopInner({
       <directionalLight position={[-4.5, 3.2, 2.5]} intensity={isLight ? 0.7 : 0.62} color="#EEF3FA" />
       <directionalLight position={[0, 3.5, -4.5]} intensity={isLight ? 0.8 : 0.9} color={rimColor} />
 
-      <ContactShadows
+      {!lightweight && <ContactShadows
         position={[0, 0.002, 0]}
         opacity={isLight ? 0.36 : 0.52}
         scale={5.5}
         blur={2.1}
         far={2.4}
         color={isLight ? '#18181B' : '#000000'}
-      />
+      />}
 
       <group scale={footprint}>
       {!openInternals ? (

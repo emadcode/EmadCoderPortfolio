@@ -12,16 +12,17 @@ import { Link } from 'react-router-dom';
 import { HardwareReviewsPanel } from '../components/HardwareReviewsPanel.js';
 import { LaptopStudioCard } from '../components/LaptopStudioCard.js';
 import { LaptopTechnicalDiagram } from '../components/LaptopTechnicalDiagram.js';
-import { compareLaptopFacts, matchesVerifiedBudget } from '../lib/laptopComparison.js';
+import { compareLaptopFacts, hasMatchingPriceIdentifier, matchesVerifiedBudget } from '../lib/laptopComparison.js';
 import { galleryAssetUrl, primaryLaptopPhoto } from '../lib/productGallery.js';
 import { ProductGalleryViewer } from '../components/ProductGalleryViewer.js';
 import { SplitHeading } from '../components/SplitHeading.js';
 import type { LaptopComponentInspectorMeta } from '../components/three/Laptop3DShowroom.js';
 import type { DisassemblyStepId, LaptopPartId } from '../components/three/LaptopDiagnosticScene.js';
 import { apiFetch, fetchServicesWithFallback, hasLiveBackend } from '../lib/api.js';
-import { isWeakDevice, isWebGLAvailable } from '../lib/webgl.js';
+import { isWebGLAvailable } from '../lib/webgl.js';
 import { useAppStore } from '../store/useAppStore.js';
 
+const LazyReferenceLaptopViewer = lazy(() => import('../components/three/ReferenceLaptopViewer.js'));
 const LazyLaptop3DShowroom = lazy(() => import('../components/three/Laptop3DShowroom.js'));
 
 const LAPTOP_NOTES: Record<LaptopPartId, { en: string; ar: string }> = {
@@ -117,7 +118,7 @@ export function ServicesPage() {
   const isAr = language === 'ar';
   const baseUrl = import.meta.env.BASE_URL;
   const isStaticMode = !hasLiveBackend();
-  const [canUse3D, setCanUse3D] = useState(() => isWebGLAvailable() && !isWeakDevice());
+  const [canUse3D] = useState(isWebGLAvailable);
   const [visualMode, setVisualMode] = useState<'gallery' | '3d' | 'internals' | 'diagram' | 'videos'>('gallery');
   const [expandedWorkspace, setExpandedWorkspace] = useState(false);
   const [pendingDisassemblyStep, setPendingDisassemblyStep] = useState<DisassemblyStepId | undefined>(undefined);
@@ -125,11 +126,6 @@ export function ServicesPage() {
   const [viewLayout, setViewLayout] = useState<'grid' | 'list'>('grid');
   const [visibleCount, setVisibleCount] = useState(8);
 
-  useEffect(() => {
-    const onResize = () => setCanUse3D(isWebGLAvailable() && !isWeakDevice());
-    window.addEventListener('resize', onResize, { passive: true });
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
   const [portSide, setPortSide] = useState<'left' | 'right'>('right');
   const [selectedPortId, setSelectedPortId] = useState<string | null>(null);
   const [selectedConfigByLaptop, setSelectedConfigByLaptop] = useState<Record<string, number>>(() => {
@@ -499,13 +495,7 @@ export function ServicesPage() {
     recordRecentLaptop(lap.id);
 
     const nextMode = requestedTab ?? 'gallery';
-    if (nextMode === '3d' && lap.visualAssetClass === 'photography_only') {
-      setVisualMode('gallery');
-    } else if (nextMode === 'internals' && lap.internalDetails.mediaClass === 'unavailable') {
-      setVisualMode('gallery');
-    } else {
-      setVisualMode(nextMode);
-    }
+    setVisualMode(nextMode);
 
     setPendingDisassemblyStep(opts?.disassemblyStep);
     setPendingThermalMode(Boolean(opts?.thermalMode));
@@ -543,15 +533,6 @@ export function ServicesPage() {
     clearLaptopViewerCommand();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [laptopViewerCommand, allLaptops, clearLaptopViewerCommand]);
-
-  // Safety guard: clear old hotspot/component selection and disable 3D preview on photography-only models
-  useEffect(() => {
-    if (visualMode === '3d' && activeLaptop.visualAssetClass === 'photography_only') {
-      setVisualMode('gallery');
-    }
-    setSelectedPart(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeLaptop.id]);
 
   const [form, setForm] = useState({
     name: '',
@@ -862,7 +843,7 @@ export function ServicesPage() {
                     : isAr ? 'مرجع الفئة' : 'Category Reference'
                 : visualMode === 'internals'
                   ? activeLaptop.internalDetails.mediaClass === 'unavailable'
-                    ? isAr ? 'المعاينة الداخلية غير متوفرة' : 'Internal view unavailable'
+                    ? isAr ? 'طبقات هيكل توضيحية' : 'Illustrative chassis layers'
                     : isAr ? 'إعادة بناء 3D تعليمية' : 'Educational 3D Reconstruction'
                   : visualMode === 'diagram'
                     ? isAr ? 'مخطط تقني تقريبي' : 'Illustrative Diagram'
@@ -888,16 +869,16 @@ export function ServicesPage() {
                   en: '3D Preview',
                   ar: 'معاينة 3D',
                   Icon: Box,
-                  disabled: activeLaptop.visualAssetClass === 'photography_only',
+                  disabled: false,
                   reasonEn: 'No verified 3D chassis approximation for this model — showing photography only.',
                   reasonAr: 'لا يتوفر نموذج 3D تقريبي لهذا الطراز — تُعرض الصور المرجعية فقط.',
                 },
                 {
                   id: 'internals' as const,
-                  en: '3D Disassembly',
-                  ar: 'تفكيك 3D',
+                  en: activeLaptop.internalDetails.mediaClass === 'unavailable' ? 'Chassis layers' : '3D Disassembly',
+                  ar: activeLaptop.internalDetails.mediaClass === 'unavailable' ? 'طبقات الهيكل' : 'تفكيك 3D',
                   Icon: Layers,
-                  disabled: activeLaptop.internalDetails.mediaClass === 'unavailable',
+                  disabled: false,
                   reasonEn: 'Internal disassembly view is unavailable for this sealed chassis.',
                   reasonAr: 'معاينة التفكيك الداخلي غير متوفرة لهذا الهيكل المغلق.',
                 },
@@ -968,14 +949,10 @@ export function ServicesPage() {
                   fanCount: activeLaptop.internalLayout?.fanCount ?? activeLaptop.coolingFansCount ?? 1,
                   accentColor: activeLaptop.accentColor,
                 }}
-                onJumpTo3DPreset={
-                  activeLaptop.visualAssetClass !== 'photography_only'
-                    ? (preset) => {
-                      setVisualMode('3d');
-                      setSelectedPart(preset);
-                    }
-                    : undefined
-                }
+                onJumpTo3DPreset={(preset) => {
+                  setVisualMode('3d');
+                  setSelectedPart(preset);
+                }}
               />
             )}
 
@@ -986,7 +963,11 @@ export function ServicesPage() {
                     'radial-gradient(circle at 50% 42%, var(--studio-bg-center) 0%, var(--studio-bg) 68%, var(--studio-bg-edge) 100%)',
                 }}
               >
-                {!classicMode && canUse3D ? (
+                {!classicMode && canUse3D && activeLaptop.visualAssetClass === 'photography_only' ? (
+                  <Suspense fallback={<div className="h-[340px]" role="status">{isAr ? 'جاري التحميل…' : 'Loading…'}</div>}>
+                    <LazyReferenceLaptopViewer key={activeLaptop.id} name={activeLaptop.name} dimensions={activeLaptop.chassisSpecs.dimensionsMm} display={activeLaptop.screenInches} cooling={activeLaptop.specs.cooling} isAr={isAr} />
+                  </Suspense>
+                ) : !classicMode && canUse3D ? (
                   <Suspense
                     fallback={
                       activeLaptop.image ? (
@@ -1085,7 +1066,7 @@ export function ServicesPage() {
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-[var(--bg-surface)] px-4 py-2 font-mono-tech text-[10px] text-[var(--text-muted)]">
                   <span>
-                    {isAr
+                    {activeLaptop.visualAssetClass === 'photography_only' ? (isAr ? 'هيكل تعليمي مبني على الأبعاد المنشورة' : 'Educational chassis based on published dimensions') : isAr
                       ? 'هيكل 3D مرجعي (CC-BY-4.0) · لا يُعرض كنموذج رسمي مطابق للشركة'
                       : 'Reference 3D chassis (CC-BY-4.0) · Not an exact OEM CAD model'}
                   </span>
@@ -1098,11 +1079,15 @@ export function ServicesPage() {
 
             {visualMode === 'internals' && (
               <div>
-                {activeLaptop.internalDetails.mediaClass === 'unavailable' ? (
+                {activeLaptop.internalDetails.mediaClass === 'unavailable' && !classicMode && canUse3D ? (
+                  <Suspense fallback={<div className="h-[340px]" role="status">{isAr ? 'جاري التحميل…' : 'Loading…'}</div>}>
+                    <LazyReferenceLaptopViewer key={activeLaptop.id} name={activeLaptop.name} dimensions={activeLaptop.chassisSpecs.dimensionsMm} display={activeLaptop.screenInches} cooling={activeLaptop.specs.cooling} isAr={isAr} shellOnly />
+                  </Suspense>
+                ) : activeLaptop.internalDetails.mediaClass === 'unavailable' ? (
                   <div className="flex flex-col items-center justify-center gap-3 border-b border-[var(--hairline)] bg-[var(--studio-bg)] px-6 py-12 text-center">
                     <Layers className="h-8 w-8 text-[var(--text-muted)]" aria-hidden="true" />
                     <p className="font-display text-lg font-bold text-[var(--text-primary)]">
-                      {isAr ? 'المعاينة الداخلية غير متوفرة' : 'Internal view unavailable'}
+                      {isAr ? 'طبقات هيكل توضيحية' : 'Illustrative chassis layers'}
                     </p>
                     <p className="max-w-md text-xs leading-relaxed text-[var(--text-secondary)]">
                       {isAr ? activeLaptop.internalDetails.sourceNoteAr : activeLaptop.internalDetails.sourceNoteEn}
@@ -1393,7 +1378,7 @@ export function ServicesPage() {
                 </div>
               </div>
               <span className="text-[11px] text-[var(--text-muted)]">
-                {market === 'eg' && activeLaptop.lowestVerifiedPriceEgp
+                {market === 'eg' && hasMatchingPriceIdentifier(activeLaptop, activeConfigIdx) && activeLaptop.lowestVerifiedPriceEgp
                   ? `${isAr ? 'أقل سعر موثق' : 'Lowest verified'}: ${activeLaptop.lowestVerifiedPriceEgp.toLocaleString('en-US')} EGP (${activeLaptop.lowestVerifiedRetailer})`
                   : isAr
                     ? 'السعر المباشر غير متاح — تحقق من المتجر'
@@ -1402,12 +1387,12 @@ export function ServicesPage() {
             </div>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {activeRetailers.map((r) => {
-                const offer = market === 'eg' ? activeLaptop.retailerOffers?.find((o) => o.retailer === r.id) : undefined;
+                const offer = market === 'eg' && hasMatchingPriceIdentifier(activeLaptop, activeConfigIdx) ? activeLaptop.retailerOffers?.find((o) => o.retailer === r.id) : undefined;
                 const href =
-                  offer?.productUrl ||
+                  (offer?.fetchedAt ? offer.productUrl : undefined) ||
                   r.searchUrlTemplate.replace(
                     '{QUERY}',
-                    encodeURIComponent(`${activeLaptop.name} ${activeLaptop.modelNumber}`),
+                    encodeURIComponent(`${activeLaptop.brand} ${activeConfig?.sku ?? activeLaptop.modelNumber}`),
                   );
                 return (
                   <a
@@ -1423,11 +1408,12 @@ export function ServicesPage() {
                     </div>
                     <span className="font-mono-tech text-[10px] text-[var(--text-muted)]">
                       {offer?.priceEgp
-                        ? `${offer.priceEgp.toLocaleString('en-US')} EGP${offer.isStale ? ' (stale)' : ''}`
+                        ? `${offer.priceEgp.toLocaleString('en-US')} EGP${offer.isStale ? (isAr ? ' (قديم)' : ' (stale)') : ''}`
                         : isAr
                           ? 'تحقق من المتجر'
                           : 'Check price'}
                     </span>
+                    {offer?.fetchedAt && <span className="text-[10px] text-[var(--text-secondary)]">{offer.priceSource} · {offer.fetchedAt.slice(0, 10)}{offer.availability === 'out_of_stock' ? (isAr ? ' · نفد المخزون' : ' · Out of stock') : ''}</span>}
                   </a>
                 );
               })}
@@ -1823,7 +1809,8 @@ export function ServicesPage() {
               </p>
             ) : (
               <>
-                <div className="overflow-x-auto">
+                <p className="mb-2 text-xs text-[var(--text-secondary)] sm:hidden">{isAr ? 'مرّر أفقيًا لمشاهدة جميع الأجهزة.' : 'Scroll horizontally to see all devices.'}</p>
+                <div className="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]" tabIndex={0} role="region" aria-label={isAr ? 'جدول مقارنة الأجهزة' : 'Laptop comparison table'}>
                   <table className="w-full min-w-[600px] text-start text-xs">
                     <thead>
                       <tr className="border-b border-[var(--hairline-strong)] font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">
@@ -1834,12 +1821,13 @@ export function ServicesPage() {
                               <div>
                                 <span className="block font-display text-xs font-bold normal-case text-[var(--text-primary)]">{lap.name}</span>
                                 <span className="block font-mono-tech text-[9px] text-[var(--accent-text)]">{`${lap.brand} · ${lap.modelNumber}`}</span>
+                                {lap.regionalConfigurations.length > 1 && <select aria-label={isAr ? `تهيئة ${lap.name}` : `Configuration for ${lap.name}`} value={selectedConfigByLaptop[lap.id] ?? 0} onChange={e => setLaptopConfigIdx(lap.id, Number(e.target.value))} className="mt-2 min-h-11 w-full max-w-[150px] rounded border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-1 text-xs text-[var(--text-primary)]">{lap.regionalConfigurations.map((cfg, i) => <option key={i} value={i}>{cfg.sku}</option>)}</select>}
                               </div>
                               <button
                                 type="button"
                                 onClick={() => toggleCompareLaptop(lap.id)}
                                 aria-label={`Remove ${lap.name} from comparison`}
-                                className="rounded px-1 text-[11px] text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--status-danger)]"
+                                className="min-h-11 min-w-11 rounded px-1 text-sm text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--status-danger)]"
                               >
                                 ×
                               </button>
@@ -1908,7 +1896,7 @@ export function ServicesPage() {
                           key: 'price',
                           label: isAr ? 'السعر الموثق' : 'Verified Price',
                           fn: (l: EgyptianLaptopProduct) =>
-                            market === 'eg' && l.lowestVerifiedPriceEgp
+                            market === 'eg' && hasMatchingPriceIdentifier(l, selectedConfigByLaptop[l.id]) && l.lowestVerifiedPriceEgp
                               ? `${l.lowestVerifiedPriceEgp.toLocaleString('en-US')} EGP`
                               : isAr ? 'غير متوفر' : 'Unavailable',
                         },
