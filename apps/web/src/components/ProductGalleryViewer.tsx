@@ -1,22 +1,15 @@
 import type { LaptopGalleryAngle, LaptopGalleryItem } from '@emadcoder/shared';
-import { Box, Maximize2, X, ZoomIn } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { LaptopStudioCard } from './LaptopStudioCard.js';
+import { ArrowUpRight, Box, ChevronLeft, ChevronRight, Maximize2, X, ZoomIn } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { galleryAssetUrl, officialGalleryUrl, verifiedLaptopPhotos } from '../lib/productGallery.js';
 
-const ANGLE_META: Array<{ id: LaptopGalleryAngle; en: string; ar: string }> = [
-  { id: 'overview', en: 'Overview', ar: 'عامة' },
-  { id: 'front', en: 'Front', ar: 'أمامية' },
-  { id: 'rear', en: 'Rear', ar: 'خلفية' },
-  { id: 'left', en: 'Left', ar: 'يسار' },
-  { id: 'right', en: 'Right', ar: 'يمين' },
-  { id: 'keyboard', en: 'Keyboard', ar: 'الكيبورد' },
-  { id: 'display', en: 'Display', ar: 'الشاشة' },
-  { id: 'bottom', en: 'Bottom', ar: 'السفلي' },
-  { id: 'internals', en: 'Internals', ar: 'الداخلي' },
-  { id: 'cooling', en: 'Cooling', ar: 'التبريد' },
-  { id: 'ports', en: 'Ports', ar: 'المنافذ' },
-  { id: 'charger', en: 'Charger', ar: 'الشاحن' },
-];
+const ANGLES: Record<LaptopGalleryAngle, [string, string]> = {
+  overview: ['Overview', 'عامة'], front: ['Front', 'أمامية'], rear: ['Rear', 'خلفية'],
+  left: ['Left', 'يسار'], right: ['Right', 'يمين'], side: ['Side', 'جانبية'],
+  keyboard: ['Keyboard', 'الكيبورد'], display: ['Display', 'الشاشة'],
+  bottom: ['Bottom', 'السفلي'], internals: ['Internals', 'الداخلي'],
+  cooling: ['Cooling', 'التبريد'], ports: ['Ports', 'المنافذ'], charger: ['Charger', 'الشاحن'],
+};
 
 export interface ProductGalleryViewerProps {
   title: string;
@@ -29,223 +22,98 @@ export interface ProductGalleryViewerProps {
   aspectClass?: string;
   manufacturerUrl?: string;
   studioFallback?: {
-    brand: string;
-    name: string;
-    modelNumber: string;
-    category: string;
-    screenInches: number;
-    cpu: string;
-    gpu: string;
-    fanCount?: 0 | 1 | 2;
-    accentColor: string;
+    brand: string; name: string; modelNumber: string; category: string;
+    screenInches: number; cpu: string; gpu: string; fanCount?: 0 | 1 | 2; accentColor: string;
   };
   onJumpTo3DPreset?: (preset: 'ports' | 'cooling') => void;
 }
 
 export function ProductGalleryViewer({
-  title,
-  items,
-  isAr,
-  photoTypeLabel,
-  sourceName,
-  sourceNote,
-  verifiedDate,
-  aspectClass = 'h-[360px] sm:h-[440px]',
-  manufacturerUrl,
-  studioFallback,
-  onJumpTo3DPreset,
+  title, items, isAr, photoTypeLabel, sourceName, sourceNote, verifiedDate,
+  aspectClass = 'aspect-[4/3] sm:aspect-[16/10]', manufacturerUrl, studioFallback, onJumpTo3DPreset,
 }: ProductGalleryViewerProps) {
-  const baseUrl = import.meta.env.BASE_URL;
-  const [selectedAngle, setSelectedAngle] = useState<LaptopGalleryAngle>('overview');
+  const photos = useMemo(() => studioFallback ? verifiedLaptopPhotos(items) : items.filter(i => Boolean(i.url)), [items, studioFallback]);
+  const [index, setIndex] = useState(0);
+  const [failed, setFailed] = useState<string | null>(null);
   const [zoomed, setZoomed] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [imgError, setImgError] = useState(false);
-  const [retryTick, setRetryTick] = useState(0);
-
-  const activeItem =
-    items.find((i) => i.angle === selectedAngle) ??
-    (selectedAngle === 'overview' ? items[0] : undefined);
-
-  useEffect(() => {
-    setSelectedAngle('overview');
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const openerRef = useRef<HTMLButtonElement>(null);
+  const startX = useRef<number | null>(null);
+  const active = photos[index] ?? photos[0];
+  const url = active ? galleryAssetUrl(active.url, import.meta.env.BASE_URL) : '';
+  const showImage = Boolean(active && failed !== url);
+  const select = (next: number) => {
+    if (!photos.length) return;
+    setIndex((next + photos.length) % photos.length);
     setZoomed(false);
-    setLightboxOpen(false);
-    setImgError(false);
-    setRetryTick(0);
-  }, [title]);
-
+    setFailed(null);
+  };
+  useEffect(() => { setIndex(0); setFailed(null); setZoomed(false); setLightboxOpen(false); }, [title]);
   useEffect(() => {
-    setZoomed(false);
-    setImgError(false);
-  }, [selectedAngle]);
-
-  useEffect(() => {
-    if (!lightboxOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setLightboxOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const d = dialogRef.current;
+    if (lightboxOpen && d && !d.open) d.showModal();
+    if (!lightboxOpen && d?.open) d.close();
   }, [lightboxOpen]);
-
-  const resolvedUrl = activeItem
-    ? activeItem.url.startsWith('http') || activeItem.url.startsWith('/api/')
-      ? activeItem.url
-      : `${baseUrl}${activeItem.url.replace(/^\//, '')}${retryTick > 0 ? `?r=${retryTick}` : ''}`
-    : '';
-
-  const showImage = Boolean(activeItem && !imgError);
-
+  const caption = active ? (isAr ? active.captionAr : active.captionEn) : '';
+  const galleryLink = manufacturerUrl ? officialGalleryUrl(manufacturerUrl) : undefined;
+  const label = active?.isExactSku ? (isAr ? 'صورة الموديل المطابق' : 'Exact SKU photo')
+    : studioFallback ? (isAr ? 'صورة الجهاز؛ قد تختلف النسخة' : 'Model photo; configuration may vary') : photoTypeLabel;
   return (
-    <div className="bg-[var(--bg-primary)]">
-      {/* Main Studio Image / Per-Model Elevation Frame */}
-      <div className={`relative w-full overflow-hidden bg-[var(--studio-bg)] ${aspectClass}`}>
-        {showImage ? (
-          <img
-            key={`${resolvedUrl}-${selectedAngle}`}
-            src={resolvedUrl}
-            alt={isAr ? activeItem!.captionAr : activeItem!.captionEn || title}
-            loading="eager"
-            decoding="async"
-            onError={() => setImgError(true)}
-            onClick={() => setZoomed((z) => !z)}
-            className={`h-full w-full object-cover transition-transform duration-300 ${
-              zoomed ? 'scale-[1.75] cursor-zoom-out' : 'scale-100 cursor-zoom-in'
-            }`}
-          />
-        ) : studioFallback ? (
-          <LaptopStudioCard
-            {...studioFallback}
-            angle={selectedAngle}
-            manufacturerUrl={manufacturerUrl}
-            isAr={isAr}
-          />
-        ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center">
-            <p className="text-xs text-[var(--text-secondary)]">
-              {isAr ? 'الصورة الرسمية غير متوفرة محلياً لهذه الزاوية.' : 'Official photography unavailable locally for this angle.'}
-            </p>
-            {activeItem && imgError && (
-              <button
-                type="button"
-                onClick={() => {
-                  setImgError(false);
-                  setRetryTick((t) => t + 1);
-                }}
-                className="rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)]"
-              >
-                {isAr ? 'إعادة المحاولة' : 'Retry image'}
-              </button>
-            )}
+    <section className="bg-[var(--bg-primary)]" aria-label={isAr ? 'معرض صور الجهاز' : 'Product gallery'}>
+      {showImage ? (
+        <div className={`relative overflow-hidden bg-[var(--studio-bg)] ${aspectClass}`}
+          onTouchStart={e => { startX.current = e.touches[0].clientX; }}
+          onTouchEnd={e => {
+            if (startX.current === null) return;
+            const delta = e.changedTouches[0].clientX - startX.current;
+            startX.current = null;
+            if (Math.abs(delta) > 55 && photos.length > 1) select(index + (delta < 0 ? 1 : -1));
+          }}>
+          <img key={url} src={url} alt={caption || title} decoding="async" onError={() => setFailed(url)}
+            className={`h-full w-full object-contain p-3 motion-safe:transition-transform ${zoomed ? 'scale-[1.6]' : ''}`} />
+          {label && <span className="absolute start-3 top-3 rounded bg-[var(--bg-surface)] px-2 py-1 text-xs text-[var(--text-primary)]">{label}</span>}
+          <div className="absolute bottom-3 end-3 flex gap-2">
+            <button type="button" onClick={() => setZoomed(v => !v)} aria-pressed={zoomed}
+              aria-label={isAr ? 'تكبير الصورة' : 'Zoom photo'} className="grid size-11 place-items-center rounded-lg bg-black/75 text-white"><ZoomIn size={20}/></button>
+            <button ref={openerRef} type="button" onClick={() => setLightboxOpen(true)} aria-label={isAr ? 'عرض ملء الشاشة' : 'View fullscreen'}
+              className="grid size-11 place-items-center rounded-lg bg-black/75 text-white"><Maximize2 size={20}/></button>
           </div>
-        )}
-
-        {photoTypeLabel && showImage && (
-          <span className="pointer-events-none absolute start-3 top-3 rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-surface)]/92 px-2.5 py-1 text-[10px] font-semibold text-[var(--text-primary)] shadow-sm backdrop-blur">
-            {photoTypeLabel}
-          </span>
-        )}
-
-        {showImage && (
-          <div className="absolute bottom-3 end-3 flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setZoomed((z) => !z)}
-              aria-label={zoomed ? (isAr ? 'إلغاء التكبير' : 'Reset zoom') : isAr ? 'تكبير الصورة' : 'Zoom image'}
-              className="inline-flex h-9 items-center gap-1 rounded-lg border border-white/20 bg-black/70 px-2.5 text-[11px] font-medium text-white backdrop-blur transition hover:bg-black/85"
-            >
-              <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{zoomed ? '1×' : '1.75×'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setLightboxOpen(true)}
-              aria-label={isAr ? 'عرض بالدقة الكاملة' : 'Open full-resolution lightbox'}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-black/70 text-white backdrop-blur transition hover:bg-black/85"
-            >
-              <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* All 12 Verified Angle Chips */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-[var(--bg-elevated)] px-3 py-2">
-        <div className="flex flex-wrap items-center gap-1" role="group" aria-label={isAr ? 'زوايا التصوير' : 'Gallery angles'}>
-          {ANGLE_META.map((ang) => {
-            const hasPhoto = items.some((item) => item.angle === ang.id);
-            const isActive = selectedAngle === ang.id;
-            return (
-              <button
-                key={ang.id}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => setSelectedAngle(ang.id)}
-                className={`rounded-md border px-2 py-0.5 text-[10px] font-medium transition ${
-                  isActive
-                    ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
-                    : hasPhoto
-                      ? 'border-[var(--hairline-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent)]'
-                      : 'border-[var(--hairline)] text-[var(--text-muted)] hover:border-[var(--hairline-strong)] hover:text-[var(--text-secondary)]'
-                }`}
-              >
-                {isAr ? ang.ar : ang.en}
-                {hasPhoto && !isActive && <span className="ms-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />}
-              </button>
-            );
-          })}
         </div>
-
-        {onJumpTo3DPreset && (
-          <button
-            type="button"
-            onClick={() => onJumpTo3DPreset(selectedAngle === 'cooling' ? 'cooling' : 'ports')}
-            className="inline-flex items-center gap-1 rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--accent-text)] transition hover:border-[var(--accent)]"
-          >
-            <Box className="h-3 w-3" aria-hidden="true" />
-            <span>{isAr ? 'فحص 3D تقريبي' : 'Inspect 3D'}</span>
-          </button>
-        )}
-      </div>
-
-      {/* Source, License & Verification Date Footer */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-[var(--bg-surface)] px-4 py-2 text-[10px] text-[var(--text-muted)]">
-        <span className="min-w-0">
-          {activeItem
-            ? `${isAr ? activeItem.captionAr : activeItem.captionEn}${activeItem.license ? ` · ${activeItem.license}` : ''}`
-            : sourceNote || (isAr ? 'الصور الرسمية قيد الإضافة من الشركة المصنعة.' : 'Official OEM photography pending.')}
-        </span>
-        <span className="shrink-0">
-          {[activeItem?.sourceName || sourceName, verifiedDate ? `${isAr ? 'تم التحقق' : 'Verified'} ${verifiedDate}` : null]
-            .filter(Boolean)
-            .join(' · ')}
-        </span>
-      </div>
-
-      {lightboxOpen && activeItem && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={title}
-          onClick={() => setLightboxOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/88 p-4 backdrop-blur-sm"
-        >
-          <button
-            type="button"
-            onClick={() => setLightboxOpen(false)}
-            aria-label="Close lightbox"
-            className="absolute end-5 top-5 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white"
-          >
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
-          <img
-            src={resolvedUrl}
-            alt={title}
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] max-w-[92vw] rounded-lg object-contain shadow-2xl"
-          />
+      ) : (
+        <div className="flex min-h-48 flex-col items-start justify-center gap-3 border-b border-[var(--hairline)] px-5 py-7 sm:px-8">
+          <h3 className="text-lg font-semibold text-[var(--text-primary)]">{title}</h3>
+          <p className="max-w-md text-sm leading-relaxed text-[var(--text-secondary)]" role="status">
+            {failed === url && url ? (isAr ? 'تعذر تحميل الصورة.' : 'The photo could not be loaded.')
+              : (isAr ? 'لا توجد صور مرخّصة لهذا الموديل في المعرض بعد. افتح صفحة الشركة لمشاهدة الصور الفعلية.' : 'Licensed photographs are not available for this model yet. View the actual product on the manufacturer’s website.')}
+          </p>
+          {galleryLink && <a href={galleryLink} target="_blank" rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md bg-[var(--accent)] px-4 text-sm font-semibold text-white">{isAr ? 'صور الشركة الرسمية' : 'Official product gallery'} <ArrowUpRight size={16}/></a>}
+          {failed === url && url && <button type="button" onClick={() => setFailed(null)} className="min-h-11 text-sm underline">{isAr ? 'إعادة التحميل' : 'Retry photo'}</button>}
         </div>
       )}
-    </div>
+      {(photos.length > 0 || onJumpTo3DPreset) && <div className="flex flex-wrap items-center gap-2 border-t border-[var(--hairline)] p-3">
+        {photos.map((photo,i) => <button key={`${photo.url}-${i}`} type="button" aria-pressed={index === i} onClick={() => select(i)}
+          className={`flex min-h-11 items-center gap-2 rounded-md border px-3 text-sm ${index===i ? 'border-[var(--accent)] text-[var(--accent-text)]' : 'border-[var(--hairline)] text-[var(--text-secondary)]'}`}>
+          <img src={galleryAssetUrl(photo.url, import.meta.env.BASE_URL)} alt="" loading="lazy" decoding="async" className="h-8 w-10 object-contain"/>
+          {ANGLES[photo.angle]?.[isAr ? 1 : 0] ?? photo.angle}
+          {photos.filter(p => p.angle === photo.angle).length > 1 && ` ${i+1}`}
+        </button>)}
+        {onJumpTo3DPreset && <button type="button" onClick={() => onJumpTo3DPreset(active?.angle === 'cooling' ? 'cooling' : 'ports')}
+          className="ms-auto inline-flex min-h-11 items-center gap-2 rounded-md border border-[var(--hairline-strong)] px-3 text-sm text-[var(--accent-text)]"><Box size={16}/>{isAr ? 'فحص 3D تقريبي' : 'Educational 3D inspection'}</button>}
+      </div>}
+      <div className="space-y-2 border-t border-[var(--hairline)] px-4 py-3 text-xs leading-relaxed text-[var(--text-secondary)]">
+        {active && <p>{caption}{active.sourceName ? ` · ${active.sourceName}` : ''}{active.license ? ` · ${active.license}` : ''}{active.sourceUrl && /^https:\/\//i.test(active.sourceUrl) && <> · <a className="underline" href={active.sourceUrl} target="_blank" rel="noopener noreferrer">{isAr ? 'مصدر الصورة' : 'Photo source'}</a></>}</p>}
+        {!active && !studioFallback && sourceNote && <p>{sourceNote}</p>}
+        {(sourceName || verifiedDate) && <p>{isAr ? 'مصدر المواصفات:' : 'Specification source:'} {sourceName} {verifiedDate}</p>}
+      </div>
+      <dialog ref={dialogRef} aria-label={title} onCancel={() => setLightboxOpen(false)} onClose={() => {setLightboxOpen(false); openerRef.current?.focus();}}
+        onKeyDown={e => { if (e.key === 'ArrowRight') select(index + 1); if (e.key === 'ArrowLeft') select(index - 1); }}
+        className="m-auto max-h-[96dvh] w-[min(94vw,1100px)] max-w-none rounded-lg bg-black p-4 text-white backdrop:bg-black/80">
+        <div className="flex items-center justify-between gap-3"><p className="text-sm">{title}</p><button autoFocus type="button" onClick={() => setLightboxOpen(false)} aria-label={isAr ? 'إغلاق' : 'Close'} className="grid size-11 place-items-center"><X size={24}/></button></div>
+        {lightboxOpen && active && <img src={url} alt={caption || title} className="mx-auto max-h-[74dvh] max-w-full object-contain"/>}
+        {photos.length > 1 && <div className="flex justify-center gap-4"><button type="button" onClick={() => select(index-1)} aria-label={isAr ? 'السابق' : 'Previous'} className="grid size-11 place-items-center"><ChevronLeft/></button><button type="button" onClick={() => select(index+1)} aria-label={isAr ? 'التالي' : 'Next'} className="grid size-11 place-items-center"><ChevronRight/></button></div>}
+      </dialog>
+    </section>
   );
 }

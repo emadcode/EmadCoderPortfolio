@@ -47,6 +47,7 @@ interface SceneContainerProps {
   cameraPosition?: [number, number, number];
   fov?: number;
   transparent?: boolean;
+  captureEnabled?: boolean;
   className?: string;
   ariaLabel?: string;
   resetKey?: number;
@@ -59,6 +60,7 @@ export function SceneContainer({
   cameraPosition = [4.2, 2.5, 4.8],
   fov = 42,
   transparent = false,
+  captureEnabled = false,
   className = 'h-[420px] w-full',
   ariaLabel = 'Interactive 3D Scene',
   resetKey,
@@ -141,7 +143,7 @@ export function SceneContainer({
           gl={{
             antialias: tier !== 'performance',
             alpha: transparent,
-            preserveDrawingBuffer: true,
+            preserveDrawingBuffer: captureEnabled,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
             toneMappingExposure: isLight ? 1.04 : 1.08,

@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { EGYPTIAN_MARKET_LAPTOPS } from '@emadcoder/shared';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -181,17 +182,15 @@ describe('EmadCoder Portfolio API v1', () => {
     expect(data.emailDeliveryStatus).toBe('not_configured');
   });
 
-  it('serves restored E.C.O config with honest unconfigured voice state & blocks unauth admin E.C.O routes', async () => {
-    const cfgRes = await app.request('/api/v1/assistant/config', {}, env);
-    expect(cfgRes.status).toBe(200);
-    const cfg = (await cfgRes.json()) as { ok: boolean; config: { geminiLiveConfigured: boolean; elevenlabsConfigured: boolean; voiceProvider: string } };
-    expect(cfg.ok).toBe(true);
-    expect(cfg.config.geminiLiveConfigured).toBe(false);
-    expect(cfg.config.elevenlabsConfigured).toBe(false);
-    expect(cfg.config.voiceProvider).toBe('browser_fallback');
-
-    const unauthEco = await app.request('/api/v1/admin/eco/studio', {}, env);
-    expect(unauthEco.status).toBe(401);
+  it('removes assistant endpoints and preserves hardware access controls', async () => {
+    for (const route of ['/api/v1/assistant/config', '/api/v1/admin/eco/studio', '/api/v1/admin/assistant/settings']) {
+      const res = await app.request(route, {}, env);
+      expect(res.status).toBe(404);
+    }
+    for (const route of ['/api/v1/assistant/chat', '/api/v1/assistant/speak', '/api/v1/assistant/stream', '/api/v1/assistant/gemini-live-session', '/api/v1/assistant/elevenlabs-session']) {
+      const res = await app.request(route, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }, env);
+      expect(res.status).toBe(404);
+    }
 
     const unauthLaptops = await app.request('/api/v1/admin/laptops', {}, env);
     expect(unauthLaptops.status).toBe(401);
@@ -450,7 +449,8 @@ describe('EmadCoder Portfolio API v1', () => {
     const lapRes = await app.request('/api/v1/market/laptops', {}, env);
     expect(lapRes.status).toBe(200);
     const lapJson = (await lapRes.json()) as { laptops: unknown[]; retailers: unknown[] };
-    expect(lapJson.laptops.length).toBe(15);
+    expect(lapJson.laptops.length).toBe(EGYPTIAN_MARKET_LAPTOPS.length);
+    expect(lapJson.laptops).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'lap-msi-cyborg-15-a13ve', modelNumber: 'A13VE', ramGb: 0 })]));
     expect(lapJson.retailers.length).toBe(7);
 
     // 6. V5 hardware fuzzy search & honest review videos fallback
