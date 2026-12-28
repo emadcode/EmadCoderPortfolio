@@ -2,6 +2,15 @@
 
 All notable changes are documented in this file following [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning](https://semver.org/).
 
+## [2.0.0-wave-g-hardware-realism-eco] — 2026-12-27 (Branch `fix/portfolio-improvements` / preview `redesign/v3-visual-overhaul`)
+
+### Added & Upgraded
+- **11-Brand Verified Laptop Catalog (15 Models) & Zero Cross-Brand Image Reuse (`pcCompatibility.ts`, `seedData.ts`, `LaptopStudioCard.tsx`, `ProductGalleryViewer.tsx`):** Added Acer Nitro V 15, GIGABYTE G5 KF, Razer Blade 14 (2024), Samsung Galaxy Book4 Pro 14, and Microsoft Surface Laptop 7 (ARM); removed all mismatched cross-brand photo reuse (keeping CC-BY renders strictly on Dell Latitude 5440 & MacBook Air M3); added per-model `LaptopStudioCard` elevations across 12 gallery angles with source/license/verification metadata.
+- **Model-Specific 3D Internals & Thermal Inspection Mode (`LaptopDiagnosticScene.tsx`, `Laptop3DShowroom.tsx`, `SceneContainer.tsx`):** Added `internalLayout` profiles across key models (**corrected MSI Cyborg 15 A13VF `coolingFansCount: 1`**, empty secondary M.2 footprint, metal RAM shield; ASUS TUF A15 2 fans / 4 exhaust vents / 5 heatpipes / 90Wh; LOQ 15IRX9 opposing dual fans + metal RAM shield; Latitude 5440 8 captive screws / no dGPU), **Thermal Mode** ghosting + illustrative airflow streamlines (zero fabricated °C values), collapsible component tree, PNG screenshot capture, and **Expand Workspace** full-width toggle.
+- **Catalog UX & 4-Laptop Comparison Matrix (`ServicesPage.tsx`):** Grid + List catalog toggle, 11-brand + CPU/GPU/RAM/Storage/category filters (adding Creator & Student + Qualcomm), `<datalist>` autocomplete, sorting, pagination (`8`/page), up-to-4-laptop comparison matrix with row-difference highlights and spec-based workload recommendations.
+- **D1 Laptop Catalog CMS (`0007_laptop_catalog_cms.sql`, `admin.ts`, `AdminPage.tsx`):** Added `laptop_products` table, `GET/POST/DELETE /api/v1/admin/laptops` with KV invalidation & audit logs, and per-angle media upload/publish UI in `/admin`.
+- **Restored E.C.O Assistant with Server-Side Gemini Live & ElevenLabs (`eco.ts`, `ecoTools.ts`, `EcoAssistant.tsx`, `AIAssistantWidget.tsx`):** Restored lazy-loaded E.C.O assistant (zero exposed API keys; honest local-tool / disabled-voice mode on static GitHub Pages) with natural EN & Egyptian Arabic hardware commands (`cooling system`, `where is the ram`, `can i upgrade`, `compatible ssd`, `قارنلي بين Lenovo وASUS`, `الجهاز ده ينفع للمونتاج`).
+
 ## [1.9.0-wave-f-photorealistic-3d] — 2026-12-27 (Branch `fix/portfolio-improvements` / preview `redesign/v3-visual-overhaul`)
 
 ### Added & Reconstructed

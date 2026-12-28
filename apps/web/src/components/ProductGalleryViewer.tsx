@@ -1,13 +1,21 @@
 import type { LaptopGalleryAngle, LaptopGalleryItem } from '@emadcoder/shared';
-import { Box, Image as ImageIcon, Maximize2, X, ZoomIn } from 'lucide-react';
+import { Box, Maximize2, X, ZoomIn } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { LaptopStudioCard } from './LaptopStudioCard.js';
 
 const ANGLE_META: Array<{ id: LaptopGalleryAngle; en: string; ar: string }> = [
   { id: 'overview', en: 'Overview', ar: 'عامة' },
   { id: 'front', en: 'Front', ar: 'أمامية' },
-  { id: 'side', en: 'Side', ar: 'جانبية' },
   { id: 'rear', en: 'Rear', ar: 'خلفية' },
+  { id: 'left', en: 'Left', ar: 'يسار' },
+  { id: 'right', en: 'Right', ar: 'يمين' },
+  { id: 'keyboard', en: 'Keyboard', ar: 'الكيبورد' },
+  { id: 'display', en: 'Display', ar: 'الشاشة' },
+  { id: 'bottom', en: 'Bottom', ar: 'السفلي' },
+  { id: 'internals', en: 'Internals', ar: 'الداخلي' },
+  { id: 'cooling', en: 'Cooling', ar: 'التبريد' },
   { id: 'ports', en: 'Ports', ar: 'المنافذ' },
+  { id: 'charger', en: 'Charger', ar: 'الشاحن' },
 ];
 
 export interface ProductGalleryViewerProps {
@@ -19,6 +27,18 @@ export interface ProductGalleryViewerProps {
   sourceNote?: string;
   verifiedDate?: string;
   aspectClass?: string;
+  manufacturerUrl?: string;
+  studioFallback?: {
+    brand: string;
+    name: string;
+    modelNumber: string;
+    category: string;
+    screenInches: number;
+    cpu: string;
+    gpu: string;
+    fanCount?: 0 | 1 | 2;
+    accentColor: string;
+  };
   onJumpTo3DPreset?: (preset: 'ports' | 'cooling') => void;
 }
 
@@ -31,34 +51,33 @@ export function ProductGalleryViewer({
   sourceNote,
   verifiedDate,
   aspectClass = 'h-[360px] sm:h-[440px]',
+  manufacturerUrl,
+  studioFallback,
   onJumpTo3DPreset,
 }: ProductGalleryViewerProps) {
   const baseUrl = import.meta.env.BASE_URL;
-  const [activeIdx, setActiveIdx] = useState(0);
+  const [selectedAngle, setSelectedAngle] = useState<LaptopGalleryAngle>('overview');
   const [zoomed, setZoomed] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [imgError, setImgError] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
 
-  const safeItems: LaptopGalleryItem[] =
-    items.length > 0
-      ? items
-      : [];
+  const activeItem =
+    items.find((i) => i.angle === selectedAngle) ??
+    (selectedAngle === 'overview' ? items[0] : undefined);
 
-  const activeItem = safeItems[activeIdx] ?? safeItems[0];
-  const availableAngles = new Set<LaptopGalleryAngle>(safeItems.map((i) => i.angle));
-  const missingCloseUps = (['front', 'side', 'rear', 'ports'] as LaptopGalleryAngle[]).some(
-    (a) => !availableAngles.has(a),
-  );
-
-  // Reset viewer state when product gallery changes
   useEffect(() => {
-    setActiveIdx(0);
+    setSelectedAngle('overview');
     setZoomed(false);
     setLightboxOpen(false);
     setImgError(false);
     setRetryTick(0);
-  }, [title, activeItem?.url]);
+  }, [title]);
+
+  useEffect(() => {
+    setZoomed(false);
+    setImgError(false);
+  }, [selectedAngle]);
 
   useEffect(() => {
     if (!lightboxOpen) return;
@@ -70,37 +89,22 @@ export function ProductGalleryViewer({
   }, [lightboxOpen]);
 
   const resolvedUrl = activeItem
-    ? `${baseUrl}${activeItem.url.replace(/^\//, '')}${retryTick > 0 ? `?r=${retryTick}` : ''}`
+    ? activeItem.url.startsWith('http') || activeItem.url.startsWith('/api/')
+      ? activeItem.url
+      : `${baseUrl}${activeItem.url.replace(/^\//, '')}${retryTick > 0 ? `?r=${retryTick}` : ''}`
     : '';
+
+  const showImage = Boolean(activeItem && !imgError);
 
   return (
     <div className="bg-[var(--bg-primary)]">
-      {/* Main Studio Image Frame */}
+      {/* Main Studio Image / Per-Model Elevation Frame */}
       <div className={`relative w-full overflow-hidden bg-[var(--studio-bg)] ${aspectClass}`}>
-        {!activeItem || imgError ? (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center">
-            <ImageIcon className="h-8 w-8 text-[var(--text-muted)]" aria-hidden="true" />
-            <p className="text-xs text-[var(--text-secondary)]">
-              {isAr ? 'تعذر تحميل صورة المنتج.' : 'Could not load product image.'}
-            </p>
-            {activeItem && (
-              <button
-                type="button"
-                onClick={() => {
-                  setImgError(false);
-                  setRetryTick((t) => t + 1);
-                }}
-                className="rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]"
-              >
-                {isAr ? 'إعادة المحاولة' : 'Retry image'}
-              </button>
-            )}
-          </div>
-        ) : (
+        {showImage ? (
           <img
-            key={`${resolvedUrl}-${activeIdx}`}
+            key={`${resolvedUrl}-${selectedAngle}`}
             src={resolvedUrl}
-            alt={isAr ? activeItem.captionAr : activeItem.captionEn || title}
+            alt={isAr ? activeItem!.captionAr : activeItem!.captionEn || title}
             loading="eager"
             decoding="async"
             onError={() => setImgError(true)}
@@ -109,15 +113,40 @@ export function ProductGalleryViewer({
               zoomed ? 'scale-[1.75] cursor-zoom-out' : 'scale-100 cursor-zoom-in'
             }`}
           />
+        ) : studioFallback ? (
+          <LaptopStudioCard
+            {...studioFallback}
+            angle={selectedAngle}
+            manufacturerUrl={manufacturerUrl}
+            isAr={isAr}
+          />
+        ) : (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center">
+            <p className="text-xs text-[var(--text-secondary)]">
+              {isAr ? 'الصورة الرسمية غير متوفرة محلياً لهذه الزاوية.' : 'Official photography unavailable locally for this angle.'}
+            </p>
+            {activeItem && imgError && (
+              <button
+                type="button"
+                onClick={() => {
+                  setImgError(false);
+                  setRetryTick((t) => t + 1);
+                }}
+                className="rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)]"
+              >
+                {isAr ? 'إعادة المحاولة' : 'Retry image'}
+              </button>
+            )}
+          </div>
         )}
 
-        {photoTypeLabel && (
-          <span className="pointer-events-none absolute start-3 top-3 rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-surface)]/92 px-2.5 py-1 font-mono-tech text-[10px] font-semibold text-[var(--text-primary)] shadow-sm backdrop-blur">
+        {photoTypeLabel && showImage && (
+          <span className="pointer-events-none absolute start-3 top-3 rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-surface)]/92 px-2.5 py-1 text-[10px] font-semibold text-[var(--text-primary)] shadow-sm backdrop-blur">
             {photoTypeLabel}
           </span>
         )}
 
-        {activeItem && !imgError && (
+        {showImage && (
           <div className="absolute bottom-3 end-3 flex items-center gap-1.5">
             <button
               type="button"
@@ -140,113 +169,81 @@ export function ProductGalleryViewer({
         )}
       </div>
 
-      {/* Angle Chips (honest availability indicator — never fabricates missing close-ups) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-[var(--bg-elevated)] px-3.5 py-2">
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={isAr ? 'زوايا التصوير' : 'Gallery angles'}>
+      {/* All 12 Verified Angle Chips */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-[var(--bg-elevated)] px-3 py-2">
+        <div className="flex flex-wrap items-center gap-1" role="group" aria-label={isAr ? 'زوايا التصوير' : 'Gallery angles'}>
           {ANGLE_META.map((ang) => {
-            const foundIdx = safeItems.findIndex((item) => item.angle === ang.id);
-            const hasPhoto = foundIdx >= 0;
-            const isActive = hasPhoto && foundIdx === activeIdx;
+            const hasPhoto = items.some((item) => item.angle === ang.id);
+            const isActive = selectedAngle === ang.id;
             return (
               <button
                 key={ang.id}
                 type="button"
-                disabled={!hasPhoto}
-                title={
-                  hasPhoto
-                    ? isAr
-                      ? ang.ar
-                      : ang.en
-                    : isAr
-                      ? `لا تتوفر صورة ${ang.ar} موثقة لهذا الموديل`
-                      : `Verified ${ang.en.toLowerCase()} close-up unavailable for this SKU`
-                }
-                onClick={() => {
-                  if (!hasPhoto) return;
-                  setActiveIdx(foundIdx);
-                  setZoomed(false);
-                }}
-                className={`rounded-md border px-2 py-0.5 font-mono-tech text-[10px] font-medium transition ${
-                  !hasPhoto
-                    ? 'cursor-not-allowed border-[var(--hairline)] text-[var(--text-muted)] opacity-55'
-                    : isActive
-                      ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
-                      : 'border-[var(--hairline-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
+                aria-pressed={isActive}
+                onClick={() => setSelectedAngle(ang.id)}
+                className={`rounded-md border px-2 py-0.5 text-[10px] font-medium transition ${
+                  isActive
+                    ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                    : hasPhoto
+                      ? 'border-[var(--hairline-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent)]'
+                      : 'border-[var(--hairline)] text-[var(--text-muted)] hover:border-[var(--hairline-strong)] hover:text-[var(--text-secondary)]'
                 }`}
               >
                 {isAr ? ang.ar : ang.en}
+                {hasPhoto && !isActive && <span className="ms-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />}
               </button>
             );
           })}
         </div>
 
-        {missingCloseUps && onJumpTo3DPreset && (
+        {onJumpTo3DPreset && (
           <button
             type="button"
-            onClick={() => onJumpTo3DPreset('ports')}
-            className="inline-flex items-center gap-1 rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono-tech text-[10px] font-medium text-[var(--accent-text)] transition hover:border-[var(--accent)]"
+            onClick={() => onJumpTo3DPreset(selectedAngle === 'cooling' ? 'cooling' : 'ports')}
+            className="inline-flex items-center gap-1 rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--accent-text)] transition hover:border-[var(--accent)]"
           >
             <Box className="h-3 w-3" aria-hidden="true" />
-            <span>{isAr ? 'افحص المنافذ بـ 3D تقريبي' : 'Inspect Ports (Approx. 3D)'}</span>
+            <span>{isAr ? 'فحص 3D تقريبي' : 'Inspect 3D'}</span>
           </button>
         )}
       </div>
 
-      {/* Caption, Source & Verification Date Footer */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-[var(--bg-surface)] px-4 py-2 font-mono-tech text-[10px] text-[var(--text-muted)]">
+      {/* Source, License & Verification Date Footer */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-[var(--bg-surface)] px-4 py-2 text-[10px] text-[var(--text-muted)]">
         <span className="min-w-0">
-          {sourceNote || (activeItem ? (isAr ? activeItem.captionAr : activeItem.captionEn) : '')}
+          {activeItem
+            ? `${isAr ? activeItem.captionAr : activeItem.captionEn}${activeItem.license ? ` · ${activeItem.license}` : ''}`
+            : sourceNote || (isAr ? 'الصور الرسمية قيد الإضافة من الشركة المصنعة.' : 'Official OEM photography pending.')}
         </span>
         <span className="shrink-0">
-          {[sourceName, verifiedDate ? `${isAr ? 'تم التحقق' : 'Verified'} ${verifiedDate}` : null]
+          {[activeItem?.sourceName || sourceName, verifiedDate ? `${isAr ? 'تم التحقق' : 'Verified'} ${verifiedDate}` : null]
             .filter(Boolean)
             .join(' · ')}
         </span>
       </div>
 
-      {missingCloseUps && (
-        <p className="border-t border-[var(--hairline)] bg-[var(--bg-elevated)]/55 px-4 py-1.5 text-[11px] text-[var(--text-secondary)]">
-          {isAr
-            ? 'صور الزوايا الأمامية والجانبية والخلفية والمنافذ غير متوفرة محلياً لهذا الطراز — راجع صفحة الشركة المصنّعة أو وضع المعاينة 3D التقريبية.'
-            : 'Verified front, side, rear, and port close-up photos are unavailable locally for this SKU — see the official manufacturer page or approximate 3D view where enabled.'}
-        </p>
-      )}
-
-      {/* Full-Resolution Lightbox Modal */}
       {lightboxOpen && activeItem && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label={title}
           onClick={() => setLightboxOpen(false)}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/88 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/88 p-4 backdrop-blur-sm"
         >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative max-h-[92vh] w-full max-w-5xl overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] shadow-2xl"
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(false)}
+            aria-label="Close lightbox"
+            className="absolute end-5 top-5 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white"
           >
-            <button
-              type="button"
-              onClick={() => setLightboxOpen(false)}
-              aria-label={isAr ? 'إغلاق المعاينة' : 'Close full-resolution preview'}
-              className="absolute end-3 top-3 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/75 text-white hover:bg-[var(--accent)]"
-            >
-              <X className="h-5 w-5" aria-hidden="true" />
-            </button>
-            <img
-              src={resolvedUrl}
-              alt={isAr ? activeItem.captionAr : activeItem.captionEn || title}
-              className="max-h-[82vh] w-full bg-[var(--studio-bg)] object-contain"
-            />
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs text-[var(--text-secondary)]">
-              <span>{title}</span>
-              <span className="font-mono-tech text-[10px] text-[var(--text-muted)]">
-                {[isAr ? activeItem.captionAr : activeItem.captionEn, verifiedDate]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-            </div>
-          </div>
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <img
+            src={resolvedUrl}
+            alt={title}
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] max-w-[92vw] rounded-lg object-contain shadow-2xl"
+          />
         </div>
       )}
     </div>

@@ -1,14 +1,18 @@
+import type { LaptopInternalLayoutProfile } from '@emadcoder/shared';
 import {
   AlertTriangle,
+  Camera,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
   Eye,
+  Flame,
   Focus,
   Layers,
   MapPin,
   Maximize2,
   Minimize2,
+  PanelLeft,
   RotateCcw,
   ShieldAlert,
   Sun,
@@ -46,6 +50,7 @@ export interface Laptop3DShowroomProps {
   laptopName?: string;
   modelNumber?: string;
   modelVariant: 'gaming' | 'pro';
+  internalLayout?: LaptopInternalLayoutProfile;
   fanCount?: 0 | 1 | 2;
   ssdFormFactor?: 'M.2 2230' | 'M.2 2242' | 'M.2 2280' | 'Soldered';
   ramSoldered?: boolean;
@@ -57,6 +62,10 @@ export interface Laptop3DShowroomProps {
   fallback: ReactNode;
   isAr?: boolean;
   defaultInternals?: boolean;
+  defaultStep?: DisassemblyStepId;
+  defaultThermalMode?: boolean;
+  expandedWorkspace?: boolean;
+  onToggleExpandWorkspace?: () => void;
   portSide?: 'left' | 'right';
   onChangePortSide?: (side: 'left' | 'right') => void;
   verifiedHotspots?: LaptopPartId[];
@@ -114,6 +123,7 @@ export default function Laptop3DShowroom({
   laptopName,
   modelNumber,
   modelVariant,
+  internalLayout,
   fanCount = 1,
   ssdFormFactor = 'M.2 2230',
   ramSoldered = false,
@@ -125,6 +135,10 @@ export default function Laptop3DShowroom({
   fallback,
   isAr = false,
   defaultInternals = false,
+  defaultStep,
+  defaultThermalMode = false,
+  expandedWorkspace = false,
+  onToggleExpandWorkspace,
   portSide: externalPortSide,
   onChangePortSide,
   verifiedHotspots = ['display', 'keyboard', 'ports', 'cooling'],
@@ -137,11 +151,14 @@ export default function Laptop3DShowroom({
   const [showHotspots, setShowHotspots] = useState(true);
   const [internalPortSide, setInternalPortSide] = useState<'left' | 'right'>('right');
   const [disassemblyStep, setDisassemblyStep] = useState<DisassemblyStepId>(
-    defaultInternals ? 'cover' : 'assembled',
+    defaultStep ?? (defaultInternals ? 'cover' : 'assembled'),
   );
   const [lidOpen, setLidOpen] = useState(true);
   const [explodeDistance, setExplodeDistance] = useState(0);
-  const [showAirflow, setShowAirflow] = useState(false);
+  const [showAirflow, setShowAirflow] = useState(defaultThermalMode);
+  const [thermalMode, setThermalMode] = useState(defaultThermalMode);
+  const [treeOpen, setTreeOpen] = useState(true);
+  const [screenshotFeedback, setScreenshotFeedback] = useState(false);
   const [isolatedPart, setIsolatedPart] = useState<LaptopPartId | null>(null);
   const [lightingPreset, setLightingPreset] = useState<LaptopLightingPreset>('studio');
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -159,12 +176,29 @@ export default function Laptop3DShowroom({
 
   useEffect(() => {
     setZoomCommand({ dir: 'reset', ts: Date.now() });
-    setDisassemblyStep(defaultInternals ? 'cover' : 'assembled');
+    setDisassemblyStep(defaultStep ?? (defaultInternals ? 'cover' : 'assembled'));
     setExplodeDistance(0);
     setIsolatedPart(null);
-    setShowAirflow(false);
+    setShowAirflow(defaultThermalMode);
+    setThermalMode(defaultThermalMode);
     setLidOpen(true);
-  }, [laptopId, modelVariant, defaultInternals]);
+  }, [laptopId, modelVariant, defaultInternals, defaultStep, defaultThermalMode]);
+
+  const captureScreenshot = () => {
+    const canvas = hostRef.current?.querySelector('canvas');
+    if (!canvas) return;
+    try {
+      const url = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${(modelNumber || laptopName || 'laptop').replace(/[^a-zA-Z0-9_-]/g, '_')}-3d.png`;
+      a.click();
+      setScreenshotFeedback(true);
+      window.setTimeout(() => setScreenshotFeedback(false), 1800);
+    } catch {
+      // ignore tainted canvas errors
+    }
+  };
 
   useEffect(() => {
     const onFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -266,9 +300,27 @@ export default function Laptop3DShowroom({
               </button>
               <button
                 type="button"
+                aria-pressed={thermalMode}
+                onClick={() => {
+                  const next = !thermalMode;
+                  setThermalMode(next);
+                  setShowAirflow(next);
+                  if (next) onSelectPart('cooling');
+                }}
+                className={`inline-flex h-8 items-center gap-1 rounded-md border px-2 text-[10px] font-medium transition ${
+                  thermalMode
+                    ? 'border-orange-500/60 bg-orange-500/15 text-orange-600 dark:text-orange-400'
+                    : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
+                }`}
+              >
+                <Flame className="h-3 w-3" aria-hidden="true" />
+                <span>{isAr ? 'حراري' : 'Thermal'}</span>
+              </button>
+              <button
+                type="button"
                 aria-pressed={showAirflow}
                 onClick={() => setShowAirflow((v) => !v)}
-                className={`inline-flex h-8 items-center gap-1 rounded-md border px-2 font-mono-tech text-[10px] font-medium transition ${
+                className={`inline-flex h-8 items-center gap-1 rounded-md border px-2 text-[10px] font-medium transition ${
                   showAirflow
                     ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
                     : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
@@ -276,6 +328,20 @@ export default function Laptop3DShowroom({
               >
                 <Wind className="h-3 w-3" aria-hidden="true" />
                 <span>{isAr ? 'الهواء' : 'Airflow'}</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={treeOpen}
+                onClick={() => setTreeOpen((v) => !v)}
+                title={isAr ? 'إظهار/إخفاء قائمة القطع' : 'Toggle component tree'}
+                className={`inline-flex h-8 items-center gap-1 rounded-md border px-2 text-[10px] font-medium transition ${
+                  treeOpen
+                    ? 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-primary)]'
+                    : 'border-[var(--hairline)] text-[var(--text-muted)]'
+                }`}
+              >
+                <PanelLeft className="h-3 w-3" aria-hidden="true" />
+                <span className="hidden sm:inline">{isAr ? 'القائمة' : 'Parts'}</span>
               </button>
               <button
                 type="button"
@@ -407,6 +473,29 @@ export default function Laptop3DShowroom({
           </button>
           <button
             type="button"
+            onClick={captureScreenshot}
+            aria-label={isAr ? 'حفظ لقطة شاشة' : 'Capture PNG screenshot'}
+            title={screenshotFeedback ? (isAr ? 'تم الحفظ!' : 'Saved PNG!') : (isAr ? 'حفظ صورة PNG' : 'Capture PNG')}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]"
+          >
+            <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+          {onToggleExpandWorkspace && (
+            <button
+              type="button"
+              aria-pressed={expandedWorkspace}
+              onClick={onToggleExpandWorkspace}
+              className={`inline-flex h-8 items-center rounded-md border px-2 text-[10px] font-medium transition ${
+                expandedWorkspace
+                  ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
+                  : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
+              }`}
+            >
+              {expandedWorkspace ? (isAr ? 'إظهار المواصفات' : 'Show Specs') : (isAr ? 'توسيع العرض' : 'Expand')}
+            </button>
+          )}
+          <button
+            type="button"
             onClick={toggleFullscreen}
             aria-label={isFullscreen ? 'Exit fullscreen' : 'View fullscreen'}
             className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]"
@@ -469,24 +558,53 @@ export default function Laptop3DShowroom({
         </div>
       )}
 
-      {/* Safety Notice on Active Disassembly Steps */}
-      {defaultInternals && stepIndex >= 2 && (
-        <div className="flex items-start gap-2 border-b border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-2 text-[11px] text-[var(--status-warning)]">
-          <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      {/* Thermal Mode Honest Banner */}
+      {defaultInternals && thermalMode && (
+        <div className="flex items-start gap-2 border-b border-orange-500/30 bg-orange-500/10 px-3 py-2 text-[11px] text-orange-700 dark:text-orange-300">
+          <Flame className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <p className="leading-snug">
             {isAr
-              ? 'محاكاة تعليمية ثلاثية الأبعاد — ليست تعليمات صيانة معتمدة من الشركة المصنّعة. راجع دليل الخدمة الرسمي (وفعّل وضع الصيانة Service Mode وافصل الشاحن والبطارية) قبل فتح الجهاز.'
-              : 'Educational 3D hardware visualization — not manufacturer-approved repair instructions. Consult the official Service Manual (enable Service Mode / ESD protection and disconnect battery power) before servicing.'}
+              ? `وضع الفحص الحراري (${internalLayout?.fanCount ?? fanCount} مروحة · ${internalLayout?.exhaustVents ?? 1} مخارج · ${internalLayout?.heatpipeCount ?? 2} أنابيب): حركة الهواء توضيحية فقط وليست محاكاة أو قياس درجات حرارة.`
+              : `Thermal inspection (${internalLayout?.fanCount ?? fanCount} fan${(internalLayout?.fanCount ?? fanCount) === 1 ? '' : 's'} · ${internalLayout?.exhaustVents ?? 1} vent${(internalLayout?.exhaustVents ?? 1) === 1 ? '' : 's'} · ${internalLayout?.heatpipeCount ?? 2} heatpipes): Illustrative airflow only — not a measured thermal simulation (zero fabricated °C values).`}
           </p>
         </div>
       )}
 
-      {/* Main Workspace Grid: Component Tree + Large 3D Viewport */}
-      <div className={`grid ${defaultInternals ? 'lg:grid-cols-[200px_1fr]' : 'grid-cols-1'} ${isFullscreen ? 'min-h-0 flex-1' : ''}`}>
-        {defaultInternals && (
+      {/* Model-Specific Safety & Disassembly Progress Notice */}
+      {defaultInternals && stepIndex >= 1 && (
+        <div className="space-y-1 border-b border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-2 text-[11px] text-[var(--status-warning)]">
+          <div className="flex items-center justify-between gap-2 text-[10px] font-semibold">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{isAr ? `الخطوة ${stepIndex + 1} من ${DISASSEMBLY_ORDER.length}` : `Step ${stepIndex + 1} of ${DISASSEMBLY_ORDER.length}`}</span>
+            </span>
+            <span>{isAr ? `${internalLayout?.bottomScrewCount ?? 8} مسامير سفلية` : `${internalLayout?.bottomScrewCount ?? 8} base screws`}</span>
+          </div>
+          {internalLayout && (
+            <p className="leading-snug text-[var(--text-primary)]/85">
+              {isAr ? internalLayout.disassemblyNoteAr : internalLayout.disassemblyNoteEn}
+            </p>
+          )}
+          <div className="h-1 w-full overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
+            <div
+              className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+              style={{ width: `${Math.round(((stepIndex + 1) / DISASSEMBLY_ORDER.length) * 100)}%` }}
+            />
+          </div>
+          <p className="text-[10px] font-medium text-amber-950/85 dark:text-amber-200/90">
+            {isAr
+              ? 'محاكاة تعليمية ثلاثية الأبعاد — ليست تعليمات صيانة معتمدة من الشركة المصنّعة. راجع دليل الخدمة الرسمي قبل فتح الجهاز.'
+              : 'Educational 3D visualization — not manufacturer-approved repair instructions. Consult the official Service Manual before servicing.'}
+          </p>
+        </div>
+      )}
+
+      {/* Main Workspace Grid: Collapsible Component Tree + Large 3D Viewport */}
+      <div className={`grid ${defaultInternals && treeOpen ? 'lg:grid-cols-[200px_1fr]' : 'grid-cols-1'} ${isFullscreen ? 'min-h-0 flex-1' : ''}`}>
+        {defaultInternals && treeOpen && (
           <aside
             aria-label={isAr ? 'شجرة مكونات الجهاز' : 'Component navigation tree'}
-            className="hidden max-h-[540px] overflow-y-auto border-e border-[var(--hairline)] bg-[var(--bg-surface)] p-2.5 lg:block"
+            className="max-h-[210px] overflow-y-auto border-b border-[var(--hairline)] bg-[var(--bg-surface)] p-2.5 lg:max-h-[540px] lg:border-b-0 lg:border-e"
           >
             {laptopName && (
               <div className="mb-2 border-b border-[var(--hairline)] pb-2">
@@ -539,6 +657,8 @@ export default function Laptop3DShowroom({
           >
             <LaptopDiagnosticScene
               modelVariant={modelVariant}
+              internalLayout={internalLayout}
+              thermalMode={thermalMode}
               fanCount={fanCount}
               ssdFormFactor={ssdFormFactor}
               ramSoldered={ramSoldered}

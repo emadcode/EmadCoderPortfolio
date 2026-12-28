@@ -9,6 +9,10 @@ import {
   AdminLoginSchema,
   AdminServiceUpsertSchema,
   AdminSettingsUpdateSchema,
+  EGYPTIAN_MARKET_LAPTOPS,
+  EcoKnowledgeEntrySchema,
+  EcoSettingsSchema,
+  EcoVoiceStudioSchema,
   EducationUpsertSchema,
   ProfileUpdateSchema,
   ProjectUpsertSchema,
@@ -16,6 +20,14 @@ import {
   SocialLinkUpsertSchema,
   TimelineUpsertSchema,
 } from '@emadcoder/shared';
+import {
+  getDailyUsage,
+  getVoiceStudioConfig,
+  listElevenLabsVoices,
+  streamElevenLabsTTS,
+  testElevenLabsConnection,
+} from '../services/elevenlabs.js';
+import { testGeminiLiveConnection } from '../services/geminiLive.js';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import {
@@ -969,5 +981,221 @@ adminRoutes.get('/backup/export', requireAdmin, async (c) => {
       gaming: gaming.results ?? [],
       settings: settings.results ?? [],
     },
+  });
+});
+
+// ============================================================
+// Laptop Catalog CMS & Per-Angle Media Management (Admin)
+// ============================================================
+adminRoutes.get('/laptops', requireAdmin, async (c) => {
+  const cmsRows = await c.env.DB.prepare(
+    'SELECT id, brand, model_number, name, category, published, payload_json, gallery_json, updated_at FROM laptop_products ORDER BY brand ASC, name ASC',
+  ).all<Record<string, unknown>>().catch(() => ({ results: [] as Record<string, unknown>[] }));
+
+  const overrides = new Map<string, Record<string, unknown>>();
+  for (const r of cmsRows.results ?? []) {
+    overrides.set(String(r.id), r);
+  }
+
+  const merged = EGYPTIAN_MARKET_LAPTOPS.map((lap) => {
+    const o = overrides.get(lap.id);
+    if (!o) return { ...lap, published: true, isCustom: false };
+    overrides.delete(lap.id);
+    let payload: Record<string, unknown> = {};
+    let gallery = lap.gallery;
+    try {
+      payload = JSON.parse(String(o.payload_json || '{}'));
+      const g = JSON.parse(String(o.gallery_json || '[]'));
+      if (Array.isArray(g) && g.length > 0) gallery = g;
+    } catch {
+      // keep fallback
+    }
+    return { ...lap, ...payload, id: lap.id, gallery, published: Number(o.published ?? 1) === 1, isCustom: false };
+  });
+
+  for (const o of overrides.values()) {
+    try {
+      const payload = JSON.parse(String(o.payload_json || '{}'));
+      const gallery = JSON.parse(String(o.gallery_json || '[]'));
+      merged.push({
+        ...payload,
+        id: String(o.id),
+        brand: String(o.brand),
+        modelNumber: String(o.model_number),
+        name: String(o.name),
+        category: String(o.category),
+        gallery: Array.isArray(gallery) ? gallery : [],
+        published: Number(o.published ?? 1) === 1,
+        isCustom: true,
+      });
+    } catch {
+      // skip invalid
+    }
+  }
+
+  return c.json({ ok: true, laptops: merged });
+});
+
+adminRoutes.post('/laptops', requireAdmin, async (c) => {
+  const body = (await c.req.json().catch(() => null)) as {
+    id?: string;
+    brand?: string;
+    modelNumber?: string;
+    name?: string;
+    category?: string;
+    published?: boolean;
+    payload?: Record<string, unknown>;
+    gallery?: unknown[];
+  } | null;
+
+  const id = (body?.id || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+  const brand = (body?.brand || '').trim();
+  const modelNumber = (body?.modelNumber || '').trim();
+  const name = (body?.name || '').trim();
+  const category = (body?.category || 'business').trim();
+  if (!id || !brand || !modelNumber || !name) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', message: 'id, brand, modelNumber, and name are required.' }, 400);
+  }
+  const gallery = Array.isArray(body?.gallery) ? body!.gallery : [];
+  const payload = body?.payload && typeof body.payload === 'object' ? body.payload : {};
+
+  await c.env.DB.prepare(
+    `INSERT INTO laptop_products (id, brand, model_number, name, category, published, payload_json, gallery_json, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+     ON CONFLICT(id) DO UPDATE SET
+       brand = excluded.brand,
+       model_number = excluded.model_number,
+       name = excluded.name,
+       category = excluded.category,
+       published = excluded.published,
+       payload_json = excluded.payload_json,
+       gallery_json = excluded.gallery_json,
+       updated_at = datetime('now')`,
+  )
+    .bind(id, brand, modelNumber, name, category, body?.published === false ? 0 : 1, JSON.stringify(payload), JSON.stringify(gallery))
+    .run();
+
+  if (c.env.CACHE_KV) {
+    await c.env.CACHE_KV.delete('market:laptops:v1');
+  }
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'upsert_laptop', 'laptop_product', id, { brand, modelNumber });
+  return c.json({ ok: true, id }, 201);
+});
+
+adminRoutes.delete('/laptops/:id', requireAdmin, async (c) => {
+  const id = c.req.param('id');
+  await c.env.DB.prepare('DELETE FROM laptop_products WHERE id = ?').bind(id).run();
+  if (c.env.CACHE_KV) {
+    await c.env.CACHE_KV.delete('market:laptops:v1');
+  }
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'delete_laptop', 'laptop_product', id);
+  return c.json({ ok: true });
+});
+
+// ============================================================
+// E.C.O Assistant Settings, Knowledge Base & Voice Studio (Admin)
+// ============================================================
+adminRoutes.get('/assistant/settings', requireAdmin, async (c) => {
+  const row = await c.env.DB.prepare('SELECT * FROM assistant_settings WHERE id = ?').bind('default').first();
+  return c.json({ ok: true, settings: row });
+});
+
+adminRoutes.put('/assistant/settings', requireAdmin, async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = EcoSettingsSchema.safeParse(body);
+  if (!parsed.success) return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
+  const d = parsed.data;
+  await c.env.DB.prepare(
+    `INSERT INTO assistant_settings (id, assistant_name, subtitle_en, subtitle_ar, default_voice, welcome_en, welcome_ar, updated_at)
+     VALUES ('default', ?, ?, ?, ?, ?, ?, datetime('now'))
+     ON CONFLICT(id) DO UPDATE SET
+       assistant_name = excluded.assistant_name, subtitle_en = excluded.subtitle_en, subtitle_ar = excluded.subtitle_ar,
+       default_voice = excluded.default_voice, welcome_en = excluded.welcome_en, welcome_ar = excluded.welcome_ar, updated_at = datetime('now')`,
+  ).bind(d.assistantName, d.subtitleEn, d.subtitleAr, d.defaultVoice, d.welcomeEn, d.welcomeAr).run();
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'update_assistant_settings', 'assistant', 'default', { assistantName: d.assistantName });
+  return c.json({ ok: true, settings: d });
+});
+
+adminRoutes.get('/assistant/knowledge', requireAdmin, async (c) => {
+  const rows = await c.env.DB.prepare('SELECT * FROM ai_knowledge_base ORDER BY topic ASC').all();
+  return c.json({ ok: true, entries: rows.results ?? [] });
+});
+
+adminRoutes.post('/assistant/knowledge', requireAdmin, async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = EcoKnowledgeEntrySchema.safeParse(body);
+  if (!parsed.success) return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
+  const d = parsed.data;
+  const id = `kb-${d.topic.toLowerCase()}`;
+  await c.env.DB.prepare(
+    `INSERT INTO ai_knowledge_base (id, topic, language, content_en, content_ar, is_active)
+     VALUES (?, ?, 'both', ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET topic = excluded.topic, content_en = excluded.content_en, content_ar = excluded.content_ar, is_active = excluded.is_active`,
+  ).bind(id, d.topic, d.contentEn, d.contentAr, d.isActive ? 1 : 0).run();
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'upsert_knowledge', 'assistant_kb', id, { topic: d.topic });
+  return c.json({ ok: true, id }, 201);
+});
+
+adminRoutes.delete('/assistant/knowledge/:id', requireAdmin, async (c) => {
+  const id = c.req.param('id');
+  await c.env.DB.prepare('DELETE FROM ai_knowledge_base WHERE id = ?').bind(id).run();
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'delete_knowledge', 'assistant_kb', id);
+  return c.json({ ok: true });
+});
+
+adminRoutes.get('/eco/studio', requireAdmin, async (c) => {
+  const studio = await getVoiceStudioConfig(c.env.DB, c.env);
+  const usage = await getDailyUsage(c.env.DB, studio.dailyCharLimit);
+  return c.json({ ok: true, studio, usage });
+});
+
+adminRoutes.put('/eco/studio', requireAdmin, async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = EcoVoiceStudioSchema.safeParse(body);
+  if (!parsed.success) return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
+  const s = parsed.data;
+  await c.env.DB.prepare(
+    `INSERT INTO eco_voice_studio (
+       id, assistant_name, voice_id, model_id, stability, similarity_boost, style, speed,
+       default_language, personality_prompt, welcome_en, welcome_ar,
+       daily_char_limit, idle_timeout_sec, enabled, portrait_color_preset, portrait_default_mode, updated_at
+     ) VALUES ('default', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+     ON CONFLICT(id) DO UPDATE SET
+       assistant_name = excluded.assistant_name, voice_id = excluded.voice_id, model_id = excluded.model_id,
+       stability = excluded.stability, similarity_boost = excluded.similarity_boost, style = excluded.style, speed = excluded.speed,
+       default_language = excluded.default_language, personality_prompt = excluded.personality_prompt,
+       welcome_en = excluded.welcome_en, welcome_ar = excluded.welcome_ar, daily_char_limit = excluded.daily_char_limit,
+       idle_timeout_sec = excluded.idle_timeout_sec, enabled = excluded.enabled,
+       portrait_color_preset = excluded.portrait_color_preset, portrait_default_mode = excluded.portrait_default_mode, updated_at = datetime('now')`,
+  ).bind(
+    s.assistantName, s.voiceId, s.modelId, s.stability, s.similarityBoost, s.style, s.speed,
+    s.defaultLanguage, s.personalityPrompt, s.welcomeEn, s.welcomeAr, s.dailyCharLimit, s.idleTimeoutSec,
+    s.enabled ? 1 : 0, s.portraitColorPreset, s.portraitDefaultMode,
+  ).run();
+  await logAudit(c.env.DB, c.get('adminUser')!.email, 'update_eco_studio', 'eco_voice_studio', 'default', { assistantName: s.assistantName });
+  return c.json({ ok: true, studio: s });
+});
+
+adminRoutes.get('/eco/voices', requireAdmin, async (c) => {
+  const res = await listElevenLabsVoices(c.env);
+  return c.json({ ok: true, ...res });
+});
+
+adminRoutes.post('/eco/test-connection', requireAdmin, async (c) => {
+  const res = await testElevenLabsConnection(c.env);
+  return c.json(res, res.ok ? 200 : res.configured ? 502 : 503);
+});
+
+adminRoutes.post('/eco/test-gemini', requireAdmin, async (c) => {
+  const res = await testGeminiLiveConnection(c.env);
+  return c.json(res, res.ok ? 200 : res.configured ? 502 : 503);
+});
+
+adminRoutes.post('/eco/preview-voice', requireAdmin, async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as { text?: string; voiceId?: string; modelId?: string };
+  return streamElevenLabsTTS(c.env.DB, c.env, {
+    text: (body.text || 'Hello, I am E.C.O, Emad Coder hardware assistant.').slice(0, 320),
+    voiceId: body.voiceId,
+    modelId: body.modelId === 'eleven_multilingual_v2' ? 'eleven_multilingual_v2' : 'eleven_flash_v2_5',
   });
 });

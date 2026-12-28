@@ -19,6 +19,49 @@ export type PortraitModeId =
   | 'photo3d'
   | 'original';
 
+export interface PendingPcSelection {
+  presetId?: string;
+  titleEn?: string;
+  titleAr?: string;
+  selection: Partial<Record<string, string>>;
+}
+
+export interface Hardware3DCommand {
+  action: 'open_glass' | 'close_glass' | 'explode' | 'assemble' | 'set_rgb' | 'reset_camera' | 'set_camera';
+  preset?: string;
+  rgbColor?: string;
+  rgbMode?: 'static' | 'breathing' | 'off';
+  rgbBrightness?: number;
+  ts: number;
+}
+
+export interface ReviewVideoQueryState {
+  query: string;
+  language?: 'all' | 'en' | 'ar';
+  ts: number;
+}
+
+export interface PendingAboutFocus {
+  section?: string;
+  stageSlug?: string;
+  ts: number;
+}
+
+export type EcoSyncVisualState =
+  | 'standby'
+  | 'listening'
+  | 'thinking'
+  | 'processing'
+  | 'speaking'
+  | 'interrupted'
+  | 'disconnected'
+  | 'error';
+
+export interface EcoOpenRequest {
+  prompt?: string;
+  ts: number;
+}
+
 export interface PendingComponentChange {
   category: PCComponentCategory;
   componentId: string;
@@ -27,8 +70,13 @@ export interface PendingComponentChange {
 
 export interface LaptopViewerCommand {
   laptopId?: string;
-  tab?: 'gallery' | '3d' | 'internals' | 'videos';
-  hotspot?: 'display' | 'keyboard' | 'ports' | 'cooling';
+  tab?: 'gallery' | '3d' | 'internals' | 'diagram' | 'videos';
+  hotspot?: 'display' | 'keyboard' | 'ports' | 'cooling' | 'motherboard' | 'ram' | 'ssd' | 'wifi' | 'battery' | 'speakers';
+  disassemblyStep?: 'assembled' | 'cover' | 'battery' | 'ram' | 'ssd' | 'wifi' | 'cooling' | 'motherboard';
+  thermalMode?: boolean;
+  compareIds?: string[];
+  brandFilter?: string;
+  budgetEgp?: number;
   ts: number;
 }
 
@@ -46,15 +94,23 @@ interface AppState {
   masterVolume: number;
   musicVolume: number;
   uiVolume: number;
+  voiceVolume: number;
   audioMuted: boolean;
   cursorEnabled: boolean;
   mouseSensitivity: number;
   terminalOpen: boolean;
   bootDismissed: boolean;
+  pendingPcSelection: PendingPcSelection | null;
   pendingComponentChange: PendingComponentChange | null;
   activePcSelection: Partial<Record<string, string>>;
+  highlighted3DPart: string | null;
+  hardware3DCommand: Hardware3DCommand | null;
+  reviewVideoQuery: ReviewVideoQueryState | null;
+  pendingAboutFocus: PendingAboutFocus | null;
+  ecoOpenRequest: EcoOpenRequest | null;
   laptopViewerCommand: LaptopViewerCommand | null;
   hardwareCameraResetTick: number;
+  ecoVisualState: EcoSyncVisualState;
   portraitColorPreset: PortraitColorPresetId;
   portraitDefaultMode: PortraitModeId;
   setLanguage: (lang: 'en' | 'ar') => void;
@@ -70,17 +126,27 @@ interface AppState {
   setMasterVolume: (v: number) => void;
   setMusicVolume: (v: number) => void;
   setUiVolume: (v: number) => void;
+  setVoiceVolume: (v: number) => void;
   setAudioMuted: (v: boolean) => void;
   setCursorEnabled: (v: boolean) => void;
   setMouseSensitivity: (v: number) => void;
   setTerminalOpen: (v: boolean) => void;
   dismissBoot: () => void;
+  setPendingPcSelection: (v: PendingPcSelection | null) => void;
   requestComponentChange: (category: PCComponentCategory, componentId: string) => void;
   clearPendingComponentChange: () => void;
   setActivePcSelection: (v: Partial<Record<string, string>>) => void;
+  setHighlighted3DPart: (part: string | null) => void;
+  dispatchHardware3DCommand: (cmd: Omit<Hardware3DCommand, 'ts'>) => void;
+  clearHardware3DCommand: () => void;
+  setReviewVideoQuery: (q: Omit<ReviewVideoQueryState, 'ts'> | null) => void;
+  setPendingAboutFocus: (f: Omit<PendingAboutFocus, 'ts'> | null) => void;
+  requestOpenEco: (prompt?: string) => void;
+  clearEcoOpenRequest: () => void;
   dispatchLaptopViewerCommand: (cmd: Omit<LaptopViewerCommand, 'ts'>) => void;
   clearLaptopViewerCommand: () => void;
   triggerHardwareCameraReset: () => void;
+  setEcoVisualState: (s: EcoSyncVisualState) => void;
   setPortraitColorPreset: (p: PortraitColorPresetId) => void;
   setPortraitDefaultMode: (m: PortraitModeId) => void;
 }
@@ -101,15 +167,23 @@ export const useAppStore = create<AppState>()(
       masterVolume: 0.72,
       musicVolume: 0.42,
       uiVolume: 0.48,
+      voiceVolume: 0.9,
       audioMuted: false,
       cursorEnabled: true,
       mouseSensitivity: 1,
       terminalOpen: false,
       bootDismissed: false,
+      pendingPcSelection: null,
       pendingComponentChange: null,
       activePcSelection: {},
+      highlighted3DPart: null,
+      hardware3DCommand: null,
+      reviewVideoQuery: null,
+      pendingAboutFocus: null,
+      ecoOpenRequest: null,
       laptopViewerCommand: null,
       hardwareCameraResetTick: 0,
+      ecoVisualState: 'standby',
       portraitColorPreset: 'electric-blue',
       portraitDefaultMode: 'hybrid',
       setLanguage: (language) => set({ language }),
@@ -137,20 +211,34 @@ export const useAppStore = create<AppState>()(
       setMasterVolume: (masterVolume) => set({ masterVolume: Math.max(0, Math.min(1, masterVolume)) }),
       setMusicVolume: (musicVolume) => set({ musicVolume: Math.max(0, Math.min(1, musicVolume)) }),
       setUiVolume: (uiVolume) => set({ uiVolume: Math.max(0, Math.min(1, uiVolume)) }),
+      setVoiceVolume: (voiceVolume) => set({ voiceVolume: Math.max(0, Math.min(1, voiceVolume)) }),
       setAudioMuted: (audioMuted) => set({ audioMuted }),
       setCursorEnabled: (cursorEnabled) => set({ cursorEnabled }),
       setMouseSensitivity: (mouseSensitivity) => set({ mouseSensitivity }),
       setTerminalOpen: (terminalOpen) => set({ terminalOpen }),
       dismissBoot: () => set({ bootDismissed: true }),
+      setPendingPcSelection: (pendingPcSelection) => set({ pendingPcSelection }),
       requestComponentChange: (category, componentId) =>
         set({ pendingComponentChange: { category, componentId, ts: Date.now() } }),
       clearPendingComponentChange: () => set({ pendingComponentChange: null }),
       setActivePcSelection: (activePcSelection) => set({ activePcSelection }),
+      setHighlighted3DPart: (highlighted3DPart) => set({ highlighted3DPart }),
+      dispatchHardware3DCommand: (cmd) =>
+        set({ hardware3DCommand: { ...cmd, ts: Date.now() } }),
+      clearHardware3DCommand: () => set({ hardware3DCommand: null }),
+      setReviewVideoQuery: (q) =>
+        set({ reviewVideoQuery: q ? { ...q, ts: Date.now() } : null }),
+      setPendingAboutFocus: (f) =>
+        set({ pendingAboutFocus: f ? { ...f, ts: Date.now() } : null }),
+      requestOpenEco: (prompt) =>
+        set({ ecoOpenRequest: { prompt, ts: Date.now() } }),
+      clearEcoOpenRequest: () => set({ ecoOpenRequest: null }),
       dispatchLaptopViewerCommand: (cmd) =>
         set({ laptopViewerCommand: { ...cmd, ts: Date.now() } }),
       clearLaptopViewerCommand: () => set({ laptopViewerCommand: null }),
       triggerHardwareCameraReset: () =>
         set((s) => ({ hardwareCameraResetTick: s.hardwareCameraResetTick + 1 })),
+      setEcoVisualState: (ecoVisualState) => set({ ecoVisualState }),
       setPortraitColorPreset: (portraitColorPreset) => set({ portraitColorPreset }),
       setPortraitDefaultMode: (portraitDefaultMode) => set({ portraitDefaultMode }),
     }),
@@ -169,6 +257,7 @@ export const useAppStore = create<AppState>()(
         masterVolume: state.masterVolume,
         musicVolume: state.musicVolume,
         uiVolume: state.uiVolume,
+        voiceVolume: state.voiceVolume,
         audioMuted: state.audioMuted,
         cursorEnabled: state.cursorEnabled,
         mouseSensitivity: state.mouseSensitivity,

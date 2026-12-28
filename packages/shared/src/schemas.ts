@@ -63,6 +63,27 @@ export const PCBuildRequestSchema = z.object({
 });
 export type PCBuildRequestInput = z.infer<typeof PCBuildRequestSchema>;
 
+export const AIChatRequestSchema = z.object({
+  message: z.string().trim().min(1).max(1000),
+  language: LanguageSchema.optional().default('en'),
+  activeBuild: z.record(z.string(), z.string()).optional(),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(['user', 'assistant']),
+        content: z.string().max(1200),
+      }),
+    )
+    .max(8)
+    .optional()
+    .default([]),
+});
+export type AIChatRequestInput = z.infer<typeof AIChatRequestSchema>;
+
+export const PublicSpeakRequestSchema = z.object({
+  text: z.string().trim().min(1).max(1200),
+});
+
 export const AdminLoginSchema = z.object({
   email: z.string().trim().email(),
   password: z.string().min(8).max(200),
@@ -246,6 +267,7 @@ export const AdminInboxStatusSchema = z.object({
 
 export const ALLOWED_PUBLIC_SETTING_KEYS = [
   'maintenance_mode',
+  'assistant_enabled',
   'os_enabled',
   'gaming_enabled',
   '3d_experiences_enabled',

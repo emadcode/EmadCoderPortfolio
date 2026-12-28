@@ -311,8 +311,60 @@ export async function getEnrichedLaptopCatalog(db: D1Database): Promise<Egyptian
     // Ignore if table unavailable
   }
 
+  // Merge optional DB-backed laptop CMS overrides / additions / unpublished flags (migration 0007)
+  const cmsMap = new Map<string, { published: boolean; payload: Partial<EgyptianLaptopProduct>; gallery?: EgyptianLaptopProduct['gallery'] }>();
+  try {
+    const cmsRows = await db
+      .prepare('SELECT id, published, payload_json, gallery_json FROM laptop_products')
+      .all<Record<string, unknown>>();
+    for (const r of cmsRows.results ?? []) {
+      const id = String(r.id);
+      try {
+        const payload = JSON.parse(String(r.payload_json || '{}')) as Partial<EgyptianLaptopProduct>;
+        const gallery = JSON.parse(String(r.gallery_json || '[]')) as EgyptianLaptopProduct['gallery'];
+        cmsMap.set(id, {
+          published: Number(r.published ?? 1) === 1,
+          payload,
+          gallery: Array.isArray(gallery) ? gallery : undefined,
+        });
+      } catch {
+        // skip malformed override row
+      }
+    }
+  } catch {
+    // Migration 0007 may not yet be applied on older DBs
+  }
+
+  const baseList: EgyptianLaptopProduct[] = [];
+  const seenIds = new Set<string>();
+  for (const lap of EGYPTIAN_MARKET_LAPTOPS) {
+    seenIds.add(lap.id);
+    const cms = cmsMap.get(lap.id);
+    if (cms && !cms.published) continue;
+    baseList.push(
+      cms
+        ? {
+            ...lap,
+            ...cms.payload,
+            id: lap.id,
+            gallery: cms.gallery && cms.gallery.length > 0 ? cms.gallery : lap.gallery,
+            published: true,
+          }
+        : lap,
+    );
+  }
+  for (const [id, cms] of cmsMap.entries()) {
+    if (seenIds.has(id) || !cms.published || !cms.payload.name || !cms.payload.brand) continue;
+    baseList.push({
+      ...(cms.payload as EgyptianLaptopProduct),
+      id,
+      gallery: cms.gallery ?? [],
+      published: true,
+    });
+  }
+
   const now = Date.now();
-  return EGYPTIAN_MARKET_LAPTOPS.map((lap) => {
+  return baseList.map((lap) => {
     const rMap = byId.get(lap.id);
     const offers: RetailerOffer[] = [];
     let lowestPrice: number | null = null;

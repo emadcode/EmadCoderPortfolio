@@ -1,9 +1,13 @@
 import {
+  AIChatRequestSchema,
   AnalyticsEventSchema,
   ContactRequestSchema,
+  DEFAULT_GEMINI_LIVE_MODEL,
   EGYPTIAN_HARDWARE_RETAILERS,
+  GEMINI_LIVE_VOICES,
   PC_BUILD_CATEGORIES,
   PCBuildRequestSchema,
+  PublicSpeakRequestSchema,
   ServiceRequestSchema,
   VERIFIED_PC_COMPONENTS,
   computeVerifiedAge,
@@ -19,6 +23,19 @@ import {
   getEnrichedLaptopCatalog,
   getHardwareSyncOverview,
 } from '../services/amazonPricing.js';
+import { generateAssistantReply, getAssistantPublicConfig } from '../services/assistant.js';
+import {
+  getDailyUsage,
+  getElevenLabsSignedUrl,
+  getVoiceStudioConfig,
+  isElevenLabsAgentConfigured,
+  isElevenLabsConfigured,
+  streamElevenLabsTTS,
+} from '../services/elevenlabs.js';
+import {
+  createGeminiLiveEphemeralSession,
+  isGeminiLiveConfigured,
+} from '../services/geminiLive.js';
 import { getGitHubMonitorData } from '../services/github.js';
 import { fetchHardwareReviewVideos, getEurToEgpReferenceRate } from '../services/providers.js';
 import { getSocialReachSummary } from '../services/socialReach.js';
@@ -536,6 +553,202 @@ publicRoutes.get('/pc-configurations/:shareCode', async (c) => {
       compatibility: JSON.parse(String(row.compatibility_json)),
       createdAt: row.created_at,
     },
+  });
+});
+
+// ============================================================
+// E.C.O Assistant — Gemini Live + ElevenLabs + Tool-Aware Chat
+// ============================================================
+publicRoutes.get('/assistant/config', async (c) => {
+  const [config, studio] = await Promise.all([
+    getAssistantPublicConfig(c.env.DB, c.env),
+    getVoiceStudioConfig(c.env.DB, c.env),
+  ]);
+  const dailyUsage = await getDailyUsage(c.env.DB, studio.dailyCharLimit);
+  return c.json({
+    ok: true,
+    config: {
+      ...config,
+      voiceProvider: isGeminiLiveConfigured(c.env)
+        ? 'gemini_live'
+        : isElevenLabsConfigured(c.env)
+          ? 'elevenlabs'
+          : 'browser_fallback',
+      availableVoiceProviders: ['gemini_live', 'elevenlabs', 'browser_fallback'],
+      geminiLiveConfigured: isGeminiLiveConfigured(c.env),
+      geminiLiveModel: c.env.GEMINI_LIVE_MODEL || DEFAULT_GEMINI_LIVE_MODEL,
+      geminiVoices: GEMINI_LIVE_VOICES,
+      elevenlabsConfigured: isElevenLabsConfigured(c.env),
+      elevenlabsAgentConfigured: isElevenLabsAgentConfigured(c.env),
+      studio: {
+        assistantName: studio.assistantName,
+        voiceId: studio.voiceId,
+        modelId: studio.modelId,
+        defaultLanguage: studio.defaultLanguage,
+        welcomeEn: studio.welcomeEn,
+        welcomeAr: studio.welcomeAr,
+        idleTimeoutSec: studio.idleTimeoutSec,
+        enabled: studio.enabled,
+      },
+      dailyUsage,
+      portrait: {
+        colorPreset: studio.portraitColorPreset,
+        defaultMode: studio.portraitDefaultMode,
+      },
+    },
+  });
+});
+
+publicRoutes.post('/assistant/speak', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:speak:${ipHash}`, 25, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Voice synthesis rate limit reached.' }, 429);
+  }
+  const setting = await c.env.DB.prepare("SELECT value_json FROM site_settings WHERE key = 'assistant_enabled'")
+    .first<{ value_json: string }>();
+  if (setting && JSON.parse(setting.value_json) === false) {
+    return c.json({ ok: false, error: 'ASSISTANT_DISABLED', message: 'AI Assistant is currently disabled.' }, 503);
+  }
+  const body = await c.req.json().catch(() => null);
+  const parsed = PublicSpeakRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
+  }
+  return streamElevenLabsTTS(c.env.DB, c.env, { text: parsed.data.text });
+});
+
+publicRoutes.post('/assistant/gemini-live-session', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:gem_sess:${ipHash}`, 10, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Too many Gemini Live session requests.' }, 429);
+  }
+  const setting = await c.env.DB.prepare("SELECT value_json FROM site_settings WHERE key = 'assistant_enabled'")
+    .first<{ value_json: string }>();
+  if (setting && JSON.parse(setting.value_json) === false) {
+    return c.json({ ok: false, error: 'ASSISTANT_DISABLED', message: 'AI Assistant is currently disabled.' }, 503);
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  const dailyCap = await checkRateLimit(c.env.CACHE_KV, `rl:gem_daily:${today}`, 100, 86400);
+  if (!dailyCap.allowed) {
+    return c.json({ ok: false, error: 'DAILY_QUOTA_REACHED', message: 'Daily Gemini Live session limit reached.' }, 429);
+  }
+  const body = (await c.req.json().catch(() => ({}))) as { voiceName?: string; language?: string };
+  const res = await createGeminiLiveEphemeralSession(c.env, body);
+  if (!res.ok) {
+    return c.json({ ok: false, error: res.error, message: res.message }, res.status);
+  }
+  return c.json(res);
+});
+
+publicRoutes.post('/assistant/elevenlabs-session', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:el_sess:${ipHash}`, 10, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Too many voice session requests.' }, 429);
+  }
+  const setting = await c.env.DB.prepare("SELECT value_json FROM site_settings WHERE key = 'assistant_enabled'")
+    .first<{ value_json: string }>();
+  if (setting && JSON.parse(setting.value_json) === false) {
+    return c.json({ ok: false, error: 'ASSISTANT_DISABLED', message: 'AI Assistant is currently disabled.' }, 503);
+  }
+  const res = await getElevenLabsSignedUrl(c.env);
+  if (!res.ok) {
+    return c.json({ ok: false, error: res.error, message: res.message }, res.status);
+  }
+  return c.json({ ok: true, signedUrl: res.signedUrl });
+});
+
+publicRoutes.post('/assistant/chat', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:ai:${ipHash}`, 20, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Assistant rate limit reached.' }, 429);
+  }
+  const setting = await c.env.DB.prepare("SELECT value_json FROM site_settings WHERE key = 'assistant_enabled'")
+    .first<{ value_json: string }>();
+  if (setting && JSON.parse(setting.value_json) === false) {
+    return c.json({ ok: false, error: 'ASSISTANT_DISABLED', message: 'AI Assistant is currently disabled.' }, 503);
+  }
+  const body = await c.req.json().catch(() => null);
+  const parsed = AIChatRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
+  }
+  const result = await generateAssistantReply(c.env.DB, c.env, parsed.data);
+  await c.env.DB.prepare(
+    'INSERT INTO ai_usage (id, ip_hash, language, tokens_estimated, provider) VALUES (?, ?, ?, ?, ?)',
+  )
+    .bind(
+      `ai-${randomTokenHex(8)}`,
+      ipHash,
+      parsed.data.language,
+      Math.ceil((parsed.data.message.length + result.reply.length) / 4),
+      result.provider,
+    )
+    .run();
+  return c.json({ ok: true, ...result });
+});
+
+publicRoutes.post('/assistant/stream', async (c) => {
+  const ip = getClientIp(c);
+  const ipHash = await hashIp(ip);
+  const rl = await checkRateLimit(c.env.CACHE_KV, `rl:ai:${ipHash}`, 20, 300);
+  if (!rl.allowed) {
+    return c.json({ ok: false, error: 'RATE_LIMITED', message: 'Assistant rate limit reached.' }, 429);
+  }
+  const setting = await c.env.DB.prepare("SELECT value_json FROM site_settings WHERE key = 'assistant_enabled'")
+    .first<{ value_json: string }>();
+  if (setting && JSON.parse(setting.value_json) === false) {
+    return c.json({ ok: false, error: 'ASSISTANT_DISABLED', message: 'AI Assistant is currently disabled.' }, 503);
+  }
+  const body = await c.req.json().catch(() => null);
+  const parsed = AIChatRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
+  }
+  const result = await generateAssistantReply(c.env.DB, c.env, parsed.data);
+  await c.env.DB.prepare(
+    'INSERT INTO ai_usage (id, ip_hash, language, tokens_estimated, provider) VALUES (?, ?, ?, ?, ?)',
+  )
+    .bind(
+      `ai-${randomTokenHex(8)}`,
+      ipHash,
+      parsed.data.language,
+      Math.ceil((parsed.data.message.length + result.reply.length) / 4),
+      result.provider,
+    )
+    .run();
+  const encoder = new TextEncoder();
+  const tokens = result.reply.match(/\S+\s*/g) ?? [result.reply];
+  const stream = new ReadableStream({
+    async start(controller) {
+      controller.enqueue(
+        encoder.encode(
+          `event: meta\ndata: ${JSON.stringify({
+            provider: result.provider,
+            providerConfigured: result.providerConfigured,
+            disclaimer: result.disclaimer,
+            actions: result.actions,
+          })}\n\n`,
+        ),
+      );
+      for (const tok of tokens) {
+        controller.enqueue(encoder.encode(`event: chunk\ndata: ${JSON.stringify({ delta: tok })}\n\n`));
+      }
+      controller.enqueue(encoder.encode(`event: done\ndata: ${JSON.stringify({ ok: true })}\n\n`));
+      controller.close();
+    },
+  });
+  return c.newResponse(stream, 200, {
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'no-store, no-cache, no-transform',
+    Connection: 'keep-alive',
   });
 });
 

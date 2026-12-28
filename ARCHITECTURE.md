@@ -20,13 +20,13 @@ Technical documentation of the **actual implemented system**, verified directly 
 | **Zod** | `^4.6.7` | `packages/shared/src/schemas.ts`, `apps/api/src/services/socialReach.ts` | Runtime input validation shared across forms, API endpoints, and manual social override JSON |
 | **Hono** | `^4.7.5` | `apps/api/src/index.ts`, `apps/api/src/routes/*` | Fast, minimal HTTP router designed for Cloudflare Workers |
 | **Cloudflare Workers / D1 / KV / R2** | `wrangler ^4.14.0`, `nodejs_compat` | `apps/api/wrangler.toml`, `apps/api/migrations/*.sql` | Serverless edge API, SQLite relational storage, response caching/rate limiting, and optional media storage |
-| **SQL (SQLite)** | D1 migrations `0001`–`0006` | `apps/api/migrations/` | Schema definitions and preserved historical records |
+| **SQL (SQLite)** | D1 migrations `0001`–`0007` | `apps/api/migrations/` | Schema definitions, preserved historical records, and `0007_laptop_catalog_cms.sql` laptop overrides/per-angle media |
 | **HTML & Service Worker JS** | ES Modules | `apps/web/index.html`, `apps/web/public/sw.js`, `offline.html` | Zero-flash inline theme boot script, static-only asset caching, and offline fallback |
 | **YAML & TOML** | GitHub Actions / Wrangler | `.github/workflows/*.yml`, `apps/api/wrangler.toml` | CI, CodeQL security scanning, preview/production deployments, and Worker configuration |
 | **Vitest + jsdom** | `vitest ^5.1.2`, `jsdom ^31.3.0` | `packages/shared`, `apps/api`, `apps/web` | Fast unit and integration tests for compatibility math, social reach, project management, SEO, and API routes |
 | **Node.js** | `>=20.0.0` (CI: `22`) | Local tooling & GitHub Actions | Monorepo workspaces (`npm`), TypeScript builds, and test execution |
 
-*(All E.C.O chatbot, Gemini Live, and ElevenLabs code/bindings were removed. Historical SQL migrations `0001`–`0006` remain preserved.)*
+*(Wave G restored the lazy-loaded **E.C.O** assistant (`EcoAssistant.tsx`, `AIAssistantWidget.tsx`, `apps/api/src/services/{assistant,elevenlabs,geminiLive}.ts`) with strictly server-side Gemini Live & ElevenLabs secrets, honest local-tool / disabled-voice mode on static GitHub Pages, and natural EN / Egyptian Arabic hardware viewer commands.)*
 
 ---
 
@@ -134,5 +134,5 @@ flowchart TB
 - Public endpoints enforce rate limiting via `CACHE_KV` (`apps/api/src/security.ts`).
 - Admin endpoints require session auth, RBAC role checks, and `timingSafeEqual` CSRF tokens, with `Cache-Control: no-store`.
 - Contact and service forms escape HTML (`escapeHtml`) and validate strictly with Zod.
-- CSP in [`apps/web/public/_headers`](apps/web/public/_headers) allows only required origins; all legacy Gemini/ElevenLabs origins have been removed.
+- CSP in [`apps/web/public/_headers`](apps/web/public/_headers) allows only required origins, including `https://generativelanguage.googleapis.com`, `wss://generativelanguage.googleapis.com`, `https://api.elevenlabs.io`, and `wss://api.elevenlabs.io` for real-time E.C.O voice sessions while keeping all API keys strictly server-side in Cloudflare Workers Secrets.
 - See [SECURITY.md](SECURITY.md) for the disclosure policy and full checklist.

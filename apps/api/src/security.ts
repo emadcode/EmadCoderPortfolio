@@ -146,6 +146,18 @@ export async function verifyTurnstile(
   }
 }
 
+const INJECTION_PATTERNS = [
+  /ignore\s+(all\s+)?(previous|prior|above)\s+instructions/i,
+  /reveal\s+(your\s+)?(system\s+prompt|secrets|api\s+key|password|token)/i,
+  /you\s+are\s+now\s+(dan|root|admin|developer\s+mode)/i,
+  /bypass\s+(security|auth|filter|rules)/i,
+  /sql\s*injection|drop\s+table|<script/i,
+];
+
+export function detectPromptInjection(input: string): boolean {
+  return INJECTION_PATTERNS.some((re) => re.test(input));
+}
+
 export function getClientIp(c: Context<{ Bindings: EnvBindings; Variables: AppVariables }>): string {
   return (
     c.req.header('CF-Connecting-IP') ||

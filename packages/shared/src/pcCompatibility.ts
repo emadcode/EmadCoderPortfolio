@@ -116,7 +116,20 @@ export interface HardwareVideoTopic {
   defaultLang: 'all' | 'en' | 'ar';
 }
 
-export type LaptopGalleryAngle = 'overview' | 'front' | 'side' | 'rear' | 'ports';
+export type LaptopGalleryAngle =
+  | 'overview'
+  | 'front'
+  | 'rear'
+  | 'left'
+  | 'right'
+  | 'side'
+  | 'keyboard'
+  | 'display'
+  | 'bottom'
+  | 'internals'
+  | 'cooling'
+  | 'ports'
+  | 'charger';
 
 export interface LaptopGalleryItem {
   url: string;
@@ -124,6 +137,34 @@ export interface LaptopGalleryItem {
   captionEn: string;
   captionAr: string;
   isExactSku: boolean;
+  sourceName?: string;
+  license?: string;
+  verificationStatus?: 'verified_sku' | 'family_reference' | 'pending';
+}
+
+export interface LaptopInternalLayoutProfile {
+  layoutId:
+    | 'latitude_5440'
+    | 'loq_15irx9'
+    | 'tuf_a15_fa507nu'
+    | 'cyborg_15_a13vf'
+    | 'thinkpad_e14_g5'
+    | 'precision_3581'
+    | 'standard_single_fan'
+    | 'standard_dual_fan';
+  hasDiscreteGpu: boolean;
+  fanCount: 0 | 1 | 2;
+  exhaustVents: 1 | 2 | 4;
+  heatpipeCount: number;
+  ramShieldType: 'none' | 'metal_plate' | 'black_foil';
+  ramSoldered: boolean;
+  ssdSlots: 1 | 2;
+  ssdHasEmptyFootprint?: boolean;
+  bottomScrewCount: number;
+  batteryCells: 3 | 4;
+  batteryWh: number;
+  disassemblyNoteEn: string;
+  disassemblyNoteAr: string;
 }
 
 export interface LaptopVerifiedPort {
@@ -194,7 +235,7 @@ export interface EgyptianLaptopProduct {
   identifierLabelAr: string;
   brand: string;
   name: string;
-  category: 'business' | 'gaming' | 'thin_light' | 'workstation' | 'budget' | 'refurbished';
+  category: 'business' | 'gaming' | 'thin_light' | 'workstation' | 'creator' | 'student' | 'budget' | 'refurbished';
   condition: 'new' | 'refurbished';
   modelVariant: 'gaming' | 'pro';
   modelFidelity: 'chassis_approximation';
@@ -219,6 +260,8 @@ export interface EgyptianLaptopProduct {
   upgradeWarningsEn?: string[];
   upgradeWarningsAr?: string[];
   workloadProfile?: LaptopWorkloadEntry[];
+  internalLayout?: LaptopInternalLayoutProfile;
+  published?: boolean;
   upgradeSlots: {
     ramSlots: string;
     storageSlots: string;
@@ -228,8 +271,8 @@ export interface EgyptianLaptopProduct {
   hasVerifiedInternals: boolean;
   verifiedHotspots: LaptopHotspotId[];
   reviewMatchType: 'exact_sku' | 'family_series';
-  cpuBrand: 'Intel' | 'AMD' | 'Apple';
-  gpuBrand: 'NVIDIA' | 'AMD' | 'Intel' | 'Apple';
+  cpuBrand: 'Intel' | 'AMD' | 'Apple' | 'Qualcomm';
+  gpuBrand: 'NVIDIA' | 'AMD' | 'Intel' | 'Apple' | 'Qualcomm';
   ramGb: number;
   storageGb: number;
   screenInches: number;

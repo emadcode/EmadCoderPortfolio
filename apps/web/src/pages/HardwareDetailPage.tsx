@@ -349,6 +349,22 @@ export function HardwareDetailPage() {
               sourceNote={laptop ? (isAr ? laptop.photoSourceAr : laptop.photoSourceEn) : undefined}
               verifiedDate={lastUpdated}
               aspectClass="aspect-[16/11]"
+              manufacturerUrl={manufacturerUrl}
+              studioFallback={
+                laptop
+                  ? {
+                      brand: laptop.brand,
+                      name: laptop.name,
+                      modelNumber: laptop.modelNumber,
+                      category: laptop.category,
+                      screenInches: laptop.screenInches,
+                      cpu: laptop.specs.cpu,
+                      gpu: laptop.specs.gpu,
+                      fanCount: laptop.internalLayout?.fanCount ?? laptop.coolingFansCount ?? 1,
+                      accentColor: laptop.accentColor,
+                    }
+                  : undefined
+              }
               onJumpTo3DPreset={
                 laptop && laptop.visualAssetClass !== 'photography_only'
                   ? (preset) => {

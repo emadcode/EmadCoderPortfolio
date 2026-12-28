@@ -141,6 +141,7 @@ export function SceneContainer({
           gl={{
             antialias: tier !== 'performance',
             alpha: transparent,
+            preserveDrawingBuffer: true,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
             toneMappingExposure: isLight ? 1.04 : 1.08,

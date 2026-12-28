@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { AIAssistantWidget } from './components/AIAssistantWidget.js';
 import { AtmosphericCanvas } from './components/AtmosphericCanvas.js';
 import { CustomCursor } from './components/CustomCursor.js';
 import { Footer } from './components/Footer.js';
@@ -217,6 +218,7 @@ function AppShell() {
         </Suspense>
       )}
       <CustomCursor />
+      <AIAssistantWidget />
       <div className="emad-grain" aria-hidden="true" />
     </div>
   );

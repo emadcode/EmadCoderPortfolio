@@ -13,10 +13,12 @@ export interface AudioMixerState {
   masterVolume: number;
   musicVolume: number;
   uiVolume: number;
+  voiceVolume: number;
   muted: boolean;
   musicEnabled: boolean;
   soundEnabled: boolean;
   section: string;
+  voiceActive: boolean;
 }
 
 interface SectionPalette {
@@ -130,10 +132,12 @@ class IntelligentAudioEngine {
     masterVolume: 0.72,
     musicVolume: 0.42,
     uiVolume: 0.48,
+    voiceVolume: 0.9,
     muted: false,
     musicEnabled: false,
     soundEnabled: false,
     section: 'home',
+    voiceActive: false,
   };
 
   constructor() {
@@ -380,6 +384,17 @@ class IntelligentAudioEngine {
     } catch {
       // ignore audio failures
     }
+  }
+
+  setVoiceActive(active: boolean) {
+    if (this.state.voiceActive === active) return;
+    this.state.voiceActive = active;
+    this.applyGains(0.22);
+  }
+
+  getVoiceVolume(): number {
+    if (this.state.muted) return 0;
+    return Math.max(0, Math.min(1, this.state.masterVolume * this.state.voiceVolume));
   }
 
   playBootChime(enabledOverride?: boolean) {

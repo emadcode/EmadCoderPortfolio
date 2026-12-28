@@ -1,11 +1,11 @@
-import { PC_BUILD_CATEGORIES, RGB_PRESETS, SKILL_CATEGORY_META, VERIFIED_PROFILE } from '@emadcoder/shared';
-import { Database, Download, Gamepad2, LogOut, RefreshCw, Shield, Sliders, Upload } from 'lucide-react';
+import { PC_BUILD_CATEGORIES, RGB_PRESETS, SKILL_CATEGORY_META, VERIFIED_PROFILE, type LaptopGalleryAngle } from '@emadcoder/shared';
+import { Database, Download, Gamepad2, LogOut, Mic, RefreshCw, Shield, Sliders, Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch, hasLiveBackend } from '../lib/api.js';
 import { useAppStore } from '../store/useAppStore.js';
 
-type AdminTab = 'overview' | 'profile' | 'projects' | 'hardware' | 'gaming' | 'media' | 'inbox' | 'appearance' | 'preview' | 'system';
+type AdminTab = 'overview' | 'profile' | 'projects' | 'hardware' | 'eco' | 'gaming' | 'media' | 'inbox' | 'appearance' | 'preview' | 'system';
 
 export function AdminPage() {
   const {
@@ -34,6 +34,23 @@ export function AdminPage() {
   const [hardwareCatalog, setHardwareCatalog] = useState<any[]>([]);
   const [hwSyncOverview, setHwSyncOverview] = useState<any>(null);
   const [hwCategoryFilter, setHwCategoryFilter] = useState<string>('all');
+  const [cmsLaptops, setCmsLaptops] = useState<any[]>([]);
+  const [laptopDraft, setLaptopDraft] = useState({
+    id: 'lap-loq-15irx9',
+    brand: 'Lenovo',
+    modelNumber: '15IRX9 (83DV)',
+    name: 'Lenovo LOQ 15IRX9',
+    category: 'gaming',
+    published: true,
+    angle: 'overview' as LaptopGalleryAngle,
+    mediaUrl: '',
+    sourceName: '',
+    license: '',
+    verificationStatus: 'verified_sku' as 'verified_sku' | 'family_reference' | 'pending',
+  });
+  const [ecoStudio, setEcoStudio] = useState<any>(null);
+  const [ecoUsage, setEcoUsage] = useState<any>(null);
+  const [ecoTestResult, setEcoTestResult] = useState<string | null>(null);
   const [amazonSnapForm, setAmazonSnapForm] = useState({
     retailer: 'amazon_eg' as 'amazon_eg' | '2b_eg' | 'btech_eg' | 'sigma_eg' | 'elbadr_eg' | 'maximum_eg' | 'compumarts_eg',
     componentId: 'gpu-rtx-4070-super',
@@ -172,7 +189,7 @@ export function AdminPage() {
 
   const loadDashboard = async () => {
     try {
-      const [ov, pr, ib, lg, hw, syncOv, profCms] = await Promise.all([
+      const [ov, pr, ib, lg, hw, syncOv, profCms, lapsRes, ecoRes] = await Promise.all([
         apiFetch<{ ok: boolean; metrics: any }>('/api/v1/admin/overview'),
         apiFetch<{ ok: boolean; projects: any[] }>('/api/v1/admin/projects'),
         apiFetch<{ ok: boolean; contactMessages: any[]; serviceRequests: any[]; pcBuilds: any[] }>(
@@ -195,6 +212,11 @@ export function AdminPage() {
           education: any[];
           socialLinks: any[];
         }>('/api/v1/admin/profile').catch(() => null),
+        apiFetch<{ ok: boolean; laptops: any[] }>('/api/v1/admin/laptops').catch(() => ({
+          ok: true,
+          laptops: [],
+        })),
+        apiFetch<{ ok: boolean; studio: any; usage: any }>('/api/v1/admin/eco/studio').catch(() => null),
       ]);
       setOverview(ov.metrics);
       setProjects(pr.projects);
@@ -202,6 +224,11 @@ export function AdminPage() {
       setAuditLogs(lg.logs);
       setHardwareCatalog(hw.components ?? []);
       setHwSyncOverview(syncOv.overview ?? null);
+      setCmsLaptops(lapsRes.laptops ?? []);
+      if (ecoRes?.studio) {
+        setEcoStudio(ecoRes.studio);
+        setEcoUsage(ecoRes.usage ?? null);
+      }
       if (profCms?.profile) {
         const p = profCms.profile;
         setProfileForm((prev) => ({
@@ -390,6 +417,7 @@ export function AdminPage() {
             ['profile', isAr ? 'الملف الشخصي' : 'Profile'],
             ['projects', isAr ? 'المشاريع' : 'Projects'],
             ['hardware', isAr ? 'معرض الهاردوير' : 'Hardware Lab'],
+            ['eco', isAr ? 'المساعد E.C.O' : 'E.C.O Voice'],
             ['gaming', isAr ? 'الألعاب' : 'Gaming'],
             ['media', isAr ? 'الوسائط و 3D' : 'Media & 3D'],
             ['inbox', isAr ? 'الرسائل والطلبات' : 'Inbox & Requests'],
@@ -1528,6 +1556,327 @@ export function AdminPage() {
               {isAr ? 'حفظ إعدادات المعرض' : 'Save Hardware Settings'}
             </button>
           </div>
+
+          {/* Laptop Catalog & Per-Angle Media CMS */}
+          <div className="surface-panel space-y-4 rounded-xl p-5">
+            <div>
+              <h2 className="font-display text-lg font-bold">
+                {isAr ? 'إدارة كتالوج اللابتوب وصور الزوايا (D1 CMS)' : 'Laptop Catalog & Per-Angle Media CMS'}
+              </h2>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
+                {isAr
+                  ? 'انشر أو أخفِ الأجهزة وأرفق صورًا رسمية موثّقة لكل زاوية (أمامية، خلفية، منافذ، تبريد...) مع مصدر الصورة والرخصة.'
+                  : 'Publish/unpublish catalog laptops and attach verified OEM photos per angle with source attribution and licensing metadata.'}
+              </p>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const existing = cmsLaptops.find((l) => l.id === laptopDraft.id);
+                const prevGallery = Array.isArray(existing?.gallery) ? existing.gallery : [];
+                const nextGallery = laptopDraft.mediaUrl.trim()
+                  ? [
+                      ...prevGallery.filter((g: any) => g.angle !== laptopDraft.angle),
+                      {
+                        url: laptopDraft.mediaUrl.trim(),
+                        angle: laptopDraft.angle,
+                        captionEn: `${laptopDraft.name} (${laptopDraft.angle})`,
+                        captionAr: `${laptopDraft.name} (${laptopDraft.angle})`,
+                        isExactSku: laptopDraft.verificationStatus === 'verified_sku',
+                        sourceName: laptopDraft.sourceName.trim() || undefined,
+                        license: laptopDraft.license.trim() || undefined,
+                        verificationStatus: laptopDraft.verificationStatus,
+                      },
+                    ]
+                  : prevGallery;
+                await apiFetch('/api/v1/admin/laptops', {
+                  method: 'POST',
+                  headers: { 'X-CSRF-Token': csrfToken },
+                  body: JSON.stringify({
+                    id: laptopDraft.id,
+                    brand: laptopDraft.brand,
+                    modelNumber: laptopDraft.modelNumber,
+                    name: laptopDraft.name,
+                    category: laptopDraft.category,
+                    published: laptopDraft.published,
+                    gallery: nextGallery,
+                  }),
+                });
+                setFeedback(`Saved laptop CMS entry: ${laptopDraft.name}`);
+                setLaptopDraft((d) => ({ ...d, mediaUrl: '' }));
+                loadDashboard();
+              }}
+              className="grid gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4 sm:grid-cols-2 lg:grid-cols-4"
+            >
+              <input
+                required
+                placeholder="ID (e.g. lap-loq-15irx9)"
+                value={laptopDraft.id}
+                onChange={(e) => setLaptopDraft({ ...laptopDraft, id: e.target.value })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
+              />
+              <input
+                required
+                placeholder="Brand"
+                value={laptopDraft.brand}
+                onChange={(e) => setLaptopDraft({ ...laptopDraft, brand: e.target.value })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
+              />
+              <input
+                required
+                placeholder="Model Number"
+                value={laptopDraft.modelNumber}
+                onChange={(e) => setLaptopDraft({ ...laptopDraft, modelNumber: e.target.value })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
+              />
+              <input
+                required
+                placeholder="Display Name"
+                value={laptopDraft.name}
+                onChange={(e) => setLaptopDraft({ ...laptopDraft, name: e.target.value })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
+              />
+              <select
+                value={laptopDraft.angle}
+                onChange={(e) => setLaptopDraft({ ...laptopDraft, angle: e.target.value as LaptopGalleryAngle })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
+              >
+                {(['overview', 'front', 'rear', 'left', 'right', 'keyboard', 'display', 'bottom', 'internals', 'cooling', 'ports', 'charger'] as LaptopGalleryAngle[]).map((a) => (
+                  <option key={a} value={a}>{`Angle: ${a}`}</option>
+                ))}
+              </select>
+              <input
+                type="url"
+                placeholder="Verified Image URL (optional)"
+                value={laptopDraft.mediaUrl}
+                onChange={(e) => setLaptopDraft({ ...laptopDraft, mediaUrl: e.target.value })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
+              />
+              <input
+                placeholder="Source Name (e.g. Lenovo PSREF)"
+                value={laptopDraft.sourceName}
+                onChange={(e) => setLaptopDraft({ ...laptopDraft, sourceName: e.target.value })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
+              />
+              <input
+                placeholder="License (e.g. Press Kit / CC-BY-4.0)"
+                value={laptopDraft.license}
+                onChange={(e) => setLaptopDraft({ ...laptopDraft, license: e.target.value })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
+              />
+              <select
+                value={laptopDraft.verificationStatus}
+                onChange={(e) => setLaptopDraft({ ...laptopDraft, verificationStatus: e.target.value as 'verified_sku' | 'family_reference' | 'pending' })}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
+              >
+                <option value="verified_sku">Verified Exact SKU</option>
+                <option value="family_reference">Family Reference</option>
+                <option value="pending">Pending Verification</option>
+              </select>
+              <label className="flex items-center gap-2 text-xs">
+                <input
+                  type="checkbox"
+                  checked={laptopDraft.published}
+                  onChange={(e) => setLaptopDraft({ ...laptopDraft, published: e.target.checked })}
+                />
+                <span>Published</span>
+              </label>
+              <button
+                type="submit"
+                className="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] lg:col-span-2"
+              >
+                Save Laptop &amp; Media Angle
+              </button>
+            </form>
+
+            <div className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] text-xs">
+              {cmsLaptops.map((lap) => (
+                <div key={lap.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                  <div>
+                    <p className="font-semibold">{`${lap.name} (${lap.modelNumber})`}</p>
+                    <p className="font-mono-tech text-[10px] text-[var(--text-muted)]">
+                      {`${lap.brand} · ${lap.category} · ${(lap.gallery?.length ?? 0)} angle photo(s) · ${lap.published === false ? 'HIDDEN' : 'PUBLISHED'}`}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLaptopDraft({
+                          id: lap.id,
+                          brand: lap.brand,
+                          modelNumber: lap.modelNumber,
+                          name: lap.name,
+                          category: lap.category,
+                          published: lap.published !== false,
+                          angle: 'overview',
+                          mediaUrl: '',
+                          sourceName: '',
+                          license: '',
+                          verificationStatus: 'verified_sku',
+                        })
+                      }
+                      className="text-[var(--accent-text)] hover:underline"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await apiFetch('/api/v1/admin/laptops', {
+                          method: 'POST',
+                          headers: { 'X-CSRF-Token': csrfToken },
+                          body: JSON.stringify({
+                            id: lap.id,
+                            brand: lap.brand,
+                            modelNumber: lap.modelNumber,
+                            name: lap.name,
+                            category: lap.category,
+                            published: lap.published === false,
+                            gallery: lap.gallery ?? [],
+                          }),
+                        });
+                        loadDashboard();
+                      }}
+                      className="text-[var(--status-warning)] hover:underline"
+                    >
+                      {lap.published === false ? 'Publish' : 'Hide'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await apiFetch(`/api/v1/admin/laptops/${lap.id}`, {
+                          method: 'DELETE',
+                          headers: { 'X-CSRF-Token': csrfToken },
+                        });
+                        loadDashboard();
+                      }}
+                      className="text-[var(--status-danger)] hover:underline"
+                    >
+                      Reset/Del
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {cmsLaptops.length === 0 && (
+                <p className="px-4 py-4 text-center text-xs text-[var(--text-muted)]">
+                  No laptop records loaded from /api/v1/admin/laptops yet.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'eco' && (
+        <div className="surface-panel max-w-2xl space-y-4 rounded-xl p-6">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-[var(--accent-text)]">
+              <Mic className="h-5 w-5" />
+              <h2 className="font-display text-lg font-bold">
+                {isAr ? 'استوديو صوت وإعدادات E.C.O' : 'E.C.O Voice Studio (Server-Side Only)'}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                setEcoTestResult('Testing ElevenLabs connection...');
+                try {
+                  const res = await apiFetch<any>('/api/v1/admin/eco/test-connection', {
+                    method: 'POST',
+                    headers: { 'X-CSRF-Token': csrfToken },
+                  });
+                  setEcoTestResult(`OK: ${res.message || 'Connected to ElevenLabs'}`);
+                } catch (err) {
+                  setEcoTestResult(err instanceof Error ? `Status: ${err.message}` : 'Connection test failed.');
+                }
+              }}
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-1.5 text-xs font-semibold hover:border-[var(--accent)]"
+            >
+              Test Connection
+            </button>
+          </div>
+          <p className="text-xs text-[var(--text-muted)]">
+            Gemini Live and ElevenLabs API keys remain strictly server-side in Cloudflare Worker secrets and are never returned to the browser.
+          </p>
+          {ecoTestResult && <p className="rounded-lg bg-[var(--bg-primary)] px-3 py-2 font-mono-tech text-[11px]">{ecoTestResult}</p>}
+          {ecoStudio ? (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                await apiFetch('/api/v1/admin/eco/studio', {
+                  method: 'PUT',
+                  headers: { 'X-CSRF-Token': csrfToken },
+                  body: JSON.stringify(ecoStudio),
+                });
+                setFeedback('E.C.O Voice Studio settings saved.');
+              }}
+              className="space-y-3 text-xs"
+            >
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="space-y-1">
+                  <span className="text-[var(--text-muted)]">Assistant Name</span>
+                  <input
+                    value={ecoStudio.assistantName ?? 'E.C.O'}
+                    onChange={(e) => setEcoStudio({ ...ecoStudio, assistantName: e.target.value })}
+                    className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-[var(--text-muted)]">ElevenLabs Voice ID</span>
+                  <input
+                    value={ecoStudio.voiceId ?? ''}
+                    onChange={(e) => setEcoStudio({ ...ecoStudio, voiceId: e.target.value })}
+                    className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5 font-mono-tech"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-[var(--text-muted)]">Voice Model</span>
+                  <select
+                    value={ecoStudio.modelId ?? 'eleven_flash_v2_5'}
+                    onChange={(e) => setEcoStudio({ ...ecoStudio, modelId: e.target.value })}
+                    className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5"
+                  >
+                    <option value="eleven_flash_v2_5">eleven_flash_v2_5 (Low Latency)</option>
+                    <option value="eleven_multilingual_v2">eleven_multilingual_v2</option>
+                  </select>
+                </label>
+                <label className="space-y-1">
+                  <span className="text-[var(--text-muted)]">Default Language</span>
+                  <select
+                    value={ecoStudio.defaultLanguage ?? 'auto'}
+                    onChange={(e) => setEcoStudio({ ...ecoStudio, defaultLanguage: e.target.value })}
+                    className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-1.5"
+                  >
+                    <option value="auto">Auto (EN / EG Arabic)</option>
+                    <option value="en">English</option>
+                    <option value="ar">Arabic</option>
+                  </select>
+                </label>
+              </div>
+              {ecoUsage && (
+                <p className="font-mono-tech text-[11px] text-[var(--text-muted)]">
+                  {`Daily TTS usage: ${ecoUsage.usedChars ?? 0} / ${ecoUsage.dailyCharLimit ?? ecoStudio.dailyCharLimit ?? 0} chars`}
+                </p>
+              )}
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={Boolean(ecoStudio.enabled)}
+                  onChange={(e) => setEcoStudio({ ...ecoStudio, enabled: e.target.checked })}
+                />
+                <span>Enable E.C.O Assistant</span>
+              </label>
+              <button type="submit" className="rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white">
+                Save E.C.O Settings
+              </button>
+            </form>
+          ) : (
+            <p className="text-xs text-[var(--text-muted)]">
+              Studio configuration unavailable until /api/v1/admin/eco/studio responds.
+            </p>
+          )}
         </div>
       )}
 

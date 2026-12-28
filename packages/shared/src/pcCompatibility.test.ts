@@ -231,4 +231,47 @@ describe('validatePCCompatibility', () => {
     expect(mac?.ssdFormFactor).toBe('Soldered');
     expect(mac?.coolingFansCount).toBe(0);
   });
+
+  it('covers all 11 manufacturers with zero cross-brand image reuse and accurate flagship layouts', () => {
+    const brands = new Set(EGYPTIAN_MARKET_LAPTOPS.map((l) => l.brand));
+    for (const expected of [
+      'Lenovo',
+      'Dell',
+      'ASUS',
+      'MSI',
+      'HP',
+      'Acer',
+      'GIGABYTE',
+      'Apple',
+      'Razer',
+      'Samsung',
+      'Microsoft',
+    ]) {
+      expect(brands.has(expected), `Missing brand: ${expected}`).toBe(true);
+    }
+
+    // Zero cross-brand mismatched local image reuse
+    const nonEmptyImages = EGYPTIAN_MARKET_LAPTOPS.filter((l) => l.image.trim().length > 0);
+    const seen = new Map<string, string>();
+    for (const lap of nonEmptyImages) {
+      const prevBrand = seen.get(lap.image);
+      if (prevBrand) {
+        expect(prevBrand).toBe(lap.brand);
+      } else {
+        seen.set(lap.image, lap.brand);
+      }
+    }
+
+    const cyborg = EGYPTIAN_MARKET_LAPTOPS.find((l) => l.id === 'lap-msi-cyborg-15-a13vf');
+    const tuf = EGYPTIAN_MARKET_LAPTOPS.find((l) => l.id === 'lap-tuf-a15-fa507nu');
+    const loq = EGYPTIAN_MARKET_LAPTOPS.find((l) => l.id === 'lap-loq-15irx9');
+    const lat = EGYPTIAN_MARKET_LAPTOPS.find((l) => l.id === 'lap-latitude-5440');
+
+    expect(cyborg?.coolingFansCount).toBe(1);
+    expect(cyborg?.internalLayout?.ssdHasEmptyFootprint).toBe(true);
+    expect(tuf?.internalLayout?.exhaustVents).toBe(4);
+    expect(tuf?.internalLayout?.batteryWh).toBe(90);
+    expect(loq?.internalLayout?.ramShieldType).toBe('metal_plate');
+    expect(lat?.internalLayout?.bottomScrewCount).toBe(8);
+  });
 });

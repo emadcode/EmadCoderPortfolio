@@ -12,20 +12,27 @@ This document tracks the **exact visual asset classification**, source/license b
 | `approximate_3d` / `dimension_approximation` | Dimension- or chassis-level 3D approximation used for spatial inspection; always labeled **Approximate 3D** in the viewer. |
 | `photography_only` | Product/reference photography only; 3D preview and internals cutaway are disabled rather than showing a misleading generic chassis. |
 
-## 2. Egyptian Market Laptop Catalog (`EGYPTIAN_MARKET_LAPTOPS`)
+## 2. Egyptian Market Laptop Catalog (`EGYPTIAN_MARKET_LAPTOPS` — 15 Models, 11 Brands)
 
-| ID | SKU | Model | Visual Class | Photo Type | Internals Cutaway | Verified Hotspots | Review Match | Official Source |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `lap-thinkpad-e14-g5` | `21JK` | Lenovo ThinkPad E14 Gen 5 | `approximate_3d` | `category_reference` | Yes (schematic) | `display`, `keyboard`, `ports`, `cooling` | `family_series` | [Lenovo](https://www.lenovo.com/eg/en/p/laptops/thinkpad/thinkpade/thinkpad-e14-gen-5-(14-inch-intel)/len101t0064) |
-| `lap-latitude-5440` | `Latitude 5440` | Dell Latitude 5440 | `approximate_3d` | `category_reference` | Yes (schematic) | `display`, `keyboard`, `ports`, `cooling` | `family_series` | [Dell](https://www.dell.com/en-us/shop/dell-laptops/latitude-5440-laptop/spd/latitude-14-5440-laptop) |
-| `lap-loq-15irx9` | `83DV` | Lenovo LOQ 15IRX9 (RTX 4060) | `approximate_3d` | `family_image` | Yes (schematic) | `display`, `keyboard`, `ports`, `cooling` | `exact_sku` | [Lenovo PSREF](https://psref.lenovo.com/Product/LOQ/LOQ_15IRX9) |
-| `lap-tuf-a15-fa507nu` | `FA507NU` | ASUS TUF Gaming A15 (FA507NU) | `approximate_3d` | `family_image` | Yes (schematic) | `display`, `keyboard`, `ports`, `cooling` | `exact_sku` | [ASUS](https://www.asus.com/laptops/for-gaming/tuf-gaming/asus-tuf-gaming-a15-2023/) |
-| `lap-msi-cyborg-15-a13vf` | `A13VF` | MSI Cyborg 15 A13VF | `approximate_3d` | `category_reference` | Yes (schematic) | `display`, `keyboard`, `ports`, `cooling` | `family_series` | [MSI](https://www.msi.com/Laptop/Cyborg-15-A13VX) |
-| `lap-macbook-air-m3-13` | `MRXN3` | Apple MacBook Air 13" M3 | `photography_only` | `family_image` | **Disabled** (fanless sealed chassis) | `display`, `keyboard`, `ports` | `exact_sku` | [Apple](https://www.apple.com/macbook-air/) |
-| `lap-zenbook-14-ux3405ma` | `UX3405MA` | ASUS Zenbook 14 OLED (UX3405MA) | `photography_only` | `category_reference` | **Disabled** | `display`, `keyboard`, `ports`, `cooling` | `family_series` | [ASUS](https://www.asus.com/laptops/for-home/zenbook/asus-zenbook-14-oled-ux3405/) |
-| `lap-dell-precision-3581` | `Precision 3581` | Dell Precision 3581 Workstation | `approximate_3d` | `category_reference` | Yes (schematic) | `display`, `keyboard`, `ports`, `cooling` | `family_series` | [Dell](https://www.dell.com/en-us/shop/dell-laptops/precision-3581-workstation/spd/precision-15-3581-laptop) |
-| `lap-hp-250-g9` | `250 G9` | HP 250 G9 (Core i5-1235U) | `approximate_3d` | `category_reference` | Yes (schematic) | `display`, `keyboard`, `ports`, `cooling` | `family_series` | [HP](https://www.hp.com/us-en/shop/pdp/hp-250-g9-notebook-pc) |
-| `lap-thinkpad-t14-g2-refurb` | `T14 Gen 2 (Import)` | Lenovo ThinkPad T14 Gen 2 (Refurbished) | `approximate_3d` | `category_reference` | Yes (schematic) | `display`, `keyboard`, `ports`, `cooling` | `family_series` | [Lenovo PSREF](https://psref.lenovo.com/Product/ThinkPad/ThinkPad_T14_Gen_2_Intel) |
+Zero cross-brand image reuse is permitted. Only `lap-latitude-5440` (`business.jpg`) and `lap-macbook-air-m3-13` (`thin-light.jpg`) retain matching-family CC-BY-4.0 renders; the remaining 13 models render per-model `LaptopStudioCard` elevation placeholders until official OEM photos are uploaded via `/admin` (`0007_laptop_catalog_cms.sql`).
+
+| ID | SKU | Model | Brand | Cooling / Internals | Visual Class | Photo Status | Internals Cutaway |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `lap-thinkpad-e14-g5` | `21JK` | Lenovo ThinkPad E14 Gen 5 | Lenovo | 1 fan · 2× M.2 2242 | `approximate_3d` | `LaptopStudioCard` (OEM pending) | Yes (schematic) |
+| `lap-latitude-5440` | `Latitude 5440` | Dell Latitude 5440 | Dell | 1 fan · 2 pipes · 8 captive screws · no dGPU | `approximate_3d` | `business.jpg` (CC-BY family) | Yes (model-specific) |
+| `lap-loq-15irx9` | `83DV` | Lenovo LOQ 15IRX9 | Lenovo | 2 opposing fans · 3 pipes · metal RAM shield · 60Wh · 10 screws | `approximate_3d` | `LaptopStudioCard` (OEM pending) | Yes (model-specific) |
+| `lap-tuf-a15-fa507nu` | `FA507NU` | ASUS TUF Gaming A15 | ASUS | 2 fans · 4 exhaust vents · 5 pipes · black RAM foil · 90Wh · 12 screws | `approximate_3d` | `LaptopStudioCard` (OEM pending) | Yes (model-specific) |
+| `lap-msi-cyborg-15-a13vf` | `A13VF` | MSI Cyborg 15 A13VF | MSI | **1 fan** · 2 vents · 3 pipes · metal RAM shield · empty M.2 footprint · 53.5Wh · 9 screws | `approximate_3d` | `LaptopStudioCard` (OEM pending) | Yes (model-specific) |
+| `lap-macbook-air-m3-13` | `MRXN3` | Apple MacBook Air 13" M3 | Apple | Fanless sealed chassis | `photography_only` | `thin-light.jpg` (CC-BY family) | **Disabled** |
+| `lap-zenbook-14-ux3405ma` | `UX3405MA` | ASUS Zenbook 14 OLED | ASUS | Thin OLED chassis | `photography_only` | `LaptopStudioCard` (OEM pending) | **Disabled** |
+| `lap-dell-precision-3581` | `Precision 3581` | Dell Precision 3581 | Dell | Dual-fan workstation layout | `approximate_3d` | `LaptopStudioCard` (OEM pending) | Yes (model-specific) |
+| `lap-hp-250-g9` | `250 G9` | HP 250 G9 | HP | 1 fan · budget chassis | `approximate_3d` | `LaptopStudioCard` (OEM pending) | Yes (schematic) |
+| `lap-thinkpad-t14-g2-refurb` | `T14 Gen 2 (Import)` | Lenovo ThinkPad T14 Gen 2 (Refurbished) | Lenovo | 1 fan · refurb business | `approximate_3d` | `LaptopStudioCard` (OEM pending) | Yes (schematic) |
+| `lap-acer-nitro-v15-anv15` | `ANV15-51` | Acer Nitro V 15 | Acer | Gaming layout | `approximate_3d` | `LaptopStudioCard` (OEM pending) | Yes (schematic) |
+| `lap-gigabyte-g5-kf` | `G5 KF` | GIGABYTE G5 KF | GIGABYTE | Dual-fan gaming | `approximate_3d` | `LaptopStudioCard` (OEM pending) | Yes (schematic) |
+| `lap-razer-blade-14-2024` | `RZ09-0508` | Razer Blade 14 (2024) | Razer | Compact gaming/creator | `approximate_3d` | `LaptopStudioCard` (OEM pending) | Yes (schematic) |
+| `lap-samsung-book4-pro-14` | `NP940XGK` | Samsung Galaxy Book4 Pro 14 | Samsung | Thin OLED creator | `photography_only` | `LaptopStudioCard` (OEM pending) | **Disabled** |
+| `lap-surface-laptop-7-13` | `Surface Laptop 7 13.8"` | Microsoft Surface Laptop 7 (ARM) | Microsoft | Snapdragon ARM thin & light | `photography_only` | `LaptopStudioCard` (OEM pending) | **Disabled** |
 
 ### 3D Laptop GLB Assets Used
 - `gaming` chassis variant: approximate gaming laptop GLB (CC-BY-4.0 attribution in viewer footer).

@@ -89,8 +89,9 @@ This document tracks **actual verified implementation status**, phases, dependen
 
 ---
 
-## In Progress
-- **Wave F — Hardware Explorer Photorealistic 3D Reconstruction:** Replacing primitive colored blocks with paired PBR textures (`hardwarePbrTextures.ts`), `ExtrudeGeometry` chassis/PCB/fan shroud, `InstancedMesh` SMD/choke/blade/fin stacks, 8-step guided disassembly + continuous Explode Slider, collision-free SVG leader pins (`hotspotLayout.ts`), 2D Technical Diagram (`LaptopTechnicalDiagram.tsx`), reusable `HardwareComponentShowroom` across all PC categories, and `laptop-pro.glb` meshopt compression (`4,469.5 KB` → `2,286.1 KB`, draw calls `61` → `35`).
+## Completed (Wave F & Wave G)
+- **Wave F — Hardware Explorer Photorealistic 3D Reconstruction *(Completed — `2aaa3e1`)*:** Paired PBR textures (`hardwarePbrTextures.ts`), `ExtrudeGeometry` chassis/PCB/fan shroud, `InstancedMesh` SMD/choke/blade/fin stacks, 8-step guided disassembly + continuous Explode Slider, collision-free SVG leader pins (`hotspotLayout.ts`), 2D Technical Diagram (`LaptopTechnicalDiagram.tsx`), reusable `HardwareComponentShowroom`, and `laptop-pro.glb` meshopt compression (`4,469.5 KB` → `2,286.1 KB`, draw calls `61` → `35`).
+- **Wave G — Hardware Platform Realism, 11-Brand Catalog & Restored E.C.O *(In Verification)*:** 15 laptops across 11 brands, zero cross-brand photo reuse (`LaptopStudioCard` + 12-angle `ProductGalleryViewer`), model-specific `internalLayout` 3D internals (MSI Cyborg 1-fan, ASUS TUF 4-vent 5-pipe 90Wh, LOQ opposing dual-fan, Latitude 8-screw), Thermal Inspection Mode, Expand Workspace, PNG screenshot capture, Grid/List catalog with autocomplete/sorting/pagination, 4-laptop comparison matrix with workload recommendations, D1 migration `0007_laptop_catalog_cms.sql` + `/admin` CMS & E.C.O Voice Studio tab, and restored lazy-loaded E.C.O assistant (server-side Gemini Live + ElevenLabs, honest static mode on GitHub Pages, EN & Egyptian Arabic hardware commands).
 
 ---
 

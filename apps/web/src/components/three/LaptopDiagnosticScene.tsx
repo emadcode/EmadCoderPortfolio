@@ -1,3 +1,4 @@
+import type { LaptopInternalLayoutProfile } from '@emadcoder/shared';
 import { ContactShadows, Environment, OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
@@ -75,6 +76,8 @@ export const LAPTOP_HOTSPOTS: LaptopHotspotMeta[] = [
 
 export interface LaptopDiagnosticSceneProps {
   modelVariant?: 'gaming' | 'pro';
+  internalLayout?: LaptopInternalLayoutProfile;
+  thermalMode?: boolean;
   fanCount?: 0 | 1 | 2;
   ssdFormFactor?: 'M.2 2230' | 'M.2 2242' | 'M.2 2280' | 'Soldered';
   ramSoldered?: boolean;
@@ -439,6 +442,8 @@ function AirflowStreamlines({
 
 function LaptopInternalLayout({
   visible,
+  internalLayout,
+  thermalMode = false,
   fanCount = 1,
   ssdFormFactor = 'M.2 2230',
   ramSoldered = false,
@@ -453,6 +458,8 @@ function LaptopInternalLayout({
   onSelectPart,
 }: {
   visible: boolean;
+  internalLayout?: LaptopInternalLayoutProfile;
+  thermalMode?: boolean;
   fanCount?: 0 | 1 | 2;
   ssdFormFactor?: 'M.2 2230' | 'M.2 2242' | 'M.2 2280' | 'Soldered';
   ramSoldered?: boolean;
@@ -649,10 +656,13 @@ function LaptopInternalLayout({
   const ssdPopped = stepIdx >= 4 || selectedPart === 'ssd';
   const wifiPopped = stepIdx >= 5 || selectedPart === 'wifi';
 
-  // Dim unrelated parts cleanly when a specific part is focused
+  // Dim unrelated parts cleanly when a specific part is focused or thermalMode is active
   useEffect(() => {
-    const dim = (id: LaptopPartId) => Boolean(!isolatedPart && selectedPart && selectedPart !== id);
-    const hi = (id: LaptopPartId) => selectedPart === id;
+    const dim = (id: LaptopPartId) =>
+      thermalMode
+        ? id !== 'cooling'
+        : Boolean(!isolatedPart && selectedPart && selectedPart !== id);
+    const hi = (id: LaptopPartId) => (thermalMode ? id === 'cooling' : selectedPart === id);
     applyDimState(chassisRef.current, dim('ports') && dim('keyboard') && dim('display'), false);
     applyDimState(boardRef.current, dim('motherboard'), hi('motherboard'));
     applyDimState(coolingRef.current, dim('cooling'), hi('cooling'));
@@ -664,7 +674,7 @@ function LaptopInternalLayout({
     applyDimState(coverRef.current, dim('cover'), hi('cover'));
     applyDimState(keyboardDeckRef.current, dim('keyboard'), hi('keyboard'));
     applyDimState(lidRef.current, dim('display'), hi('display'));
-  }, [selectedPart, isolatedPart]);
+  }, [selectedPart, isolatedPart, thermalMode]);
 
   // Smooth spring/lerp transitions for continuous explode slider + guided disassembly
   useFrame((_, rawDelta) => {
@@ -735,11 +745,21 @@ function LaptopInternalLayout({
   if (!visible) return null;
 
   const showPart = (id: LaptopPartId) => !isolatedPart || isolatedPart === id;
+  const effFanCount = internalLayout?.fanCount ?? fanCount;
+  const hasDgpu = Boolean(internalLayout?.hasDiscreteGpu);
+  const exhaustVents = internalLayout?.exhaustVents ?? (effFanCount === 2 ? 2 : 1);
+  const ramShieldType = internalLayout?.ramShieldType ?? 'none';
+  const hasEmptyM2Footprint = Boolean(internalLayout?.ssdHasEmptyFootprint);
+  const isTufLayout = internalLayout?.layoutId === 'tuf_a15_fa507nu';
+  const isCyborgLayout = internalLayout?.layoutId === 'cyborg_15_a13vf';
   const ssdLength = ssdFormFactor === 'M.2 2230' ? 0.28 : ssdFormFactor === 'M.2 2242' ? 0.38 : 0.62;
-  const captiveScrews: Array<[number, number]> = [
-    [-1.08, -0.7], [-0.36, -0.7], [0.36, -0.7], [1.08, -0.7],
-    [-1.08, 0.7], [-0.36, 0.7], [0.36, 0.7], [1.08, 0.7],
-  ];
+  const totalScrews = internalLayout?.bottomScrewCount ?? 8;
+  const captiveScrews: Array<[number, number]> = Array.from({ length: totalScrews }, (_, idx) => {
+    const perSide = Math.ceil(totalScrews / 2);
+    const col = idx < perSide ? idx : idx - perSide;
+    const t = perSide > 1 ? col / (perSide - 1) : 0.5;
+    return [-1.08 + t * 2.16, idx < perSide ? -0.7 : 0.7];
+  });
 
   return (
     <group position={[0, 0.26, 0]}>
@@ -902,6 +922,32 @@ function LaptopInternalLayout({
               <meshStandardMaterial color="#9CA3AF" metalness={0.96} roughness={0.08} />
             </mesh>
           </group>
+          {/* Discrete GPU Package + 4 GDDR6 VRAM Modules (LOQ / TUF / Cyborg / Precision) */}
+          {hasDgpu && (
+            <group position={[0.26, 0.028, -0.14]}>
+              <mesh>
+                <boxGeometry args={[0.26, 0.012, 0.24]} />
+                <meshStandardMaterial color="#0A2540" roughness={0.44} metalness={0.3} />
+              </mesh>
+              <mesh position={[0, 0.01, 0]}>
+                <boxGeometry args={[0.13, 0.01, 0.11]} />
+                <meshStandardMaterial color="#64748B" metalness={0.95} roughness={0.1} />
+              </mesh>
+              {[[-0.1, -0.07], [0.1, -0.07], [-0.1, 0.07], [0.1, 0.07]].map(([vx, vz], i) => (
+                <mesh key={i} position={[vx, 0.008, vz]}>
+                  <boxGeometry args={[0.044, 0.009, 0.044]} />
+                  <meshStandardMaterial color="#181C24" roughness={0.55} />
+                </mesh>
+              ))}
+            </group>
+          )}
+          {/* Unpopulated Secondary M.2 PCB Footprint (MSI Cyborg 15 A13VF) */}
+          {hasEmptyM2Footprint && (
+            <mesh position={[0.54, 0.027, 0.34]}>
+              <boxGeometry args={[0.56, 0.003, 0.18]} />
+              <meshStandardMaterial color="#1E293B" roughness={0.8} metalness={0.15} />
+            </mesh>
+          )}
           {/* CR2032 CMOS Coin-Cell Battery */}
           <group position={[0.42, 0.032, -0.22]}>
             <mesh>
@@ -940,13 +986,19 @@ function LaptopInternalLayout({
             onSelectPart?.('cooling');
           }}
         >
-          {fanCount >= 1 && (
+          {effFanCount >= 1 && (
             <>
               <CentrifugalBlowerFan
                 position={[-0.66, 0.014, -0.4]}
                 paused={reducedMotion}
               />
               <HeatsinkFinStack position={[-0.66, 0.014, -0.68]} finCount={24} width={0.52} />
+              {/* Side Exhaust Fin Stack (4-vent TUF A15 OR dual-sink Cyborg 15) */}
+              {(exhaustVents === 4 || isCyborgLayout) && (
+                <group position={[-1.02, 0.014, -0.34]} rotation={[0, Math.PI / 2, 0]}>
+                  <HeatsinkFinStack position={[0, 0, 0]} finCount={18} width={0.38} />
+                </group>
+              )}
               {/* Milled Copper CPU Coldplate + 4 Retention Screws */}
               <group position={[-0.08, 0.024, -0.18]}>
                 <mesh castShadow>
@@ -960,15 +1012,29 @@ function LaptopInternalLayout({
                   </mesh>
                 ))}
               </group>
+              {/* Discrete GPU Copper Coldplate */}
+              {hasDgpu && (
+                <mesh position={[0.26, 0.024, -0.18]} castShadow>
+                  <boxGeometry args={[0.28, 0.018, 0.24]} />
+                  <meshStandardMaterial color="#C87544" metalness={0.92} roughness={0.22} />
+                </mesh>
+              )}
               <mesh geometry={geos.pipe1Geo} castShadow>
                 <meshStandardMaterial color="#CF7845" metalness={0.94} roughness={0.18} />
               </mesh>
               <mesh geometry={geos.pipe2Geo} castShadow>
                 <meshStandardMaterial color="#B86434" metalness={0.94} roughness={0.2} />
               </mesh>
+              {/* TUF A15 extra shared copper heatpipes (5-pipe visual density) */}
+              {isTufLayout && (
+                <mesh position={[0.08, 0.036, -0.26]} rotation={[0, 0, Math.PI / 2]} castShadow>
+                  <cylinderGeometry args={[0.014, 0.014, 1.18, 12]} />
+                  <meshStandardMaterial color="#D97F47" metalness={0.94} roughness={0.18} />
+                </mesh>
+              )}
             </>
           )}
-          {fanCount === 2 && (
+          {effFanCount === 2 && (
             <>
               <CentrifugalBlowerFan
                 position={[0.66, 0.014, -0.4]}
@@ -976,20 +1042,25 @@ function LaptopInternalLayout({
                 paused={reducedMotion}
               />
               <HeatsinkFinStack position={[0.66, 0.014, -0.68]} finCount={24} width={0.52} />
+              {exhaustVents === 4 && (
+                <group position={[1.02, 0.014, -0.34]} rotation={[0, Math.PI / 2, 0]}>
+                  <HeatsinkFinStack position={[0, 0, 0]} finCount={18} width={0.38} />
+                </group>
+              )}
               <mesh geometry={geos.pipeRightGeo} castShadow>
                 <meshStandardMaterial color="#CF7845" metalness={0.94} roughness={0.18} />
               </mesh>
             </>
           )}
-          {fanCount === 0 && (
+          {effFanCount === 0 && (
             <mesh position={[0, 0.01, -0.22]} castShadow>
               <boxGeometry args={[1.28, 0.012, 0.56]} />
               <meshStandardMaterial color="#475569" metalness={0.86} roughness={0.28} />
             </mesh>
           )}
           <AirflowStreamlines
-            visible={showAirflow || disassemblyStep === 'cooling'}
-            fanCount={fanCount}
+            visible={showAirflow || thermalMode || disassemblyStep === 'cooling'}
+            fanCount={effFanCount}
             paused={reducedMotion}
           />
         </group>
@@ -1052,6 +1123,19 @@ function LaptopInternalLayout({
               </mesh>
             ))}
           </group>
+          {/* Model-Specific RAM Shielding Plate (LOQ / Cyborg metal plate, TUF black foil flap) */}
+          {ramShieldType !== 'none' && (
+            <mesh position={[0, ramPopped ? 0.14 : 0.032, 0]} castShadow>
+              <boxGeometry args={[0.64, 0.008, 0.44]} />
+              <meshStandardMaterial
+                color={ramShieldType === 'metal_plate' ? '#64748B' : '#11141B'}
+                metalness={ramShieldType === 'metal_plate' ? 0.88 : 0.12}
+                roughness={ramShieldType === 'metal_plate' ? 0.28 : 0.72}
+                transparent={ramPopped}
+                opacity={ramPopped ? 0.42 : 0.94}
+              />
+            </mesh>
+          )}
         </group>
       )}
 
@@ -1172,7 +1256,7 @@ function LaptopInternalLayout({
           }}
         >
           <mesh position={[0, 0.018, 0.56]} castShadow receiveShadow>
-            <boxGeometry args={[1.66, 0.068, 0.34]} />
+            <boxGeometry args={[(internalLayout?.batteryWh ?? 54) >= 80 ? 1.88 : 1.66, 0.068, (internalLayout?.batteryWh ?? 54) >= 80 ? 0.39 : 0.34]} />
             <meshStandardMaterial
               map={pbr.battery.map}
               bumpMap={pbr.battery.bumpMap}
@@ -1231,6 +1315,8 @@ function LaptopInternalLayout({
 
 function LaptopInner({
   modelVariant = 'gaming',
+  internalLayout,
+  thermalMode = false,
   fanCount = 1,
   ssdFormFactor = 'M.2 2230',
   ramSoldered = false,
@@ -1449,26 +1535,26 @@ function LaptopInner({
       />
 
       <Suspense fallback={null}>
-        <Environment preset="studio" environmentIntensity={isLight ? 0.96 : 1.0} />
+        <Environment preset="studio" environmentIntensity={isLight ? 0.68 : 0.72} />
       </Suspense>
       <hemisphereLight
         args={[
           isLight ? '#FFFFFF' : '#E5E7EB',
           isLight ? '#C9C8C2' : '#1B202A',
-          lightingPreset === 'technical' ? 1.25 : isLight ? 1.08 : 0.88,
+          lightingPreset === 'technical' ? 1.05 : isLight ? 0.85 : 0.68,
         ]}
       />
       <directionalLight
         position={[4.5, 6.8, 4.5]}
-        intensity={isLight ? 1.95 : 2.15}
+        intensity={isLight ? 1.48 : 1.55}
         color={keyColor}
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.025}
       />
-      <directionalLight position={[-4.5, 3.2, 2.5]} intensity={isLight ? 0.9 : 0.78} color="#EEF3FA" />
-      <directionalLight position={[0, 3.5, -4.5]} intensity={isLight ? 1.0 : 1.15} color={rimColor} />
+      <directionalLight position={[-4.5, 3.2, 2.5]} intensity={isLight ? 0.7 : 0.62} color="#EEF3FA" />
+      <directionalLight position={[0, 3.5, -4.5]} intensity={isLight ? 0.8 : 0.9} color={rimColor} />
 
       <ContactShadows
         position={[0, 0.002, 0]}
@@ -1493,6 +1579,8 @@ function LaptopInner({
       ) : (
         <LaptopInternalLayout
           visible
+          internalLayout={internalLayout}
+          thermalMode={thermalMode}
           fanCount={fanCount}
           ssdFormFactor={ssdFormFactor}
           ramSoldered={ramSoldered}

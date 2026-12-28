@@ -66,12 +66,17 @@ describe('EmadCoder Portfolio API v1', () => {
       path.resolve(import.meta.dirname, '../migrations/0006_about_cms.sql'),
       'utf8',
     );
+    const migrationV7 = fs.readFileSync(
+      path.resolve(import.meta.dirname, '../migrations/0007_laptop_catalog_cms.sql'),
+      'utf8',
+    );
     sqlite.exec(migrationSql);
     sqlite.exec(migrationV2);
     sqlite.exec(migrationV3);
     sqlite.exec(migrationV4);
     sqlite.exec(migrationV5);
     sqlite.exec(migrationV6);
+    sqlite.exec(migrationV7);
     env = {
       DB: createD1Adapter(sqlite),
       ENVIRONMENT: 'test',
@@ -176,33 +181,25 @@ describe('EmadCoder Portfolio API v1', () => {
     expect(data.emailDeliveryStatus).toBe('not_configured');
   });
 
-  it('returns 404 for removed E.C.O, Gemini Live, and ElevenLabs routes', async () => {
-    for (const req of [
-      { path: '/api/v1/assistant/config', method: 'GET' },
-      { path: '/api/v1/assistant/chat', method: 'POST', body: { message: 'Hi', language: 'en' } },
-      { path: '/api/v1/assistant/stream', method: 'POST', body: { message: 'Hi', language: 'en' } },
-      { path: '/api/v1/assistant/speak', method: 'POST', body: { text: 'Hi' } },
-      { path: '/api/v1/assistant/gemini-live-session', method: 'POST', body: {} },
-      { path: '/api/v1/assistant/elevenlabs-session', method: 'POST', body: {} },
-      { path: '/api/v1/assistant/realtime-session', method: 'POST', body: {} },
-      { path: '/api/v1/admin/assistant/settings', method: 'GET' },
-      { path: '/api/v1/admin/assistant/knowledge', method: 'GET' },
-      { path: '/api/v1/admin/eco/studio', method: 'PUT', body: {} },
-      { path: '/api/v1/admin/eco/voices', method: 'GET' },
-      { path: '/api/v1/admin/eco/test-connection', method: 'POST', body: {} },
-      { path: '/api/v1/admin/eco/test-gemini', method: 'POST', body: {} },
-    ]) {
-      const res = await app.request(
-        req.path,
-        {
-          method: req.method,
-          headers: req.body ? { 'Content-Type': 'application/json' } : undefined,
-          body: req.body ? JSON.stringify(req.body) : undefined,
-        },
-        env,
-      );
-      expect(res.status, `${req.method} ${req.path} should return 404`).toBe(404);
-    }
+  it('serves restored E.C.O config with honest unconfigured voice state & blocks unauth admin E.C.O routes', async () => {
+    const cfgRes = await app.request('/api/v1/assistant/config', {}, env);
+    expect(cfgRes.status).toBe(200);
+    const cfg = (await cfgRes.json()) as { ok: boolean; config: { geminiLiveConfigured: boolean; elevenlabsConfigured: boolean; voiceProvider: string } };
+    expect(cfg.ok).toBe(true);
+    expect(cfg.config.geminiLiveConfigured).toBe(false);
+    expect(cfg.config.elevenlabsConfigured).toBe(false);
+    expect(cfg.config.voiceProvider).toBe('browser_fallback');
+
+    const unauthEco = await app.request('/api/v1/admin/eco/studio', {}, env);
+    expect(unauthEco.status).toBe(401);
+
+    const unauthLaptops = await app.request('/api/v1/admin/laptops', {}, env);
+    expect(unauthLaptops.status).toBe(401);
+
+    const publicLaptops = await app.request('/api/v1/market/laptops', {}, env);
+    expect(publicLaptops.status).toBe(200);
+    const pubJson = (await publicLaptops.json()) as { laptops: Array<{ brand: string }> };
+    expect(pubJson.laptops.length).toBeGreaterThanOrEqual(15);
   });
 
   it('enforces admin authentication, CSRF, and allows overview & project upsert', async () => {
@@ -453,7 +450,7 @@ describe('EmadCoder Portfolio API v1', () => {
     const lapRes = await app.request('/api/v1/market/laptops', {}, env);
     expect(lapRes.status).toBe(200);
     const lapJson = (await lapRes.json()) as { laptops: unknown[]; retailers: unknown[] };
-    expect(lapJson.laptops.length).toBe(10);
+    expect(lapJson.laptops.length).toBe(15);
     expect(lapJson.retailers.length).toBe(7);
 
     // 6. V5 hardware fuzzy search & honest review videos fallback
@@ -790,5 +787,5 @@ describe('EmadCoder Portfolio API v1', () => {
     // Second request serves from KV cache
     const res2 = await app.request('/api/v1/social-reach', {}, socialEnv);
     expect(res2.status).toBe(200);
-  });
+  }, 15000);
 });

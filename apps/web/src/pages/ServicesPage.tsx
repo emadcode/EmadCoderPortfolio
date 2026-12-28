@@ -6,15 +6,16 @@ import {
   type EgyptianLaptopProduct,
 } from '@emadcoder/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Bookmark, Box, ExternalLink, GitCompare, HardDrive, Image as ImageIcon, ImageOff, Info, Layers, Search, ShieldCheck, Video, Wrench } from 'lucide-react';
+import { Bookmark, Box, Check, ExternalLink, GitCompare, HardDrive, Image as ImageIcon, Info, Layers, LayoutGrid, List, Search, ShieldCheck, Video, Wrench } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { HardwareReviewsPanel } from '../components/HardwareReviewsPanel.js';
+import { LaptopStudioCard } from '../components/LaptopStudioCard.js';
 import { LaptopTechnicalDiagram } from '../components/LaptopTechnicalDiagram.js';
 import { ProductGalleryViewer } from '../components/ProductGalleryViewer.js';
 import { SplitHeading } from '../components/SplitHeading.js';
 import type { LaptopComponentInspectorMeta } from '../components/three/Laptop3DShowroom.js';
-import type { LaptopPartId } from '../components/three/LaptopDiagnosticScene.js';
+import type { DisassemblyStepId, LaptopPartId } from '../components/three/LaptopDiagnosticScene.js';
 import { apiFetch, fetchServicesWithFallback, hasLiveBackend } from '../lib/api.js';
 import { isWeakDevice, isWebGLAvailable } from '../lib/webgl.js';
 import { useAppStore } from '../store/useAppStore.js';
@@ -84,13 +85,27 @@ type CategoryFilter = 'all' | 'saved' | EgyptianLaptopProduct['category'];
 const CATEGORY_TABS: Array<{ id: CategoryFilter; en: string; ar: string }> = [
   { id: 'all', en: 'All Models', ar: 'الكل' },
   { id: 'saved', en: 'Saved', ar: 'المحفوظة' },
-  { id: 'business', en: 'Business', ar: 'أعمال' },
   { id: 'gaming', en: 'Gaming', ar: 'ألعاب' },
-  { id: 'thin_light', en: 'Thin & Light', ar: 'نحيف وخفيف' },
   { id: 'workstation', en: 'Workstation', ar: 'محطة عمل' },
+  { id: 'creator', en: 'Creator', ar: 'صنّاع المحتوى' },
+  { id: 'business', en: 'Business', ar: 'أعمال' },
+  { id: 'student', en: 'Student', ar: 'طلاب' },
+  { id: 'thin_light', en: 'Thin & Light', ar: 'نحيف وخفيف' },
   { id: 'budget', en: 'Budget', ar: 'اقتصادي' },
   { id: 'refurbished', en: 'Refurbished', ar: 'مجدد/استيراد' },
 ];
+
+type SortOption = 'recommended' | 'name' | 'ram' | 'storage' | 'weight' | 'screen';
+
+function parseWeightKg(raw: string): number {
+  const m = raw.match(/(\d+(?:\.\d+)?)\s*kg/i);
+  return m ? Number(m[1]) : 99;
+}
+
+function parseTgpWatts(raw: string): number {
+  const m = raw.match(/(\d+)\s*W/i);
+  return m ? Number(m[1]) : 0;
+}
 
 export function ServicesPage() {
   const {
@@ -106,6 +121,11 @@ export function ServicesPage() {
   const isStaticMode = !hasLiveBackend();
   const [canUse3D, setCanUse3D] = useState(() => isWebGLAvailable() && !isWeakDevice());
   const [visualMode, setVisualMode] = useState<'gallery' | '3d' | 'internals' | 'diagram' | 'videos'>('gallery');
+  const [expandedWorkspace, setExpandedWorkspace] = useState(false);
+  const [pendingDisassemblyStep, setPendingDisassemblyStep] = useState<DisassemblyStepId | undefined>(undefined);
+  const [pendingThermalMode, setPendingThermalMode] = useState(false);
+  const [viewLayout, setViewLayout] = useState<'grid' | 'list'>('grid');
+  const [visibleCount, setVisibleCount] = useState(8);
 
   useEffect(() => {
     const onResize = () => setCanUse3D(isWebGLAvailable() && !isWeakDevice());
@@ -131,27 +151,30 @@ export function ServicesPage() {
       return 'all';
     }
   });
-  const [cpuBrandFilter, setCpuBrandFilter] = useState<'all' | 'Intel' | 'AMD' | 'Apple'>(() => {
+  const [brandFilter, setBrandFilter] = useState<string>('all');
+  const [cpuBrandFilter, setCpuBrandFilter] = useState<'all' | 'Intel' | 'AMD' | 'Apple' | 'Qualcomm'>(() => {
     try {
-      return (sessionStorage.getItem('emadcoder_cat_cpu_v1') as 'all' | 'Intel' | 'AMD' | 'Apple') || 'all';
+      return (sessionStorage.getItem('emadcoder_cat_cpu_v1') as 'all' | 'Intel' | 'AMD' | 'Apple' | 'Qualcomm') || 'all';
     } catch {
       return 'all';
     }
   });
-  const [gpuBrandFilter, setGpuBrandFilter] = useState<'all' | 'NVIDIA' | 'AMD' | 'Intel' | 'Apple'>(() => {
+  const [gpuBrandFilter, setGpuBrandFilter] = useState<'all' | 'NVIDIA' | 'AMD' | 'Intel' | 'Apple' | 'Qualcomm'>(() => {
     try {
-      return (sessionStorage.getItem('emadcoder_cat_gpu_v1') as 'all' | 'NVIDIA' | 'AMD' | 'Intel' | 'Apple') || 'all';
+      return (sessionStorage.getItem('emadcoder_cat_gpu_v1') as 'all' | 'NVIDIA' | 'AMD' | 'Intel' | 'Apple' | 'Qualcomm') || 'all';
     } catch {
       return 'all';
     }
   });
-  const [ramFilter, setRamFilter] = useState<'all' | '8' | '16'>(() => {
+  const [ramFilter, setRamFilter] = useState<'all' | '8' | '16' | '32'>(() => {
     try {
-      return (sessionStorage.getItem('emadcoder_cat_ram_v1') as 'all' | '8' | '16') || 'all';
+      return (sessionStorage.getItem('emadcoder_cat_ram_v1') as 'all' | '8' | '16' | '32') || 'all';
     } catch {
       return 'all';
     }
   });
+  const [storageFilter, setStorageFilter] = useState<'all' | '256' | '512' | '1000'>('all');
+  const [sortBy, setSortBy] = useState<SortOption>('recommended');
   const [laptopSearch, setLaptopSearch] = useState(() => {
     try {
       return sessionStorage.getItem('emadcoder_cat_search_v1') || '';
@@ -160,8 +183,17 @@ export function ServicesPage() {
     }
   });
   const [showCompare, setShowCompare] = useState(false);
-  const [compareA, setCompareA] = useState(EGYPTIAN_MARKET_LAPTOPS[2].id);
-  const [compareB, setCompareB] = useState(EGYPTIAN_MARKET_LAPTOPS[3].id);
+  const [compareIds, setCompareIds] = useState<string[]>([
+    EGYPTIAN_MARKET_LAPTOPS[2].id,
+    EGYPTIAN_MARKET_LAPTOPS[3].id,
+  ]);
+  const toggleCompareLaptop = (id: string) => {
+    setCompareIds((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      if (prev.length >= 4) return prev;
+      return [...prev, id];
+    });
+  };
   const [savedLaptopIds, setSavedLaptopIds] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem('emadcoder_saved_laptops_v1');
@@ -237,6 +269,11 @@ export function ServicesPage() {
   const egRetailers = marketData?.retailers ?? EGYPTIAN_HARDWARE_RETAILERS;
   const activeRetailers = market === 'eu' ? EUROPEAN_HARDWARE_RETAILERS : egRetailers;
 
+  const allBrands = useMemo(
+    () => Array.from(new Set(allLaptops.map((l) => l.brand))).sort((a, b) => a.localeCompare(b)),
+    [allLaptops],
+  );
+
   const filteredLaptops = useMemo(() => {
     const base =
       categoryFilter === 'all'
@@ -245,26 +282,64 @@ export function ServicesPage() {
           ? allLaptops.filter((l) => savedLaptopIds.includes(l.id))
           : allLaptops.filter((l) => l.category === categoryFilter);
     const facetFiltered = base.filter((l) => {
+      if (brandFilter !== 'all' && l.brand !== brandFilter) return false;
       if (cpuBrandFilter !== 'all' && l.cpuBrand !== cpuBrandFilter) return false;
       if (gpuBrandFilter !== 'all' && l.gpuBrand !== gpuBrandFilter) return false;
       if (ramFilter === '8' && l.ramGb < 8) return false;
       if (ramFilter === '16' && l.ramGb < 16) return false;
+      if (ramFilter === '32' && l.ramGb < 32) return false;
+      if (storageFilter === '256' && l.storageGb < 256) return false;
+      if (storageFilter === '512' && l.storageGb < 512) return false;
+      if (storageFilter === '1000' && l.storageGb < 1000) return false;
       return true;
     });
     const q = laptopSearch.trim().toLowerCase();
-    if (!q) return facetFiltered;
-    return facetFiltered.filter(
-      (l) =>
-        l.name.toLowerCase().includes(q) ||
-        l.modelNumber.toLowerCase().includes(q) ||
-        l.brand.toLowerCase().includes(q) ||
-        l.specs.cpu.toLowerCase().includes(q) ||
-        l.specs.gpu.toLowerCase().includes(q),
-    );
-  }, [allLaptops, categoryFilter, cpuBrandFilter, gpuBrandFilter, ramFilter, laptopSearch, savedLaptopIds]);
+    const matched = !q
+      ? facetFiltered
+      : facetFiltered.filter(
+          (l) =>
+            l.name.toLowerCase().includes(q) ||
+            l.modelNumber.toLowerCase().includes(q) ||
+            l.brand.toLowerCase().includes(q) ||
+            l.specs.cpu.toLowerCase().includes(q) ||
+            l.specs.gpu.toLowerCase().includes(q),
+        );
+    const sorted = [...matched];
+    switch (sortBy) {
+      case 'name':
+        sorted.sort((a, b) => a.name.localeCompare(b.name));
+        break;
+      case 'ram':
+        sorted.sort((a, b) => b.ramGb - a.ramGb);
+        break;
+      case 'storage':
+        sorted.sort((a, b) => b.storageGb - a.storageGb);
+        break;
+      case 'weight':
+        sorted.sort((a, b) => parseWeightKg(a.chassisSpecs.weight) - parseWeightKg(b.chassisSpecs.weight));
+        break;
+      case 'screen':
+        sorted.sort((a, b) => b.screenInches - a.screenInches);
+        break;
+      default:
+        break;
+    }
+    return sorted;
+  }, [allLaptops, categoryFilter, brandFilter, cpuBrandFilter, gpuBrandFilter, ramFilter, storageFilter, laptopSearch, savedLaptopIds, sortBy]);
 
-  const cmpModelA = allLaptops.find((l) => l.id === compareA) ?? allLaptops[0];
-  const cmpModelB = allLaptops.find((l) => l.id === compareB) ?? allLaptops[1];
+  useEffect(() => {
+    setVisibleCount(8);
+  }, [categoryFilter, brandFilter, cpuBrandFilter, gpuBrandFilter, ramFilter, storageFilter, laptopSearch, sortBy]);
+
+  const comparedLaptops = useMemo(
+    () =>
+      compareIds
+        .map((id) => allLaptops.find((l) => l.id === id))
+        .filter((l): l is EgyptianLaptopProduct => Boolean(l)),
+    [compareIds, allLaptops],
+  );
+
+  const visibleLaptops = useMemo(() => filteredLaptops.slice(0, visibleCount), [filteredLaptops, visibleCount]);
 
   const activeLaptop = allLaptops.find((l) => l.id === selectedLaptopId) ?? allLaptops[0];
   const activeConfigIdx = selectedConfigByLaptop[activeLaptop.id] ?? 0;
@@ -406,7 +481,12 @@ export function ServicesPage() {
     }
   }, []);
 
-  const selectLaptop = (lap: EgyptianLaptopProduct, requestedTab?: 'gallery' | '3d' | 'internals' | 'videos', requestedHotspot?: LaptopPartId | null) => {
+  const selectLaptop = (
+    lap: EgyptianLaptopProduct,
+    requestedTab?: 'gallery' | '3d' | 'internals' | 'diagram' | 'videos',
+    requestedHotspot?: LaptopPartId | null,
+    opts?: { disassemblyStep?: DisassemblyStepId; thermalMode?: boolean },
+  ) => {
     setSelectedLaptopId(lap.id);
     try {
       sessionStorage.setItem('emadcoder_active_laptop_v1', lap.id);
@@ -418,24 +498,44 @@ export function ServicesPage() {
     const nextMode = requestedTab ?? 'gallery';
     if (nextMode === '3d' && lap.visualAssetClass === 'photography_only') {
       setVisualMode('gallery');
+    } else if (nextMode === 'internals' && lap.internalDetails.mediaClass === 'unavailable') {
+      setVisualMode('gallery');
     } else {
       setVisualMode(nextMode);
     }
 
-    if (requestedHotspot && (nextMode === 'internals' || (lap.verifiedHotspots as LaptopPartId[]).includes(requestedHotspot))) {
+    setPendingDisassemblyStep(opts?.disassemblyStep);
+    setPendingThermalMode(Boolean(opts?.thermalMode));
+
+    if (requestedHotspot && (nextMode === 'internals' || nextMode === 'diagram' || (lap.verifiedHotspots as LaptopPartId[]).includes(requestedHotspot))) {
       setSelectedPart(requestedHotspot);
     } else {
       setSelectedPart(null);
     }
   };
 
-  // Keep viewer synchronized with HardwareDetailPage "Open in Interactive Viewer" action
+  // Keep viewer synchronized with HardwareDetailPage & E.C.O commands
   useEffect(() => {
     if (!laptopViewerCommand) return;
+    if (laptopViewerCommand.brandFilter) {
+      setBrandFilter(laptopViewerCommand.brandFilter);
+    }
+    if (laptopViewerCommand.compareIds && laptopViewerCommand.compareIds.length > 0) {
+      setCompareIds(laptopViewerCommand.compareIds.slice(0, 4));
+      setShowCompare(true);
+      window.setTimeout(() => {
+        document.getElementById('laptop-compare')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
+      clearLaptopViewerCommand();
+      return;
+    }
     const target = laptopViewerCommand.laptopId
       ? allLaptops.find((l) => l.id === laptopViewerCommand.laptopId) ?? activeLaptop
       : activeLaptop;
-    selectLaptop(target, laptopViewerCommand.tab, laptopViewerCommand.hotspot ?? null);
+    selectLaptop(target, laptopViewerCommand.tab, laptopViewerCommand.hotspot ?? null, {
+      disassemblyStep: laptopViewerCommand.disassemblyStep,
+      thermalMode: laptopViewerCommand.thermalMode,
+    });
     window.scrollTo({ top: 0, behavior: 'smooth' });
     clearLaptopViewerCommand();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -532,10 +632,10 @@ export function ServicesPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-20 px-4 py-10 sm:px-6 lg:py-14">
+    <div className="mx-auto max-w-7xl space-y-20 overflow-x-hidden px-4 py-10 sm:px-6 lg:py-14">
       {/* 1. Interactive 3D Laptop Inspection + Exact Model Specs */}
-      <section className="grid items-start gap-10 lg:grid-cols-12">
-        <div className="space-y-6 lg:col-span-5">
+      <section className="grid min-w-0 items-start gap-10 lg:grid-cols-12">
+        <div className={expandedWorkspace ? 'hidden' : 'min-w-0 space-y-6 lg:col-span-5'}>
           <div className="space-y-3">
             <SplitHeading
               as="h1"
@@ -728,7 +828,7 @@ export function ServicesPage() {
           </div>
         </div>
 
-        <div className="space-y-4 lg:col-span-7">
+        <div className={expandedWorkspace ? 'min-w-0 space-y-4 lg:col-span-12' : 'min-w-0 space-y-4 lg:col-span-7'}>
           {/* Single Clean Header Above Viewer (ONE accurate mode badge — zero repeated approximation pills!) */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-4 py-3">
             <div className="min-w-0">
@@ -853,6 +953,18 @@ export function ServicesPage() {
                 sourceName={activeLaptop.specSourceName}
                 sourceNote={isAr ? activeLaptop.photoSourceAr : activeLaptop.photoSourceEn}
                 verifiedDate={activeLaptop.verifiedDate}
+                manufacturerUrl={activeLaptop.manufacturerUrl}
+                studioFallback={{
+                  brand: activeLaptop.brand,
+                  name: activeLaptop.name,
+                  modelNumber: activeLaptop.modelNumber,
+                  category: activeLaptop.category,
+                  screenInches: activeLaptop.screenInches,
+                  cpu: activeConfig?.cpu || activeLaptop.specs.cpu,
+                  gpu: activeConfig?.gpu || activeLaptop.specs.gpu,
+                  fanCount: activeLaptop.internalLayout?.fanCount ?? activeLaptop.coolingFansCount ?? 1,
+                  accentColor: activeLaptop.accentColor,
+                }}
                 onJumpTo3DPreset={
                   activeLaptop.visualAssetClass !== 'photography_only'
                     ? (preset) => {
@@ -874,18 +986,42 @@ export function ServicesPage() {
                 {!classicMode && canUse3D ? (
                   <Suspense
                     fallback={
-                      <img
-                        src={`${baseUrl}${activeLaptop.image}`}
-                        alt={activeLaptop.name}
-                        className="h-[360px] w-full object-cover sm:h-[440px]"
-                      />
+                      activeLaptop.image ? (
+                        <img
+                          src={`${baseUrl}${activeLaptop.image}`}
+                          alt={activeLaptop.name}
+                          className="h-[360px] w-full object-cover sm:h-[440px]"
+                        />
+                      ) : (
+                        <div className="h-[360px] sm:h-[440px]">
+                          <LaptopStudioCard
+                            brand={activeLaptop.brand}
+                            name={activeLaptop.name}
+                            modelNumber={activeLaptop.modelNumber}
+                            category={activeLaptop.category}
+                            screenInches={activeLaptop.screenInches}
+                            cpu={activeConfig?.cpu || activeLaptop.specs.cpu}
+                            gpu={activeConfig?.gpu || activeLaptop.specs.gpu}
+                            fanCount={activeLaptop.internalLayout?.fanCount ?? activeLaptop.coolingFansCount ?? 1}
+                            accentColor={activeLaptop.accentColor}
+                            manufacturerUrl={activeLaptop.manufacturerUrl}
+                            isAr={isAr}
+                          />
+                        </div>
+                      )
                     }
                   >
                     <LazyLaptop3DShowroom
                       laptopId={activeLaptop.id}
+                      laptopName={activeLaptop.name}
+                      modelNumber={activeLaptop.modelNumber}
                       isAr={isAr}
                       modelVariant={activeLaptop.modelVariant}
-                      fanCount={activeLaptop.coolingFansCount ?? (activeLaptop.modelVariant === 'gaming' ? 2 : 1)}
+                      internalLayout={activeLaptop.internalLayout}
+                      fanCount={activeLaptop.internalLayout?.fanCount ?? activeLaptop.coolingFansCount ?? (activeLaptop.modelVariant === 'gaming' ? 2 : 1)}
+                      defaultThermalMode={pendingThermalMode}
+                      expandedWorkspace={expandedWorkspace}
+                      onToggleExpandWorkspace={() => setExpandedWorkspace((v) => !v)}
                       selectedPart={selectedPart}
                       onSelectPart={setSelectedPart}
                       defaultInternals={false}
@@ -896,20 +1032,52 @@ export function ServicesPage() {
                       }}
                       verifiedHotspots={activeLaptop.verifiedHotspots}
                       fallback={
-                        <img
-                          src={`${baseUrl}${activeLaptop.image}`}
-                          alt={activeLaptop.name}
-                          className="h-full w-full object-cover"
-                        />
+                        activeLaptop.image ? (
+                          <img
+                            src={`${baseUrl}${activeLaptop.image}`}
+                            alt={activeLaptop.name}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <LaptopStudioCard
+                            brand={activeLaptop.brand}
+                            name={activeLaptop.name}
+                            modelNumber={activeLaptop.modelNumber}
+                            category={activeLaptop.category}
+                            screenInches={activeLaptop.screenInches}
+                            cpu={activeConfig?.cpu || activeLaptop.specs.cpu}
+                            gpu={activeConfig?.gpu || activeLaptop.specs.gpu}
+                            fanCount={activeLaptop.internalLayout?.fanCount ?? activeLaptop.coolingFansCount ?? 1}
+                            accentColor={activeLaptop.accentColor}
+                            manufacturerUrl={activeLaptop.manufacturerUrl}
+                            isAr={isAr}
+                          />
+                        )
                       }
                     />
                   </Suspense>
-                ) : (
+                ) : activeLaptop.image ? (
                   <img
                     src={`${baseUrl}${activeLaptop.image}`}
                     alt={activeLaptop.name}
                     className="h-[360px] w-full object-cover sm:h-[440px]"
                   />
+                ) : (
+                  <div className="h-[360px] sm:h-[440px]">
+                    <LaptopStudioCard
+                      brand={activeLaptop.brand}
+                      name={activeLaptop.name}
+                      modelNumber={activeLaptop.modelNumber}
+                      category={activeLaptop.category}
+                      screenInches={activeLaptop.screenInches}
+                      cpu={activeConfig?.cpu || activeLaptop.specs.cpu}
+                      gpu={activeConfig?.gpu || activeLaptop.specs.gpu}
+                      fanCount={activeLaptop.internalLayout?.fanCount ?? activeLaptop.coolingFansCount ?? 1}
+                      accentColor={activeLaptop.accentColor}
+                      manufacturerUrl={activeLaptop.manufacturerUrl}
+                      isAr={isAr}
+                    />
+                  </div>
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-[var(--bg-surface)] px-4 py-2 font-mono-tech text-[10px] text-[var(--text-muted)]">
                   <span>
@@ -957,15 +1125,20 @@ export function ServicesPage() {
                           modelNumber={activeLaptop.modelNumber}
                           isAr={isAr}
                           modelVariant={activeLaptop.modelVariant}
-                          fanCount={activeLaptop.coolingFansCount ?? (activeLaptop.modelVariant === 'gaming' ? 2 : 1)}
+                          internalLayout={activeLaptop.internalLayout}
+                          fanCount={activeLaptop.internalLayout?.fanCount ?? activeLaptop.coolingFansCount ?? (activeLaptop.modelVariant === 'gaming' ? 2 : 1)}
                           ssdFormFactor={activeLaptop.ssdFormFactor ?? 'M.2 2230'}
-                          ramSoldered={isRamSoldered}
+                          ramSoldered={activeLaptop.internalLayout?.ramSoldered ?? isRamSoldered}
                           batteryLabel={batteryShortLabel}
                           serviceManualUrl={activeLaptop.serviceManualUrl}
                           componentSpecs={componentSpecs}
                           selectedPart={selectedPart}
                           onSelectPart={setSelectedPart}
                           defaultInternals
+                          defaultStep={pendingDisassemblyStep}
+                          defaultThermalMode={pendingThermalMode}
+                          expandedWorkspace={expandedWorkspace}
+                          onToggleExpandWorkspace={() => setExpandedWorkspace((v) => !v)}
                           verifiedHotspots={activeLaptop.verifiedHotspots}
                           fallback={
                             <div className="flex h-[300px] items-center justify-center p-6 text-center text-xs text-[var(--text-secondary)]">
@@ -1377,9 +1550,16 @@ export function ServicesPage() {
       {/* 2. Verified Egyptian Market Laptop Catalog */}
       <section className="space-y-6 border-t border-[var(--hairline)] pt-14">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <SplitHeading as="h2" className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-            {isAr ? 'موديلات لابتوب متداولة في مصر' : 'Egyptian Market Laptop Catalog'}
-          </SplitHeading>
+          <div className="space-y-1">
+            <SplitHeading as="h2" className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+              {isAr ? 'موديلات لابتوب متداولة في مصر' : 'Egyptian Market Laptop Catalog'}
+            </SplitHeading>
+            <p className="text-xs text-[var(--text-muted)]">
+              {isAr
+                ? `${allLaptops.length} موديل موثق عبر ${allBrands.length} شركات مصنّعة — بدون تكرار صور بين العلامات التجارية.`
+                : `${allLaptops.length} verified models across ${allBrands.length} brands — zero cross-brand photo reuse.`}
+            </p>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
               <Search className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
@@ -1387,11 +1567,43 @@ export function ServicesPage() {
                 id="svc-laptop-search"
                 name="laptopSearch"
                 type="search"
+                list="svc-laptop-autocomplete"
                 value={laptopSearch}
                 onChange={(e) => setLaptopSearch(e.target.value)}
-                placeholder={isAr ? 'ابحث بالموديل أو المعالج...' : 'Search model, CPU, GPU...'}
-                className="h-9 w-52 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] ps-8 pe-3 text-xs text-[var(--text-primary)]"
+                placeholder={isAr ? 'ابحث بالموديل أو المعالج...' : 'Search model, CPU...'}
+                className="h-9 w-56 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] ps-8 pe-3 text-xs text-[var(--text-primary)]"
               />
+              <datalist id="svc-laptop-autocomplete">
+                {allBrands.map((b) => (
+                  <option key={`brand-${b}`} value={b} />
+                ))}
+                {allLaptops.map((l) => (
+                  <option key={`name-${l.id}`} value={l.name}>{`${l.brand} · ${l.modelNumber}`}</option>
+                ))}
+                {allLaptops.map((l) => (
+                  <option key={`model-${l.id}`} value={l.modelNumber}>{l.name}</option>
+                ))}
+              </datalist>
+            </div>
+            <div role="group" aria-label={isAr ? 'طريقة العرض' : 'Catalog layout'} className="inline-flex overflow-hidden rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)]">
+              <button
+                type="button"
+                aria-pressed={viewLayout === 'grid'}
+                aria-label={isAr ? 'عرض شبكي' : 'Grid view'}
+                onClick={() => setViewLayout('grid')}
+                className={`inline-flex h-9 w-9 items-center justify-center transition ${viewLayout === 'grid' ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-pressed={viewLayout === 'list'}
+                aria-label={isAr ? 'عرض قائمة' : 'List view'}
+                onClick={() => setViewLayout('list')}
+                className={`inline-flex h-9 w-9 items-center justify-center transition ${viewLayout === 'list' ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
+              >
+                <List className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
             </div>
             <button
               type="button"
@@ -1403,7 +1615,7 @@ export function ServicesPage() {
                 }`}
             >
               <GitCompare className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{isAr ? 'مقارنة موديلين' : 'Compare Laptops'}</span>
+              <span>{isAr ? `مقارنة (${compareIds.length}/4)` : `Compare (${compareIds.length}/4)`}</span>
             </button>
           </div>
         </div>
@@ -1429,21 +1641,37 @@ export function ServicesPage() {
           })}
         </div>
 
-        {/* Multi-Facet Laptop Filters (CPU / GPU / RAM) */}
+        {/* Multi-Facet Laptop Filters (Brand / CPU / GPU / RAM / Storage / Sort) */}
         <div className="flex flex-wrap items-center gap-3 text-xs">
+          <label className="inline-flex items-center gap-2 text-[var(--text-muted)]">
+            <span className="font-mono-tech text-[10px] uppercase">{isAr ? 'الماركة' : 'Brand'}</span>
+            <select
+              id="svc-filter-brand"
+              name="brandFilter"
+              value={brandFilter}
+              onChange={(e) => setBrandFilter(e.target.value)}
+              className="h-8 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+            >
+              <option value="all">{isAr ? `الكل (${allBrands.length})` : `All (${allBrands.length})`}</option>
+              {allBrands.map((b) => (
+                <option key={b} value={b}>{b}</option>
+              ))}
+            </select>
+          </label>
           <label className="inline-flex items-center gap-2 text-[var(--text-muted)]">
             <span className="font-mono-tech text-[10px] uppercase">{isAr ? 'المعالج' : 'CPU'}</span>
             <select
               id="svc-filter-cpu"
               name="cpuBrandFilter"
               value={cpuBrandFilter}
-              onChange={(e) => setCpuBrandFilter(e.target.value as 'all' | 'Intel' | 'AMD' | 'Apple')}
+              onChange={(e) => setCpuBrandFilter(e.target.value as 'all' | 'Intel' | 'AMD' | 'Apple' | 'Qualcomm')}
               className="h-8 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
             >
               <option value="all">{isAr ? 'الكل' : 'All'}</option>
               <option value="Intel">Intel</option>
               <option value="AMD">AMD</option>
               <option value="Apple">Apple</option>
+              <option value="Qualcomm">Qualcomm</option>
             </select>
           </label>
           <label className="inline-flex items-center gap-2 text-[var(--text-muted)]">
@@ -1452,7 +1680,7 @@ export function ServicesPage() {
               id="svc-filter-gpu"
               name="gpuBrandFilter"
               value={gpuBrandFilter}
-              onChange={(e) => setGpuBrandFilter(e.target.value as 'all' | 'NVIDIA' | 'AMD' | 'Intel' | 'Apple')}
+              onChange={(e) => setGpuBrandFilter(e.target.value as 'all' | 'NVIDIA' | 'AMD' | 'Intel' | 'Apple' | 'Qualcomm')}
               className="h-8 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
             >
               <option value="all">{isAr ? 'الكل' : 'All'}</option>
@@ -1460,6 +1688,7 @@ export function ServicesPage() {
               <option value="AMD">AMD</option>
               <option value="Intel">Intel</option>
               <option value="Apple">Apple</option>
+              <option value="Qualcomm">Qualcomm</option>
             </select>
           </label>
           <label className="inline-flex items-center gap-2 text-[var(--text-muted)]">
@@ -1468,21 +1697,57 @@ export function ServicesPage() {
               id="svc-filter-ram"
               name="ramFilter"
               value={ramFilter}
-              onChange={(e) => setRamFilter(e.target.value as 'all' | '8' | '16')}
+              onChange={(e) => setRamFilter(e.target.value as 'all' | '8' | '16' | '32')}
               className="h-8 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
             >
               <option value="all">{isAr ? 'الكل' : 'Any'}</option>
               <option value="8">8GB+</option>
               <option value="16">16GB+</option>
+              <option value="32">32GB+</option>
             </select>
           </label>
-          {(cpuBrandFilter !== 'all' || gpuBrandFilter !== 'all' || ramFilter !== 'all' || laptopSearch.trim()) && (
+          <label className="inline-flex items-center gap-2 text-[var(--text-muted)]">
+            <span className="font-mono-tech text-[10px] uppercase">{isAr ? 'التخزين' : 'SSD'}</span>
+            <select
+              id="svc-filter-storage"
+              name="storageFilter"
+              value={storageFilter}
+              onChange={(e) => setStorageFilter(e.target.value as 'all' | '256' | '512' | '1000')}
+              className="h-8 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+            >
+              <option value="all">{isAr ? 'الكل' : 'Any'}</option>
+              <option value="256">256GB+</option>
+              <option value="512">512GB+</option>
+              <option value="1000">1TB+</option>
+            </select>
+          </label>
+          <label className="inline-flex items-center gap-2 text-[var(--text-muted)]">
+            <span className="font-mono-tech text-[10px] uppercase">{isAr ? 'الترتيب' : 'Sort'}</span>
+            <select
+              id="svc-sort-by"
+              name="sortBy"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortOption)}
+              className="h-8 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+            >
+              <option value="recommended">{isAr ? 'المقترح' : 'Recommended'}</option>
+              <option value="name">{isAr ? 'الاسم' : 'Name (A–Z)'}</option>
+              <option value="ram">{isAr ? 'أعلى RAM' : 'Highest RAM'}</option>
+              <option value="storage">{isAr ? 'أكبر تخزين' : 'Largest Storage'}</option>
+              <option value="weight">{isAr ? 'الأخف وزناً' : 'Lightest Weight'}</option>
+              <option value="screen">{isAr ? 'أكبر شاشة' : 'Largest Screen'}</option>
+            </select>
+          </label>
+          {(brandFilter !== 'all' || cpuBrandFilter !== 'all' || gpuBrandFilter !== 'all' || ramFilter !== 'all' || storageFilter !== 'all' || laptopSearch.trim() || sortBy !== 'recommended') && (
             <button
               type="button"
               onClick={() => {
+                setBrandFilter('all');
                 setCpuBrandFilter('all');
                 setGpuBrandFilter('all');
                 setRamFilter('all');
+                setStorageFilter('all');
+                setSortBy('recommended');
                 setLaptopSearch('');
               }}
               className="font-mono-tech text-[11px] text-[var(--accent-text)] hover:underline"
@@ -1492,187 +1757,433 @@ export function ServicesPage() {
           )}
         </div>
 
+        {/* Up-to-4-Laptop Side-by-Side Comparison Matrix + Workload Recommendations */}
         {showCompare && (
-          <div className="overflow-x-auto rounded-xl border border-[var(--accent)]/40 bg-[var(--bg-surface)] p-4">
-            <div className="mb-4 grid gap-3 sm:grid-cols-2">
-              <select
-                id="svc-compare-a"
-                name="compareLaptopA"
-                aria-label="First laptop to compare"
-                value={compareA}
-                onChange={(e) => setCompareA(e.target.value)}
-                className="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3 text-xs"
-              >
-                {allLaptops.map((l) => (
-                  <option key={l.id} value={l.id}>{`${l.name} (${l.modelNumber})`}</option>
-                ))}
-              </select>
-              <select
-                id="svc-compare-b"
-                name="compareLaptopB"
-                aria-label="Second laptop to compare"
-                value={compareB}
-                onChange={(e) => setCompareB(e.target.value)}
-                className="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-3 text-xs"
-              >
-                {allLaptops.map((l) => (
-                  <option key={l.id} value={l.id}>{`${l.name} (${l.modelNumber})`}</option>
-                ))}
-              </select>
+          <div id="laptop-compare" className="scroll-mt-24 space-y-4 overflow-x-auto rounded-xl border border-[var(--accent)]/40 bg-[var(--bg-surface)] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
+                  {isAr ? 'مقارنة جنبًا إلى جنب (حتى 4 أجهزة)' : 'Side-by-Side Comparison Matrix (up to 4)'}
+                </h3>
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  {isAr ? 'تُظلّل الصفوف المختلفة لسهولة الفحص. الأرقام غير الموثقة تُعرض بصراحة.' : 'Differing rows are softly highlighted. Unverified scores and live prices remain marked pending.'}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {compareIds.length < 4 && (
+                  <select
+                    id="svc-compare-add"
+                    name="addCompareLaptop"
+                    aria-label={isAr ? 'إضافة جهاز للمقارنة' : 'Add laptop to compare'}
+                    value=""
+                    onChange={(e) => {
+                      if (e.target.value) toggleCompareLaptop(e.target.value);
+                    }}
+                    className="h-8 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-2.5 text-xs"
+                  >
+                    <option value="">{isAr ? '+ إضافة جهاز...' : '+ Add laptop...'}</option>
+                    {allLaptops
+                      .filter((l) => !compareIds.includes(l.id))
+                      .map((l) => (
+                        <option key={l.id} value={l.id}>{`${l.brand} — ${l.name}`}</option>
+                      ))}
+                  </select>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowCompare(false)}
+                  className="rounded-lg border border-[var(--hairline-strong)] px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  {isAr ? 'إغلاق' : 'Close'}
+                </button>
+              </div>
             </div>
-            <table className="w-full min-w-[460px] text-start text-xs">
-              <thead>
-                <tr className="border-b border-[var(--hairline)] font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">
-                  <th className="py-2 text-start">{isAr ? 'المواصفة' : 'Spec'}</th>
-                  <th className="py-2 text-start text-[var(--text-primary)]">{cmpModelA.name}</th>
-                  <th className="py-2 text-start text-[var(--text-primary)]">{cmpModelB.name}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--hairline)]">
-                {[
-                  ['CPU', isAr ? 'المعالج' : 'CPU', cmpModelA.specs.cpu, cmpModelB.specs.cpu],
-                  ['GPU', isAr ? 'كرت الشاشة' : 'GPU', cmpModelA.specs.gpu, cmpModelB.specs.gpu],
-                  ['RAM', isAr ? 'الذاكرة' : 'RAM', cmpModelA.specs.ram, cmpModelB.specs.ram],
-                  ['Storage', isAr ? 'التخزين' : 'Storage', cmpModelA.specs.storage, cmpModelB.specs.storage],
-                  ['Display', isAr ? 'الشاشة' : 'Display', `${cmpModelA.specs.display} · ${cmpModelA.specs.refreshRate}`, `${cmpModelB.specs.display} · ${cmpModelB.specs.refreshRate}`],
-                  ['Battery', isAr ? 'البطارية' : 'Battery', cmpModelA.specs.battery, cmpModelB.specs.battery],
-                  ['Weight', isAr ? 'الوزن' : 'Weight', cmpModelA.specs.weight, cmpModelB.specs.weight],
-                ].map(([k, label, aVal, bVal]) => (
-                  <tr key={k}>
-                    <td className="py-2 font-mono-tech text-[10px] text-[var(--text-muted)]">{label}</td>
-                    <td dir="ltr" className="py-2 text-start text-[var(--text-primary)]">{aVal}</td>
-                    <td dir="ltr" className="py-2 text-start text-[var(--text-primary)]">{bVal}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+
+            {comparedLaptops.length === 0 ? (
+              <p className="py-6 text-center text-xs text-[var(--text-muted)]">
+                {isAr ? 'اختر جهازاً واحداً على الأقل من القائمة أعلاه للمقارنة.' : 'Select at least one laptop above to populate the comparison table.'}
+              </p>
+            ) : (
+              <>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[600px] text-start text-xs">
+                    <thead>
+                      <tr className="border-b border-[var(--hairline-strong)] font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">
+                        <th className="w-36 py-2.5 pe-3 text-start">{isAr ? 'المواصفة' : 'Spec'}</th>
+                        {comparedLaptops.map((lap) => (
+                          <th key={lap.id} className="min-w-[165px] py-2.5 pe-3 text-start align-top">
+                            <div className="flex items-start justify-between gap-1.5">
+                              <div>
+                                <span className="block font-display text-xs font-bold normal-case text-[var(--text-primary)]">{lap.name}</span>
+                                <span className="block font-mono-tech text-[9px] text-[var(--accent-text)]">{`${lap.brand} · ${lap.modelNumber}`}</span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => toggleCompareLaptop(lap.id)}
+                                aria-label={`Remove ${lap.name} from comparison`}
+                                className="rounded px-1 text-[11px] text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--status-danger)]"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--hairline)]">
+                      {([
+                        { key: 'brand', label: isAr ? 'الماركة والموديل' : 'Brand / Model', fn: (l: EgyptianLaptopProduct) => `${l.brand} (${l.modelNumber})` },
+                        {
+                          key: 'cpu',
+                          label: isAr ? 'المعالج' : 'CPU',
+                          fn: (l: EgyptianLaptopProduct) =>
+                            (l.regionalConfigurations[selectedConfigByLaptop[l.id] ?? 0] ?? l.regionalConfigurations[0])?.cpu || l.specs.cpu,
+                        },
+                        {
+                          key: 'gpu',
+                          label: isAr ? 'كرت الشاشة' : 'GPU',
+                          fn: (l: EgyptianLaptopProduct) =>
+                            (l.regionalConfigurations[selectedConfigByLaptop[l.id] ?? 0] ?? l.regionalConfigurations[0])?.gpu || l.specs.gpu,
+                        },
+                        {
+                          key: 'tgp',
+                          label: 'GPU TGP',
+                          fn: (l: EgyptianLaptopProduct) =>
+                            (l.regionalConfigurations[selectedConfigByLaptop[l.id] ?? 0] ?? l.regionalConfigurations[0])?.gpuTgp || l.gpuTgp || 'Unavailable',
+                        },
+                        {
+                          key: 'ram',
+                          label: isAr ? 'الذاكرة والترقية' : 'RAM & Slots',
+                          fn: (l: EgyptianLaptopProduct) =>
+                            `${(l.regionalConfigurations[selectedConfigByLaptop[l.id] ?? 0] ?? l.regionalConfigurations[0])?.ram || l.specs.ram} (${l.upgradeSlots.ramSlots})`,
+                        },
+                        {
+                          key: 'ssd',
+                          label: isAr ? 'التخزين والمنافذ' : 'Storage & Slots',
+                          fn: (l: EgyptianLaptopProduct) =>
+                            `${(l.regionalConfigurations[selectedConfigByLaptop[l.id] ?? 0] ?? l.regionalConfigurations[0])?.storage || l.specs.storage} (${l.upgradeSlots.storageSlots})`,
+                        },
+                        {
+                          key: 'display',
+                          label: isAr ? 'الشاشة' : 'Display',
+                          fn: (l: EgyptianLaptopProduct) =>
+                            (l.regionalConfigurations[selectedConfigByLaptop[l.id] ?? 0] ?? l.regionalConfigurations[0])?.display || l.panelDetails || `${l.specs.display} · ${l.specs.refreshRate}`,
+                        },
+                        {
+                          key: 'battery',
+                          label: isAr ? 'البطارية' : 'Battery',
+                          fn: (l: EgyptianLaptopProduct) =>
+                            (l.regionalConfigurations[selectedConfigByLaptop[l.id] ?? 0] ?? l.regionalConfigurations[0])?.battery || l.specs.battery,
+                        },
+                        { key: 'weight', label: isAr ? 'الوزن' : 'Weight', fn: (l: EgyptianLaptopProduct) => l.chassisSpecs.weight },
+                        {
+                          key: 'cooling',
+                          label: isAr ? 'التبريد' : 'Cooling',
+                          fn: (l: EgyptianLaptopProduct) =>
+                            l.internalLayout
+                              ? `${l.internalLayout.fanCount} fan${l.internalLayout.fanCount === 1 ? '' : 's'} · ${l.internalLayout.heatpipeCount} pipes · ${l.internalLayout.exhaustVents} vent${l.internalLayout.exhaustVents === 1 ? '' : 's'}`
+                              : l.chassisSpecs.cooling,
+                        },
+                        { key: 'ports', label: isAr ? 'المنافذ' : 'Ports', fn: (l: EgyptianLaptopProduct) => l.chassisSpecs.ports },
+                        { key: 'bench', label: isAr ? 'الاختبارات' : 'Benchmarks', fn: () => (isAr ? 'القياس الفعلي قيد الإضافة' : 'Measured score pending') },
+                        {
+                          key: 'price',
+                          label: isAr ? 'السعر الموثق' : 'Verified Price',
+                          fn: (l: EgyptianLaptopProduct) =>
+                            market === 'eg' && l.lowestVerifiedPriceEgp
+                              ? `${l.lowestVerifiedPriceEgp.toLocaleString('en-US')} EGP`
+                              : isAr ? 'غير متوفر' : 'Unavailable',
+                        },
+                        { key: 'warranty', label: isAr ? 'الضمان' : 'Warranty', fn: (l: EgyptianLaptopProduct) => (isAr ? l.warrantyNoteAr : l.warrantyNoteEn) },
+                      ]).map((row) => {
+                        const vals = comparedLaptops.map(row.fn);
+                        const differs = new Set(vals).size > 1;
+                        return (
+                          <tr key={row.key} className={differs ? 'bg-[var(--accent-soft)]/25' : ''}>
+                            <td className="py-2 pe-3 font-mono-tech text-[10px] font-medium text-[var(--text-muted)]">{row.label}</td>
+                            {vals.map((v, i) => (
+                              <td key={`${row.key}-${comparedLaptops[i].id}`} dir="ltr" className="py-2 pe-3 text-start text-[11px] leading-snug text-[var(--text-primary)]">
+                                {v}
+                              </td>
+                            ))}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Spec-Based Workload Recommendations */}
+                {(() => {
+                  const gamingPick = [...comparedLaptops].sort((a, b) => parseTgpWatts(b.gpuTgp) - parseTgpWatts(a.gpuTgp))[0];
+                  const creatorPick =
+                    comparedLaptops.find((l) => /oled|dci-p3|100%\s*srgb/i.test(l.panelDetails || l.specs.display) && (l.gpuBrand === 'NVIDIA' || l.gpuBrand === 'Apple')) ??
+                    gamingPick;
+                  const portablePick = [...comparedLaptops].sort((a, b) => parseWeightKg(a.chassisSpecs.weight) - parseWeightKg(b.chassisSpecs.weight))[0];
+                  const upgradePick =
+                    comparedLaptops.find((l) => !l.internalLayout?.ramSoldered && (l.internalLayout?.ssdSlots ?? 1) >= 2) ??
+                    comparedLaptops.find((l) => !l.internalLayout?.ramSoldered) ??
+                    comparedLaptops[0];
+                  return (
+                    <div className="grid gap-2 border-t border-[var(--hairline)] pt-3 sm:grid-cols-2 lg:grid-cols-4">
+                      {[
+                        { en: 'Gaming & 3D (TGP)', ar: 'الألعاب و3D (TGP)', lap: gamingPick },
+                        { en: 'Creator & Editing', ar: 'المونتاج وصنّاع المحتوى', lap: creatorPick },
+                        { en: 'Most Portable', ar: 'الأخف تنقلاً', lap: portablePick },
+                        { en: 'Best Upgradeability', ar: 'الأفضل للترقية', lap: upgradePick },
+                      ].map((rec) => (
+                        <div key={rec.en} className="rounded-lg border border-[var(--hairline)] bg-[var(--bg-primary)] px-3 py-2 text-[11px]">
+                          <p className="font-mono-tech text-[9px] uppercase text-[var(--accent-text)]">{isAr ? rec.ar : rec.en}</p>
+                          <p className="mt-0.5 truncate font-semibold text-[var(--text-primary)]">{rec.lap.name}</p>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </>
+            )}
           </div>
         )}
 
-        <div className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
-          {filteredLaptops.map((lap) => {
-            const active = lap.id === activeLaptop.id;
-            const rowConfigIdx = selectedConfigByLaptop[lap.id] ?? 0;
-            const rowConfig = lap.regionalConfigurations[rowConfigIdx] ?? lap.regionalConfigurations[0];
-            const isSaved = savedLaptopIds.includes(lap.id);
-            const hasPhoto = Boolean(lap.image) && !failedThumbIds[lap.id];
-            const photoTag =
-              lap.photoType === 'exact_sku'
-                ? isAr ? 'صورة SKU' : 'Exact SKU'
-                : lap.photoType === 'family_image'
-                  ? isAr ? 'صورة السلسلة' : 'Family photo'
-                  : isAr ? 'مرجع الفئة' : 'Category ref';
-            const rowPrice =
-              market === 'eg' && lap.lowestVerifiedPriceEgp
-                ? `${lap.lowestVerifiedPriceEgp.toLocaleString('en-US')} EGP`
-                : isAr
-                  ? 'السعر غير متوفر'
-                  : 'Price unavailable';
+        {/* Catalog Results: Responsive Grid OR Compact List */}
+        {visibleLaptops.length === 0 ? (
+          <div className="rounded-xl border border-[var(--hairline)] bg-[var(--bg-surface)] px-6 py-12 text-center text-sm text-[var(--text-muted)]">
+            {isAr ? 'لا توجد أجهزة تطابق الفلاتر الحالية.' : 'No laptops match the active filters.'}
+          </div>
+        ) : viewLayout === 'grid' ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleLaptops.map((lap) => {
+              const active = lap.id === activeLaptop.id;
+              const rowConfigIdx = selectedConfigByLaptop[lap.id] ?? 0;
+              const rowConfig = lap.regionalConfigurations[rowConfigIdx] ?? lap.regionalConfigurations[0];
+              const isSaved = savedLaptopIds.includes(lap.id);
+              const isCompared = compareIds.includes(lap.id);
+              const hasPhoto = Boolean(lap.image) && !failedThumbIds[lap.id];
+              const rowPrice =
+                market === 'eg' && lap.lowestVerifiedPriceEgp
+                  ? `${lap.lowestVerifiedPriceEgp.toLocaleString('en-US')} EGP`
+                  : isAr ? 'السعر غير متوفر' : 'Price unavailable';
 
-            return (
-              <div
-                key={lap.id}
-                className={`flex flex-col gap-4 py-5 transition sm:flex-row sm:items-center sm:justify-between ${active ? 'rounded-xl bg-[var(--accent-soft)]/55 px-3 -mx-3' : ''
-                  }`}
-              >
-                <div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row sm:items-center">
-                  {/* Enlarged Consistent Thumbnail + Family/Reference Label + Missing-Image Fallback */}
-                  <div className="relative h-40 w-full shrink-0 overflow-hidden rounded-xl border border-[var(--hairline-strong)] bg-[var(--studio-bg)] sm:h-24 sm:w-36">
+              return (
+                <article
+                  key={lap.id}
+                  className={`flex flex-col overflow-hidden rounded-xl border bg-[var(--bg-surface)] transition ${active ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/40' : 'border-[var(--hairline-strong)] hover:border-[var(--accent)]/60'}`}
+                >
+                  <div className="relative h-44 w-full overflow-hidden border-b border-[var(--hairline)] bg-[var(--studio-bg)]">
                     {hasPhoto ? (
-                      <img
-                        src={`${baseUrl}${lap.image}`}
-                        alt={`${lap.name} (${lap.modelNumber})`}
-                        loading="lazy"
-                        onError={() => setFailedThumbIds((p) => ({ ...p, [lap.id]: true }))}
-                        className="h-full w-full object-cover"
-                      />
+                      <>
+                        <img
+                          src={`${baseUrl}${lap.image}`}
+                          alt={`${lap.name} (${lap.modelNumber})`}
+                          loading="lazy"
+                          onError={() => setFailedThumbIds((p) => ({ ...p, [lap.id]: true }))}
+                          className="h-full w-full object-cover"
+                        />
+                        <span className="pointer-events-none absolute bottom-2 start-2 rounded bg-[var(--bg-surface)]/92 px-1.5 py-0.5 font-mono-tech text-[9px] font-medium text-[var(--text-primary)] shadow-sm">
+                          {lap.photoType === 'exact_sku' ? (isAr ? 'صورة SKU' : 'Exact SKU') : isAr ? 'مرجع السلسلة' : 'Family render'}
+                        </span>
+                      </>
                     ) : (
-                      <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-2 text-center text-[var(--text-muted)]">
-                        <ImageOff className="h-5 w-5" aria-hidden="true" />
-                        <span className="font-mono-tech text-[9px]">
-                          {isAr ? 'الصورة غير متوفرة' : 'Photo unavailable'}
+                      <LaptopStudioCard
+                        compact
+                        brand={lap.brand}
+                        name={lap.name}
+                        modelNumber={lap.modelNumber}
+                        category={lap.category}
+                        screenInches={lap.screenInches}
+                        cpu={rowConfig?.cpu || lap.specs.cpu}
+                        gpu={rowConfig?.gpu || lap.specs.gpu}
+                        fanCount={lap.internalLayout?.fanCount ?? lap.coolingFansCount ?? 1}
+                        accentColor={lap.accentColor}
+                        isAr={isAr}
+                      />
+                    )}
+                  </div>
+
+                  <div className="flex flex-1 flex-col justify-between gap-3 p-4">
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <span className="font-mono-tech text-[10px] font-semibold text-[var(--accent-text)]">{lap.brand}</span>
+                        <span dir="ltr" className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono-tech text-[9px] text-[var(--text-secondary)]">
+                          {lap.modelNumber}
                         </span>
                       </div>
-                    )}
-                    <span className="pointer-events-none absolute bottom-1.5 start-1.5 rounded bg-[var(--bg-surface)]/92 px-1.5 py-0.5 font-mono-tech text-[9px] font-medium text-[var(--text-primary)] shadow-sm">
-                      {photoTag}
-                    </span>
-                  </div>
+                      <h3 className="font-display text-base font-bold leading-snug text-[var(--text-primary)]">{lap.name}</h3>
+                      <p dir="ltr" className="line-clamp-2 text-start text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                        {`${rowConfig?.cpu || lap.specs.cpu} · ${rowConfig?.gpu || lap.specs.gpu}`}
+                      </p>
+                      <p className="font-mono-tech text-[10px] text-[var(--text-muted)]">
+                        {`${lap.ramGb}GB RAM · ${lap.storageGb >= 1000 ? `${lap.storageGb / 1000}TB` : `${lap.storageGb}GB`} SSD · ${rowPrice}`}
+                      </p>
+                    </div>
 
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
-                        {lap.name}
-                      </h3>
-                      <span dir="ltr" className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono-tech text-[10px] text-[var(--text-secondary)]">
-                        {`${isAr ? lap.identifierLabelAr : lap.identifierLabelEn} ${lap.modelNumber}`}
-                      </span>
-                      {lap.condition === 'refurbished' && (
-                        <span className="font-mono-tech text-[10px] font-semibold text-[var(--status-warning)]">
-                          {isAr ? 'مجدد' : 'Refurbished'}
+                    <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--hairline)] pt-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          selectLaptop(lap, 'gallery');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className={`min-h-8 flex-1 rounded-lg px-3 text-[11px] font-semibold transition ${active
+                          ? 'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]'
+                          : 'bg-[var(--text-primary)] text-[var(--bg-primary)] hover:bg-[var(--accent)] hover:text-white'
+                          }`}
+                      >
+                        {isAr ? 'عرض' : 'Inspect'}
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={isCompared}
+                        disabled={!isCompared && compareIds.length >= 4}
+                        onClick={() => toggleCompareLaptop(lap.id)}
+                        className={`inline-flex min-h-8 items-center gap-1 rounded-lg border px-2 text-[10px] font-medium transition disabled:opacity-40 ${isCompared
+                          ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                          : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
+                          }`}
+                      >
+                        {isCompared ? <Check className="h-3 w-3" aria-hidden="true" /> : <GitCompare className="h-3 w-3" aria-hidden="true" />}
+                        <span>{isAr ? 'قارن' : 'Compare'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={isSaved}
+                        aria-label={isSaved ? (isAr ? 'إزالة من المحفوظة' : 'Remove bookmark') : (isAr ? 'حفظ' : 'Bookmark')}
+                        onClick={() => toggleSavedLaptop(lap.id)}
+                        className={`inline-flex min-h-8 w-8 items-center justify-center rounded-lg border transition ${isSaved
+                          ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                          : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
+                          }`}
+                      >
+                        <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+            {visibleLaptops.map((lap) => {
+              const active = lap.id === activeLaptop.id;
+              const rowConfigIdx = selectedConfigByLaptop[lap.id] ?? 0;
+              const rowConfig = lap.regionalConfigurations[rowConfigIdx] ?? lap.regionalConfigurations[0];
+              const isSaved = savedLaptopIds.includes(lap.id);
+              const isCompared = compareIds.includes(lap.id);
+              const hasPhoto = Boolean(lap.image) && !failedThumbIds[lap.id];
+              const rowPrice =
+                market === 'eg' && lap.lowestVerifiedPriceEgp
+                  ? `${lap.lowestVerifiedPriceEgp.toLocaleString('en-US')} EGP`
+                  : isAr ? 'السعر غير متوفر' : 'Price unavailable';
+
+              return (
+                <div
+                  key={lap.id}
+                  className={`flex flex-col gap-4 py-4 transition sm:flex-row sm:items-center sm:justify-between ${active ? 'rounded-xl bg-[var(--accent-soft)]/55 px-3 -mx-3' : ''}`}
+                >
+                  <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+                    <div className="relative h-36 w-full shrink-0 overflow-hidden rounded-xl border border-[var(--hairline-strong)] bg-[var(--studio-bg)] sm:h-20 sm:w-36">
+                      {hasPhoto ? (
+                        <img
+                          src={`${baseUrl}${lap.image}`}
+                          alt={`${lap.name} (${lap.modelNumber})`}
+                          loading="lazy"
+                          onError={() => setFailedThumbIds((p) => ({ ...p, [lap.id]: true }))}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <LaptopStudioCard
+                          compact
+                          brand={lap.brand}
+                          name={lap.name}
+                          modelNumber={lap.modelNumber}
+                          category={lap.category}
+                          screenInches={lap.screenInches}
+                          cpu={rowConfig?.cpu || lap.specs.cpu}
+                          gpu={rowConfig?.gpu || lap.specs.gpu}
+                          fanCount={lap.internalLayout?.fanCount ?? lap.coolingFansCount ?? 1}
+                          accentColor={lap.accentColor}
+                          isAr={isAr}
+                        />
+                      )}
+                    </div>
+
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-display text-base font-bold text-[var(--text-primary)]">{lap.name}</h3>
+                        <span dir="ltr" className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono-tech text-[10px] text-[var(--text-secondary)]">
+                          {`${lap.brand} · ${lap.modelNumber}`}
                         </span>
-                      )}
-                    </div>
-
-                    <p dir="ltr" className="text-start text-xs leading-relaxed text-[var(--text-secondary)]">
-                      {`${rowConfig?.cpu || lap.specs.cpu} · ${rowConfig?.gpu || lap.specs.gpu} · ${rowConfig?.ram || lap.specs.ram}`}
-                    </p>
-
-                    <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
-                      <span className="font-mono-tech text-[11px] font-medium text-[var(--text-muted)]">
-                        {rowPrice}
-                      </span>
-                      {lap.regionalConfigurations.length > 1 && (
-                        <select
-                          id={`svc-variant-${lap.id}`}
-                          name={`variant-${lap.id}`}
-                          aria-label={`${lap.name} variant`}
-                          value={rowConfigIdx}
-                          onChange={(e) => setLaptopConfigIdx(lap.id, Number(e.target.value))}
-                          className="h-7 max-w-full rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2 font-mono-tech text-[10px] text-[var(--text-primary)]"
-                        >
-                          {lap.regionalConfigurations.map((cfg, idx) => (
-                            <option key={cfg.sku} value={idx}>
-                              {cfg.sku}
-                            </option>
-                          ))}
-                        </select>
-                      )}
+                      </div>
+                      <p dir="ltr" className="text-start text-xs text-[var(--text-secondary)]">
+                        {`${rowConfig?.cpu || lap.specs.cpu} · ${rowConfig?.gpu || lap.specs.gpu} · ${rowConfig?.ram || lap.specs.ram}`}
+                      </p>
+                      <span className="block font-mono-tech text-[10px] text-[var(--text-muted)]">{rowPrice}</span>
                     </div>
                   </div>
-                </div>
 
-                {/* ONE Primary Action per Row: View laptop + clearly labeled Save toggle */}
-                <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-                  <button
-                    type="button"
-                    aria-pressed={isSaved}
-                    onClick={() => toggleSavedLaptop(lap.id)}
-                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition ${isSaved
-                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                      : 'border-[var(--hairline-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
-                      }`}
-                  >
-                    <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{isSaved ? (isAr ? 'محفوظ' : 'Saved') : (isAr ? 'حفظ' : 'Save')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      selectLaptop(lap, 'gallery');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className={`min-h-9 flex-1 rounded-lg px-4 text-xs font-semibold transition sm:flex-none ${active
-                      ? 'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]'
-                      : 'bg-[var(--text-primary)] text-[var(--bg-primary)] hover:bg-[var(--accent)] hover:text-white'
-                      }`}
-                  >
-                    {isAr ? 'عرض اللابتوب' : 'View laptop'}
-                  </button>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+                    <button
+                      type="button"
+                      aria-pressed={isCompared}
+                      disabled={!isCompared && compareIds.length >= 4}
+                      onClick={() => toggleCompareLaptop(lap.id)}
+                      className={`inline-flex min-h-9 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition disabled:opacity-40 ${isCompared
+                        ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                        : 'border-[var(--hairline-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
+                        }`}
+                    >
+                      {isCompared ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <GitCompare className="h-3.5 w-3.5" aria-hidden="true" />}
+                      <span>{isAr ? 'قارن' : 'Compare'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={isSaved}
+                      onClick={() => toggleSavedLaptop(lap.id)}
+                      className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition ${isSaved
+                        ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                        : 'border-[var(--hairline-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
+                        }`}
+                    >
+                      <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{isSaved ? (isAr ? 'محفوظ' : 'Saved') : (isAr ? 'حفظ' : 'Save')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        selectLaptop(lap, 'gallery');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className={`min-h-9 rounded-lg px-4 text-xs font-semibold transition ${active
+                        ? 'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]'
+                        : 'bg-[var(--text-primary)] text-[var(--bg-primary)] hover:bg-[var(--accent)] hover:text-white'
+                        }`}
+                    >
+                      {isAr ? 'عرض اللابتوب' : 'View laptop'}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
+        )}
+
+        {/* Pagination Footer */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs text-[var(--text-muted)]">
+          <span className="font-mono-tech text-[11px]">
+            {isAr
+              ? `عرض ${visibleLaptops.length} من أصل ${filteredLaptops.length} موديل`
+              : `Showing ${visibleLaptops.length} of ${filteredLaptops.length} models`}
+          </span>
+          {filteredLaptops.length > visibleCount && (
+            <button
+              type="button"
+              onClick={() => setVisibleCount((n) => n + 8)}
+              className="rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)]"
+            >
+              {isAr ? 'عرض المزيد' : `Show more (${filteredLaptops.length - visibleCount} remaining)`}
+            </button>
+          )}
         </div>
       </section>
 
