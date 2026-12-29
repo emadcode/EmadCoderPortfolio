@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { ArrowUpRight, Check, Copy, Mail, MessageSquare, Send } from 'lucide-react';
 import { useState } from 'react';
 import { BezelPanel } from '../components/BezelPanel.js';
@@ -51,6 +52,7 @@ export function ContactPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setStatus(null);
+    if (new FormData(e.currentTarget as HTMLFormElement).get("contact_trap")) return;
     if (!form.consent || submitting) return;
     if (isStaticMode) {
       const action = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value');
@@ -78,7 +80,7 @@ export function ContactPage() {
         '/api/v1/contact',
         {
           method: 'POST',
-          body: JSON.stringify({ ...form, locale: language }),
+          body: JSON.stringify({ ...form, locale: language, contact_trap: new FormData(e.currentTarget as HTMLFormElement).get("contact_trap") }),
         },
       );
       setStatus({
@@ -195,7 +197,9 @@ export function ContactPage() {
 
         {/* Double-Bezel Accessible Contact Form */}
         <BezelPanel className="lg:col-span-7" coreClassName="p-6 sm:p-8">
-          <form onSubmit={handleSubmit} aria-busy={submitting} className="space-y-6">
+          <form onSubmit={handleSubmit} aria-busy={submitting} className="min-w-0 space-y-5">
+            <input hidden aria-hidden="true" tabIndex={-1} name="contact_trap" autoComplete="off" />
+            <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="text-sm underline">{isAr?'كيف نستخدم بياناتك؟':'How we use your information'}</Link>
             <div className="grid gap-5 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <label htmlFor="cf-name" className="block font-mono-tech text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
