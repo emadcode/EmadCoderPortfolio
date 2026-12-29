@@ -391,6 +391,9 @@ export function HardwarePage() {
 
   // Derive live 3D visual parameters directly from selected components
   const selectedGpu = byId.get(selection.gpu);
+  const showGpu = Boolean(selectedGpu?.image && (isEditedCopy || selection.gpu !== activePreset.selection.gpu));
+  const previewImage = showGpu ? selectedGpu!.image : activePreset.image;
+  const previewAlt = showGpu ? selectedGpu!.name : isAr ? activePreset.titleAr : activePreset.titleEn;
   const selectedCooler = byId.get(selection.cooling);
   const selectedHdd = byId.get(selection.hdd);
   const selectedFans = byId.get(selection.fans);
@@ -708,7 +711,7 @@ export function HardwarePage() {
   const StatusIcon = statusTone.Icon;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-12 px-4 py-10 sm:px-6 lg:py-14">
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:space-y-8 lg:py-8">
       <header className="flex flex-wrap items-end justify-between gap-6 border-b border-[var(--hairline)] pb-6">
         <div className="max-w-2xl space-y-2.5">
           <SplitHeading as="h1" trigger="mount" className="font-display text-4xl font-bold tracking-[-0.03em] sm:text-5xl">
@@ -791,9 +794,9 @@ export function HardwarePage() {
             fallback={
               <div className="overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)]">
                 <img
-                  src={`${baseUrl}${activePreset.image}`}
-                  alt={activePreset.titleEn}
-                  className="aspect-[16/9] max-h-[480px] w-full object-cover"
+                  src={`${baseUrl}${previewImage}`}
+                  alt={previewAlt}
+                  className="h-60 md:h-80 w-full object-contain"
                 />
               </div>
             }
@@ -873,34 +876,33 @@ export function HardwarePage() {
               fidelitySummary={fidelitySummary}
               fallback={
                 <img
-                  src={`${baseUrl}${activePreset.image}`}
-                  alt={activePreset.titleEn}
-                  className="h-full w-full object-cover"
+                  src={`${baseUrl}${previewImage}`}
+                  alt={previewAlt}
+                  className="h-full w-full object-contain"
                 />
               }
             />
           </Suspense>
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)]">
-            <img
-              src={`${baseUrl}${activePreset.image}`}
-              alt={activePreset.titleEn}
-              decoding="async"
-              fetchPriority="high"
-              className="aspect-[16/9] max-h-[420px] w-full object-cover"
-            />
-            <p className="px-4 py-2.5 font-mono-tech text-[11px] text-[var(--text-muted)]">
-              {isAr
-                ? 'معاينة مرجعية فورية — يتم تحميل المجسم فقط عند فتحه.'
-                : 'Instant reference preview — the 3D models load only when opened.'}
-            </p>
-            {!classicMode && canUse3D && (
-              <div className="px-4 pb-4">
-                <button type="button" onPointerEnter={warmViewer} onFocus={warmViewer} onClick={() => setViewerEnabled(true)} className="rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--accent-hover)]">
-                  {isAr ? 'فتح المعاينة 3D' : 'Open 3D preview'}
-                </button>
+          <div className="grid overflow-hidden rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] md:grid-cols-2 lg:grid-cols-[1.15fr_1fr]">
+            <div className="flex items-center justify-center bg-black">
+              <img src={baseUrl + previewImage} alt={previewAlt} fetchPriority="high" decoding="async" className="h-[clamp(190px,56vw,290px)] w-full object-contain md:h-[320px] lg:h-[344px]" />
+            </div>
+            <div className="flex min-w-0 flex-col justify-center gap-4 p-4 sm:p-6 lg:px-8">
+              <h2 className="font-display text-xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-2xl">{isEditedCopy || showGpu ? (isAr ? 'تجميعتك الحالية' : 'Your build') : previewAlt}</h2>
+              <dl className="divide-y divide-[var(--hairline)]">
+                {(['gpu','cpu','ram','storage'] as const).map(key => (
+                  <div key={key} className="grid grid-cols-[5rem_minmax(0,1fr)] items-baseline gap-2 py-2 text-sm leading-5">
+                    <dt className="text-[var(--text-secondary)]">{({gpu:isAr?'الرسوميات':'GPU',cpu:isAr?'المعالج':'CPU',ram:isAr?'الذاكرة':'Memory',storage:isAr?'التخزين':'Storage'})[key]}</dt>
+                    <dd dir="ltr" className="break-words font-medium text-[var(--text-primary)]">{byId.get(selection[key])?.name ?? '—'}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="flex flex-wrap items-center gap-3">
+                {!classicMode && canUse3D && <button type="button" onPointerEnter={warmViewer} onFocus={warmViewer} onClick={() => setViewerEnabled(true)} className="min-h-11 w-full rounded-lg bg-[var(--accent)] px-5 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] sm:w-auto">{isAr ? 'فتح المعاينة 3D' : 'Open 3D preview'}</button>}
+                <span className="text-xs text-[var(--text-secondary)]">{showGpu ? (isAr ? 'معاينة كارت الشاشة' : 'Selected GPU preview') : (isAr ? 'صورة مرجعية للتجميعة' : 'Reference build image')}</span>
               </div>
-            )}
+            </div>
           </div>
         )}
       </section>
