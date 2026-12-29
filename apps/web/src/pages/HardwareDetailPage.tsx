@@ -140,6 +140,7 @@ export function HardwareDetailPage() {
     );
   }
 
+  const isGpuRender = component?.category === 'gpu' && component.image?.startsWith('images/hardware/gpus/');
   const itemName = component ? component.name : laptop!.name;
   const itemBrand = component ? component.brand : laptop!.brand;
   const itemImage = component
@@ -259,7 +260,7 @@ export function HardwareDetailPage() {
                 }`}
               >
                 <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{isAr ? 'صور حقيقية' : 'Real Photography'}</span>
+                <span>{isAr ? 'معرض المنتج' : 'Product Gallery'}</span>
               </button>
               <button
                 type="button"
@@ -335,9 +336,9 @@ export function HardwareDetailPage() {
               <LazyHardwareComponentShowroom
                 category={component.category as InspectableCategory}
                 name={component.name}
-                modelUrl={componentAssetManifest?.assetPath ?? component.modelAssetPath}
+                modelUrl={isGpuRender ? component.modelAssetPath : componentAssetManifest?.assetPath ?? component.modelAssetPath}
                 fidelity={component.modelFidelity === 'exact_licensed' ? 'exact_licensed' : 'dimension_approximation'}
-                attribution={componentAssetManifest ? `${componentAssetManifest.source} · ${componentAssetManifest.license}` : component.modelAttribution}
+                attribution={isGpuRender ? component.modelAttribution : componentAssetManifest ? `${componentAssetManifest.source} · ${componentAssetManifest.license}` : component.modelAttribution}
                 isAr={isAr}
                 fallback={
                   <img
@@ -348,32 +349,6 @@ export function HardwareDetailPage() {
                 }
               />
             </Suspense>
-          ) : component?.category === 'gpu' && component.brand !== 'NVIDIA' ? (
-            <div className="flex aspect-[16/11] w-full flex-col justify-between bg-[var(--bg-elevated)] p-6">
-              <div className="flex items-center justify-between gap-2 font-mono-tech text-[10px] uppercase tracking-wider text-[var(--accent-text)]">
-                <span>{component.brand}</span>
-                <span>{component.specs.releaseYear ?? ''}</span>
-              </div>
-              <div className="space-y-2">
-                <p className="font-display text-2xl font-bold leading-tight text-[var(--text-primary)]">
-                  {component.name}
-                </p>
-                <p dir="ltr" className="text-start font-mono-tech text-xs text-[var(--text-secondary)]">
-                  {[
-                    component.specs.architecture,
-                    component.specs.vramGb ? `${component.specs.vramGb}GB ${component.specs.memoryType ?? ''}`.trim() : null,
-                    component.specs.memoryBusBit ? `${component.specs.memoryBusBit}-bit` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </p>
-              </div>
-              <p className="font-mono-tech text-[10px] text-[var(--text-muted)]">
-                {isAr
-                  ? 'تم إخفاء الصورة العامة لتجنب عرض كرت من شركة أخرى — صورة الشركة المصنّعة قيد الإضافة'
-                  : 'Reference photo omitted — official manufacturer image pending'}
-              </p>
-            </div>
           ) : (
             <ProductGalleryViewer
               title={itemName}
@@ -384,8 +359,8 @@ export function HardwareDetailPage() {
                       {
                         url: itemImage,
                         angle: 'overview',
-                        captionEn: `${itemName} — ${component?.modelFidelity === 'exact_licensed' ? 'reference image + licensed 3D model' : 'reference image + 3D dimension approximation'}.`,
-                        captionAr: `${itemName} — ${component?.modelFidelity === 'exact_licensed' ? 'صورة مرجعية + مجسم 3D مرخّص' : 'صورة مرجعية + تقريب أبعاد 3D'}.`,
+                        captionEn: isGpuRender ? `${itemName} — original illustrative board render; partner designs vary, not an OEM photograph.` : `${itemName} — ${component?.modelFidelity === 'exact_licensed' ? 'reference image + licensed 3D model' : 'reference image + 3D dimension approximation'}.`,
+                        captionAr: isGpuRender ? `${itemName} — رندر توضيحي أصلي؛ تختلف تصميمات الشركات، وليس صورة رسمية.` : `${itemName} — ${component?.modelFidelity === 'exact_licensed' ? 'صورة مرجعية + مجسم 3D مرخّص' : 'صورة مرجعية + تقريب أبعاد 3D'}.`,
                         isExactSku: false,
                       },
                     ]
@@ -396,12 +371,14 @@ export function HardwareDetailPage() {
                   ? laptop.visualAssetClass === 'photography_only'
                     ? isAr ? 'صور مرجعية فقط' : 'Photography Only'
                     : isAr ? 'صورة فئة + 3D تقريبي' : 'Reference + Approx. 3D'
-                  : component?.modelFidelity === 'exact_licensed'
+                  : isGpuRender
+                    ? isAr ? 'رندر توضيحي' : 'Illustrative board render'
+                    : component?.modelFidelity === 'exact_licensed'
                     ? isAr ? 'مجسم 3D مرخّص' : 'Licensed 3D'
                     : isAr ? 'تقريب أبعاد 3D' : '3D Approx.'
               }
-              sourceName={specSourceName}
-              sourceNote={laptop ? (isAr ? laptop.photoSourceAr : laptop.photoSourceEn) : undefined}
+              sourceName={isGpuRender ? 'Emad Coder · Original render' : specSourceName}
+              sourceNote={isGpuRender ? (isAr ? 'النموذج توضيحي وليس CAD رسمي؛ راجع صور الشركة المصنّعة للموديل الفعلي.' : 'Educational approximation, not OEM CAD; see manufacturer photos for the actual board.') : laptop ? (isAr ? laptop.photoSourceAr : laptop.photoSourceEn) : undefined}
               verifiedDate={lastUpdated}
               aspectClass="aspect-[16/11]"
               manufacturerUrl={manufacturerUrl}

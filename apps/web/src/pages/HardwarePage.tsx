@@ -175,7 +175,11 @@ export function HardwarePage() {
 
   const { data } = useQuery({ queryKey: ['pc-components'], queryFn: fetchPCComponentsWithFallback, enabled: hasLiveBackend(), staleTime: 5 * 60_000, refetchOnWindowFocus: false });
   const components = useMemo<PCComponentSpec[]>(
-    () => (data?.components && data.components.length > 0 ? data.components : VERIFIED_PC_COMPONENTS),
+    () => (data?.components && data.components.length > 0 ? data.components : VERIFIED_PC_COMPONENTS).map((part) => {
+      if (part.category !== 'gpu') return part;
+      const visual = VERIFIED_PC_COMPONENTS.find((candidate) => candidate.id === part.id && candidate.image?.startsWith('images/hardware/gpus/'));
+      return visual ? { ...part, image: visual.image, modelAssetPath: visual.modelAssetPath, modelFidelity: visual.modelFidelity, modelAttribution: visual.modelAttribution } : part;
+    }),
     [data],
   );
 
@@ -855,6 +859,7 @@ export function HardwarePage() {
               rgbBrightness={rgbBrightness}
               onChangeRgbBrightness={setRgbBrightness}
               gpuVariant={gpuVariant}
+              gpuModelPath={selectedGpu?.modelAssetPath?.startsWith('models/hardware/gpus/') ? selectedGpu.modelAssetPath : undefined}
               gpuLengthMm={selectedGpu?.specs.lengthMm ?? 300}
               coolerVariant={coolerVariant}
               radiatorMm={selectedCooler?.specs.radiatorMm ?? 240}
@@ -1823,8 +1828,8 @@ export function HardwarePage() {
               >
                 <div className="space-y-2.5">
                   {part.image && <Link to={`/hardware/${part.id}`} aria-label={`${isAr?'معاينة':'Inspect'} ${part.name}`} className="group relative block aspect-[16/10] overflow-hidden rounded-lg border border-[var(--hairline)] bg-[var(--studio-bg)]">
-                    <img src={`${baseUrl}${part.image}`} alt={`${part.name} — reference visual`} loading="lazy" decoding="async" className="h-full w-full object-contain motion-safe:transition-transform motion-safe:group-hover:scale-[1.03]" onError={e=>{e.currentTarget.style.display='none';}}/>
-                    <span aria-hidden="true" className="absolute bottom-2 start-2 rounded bg-[var(--bg-surface)] px-2 py-1 text-[10px] text-[var(--text-primary)]">{isAr?'معاينة مرجعية':'Reference visual'}</span>
+                    <img src={`${baseUrl}${part.image}`} alt={`${part.name} — ${part.category === 'gpu' ? 'illustrative board render, not a product photo' : 'reference visual'}`} loading="lazy" decoding="async" className="h-full w-full object-contain motion-safe:transition-transform motion-safe:group-hover:scale-[1.03]" onError={e=>{e.currentTarget.style.display='none';}}/>
+                    <span aria-hidden="true" className="absolute bottom-2 start-2 rounded bg-[var(--bg-surface)] px-2 py-1 text-[10px] text-[var(--text-primary)]">{part.category === 'gpu' ? (isAr ? 'رندر توضيحي · ليس صورة مصنع' : 'Illustrative board render') : (isAr?'معاينة مرجعية':'Reference visual')}</span>
                   </Link>}
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">

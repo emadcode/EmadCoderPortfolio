@@ -29,6 +29,7 @@ export interface HardwareShowroomProps {
   onSelectPart?: (id: RigComponentId) => void;
   cameraPreset?: CameraPresetId;
   gpuVariant?: 'fe' | 'trio';
+  gpuModelPath?: string;
   gpuLengthMm?: number;
   coolerVariant?: 'air' | 'aio';
   radiatorMm?: number;
@@ -265,6 +266,7 @@ function HardwareShowroomInner({
   onSelectPart,
   cameraPreset = 'hero',
   gpuVariant = 'trio',
+  gpuModelPath,
   gpuLengthMm = 300,
   coolerVariant = 'aio',
   radiatorMm = 240,
@@ -638,9 +640,9 @@ function HardwareShowroomInner({
         {(!isolatedPart || isolatedPart === 'gpu') && (
           <group ref={gpuRef} position={[-0.04, -0.18, 0.22]}>
             <NormalizedGLBPart
-              url={gpuVariant === 'trio' ? HARDWARE_MODELS.gpuTrio : HARDWARE_MODELS.gpuFe}
+              url={gpuModelPath ? `${import.meta.env.BASE_URL}${gpuModelPath}` : gpuVariant === 'trio' ? HARDWARE_MODELS.gpuTrio : HARDWARE_MODELS.gpuFe}
               targetMaxSize={gpuTargetSize}
-              rotation={gpuVariant === 'trio' ? [Math.PI, 0, 0] : [0, -Math.PI / 2, 0]}
+              rotation={gpuModelPath || gpuVariant === 'trio' ? [Math.PI, 0, 0] : [0, -Math.PI / 2, 0]}
               selected={selectedPart === 'gpu'}
               dimmed={shouldDim('gpu')}
               envIntensity={1.75}

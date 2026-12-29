@@ -39,6 +39,7 @@ export interface Hardware3DShowroomProps {
   rgbBrightness: number;
   onChangeRgbBrightness?: (value: number) => void;
   gpuVariant: 'fe' | 'trio';
+  gpuModelPath?: string;
   gpuLengthMm?: number;
   coolerVariant: 'air' | 'aio';
   radiatorMm?: number;
@@ -307,6 +308,7 @@ export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
             rgbMode={props.rgbMode}
             rgbBrightness={props.rgbBrightness}
             gpuVariant={props.gpuVariant}
+            gpuModelPath={props.gpuModelPath}
             gpuLengthMm={props.gpuLengthMm}
             coolerVariant={props.coolerVariant}
             radiatorMm={props.radiatorMm}
