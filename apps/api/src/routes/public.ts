@@ -332,6 +332,8 @@ publicRoutes.post('/contact', async (c) => {
   }
 
   const body = await c.req.json().catch(() => null);
+  if (body?.contact_trap) return c.json({ ok: false, error: 'BOT_CHECK_FAILED' }, 403);
+  if (body && typeof body === 'object') delete body.contact_trap;
   const parsed = ContactRequestSchema.safeParse(body);
   if (!parsed.success) {
     return c.json({ ok: false, error: 'VALIDATION_ERROR', issues: parsed.error.issues }, 400);
