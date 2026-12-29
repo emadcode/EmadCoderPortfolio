@@ -1,3 +1,4 @@
+import { laptopPhotos } from '../lib/laptopPhotos.js';
 import {
   EGYPTIAN_HARDWARE_RETAILERS,
   EGYPTIAN_MARKET_LAPTOPS,
@@ -1132,7 +1133,7 @@ export function ServicesPage() {
                           <img
                             src={`${baseUrl}${activePoster}`}
                             alt={activeLaptop.name}
-                            className="h-full w-full object-cover"
+                            className="h-full w-full object-contain"
                           />
                         ) : (
                           <LaptopStudioCard
@@ -2179,10 +2180,11 @@ export function ServicesPage() {
               const isSaved = savedLaptopIds.includes(lap.id);
               const isCompared = compareIds.includes(lap.id);
               const renderPath = laptopCatalogRenderPath(lap.id);
-              const hasExactPhoto = lap.photoType === 'exact_sku' && Boolean(lap.image) && !failedThumbIds[lap.id + ':photo'];
+              const real = laptopPhotos[lap.id];
+              const hasExactPhoto = (Boolean(real) || lap.photoType === 'exact_sku' && Boolean(lap.image)) && !failedThumbIds[lap.id + ':photo'];
               const hasRender = Boolean(renderPath) && !failedThumbIds[lap.id + ':render'];
               const useRender = !hasExactPhoto && hasRender;
-              const thumbPath = hasExactPhoto ? lap.image : useRender ? renderPath : undefined;
+              const thumbPath = hasExactPhoto ? (real?.url ?? lap.image) : useRender ? renderPath : undefined;
               const hasPhoto = Boolean(thumbPath);
               const rowPrice =
                 market === 'eg' && lap.lowestVerifiedPriceEgp
@@ -2204,10 +2206,10 @@ export function ServicesPage() {
                           loading="lazy"
                           decoding="async"
                           onError={() => setFailedThumbIds((p) => ({ ...p, [lap.id + (useRender ? ':render' : ':photo')]: true }))}
-                          className="h-full w-full object-cover"
+                          className="h-full w-full object-contain"
                         />
                         <span className="pointer-events-none absolute bottom-2 start-2 rounded bg-[var(--bg-surface)]/92 px-1.5 py-0.5 font-mono-tech text-[9px] font-medium text-[var(--text-primary)] shadow-sm">
-                          {useRender ? (isAr ? 'رندر 3D مرجعي' : 'Reference 3D render') : (isAr ? 'صورة SKU' : 'Exact SKU photo')}
+                          {useRender ? (isAr ? 'رندر 3D مرجعي' : 'Reference 3D render') : real ? (isAr ? 'صورة للسلسلة' : 'Family photo') : (isAr ? 'صورة SKU' : 'Exact SKU photo')}
                         </span>
                       </>
                     ) : (
@@ -2301,10 +2303,11 @@ export function ServicesPage() {
               const isSaved = savedLaptopIds.includes(lap.id);
               const isCompared = compareIds.includes(lap.id);
               const renderPath = laptopCatalogRenderPath(lap.id);
-              const hasExactPhoto = lap.photoType === 'exact_sku' && Boolean(lap.image) && !failedThumbIds[lap.id + ':photo'];
+              const real = laptopPhotos[lap.id];
+              const hasExactPhoto = (Boolean(real) || lap.photoType === 'exact_sku' && Boolean(lap.image)) && !failedThumbIds[lap.id + ':photo'];
               const hasRender = Boolean(renderPath) && !failedThumbIds[lap.id + ':render'];
               const useRender = !hasExactPhoto && hasRender;
-              const thumbPath = hasExactPhoto ? lap.image : useRender ? renderPath : undefined;
+              const thumbPath = hasExactPhoto ? (real?.url ?? lap.image) : useRender ? renderPath : undefined;
               const hasPhoto = Boolean(thumbPath);
               const rowPrice =
                 market === 'eg' && lap.lowestVerifiedPriceEgp
@@ -2326,10 +2329,10 @@ export function ServicesPage() {
                           loading="lazy"
                           decoding="async"
                           onError={() => setFailedThumbIds((p) => ({ ...p, [lap.id + (useRender ? ':render' : ':photo')]: true }))}
-                          className="h-full w-full object-cover"
+                          className="h-full w-full object-contain"
                         />
                         <span className="absolute bottom-1 start-1 rounded bg-[var(--bg-surface)]/95 px-1 py-0.5 text-[8px] text-[var(--text-primary)]">
-                          {useRender ? (isAr ? 'رندر مرجعي' : '3D render') : (isAr ? 'صورة SKU' : 'SKU photo')}
+                          {useRender ? (isAr ? 'رندر مرجعي' : '3D render') : real ? (isAr ? 'صورة للسلسلة' : 'Family photo') : (isAr ? 'صورة SKU' : 'SKU photo')}
                         </span>
                         </>
                       ) : (

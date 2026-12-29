@@ -302,7 +302,7 @@ export function HardwareDetailPage() {
                 isAr={isAr}
                 verifiedHotspots={laptop.verifiedHotspots}
                 fallback={
-                  <ProductGalleryViewer
+                  <ProductGalleryViewer renderModelId={laptop?.id}
                     title={itemName}
                     items={laptop.gallery}
                     isAr={isAr}
@@ -353,7 +353,7 @@ export function HardwareDetailPage() {
               />
             </Suspense>
           ) : (
-            <ProductGalleryViewer
+            <ProductGalleryViewer renderModelId={laptop?.id}
               title={itemName}
               items={
                 laptop

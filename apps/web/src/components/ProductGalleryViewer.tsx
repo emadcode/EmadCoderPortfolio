@@ -1,3 +1,4 @@
+import { laptopPhotos } from '../lib/laptopPhotos.js';
 import type { LaptopGalleryAngle, LaptopGalleryItem } from '@emadcoder/shared';
 import { Box, Maximize2, X, ZoomIn } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -70,7 +71,8 @@ export function ProductGalleryViewer({
   const [renderFailed, setRenderFailed] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
 
-  const photoItem =
+  const real = laptopPhotos[renderModelId ?? ''];
+  const photoItem = selectedAngle === 'overview' && real ? {...real,angle:'overview' as const,isExactSku:false,license:'CC0'} :
     items.find((i) => i.angle === selectedAngle) ??
     (selectedAngle === 'overview' ? items[0] : undefined);
 
@@ -98,7 +100,7 @@ export function ProductGalleryViewer({
   }, [lightboxOpen]);
 
   const renderPath = laptopCatalogRenderPath(renderModelId);
-  const showRender = selectedAngle === 'overview' && Boolean(renderPath) && !renderFailed && (!photoItem?.isExactSku || imgError);
+  const showRender = selectedAngle === 'overview' && Boolean(renderPath) && !renderFailed && ((!real && !photoItem?.isExactSku) || imgError);
   const renderItem: LaptopGalleryItem | undefined = showRender && renderPath ? {
     url: renderPath, angle: 'overview', isExactSku: false,
     captionEn: 'Reference-based 3D studio render of this model — not an OEM photograph.',
@@ -188,11 +190,12 @@ export function ProductGalleryViewer({
         )}
       </div>
 
-      {/* All 12 Verified Angle Chips */}
+      {manufacturerUrl && renderModelId && <a className="flex min-h-11 items-center px-4 text-sm font-medium text-[var(--accent-text)] underline" target="_blank" rel="noopener noreferrer" href={renderModelId === 'lap-loq-15irx9' ? 'https://psref.lenovo.com/syspool/Sys/PDF/LOQ/LOQ_15IRX9/LOQ_15IRX9_Spec.PDF#page=8' : manufacturerUrl}>{renderModelId === 'lap-loq-15irx9' ? (isAr ? 'شاهد صور Lenovo الرسمية من 6 زوايا · PDF' : 'View six official Lenovo images · PDF') : (isAr ? 'صفحة الموديل لدى الشركة' : 'Manufacturer model page')} ↗</a>}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-[var(--bg-elevated)] px-3 py-2">
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label={isAr ? 'زوايا التصوير' : 'Gallery angles'}>
           {ANGLE_META.map((ang) => {
             const hasPhoto = (ang.id === 'overview' && Boolean(renderPath)) || items.some((item) => item.angle === ang.id);
+            if (!hasPhoto) return null;
             const isActive = selectedAngle === ang.id;
             return (
               <button
@@ -200,7 +203,7 @@ export function ProductGalleryViewer({
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setSelectedAngle(ang.id)}
-                className={`rounded-md border px-2 py-0.5 text-[10px] font-medium transition ${
+                className={`min-h-11 rounded-md border px-3 py-2 text-xs font-medium transition ${
                   isActive
                     ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
                     : hasPhoto
