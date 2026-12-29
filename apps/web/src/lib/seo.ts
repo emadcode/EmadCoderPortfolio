@@ -138,6 +138,8 @@ export function getRouteSeoMeta(pathname: string, lang: 'en' | 'ar'): RouteSeoMe
           description: 'Interactive browser desktop experience featuring draggable windows, terminal commands, and portfolio modules.',
         };
   }
+  if (clean.endsWith('/privacy')) return {title:isAr?'الخصوصية | عماد':'Privacy | Emad Coder',description:isAr?'بيانات التواصل والتخزين وطلبات الخصوصية.':'How contact information, browser storage and privacy requests work.'};
+  if (clean.endsWith('/terms')) return {title:isAr?'شروط الاستخدام | عماد':'Terms | Emad Coder',description:isAr?'شروط الخدمات وتجميعات الكمبيوتر والأسعار.':'Terms for services, PC builds and retailer links.'};
   if (clean.endsWith('/contact')) {
     return isAr
       ? {
