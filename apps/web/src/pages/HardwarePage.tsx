@@ -1,3 +1,4 @@
+import { gpuPhotos } from '../lib/gpuPhotos.js';
 import {
   CURATED_HARDWARE_VIDEO_TOPICS,
   EUROPEAN_HARDWARE_RETAILERS,
@@ -178,7 +179,7 @@ export function HardwarePage() {
     () => (data?.components && data.components.length > 0 ? data.components : VERIFIED_PC_COMPONENTS).map((part) => {
       if (part.category !== 'gpu') return part;
       const visual = VERIFIED_PC_COMPONENTS.find((candidate) => candidate.id === part.id && candidate.image?.startsWith('images/hardware/gpus/'));
-      return visual ? { ...part, image: visual.image, modelAssetPath: visual.modelAssetPath, modelFidelity: visual.modelFidelity, modelAttribution: visual.modelAttribution } : part;
+      return visual ? { ...part, image: gpuPhotos[part.id]?.file ?? visual.image, modelAssetPath: visual.modelAssetPath, modelFidelity: visual.modelFidelity, modelAttribution: visual.modelAttribution } : part;
     }),
     [data],
   );
@@ -1821,6 +1822,7 @@ export function HardwarePage() {
           {explorerResults.map((part) => {
             const isOwnedSelected = selection[part.category] === part.id && ownedPcSlots.includes(part.category);
             const reviewOpen = openReviewId === part.id;
+            const photo = gpuPhotos[part.id];
             return (
               <article
                 key={part.id}
@@ -1828,9 +1830,10 @@ export function HardwarePage() {
               >
                 <div className="space-y-2.5">
                   {part.image && <Link to={`/hardware/${part.id}`} aria-label={`${isAr?'معاينة':'Inspect'} ${part.name}`} className="group relative block aspect-[16/10] overflow-hidden rounded-lg border border-[var(--hairline)] bg-[var(--studio-bg)]">
-                    <img src={`${baseUrl}${part.image}`} alt={`${part.name} — ${part.category === 'gpu' ? 'illustrative board render, not a product photo' : 'reference visual'}`} loading="lazy" decoding="async" className="h-full w-full object-contain motion-safe:transition-transform motion-safe:group-hover:scale-[1.03]" onError={e=>{e.currentTarget.style.display='none';}}/>
-                    <span aria-hidden="true" className="absolute bottom-2 start-2 rounded bg-[var(--bg-surface)] px-2 py-1 text-[10px] text-[var(--text-primary)]">{part.category === 'gpu' ? (isAr ? 'رندر توضيحي · ليس صورة مصنع' : 'Illustrative board render') : (isAr?'معاينة مرجعية':'Reference visual')}</span>
+                    <img src={`${baseUrl}${part.image}`} alt={photo?.edition ?? `${part.name} — ${part.category === 'gpu' ? 'illustrative board render, not a product photo' : 'reference visual'}`} loading="lazy" decoding="async" className="h-full w-full object-contain motion-safe:transition-transform motion-safe:group-hover:scale-[1.03]" onError={e=>{e.currentTarget.style.display='none';}}/>
+                    <span aria-hidden="true" className="absolute bottom-2 start-2 rounded bg-[var(--bg-surface)] px-2 py-1 text-[10px] text-[var(--text-primary)]">{photo ? photo.edition : part.category === 'gpu' ? (isAr ? 'رندر توضيحي · ليس صورة مصنع' : 'Illustrative board render') : (isAr?'معاينة مرجعية':'Reference visual')}</span>
                   </Link>}
+                  {photo && <a className="block text-xs underline text-[var(--text-secondary)]" href={photo.source} target="_blank" rel="noopener noreferrer">{photo.credit} · WebP</a>}
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-mono-tech text-[10px] uppercase text-[var(--accent-text)]">

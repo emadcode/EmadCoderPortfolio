@@ -1,3 +1,4 @@
+import { gpuPhotos } from '../lib/gpuPhotos.js';
 import {
   EGYPTIAN_HARDWARE_RETAILERS,
   EGYPTIAN_MARKET_LAPTOPS,
@@ -140,6 +141,7 @@ export function HardwareDetailPage() {
     );
   }
 
+  const photo = gpuPhotos[component?.id ?? ""];
   const isGpuRender = component?.category === 'gpu' && component.image?.startsWith('images/hardware/gpus/');
   const itemName = component ? component.name : laptop!.name;
   const itemBrand = component ? component.brand : laptop!.brand;
@@ -245,6 +247,7 @@ export function HardwareDetailPage() {
         <span className="text-[var(--text-primary)]">{itemName}</span>
       </nav>
 
+      {photo && <p className="text-xs"><a href={photo.source} className="underline" target="_blank" rel="noopener noreferrer">{photo.edition} · {photo.credit} · WebP</a>{photo.credit.includes('BY-SA') && <a className="ms-3 underline" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>}</p>}
       {/* Hero Product Header */}
       <section className="grid items-start gap-10 lg:grid-cols-12">
         <div className="overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] lg:col-span-5">
@@ -357,16 +360,16 @@ export function HardwareDetailPage() {
                   ? laptop.gallery
                   : [
                       {
-                        url: itemImage,
+                        url: photo?.file ?? itemImage,
                         angle: 'overview',
-                        captionEn: isGpuRender ? `${itemName} — original illustrative board render; partner designs vary, not an OEM photograph.` : `${itemName} — ${component?.modelFidelity === 'exact_licensed' ? 'reference image + licensed 3D model' : 'reference image + 3D dimension approximation'}.`,
-                        captionAr: isGpuRender ? `${itemName} — رندر توضيحي أصلي؛ تختلف تصميمات الشركات، وليس صورة رسمية.` : `${itemName} — ${component?.modelFidelity === 'exact_licensed' ? 'صورة مرجعية + مجسم 3D مرخّص' : 'صورة مرجعية + تقريب أبعاد 3D'}.`,
+                        captionEn: photo ? photo.edition : isGpuRender ? `${itemName} — original illustrative board render; partner designs vary, not an OEM photograph.` : `${itemName} — ${component?.modelFidelity === 'exact_licensed' ? 'reference image + licensed 3D model' : 'reference image + 3D dimension approximation'}.`,
+                        captionAr: photo ? photo.edition : isGpuRender ? `${itemName} — رندر توضيحي أصلي؛ تختلف تصميمات الشركات، وليس صورة رسمية.` : `${itemName} — ${component?.modelFidelity === 'exact_licensed' ? 'صورة مرجعية + مجسم 3D مرخّص' : 'صورة مرجعية + تقريب أبعاد 3D'}.`,
                         isExactSku: false,
                       },
                     ]
               }
               isAr={isAr}
-              photoTypeLabel={
+              photoTypeLabel={photo ? (isAr ? "صورة المنتج" : "Product photo") :
                 laptop
                   ? laptop.visualAssetClass === 'photography_only'
                     ? isAr ? 'صور مرجعية فقط' : 'Photography Only'
@@ -377,8 +380,8 @@ export function HardwareDetailPage() {
                     ? isAr ? 'مجسم 3D مرخّص' : 'Licensed 3D'
                     : isAr ? 'تقريب أبعاد 3D' : '3D Approx.'
               }
-              sourceName={isGpuRender ? 'Emad Coder · Original render' : specSourceName}
-              sourceNote={isGpuRender ? (isAr ? 'النموذج توضيحي وليس CAD رسمي؛ راجع صور الشركة المصنّعة للموديل الفعلي.' : 'Educational approximation, not OEM CAD; see manufacturer photos for the actual board.') : laptop ? (isAr ? laptop.photoSourceAr : laptop.photoSourceEn) : undefined}
+              sourceName={photo ? photo.credit : isGpuRender ? 'Emad Coder · Original render' : specSourceName}
+              sourceNote={photo ? photo.edition : isGpuRender ? (isAr ? 'النموذج توضيحي وليس CAD رسمي؛ راجع صور الشركة المصنّعة للموديل الفعلي.' : 'Educational approximation, not OEM CAD; see manufacturer photos for the actual board.') : laptop ? (isAr ? laptop.photoSourceAr : laptop.photoSourceEn) : undefined}
               verifiedDate={lastUpdated}
               aspectClass="aspect-[16/11]"
               manufacturerUrl={manufacturerUrl}

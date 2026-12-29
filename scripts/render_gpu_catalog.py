@@ -16,7 +16,7 @@ profiles=[
 ('gpu-rtx-4060-ti','RTX 4060 Ti',2.44,1.12,.41,2,'fe',.10,1),
 ('gpu-rtx-4070-super','RTX 4070 SUPER',2.44,1.12,.42,1,'fe_dark',.09,1),
 ('gpu-rtx-4080-super','RTX 4080 SUPER',3.04,1.37,.61,1,'fe_dark',.10,1),
-('gpu-rtx-4090','RTX 4090',3.04,1.37,.64,1,'fe',.10,1),
+('gpu-rtx-4090','RTX 4090',3.56,1.49,.70,3,'strix',.10,1),
 ]
 def mat(n,c,m=0,r=.48):
     a=bpy.data.materials.new(n); a.diffuse_color=(*c,1); a.use_nodes=True
@@ -89,6 +89,10 @@ for id,name,L,W,T,count,style,variant,power in profiles:
     # perimeter and distinct endcaps, no fake third-party logos
     for y in [-W/2+.06,W/2-.06]:box('Shroud rail',(0,y,z),(L-.04,.12,.095),frame,.025)
     for x in [-L/2+.07,L/2-.07]:box('Shroud end',(x,0,z),(.14,W-.1,.095),frame,.03)
+    if style=='strix':
+      for n in range(9):
+        block=box('Diagonal fascia',(L*.45-n*.035,0,z+.064),(.018,W*.84,.015),accent,.003);block.rotation_euler.z=-.22
+      for n,col in enumerate([(.45,.01,.02),(.015,.025,.35)]):box('Accent strip',((n-.5)*L*.43,-W*.5,z-.07),(L*.43,.018,.042),mat('Livery',col),.004)
     if style=='radeon':
       box('Red edge trim',(0,-W/2-.003,z-.07),(L*.74,.014,.035),accent,.006)
     if style=='arc':
@@ -128,6 +132,12 @@ for id,name,L,W,T,count,style,variant,power in profiles:
       for y in [-W/2+.08,W/2-.08]:cyl('Shroud screw',(x,y,z+.055),.022,.008,fins,v=12)
     label(name,(0,-W/2-.015,.04),min(.12,L/len(name)*1.3),text,(pi/2,0,0))
     # Models sit horizontal like real cards in a flat-lay studio. glTF normalized by app.
+    for i in range(6):
+      box('Rear ventilation slot',(L*.32+i*.053,0,-T/2-.006),(.027,W*.62,.012),dark,.004)
+    for x in [-L*.38,L*.05,L*.26]:
+      for y in [-W*.36,W*.36]:cyl('Backplate fastener',(x,y,-T/2-.01),.024,.02,fins,v=10)
+    for k in range(3):
+      cyl('Heatpipe',(-L*.04,W*.45,-.035+k*.032),.015,L*.83,mat('Nickel',(.23,.18,.13),.78,.29),(0,pi/2,0),16)
     # Batch the delivered GLB by material for a low draw-call count.
     bpy.ops.object.select_all(action='SELECT');bpy.ops.object.convert(target='MESH')
     batches={}
@@ -148,7 +158,7 @@ for id,name,L,W,T,count,style,variant,power in profiles:
     bpy.ops.object.camera_add(location=(L*.65,-L*1.23,L*1.42));cam=bpy.context.object;aim(cam,(0,0,0));cam.data.type='ORTHO';cam.data.ortho_scale=L*1.42;bpy.context.scene.camera=cam
     light('Key',(-3,-4,5),590,4.5);light('Fill',(4,-1,3.2),380,3);light('Rim',(0,3,4),650,3)
     scene=bpy.context.scene;scene.world.color=(.27,.27,.27)
-    scene.render.engine='CYCLES';scene.cycles.samples=24;scene.cycles.use_denoising=False
+    scene.render.engine='CYCLES';scene.cycles.samples=12;scene.cycles.use_denoising=False
     scene.render.resolution_x=680;scene.render.resolution_y=425;scene.render.resolution_percentage=100
     scene.view_settings.view_transform='AgX'
     scene.render.image_settings.file_format='PNG';scene.render.filepath=os.path.join(out,id+'.png');bpy.ops.render.render(write_still=True)

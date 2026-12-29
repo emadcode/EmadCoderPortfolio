@@ -303,7 +303,7 @@ export function HardwareComponentScene({
         <Lightformer form="rect" intensity={0.95} position={[5, 2, -4]} rotation={[0, -Math.PI * 0.75, 0]} scale={[8, 4, 1]} color="#F8FAFC" />
       </Environment>
       <hemisphereLight args={['#FFFFFF', isLight ? '#C9C8C2' : '#1B202A', lightingPreset === 'technical' ? 0.85 : 0.68]} />
-      <directionalLight position={[3.8, 5.2, 4.4]} intensity={isLight ? 1.25 : 1.32} color={keyColor} castShadow />
+      <directionalLight position={[3.8, 5.2, 4.4]} intensity={category === 'gpu' ? 2.3 : isLight ? 1.25 : 1.32} color={keyColor} castShadow />
       <directionalLight position={[-4.0, 2.5, -3.5]} intensity={0.62} color="#E2E8F0" />
 
       <ContactShadows position={[0, -0.78, 0]} opacity={isLight ? 0.34 : 0.5} scale={4.6} blur={2.2} far={2.4} />
@@ -314,7 +314,7 @@ export function HardwareComponentScene({
             url={resolvedUrl}
             targetMaxSize={2.05}
             envIntensity={1.65}
-            rotation={category === 'motherboard' ? [0, 0, 0] : [0, 0.25, 0]}
+            rotation={category === 'gpu' && modelUrl?.includes('/gpus/') ? [0.56, 0.25, 0] : category === 'motherboard' ? [0, 0, 0] : [0, 0.25, 0]}
           />
         </Suspense>
       ) : (
