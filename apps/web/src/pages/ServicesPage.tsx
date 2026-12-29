@@ -19,11 +19,12 @@ import { ProductGalleryViewer } from '../components/ProductGalleryViewer.js';
 import { SplitHeading } from '../components/SplitHeading.js';
 import type { LaptopComponentInspectorMeta } from '../components/three/Laptop3DShowroom.js';
 import type { DisassemblyStepId, LaptopPartId } from '../components/three/LaptopDiagnosticScene.js';
-import { apiFetch, fetchServicesWithFallback, hasLiveBackend } from '../lib/api.js';
+import { apiFetch, fetchServicesWithFallback, hasLiveBackend, localServicesData, publicRead } from '../lib/api.js';
 import { isWeakDevice, isWebGLAvailable } from '../lib/webgl.js';
 import { useAppStore } from '../store/useAppStore.js';
 
-const LazyLaptop3DShowroom = lazy(() => import('../components/three/Laptop3DShowroom.js'));
+const loadLaptopShowroom = () => import('../components/three/Laptop3DShowroom.js');
+const LazyLaptop3DShowroom = lazy(loadLaptopShowroom);
 const LazyCadWorkbench = lazy(() => import('../components/three/CadWorkbench.js'));
 
 const LAPTOP_NOTES: Record<LaptopPartId, { en: string; ar: string }> = {
@@ -254,17 +255,20 @@ export function ServicesPage() {
     });
   };
 
-  const { data } = useQuery({ queryKey: ['services'], queryFn: fetchServicesWithFallback });
+  const { data } = useQuery({ queryKey: ['services'], queryFn: fetchServicesWithFallback, placeholderData: localServicesData, initialData: !hasLiveBackend() ? localServicesData : undefined, enabled: hasLiveBackend(), staleTime: 5 * 60_000 });
   const services = data?.services ?? [];
 
   const { data: marketData } = useQuery({
     queryKey: ['market-laptops'],
+    enabled: hasLiveBackend(),
+    staleTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
     queryFn: async () => {
       if (!hasLiveBackend()) {
         return { laptops: EGYPTIAN_MARKET_LAPTOPS, retailers: EGYPTIAN_HARDWARE_RETAILERS };
       }
       try {
-        return await apiFetch<{
+        return await publicRead<{
           ok: boolean;
           laptops: EgyptianLaptopProduct[];
           retailers: typeof EGYPTIAN_HARDWARE_RETAILERS;
@@ -394,6 +398,8 @@ export function ServicesPage() {
   const manifestLoaded = Object.keys(laptopManifestMap).length > 0;
   const activeLaptop = allLaptops.find((l) => l.id === selectedLaptopId) ?? allLaptops[0];
   const activeAssetManifest = laptopManifestMap[activeLaptop.id];
+  const activePoster = laptopCatalogRenderPath(activeLaptop.id) || activeLaptop.image;
+  const warmLaptopViewer = () => { if (!classicMode && canUse3D) void loadLaptopShowroom().catch(() => {}); };
   const hasDedicated3D =
     !manifestLoaded ||
     Boolean(
@@ -1000,6 +1006,8 @@ export function ServicesPage() {
                     aria-selected={active}
                     disabled={tab.disabled}
                     title={tab.disabled ? (isAr ? tab.reasonAr : tab.reasonEn) : undefined}
+                    onPointerEnter={tab.id === '3d' || tab.id === 'internals' ? warmLaptopViewer : undefined}
+                    onFocus={tab.id === '3d' || tab.id === 'internals' ? warmLaptopViewer : undefined}
                     onClick={() => {
                       if (tab.disabled) return;
                       setVisualMode(tab.id);
@@ -1069,13 +1077,14 @@ export function ServicesPage() {
                     'radial-gradient(circle at 50% 42%, var(--studio-bg-center) 0%, var(--studio-bg) 68%, var(--studio-bg-edge) 100%)',
                 }}
               >
-                {!classicMode && canUse3D ? (
+                {!classicMode && canUse3D && activeAssetManifest?.assetPath ? (
                   <Suspense
                     fallback={
-                      activeLaptop.image ? (
+                      activePoster ? (
                         <img
-                          src={`${baseUrl}${activeLaptop.image}`}
-                          alt={activeLaptop.name}
+                          src={`${baseUrl}${activePoster}`}
+                          alt={`${activeLaptop.name} — ${isAr ? 'معاينة مرجعية' : 'reference preview'}`}
+                          decoding="async"
                           className="h-[360px] w-full object-cover sm:h-[440px]"
                         />
                       ) : (
@@ -1119,9 +1128,9 @@ export function ServicesPage() {
                       }}
                       verifiedHotspots={activeLaptop.verifiedHotspots}
                       fallback={
-                        activeLaptop.image ? (
+                        activePoster ? (
                           <img
-                            src={`${baseUrl}${activeLaptop.image}`}
+                            src={`${baseUrl}${activePoster}`}
                             alt={activeLaptop.name}
                             className="h-full w-full object-cover"
                           />
@@ -1147,9 +1156,9 @@ export function ServicesPage() {
                       }
                     />
                   </Suspense>
-                ) : activeLaptop.image ? (
+                ) : activePoster ? (
                   <img
-                    src={`${baseUrl}${activeLaptop.image}`}
+                    src={`${baseUrl}${activePoster}`}
                     alt={activeLaptop.name}
                     className="h-[360px] w-full object-cover sm:h-[440px]"
                   />
@@ -1176,9 +1185,11 @@ export function ServicesPage() {
                       ? isAr
                         ? `نموذج مرجعي مستقل (${activeLaptop.modelNumber}) · مبني على الأبعاد الموثقة وليس CAD رسمياً`
                         : `Dedicated reference-based 3D model (${activeLaptop.modelNumber}) · Built from verified specs, not OEM CAD`
-                      : isAr
-                        ? 'نموذج 3D مخصص غير متوفر — تُعرض الصور المرجعية فقط'
-                        : 'Dedicated 3D model unavailable — showing reference photos only'}
+                      : !manifestLoaded
+                        ? isAr ? 'جاري تحميل بيانات المجسم…' : 'Loading model information…'
+                        : isAr
+                          ? 'نموذج 3D مخصص غير متوفر — تُعرض الصور المرجعية فقط'
+                          : 'Dedicated 3D model unavailable — showing reference photos only'}
                   </span>
                   {!classicMode && canUse3D && activeAssetManifest?.assetPath && (
                     <span>{isAr ? 'اسحب للدوران 360° · + / - للتقريب' : 'Drag to orbit 360° · + / - to zoom'}</span>
@@ -1206,10 +1217,11 @@ export function ServicesPage() {
                         'radial-gradient(circle at 50% 42%, var(--studio-bg-center) 0%, var(--studio-bg) 68%, var(--studio-bg-edge) 100%)',
                     }}
                   >
-                    {!classicMode && canUse3D ? (
+                    {!classicMode && canUse3D && activeAssetManifest?.assetPath ? (
                       <Suspense
                         fallback={
-                          <div className="flex h-[430px] w-full animate-pulse flex-col items-center justify-center gap-2 bg-[var(--bg-elevated)]/60 text-xs text-[var(--text-muted)] sm:h-[520px]">
+                          <div className="relative flex h-[430px] w-full flex-col items-center justify-center gap-2 bg-[var(--bg-elevated)]/60 text-xs text-[var(--text-muted)] sm:h-[520px]">
+                            {activePoster && <img src={`${baseUrl}${activePoster}`} alt={activeLaptop.name} className="max-h-[80%] w-full object-contain" decoding="async" />}
                             <Layers className="h-6 w-6 opacity-50" aria-hidden="true" />
                             <span>{isAr ? 'جاري تحميل العارض ثلاثي الأبعاد...' : 'Loading 3D inspection workspace...'}</span>
                           </div>
@@ -2180,7 +2192,7 @@ export function ServicesPage() {
               return (
                 <article
                   key={lap.id}
-                  style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 380px' }}
+                  style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 450px' }}
                   className={`flex flex-col overflow-hidden rounded-xl border bg-[var(--bg-surface)] transition ${active ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/40' : 'border-[var(--hairline-strong)] hover:border-[var(--accent)]/60'}`}
                 >
                   <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-[var(--hairline)] bg-[var(--studio-bg)]">

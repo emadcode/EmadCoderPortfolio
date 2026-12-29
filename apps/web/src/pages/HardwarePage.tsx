@@ -49,11 +49,12 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { HardwareReviewsPanel } from '../components/HardwareReviewsPanel.js';
 import { SplitHeading } from '../components/SplitHeading.js';
 import type { CameraPresetId, RigComponentId } from '../components/three/HardwareShowroomScene.js';
-import { apiFetch, fetchPCComponentsWithFallback, hasLiveBackend } from '../lib/api.js';
+import { apiFetch, fetchPCComponentsWithFallback, hasLiveBackend, publicRead } from '../lib/api.js';
 import { isWeakDevice, isWebGLAvailable } from '../lib/webgl.js';
 import { useAppStore } from '../store/useAppStore.js';
 
-const LazyHardware3DShowroom = lazy(() => import('../components/three/Hardware3DShowroom.js'));
+const loadHardwareShowroom = () => import('../components/three/Hardware3DShowroom.js');
+const LazyHardware3DShowroom = lazy(loadHardwareShowroom);
 
 const SAVED_BUILDS_KEY = 'emadcoder_saved_pc_builds_v1';
 
@@ -172,7 +173,7 @@ export function HardwarePage() {
   const baseUrl = import.meta.env.BASE_URL;
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const { data } = useQuery({ queryKey: ['pc-components'], queryFn: fetchPCComponentsWithFallback });
+  const { data } = useQuery({ queryKey: ['pc-components'], queryFn: fetchPCComponentsWithFallback, enabled: hasLiveBackend(), staleTime: 5 * 60_000, refetchOnWindowFocus: false });
   const components = useMemo<PCComponentSpec[]>(
     () => (data?.components && data.components.length > 0 ? data.components : VERIFIED_PC_COMPONENTS),
     [data],
@@ -181,10 +182,12 @@ export function HardwarePage() {
   // Reference-only EUR->EGP rate (cached 6h in KV on live backend)
   const { data: fxData } = useQuery({
     queryKey: ['market-fx'],
+    enabled: hasLiveBackend(),
+    refetchOnWindowFocus: false,
     queryFn: async () => {
       if (!hasLiveBackend()) return null;
       try {
-        return await apiFetch<{ ok: boolean; rate: number | null; source: string; updatedAt: string | null }>(
+        return await publicRead<{ ok: boolean; rate: number | null; source: string; updatedAt: string | null }>(
           '/api/v1/market/fx',
         );
       } catch {
@@ -285,6 +288,8 @@ export function HardwarePage() {
 
   // 3D Configurator state (prominent centerpiece, lazy-loaded!)
   const [canUse3D] = useState(() => isWebGLAvailable() && !isWeakDevice());
+  const [viewerEnabled, setViewerEnabled] = useState(false);
+  const warmViewer = () => { if (canUse3D && !classicMode) void loadHardwareShowroom().catch(() => {}); };
   const [exploded, setExploded] = useState(false);
   const [glassRemoved, setGlassRemoved] = useState(true);
   const [showHotspots, setShowHotspots] = useState(true);
@@ -477,6 +482,7 @@ export function HardwarePage() {
       }
     }, 380);
     if (opts?.scrollTo === 'viewer') {
+      setViewerEnabled(true);
       viewerSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } else if (opts?.scrollTo === 'editor') {
       editorSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -768,7 +774,14 @@ export function HardwarePage() {
 
       {/* Centerpiece Interactive 3D PC Configurator (Lazy-Loaded + Weak-Device Fallback) */}
       <section ref={viewerSectionRef} aria-label="Interactive 3D PC Preview" className="scroll-mt-20">
-        {!classicMode && canUse3D ? (
+        {viewerEnabled && !classicMode && canUse3D && (
+          <div className="mb-2 flex justify-end">
+            <button type="button" onClick={() => setViewerEnabled(false)} className="rounded-md border border-[var(--hairline-strong)] px-3 py-1.5 text-xs text-[var(--text-primary)]">
+              {isAr ? 'إيقاف المعاينة 3D مؤقتًا' : 'Pause 3D preview'}
+            </button>
+          </div>
+        )}
+        {!classicMode && canUse3D && viewerEnabled ? (
           <Suspense
             fallback={
               <div className="overflow-hidden rounded-2xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)]">
@@ -872,9 +885,16 @@ export function HardwarePage() {
             />
             <p className="px-4 py-2.5 font-mono-tech text-[11px] text-[var(--text-muted)]">
               {isAr
-                ? 'تم عرض صورة مرجعية عالية الدقة للحفاظ على سرعة هذا الجهاز.'
-                : 'Showing static reference photography on this device to preserve smoothness.'}
+                ? 'معاينة مرجعية فورية — يتم تحميل المجسم فقط عند فتحه.'
+                : 'Instant reference preview — the 3D models load only when opened.'}
             </p>
+            {!classicMode && canUse3D && (
+              <div className="px-4 pb-4">
+                <button type="button" onPointerEnter={warmViewer} onFocus={warmViewer} onClick={() => setViewerEnabled(true)} className="rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--accent-hover)]">
+                  {isAr ? 'فتح المعاينة 3D' : 'Open 3D preview'}
+                </button>
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -1337,6 +1357,7 @@ export function HardwarePage() {
                         type="button"
                         aria-label={`Inspect ${slot.labelEn} in 3D`}
                         onClick={() => {
+                          setViewerEnabled(true);
                           setSelectedPart(slot.rigPart!);
                           setCameraPreset('closeup');
                           window.scrollTo({ top: 140, behavior: 'smooth' });

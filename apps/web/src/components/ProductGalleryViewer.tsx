@@ -124,6 +124,7 @@ export function ProductGalleryViewer({
             src={resolvedUrl}
             alt={isAr ? activeItem!.captionAr : activeItem!.captionEn || title}
             loading="eager"
+            fetchPriority="high"
             decoding="async"
             onError={() => showRender ? setRenderFailed(true) : setImgError(true)}
             onClick={() => setZoomed((z) => !z)}

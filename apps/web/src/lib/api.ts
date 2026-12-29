@@ -50,9 +50,34 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   return data;
 }
 
+/** Only public read requests use a bounded timeout; writes/auth are unchanged. */
+export async function publicRead<T>(path: string): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    return await apiFetch<T>(path, { signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function localServicesData() {
+  return {
+    ok: true,
+    services: VERIFIED_SERVICES.map((s) => ({
+      slug: s.slug,
+      title_en: s.titleEn,
+      title_ar: s.titleAr,
+      description_en: s.descriptionEn,
+      description_ar: s.descriptionAr,
+      category: s.category,
+    })),
+  };
+}
+
 export async function fetchProfileWithFallback() {
   try {
-    return await apiFetch<{ ok: boolean; profile: Record<string, unknown>; socialLinks: Array<Record<string, unknown>> }>(
+    return await publicRead<{ ok: boolean; profile: Record<string, unknown>; socialLinks: Array<Record<string, unknown>> }>(
       '/api/v1/profile',
     );
   } catch {
@@ -86,7 +111,7 @@ export async function fetchProfileWithFallback() {
 
 export async function fetchProjectsWithFallback() {
   try {
-    return await apiFetch<{ ok: boolean; projects: Array<Record<string, unknown>> }>('/api/v1/projects');
+    return await publicRead<{ ok: boolean; projects: Array<Record<string, unknown>> }>('/api/v1/projects');
   } catch {
     return {
       ok: true,
@@ -116,7 +141,7 @@ export async function fetchProjectsWithFallback() {
 
 export async function fetchSkillsWithFallback() {
   try {
-    return await apiFetch<{ ok: boolean; skills: Array<Record<string, unknown>> }>('/api/v1/skills');
+    return await publicRead<{ ok: boolean; skills: Array<Record<string, unknown>> }>('/api/v1/skills');
   } catch {
     return {
       ok: true,
@@ -132,26 +157,17 @@ export async function fetchSkillsWithFallback() {
 }
 
 export async function fetchServicesWithFallback() {
+  if (!hasLiveBackend()) return localServicesData();
   try {
-    return await apiFetch<{ ok: boolean; services: Array<Record<string, unknown>> }>('/api/v1/services');
+    return await publicRead<{ ok: boolean; services: Array<Record<string, unknown>> }>('/api/v1/services');
   } catch {
-    return {
-      ok: true,
-      services: VERIFIED_SERVICES.map((s) => ({
-        slug: s.slug,
-        title_en: s.titleEn,
-        title_ar: s.titleAr,
-        description_en: s.descriptionEn,
-        description_ar: s.descriptionAr,
-        category: s.category,
-      })),
-    };
+    return localServicesData();
   }
 }
 
 export async function fetchTimelineWithFallback() {
   try {
-    return await apiFetch<{ ok: boolean; events: Array<Record<string, unknown>> }>('/api/v1/timeline');
+    return await publicRead<{ ok: boolean; events: Array<Record<string, unknown>> }>('/api/v1/timeline');
   } catch {
     return {
       ok: true,
@@ -172,7 +188,7 @@ export async function fetchTimelineWithFallback() {
 
 export async function fetchEducationWithFallback() {
   try {
-    return await apiFetch<{
+    return await publicRead<{
       ok: boolean;
       education: Array<Record<string, unknown>>;
       certificates: Array<Record<string, unknown>>;
@@ -197,7 +213,7 @@ export async function fetchEducationWithFallback() {
 
 export async function fetchGamingWithFallback() {
   try {
-    return await apiFetch<{ ok: boolean; games: Array<Record<string, unknown>> }>('/api/v1/gaming');
+    return await publicRead<{ ok: boolean; games: Array<Record<string, unknown>> }>('/api/v1/gaming');
   } catch {
     return {
       ok: true,
@@ -221,7 +237,7 @@ export async function fetchGamingWithFallback() {
 
 export async function fetchPCComponentsWithFallback(): Promise<{ ok: boolean; components: PCComponentSpec[] }> {
   try {
-    return await apiFetch<{ ok: boolean; components: PCComponentSpec[] }>('/api/v1/pc-components');
+    return await publicRead<{ ok: boolean; components: PCComponentSpec[] }>('/api/v1/pc-components');
   } catch {
     const { VERIFIED_PC_COMPONENTS } = await import('@emadcoder/shared/hardware');
     return { ok: true, components: VERIFIED_PC_COMPONENTS };

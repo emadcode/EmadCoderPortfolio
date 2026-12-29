@@ -23,14 +23,27 @@ export interface ComponentAssetManifestEntry {
 let laptopPromise: Promise<Record<string, LaptopAssetManifestEntry>> | null = null;
 let laptopCache: Record<string, LaptopAssetManifestEntry> | null = null;
 
+async function fetchManifest<T>(path: string): Promise<T[]> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(import.meta.env.BASE_URL + path, { signal: controller.signal });
+    if (!response.ok) throw new Error('Manifest unavailable');
+    const entries: unknown = await response.json();
+    if (!Array.isArray(entries) || entries.length === 0) throw new Error('Empty manifest');
+    return entries as T[];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 let componentPromise: Promise<Record<string, ComponentAssetManifestEntry>> | null = null;
 let componentCache: Record<string, ComponentAssetManifestEntry> | null = null;
 
 export function loadLaptopManifest(): Promise<Record<string, LaptopAssetManifestEntry>> {
   if (laptopCache) return Promise.resolve(laptopCache);
   if (!laptopPromise) {
-    laptopPromise = fetch(`${import.meta.env.BASE_URL}models/laptops/manifest.json`)
-      .then((res) => (res.ok ? res.json() : []))
+    laptopPromise = fetchManifest<LaptopAssetManifestEntry>('models/laptops/manifest.json')
       .then((entries: LaptopAssetManifestEntry[]) => {
         const map: Record<string, LaptopAssetManifestEntry> = {};
         for (const e of entries) map[e.modelId] = e;
@@ -48,8 +61,7 @@ export function loadLaptopManifest(): Promise<Record<string, LaptopAssetManifest
 export function loadComponentManifest(): Promise<Record<string, ComponentAssetManifestEntry>> {
   if (componentCache) return Promise.resolve(componentCache);
   if (!componentPromise) {
-    componentPromise = fetch(`${import.meta.env.BASE_URL}models/components/manifest.json`)
-      .then((res) => (res.ok ? res.json() : []))
+    componentPromise = fetchManifest<ComponentAssetManifestEntry>('models/components/manifest.json')
       .then((entries: ComponentAssetManifestEntry[]) => {
         const map: Record<string, ComponentAssetManifestEntry> = {};
         for (const e of entries) map[e.componentId] = e;
@@ -69,11 +81,21 @@ export function useLaptopManifestMap(): Record<string, LaptopAssetManifestEntry>
   useEffect(() => {
     if (laptopCache) return;
     let alive = true;
-    void loadLaptopManifest().then((m) => {
-      if (alive) setMap(m);
-    });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let attempts = 0;
+    const load = () => {
+      void loadLaptopManifest().then((m) => {
+        if (!alive) return;
+        setMap(m);
+        if (Object.keys(m).length === 0 && attempts++ < 1) timer = setTimeout(load, 1500);
+      });
+    };
+    load();
+    window.addEventListener('online', load);
     return () => {
       alive = false;
+      clearTimeout(timer);
+      window.removeEventListener('online', load);
     };
   }, []);
   return map;

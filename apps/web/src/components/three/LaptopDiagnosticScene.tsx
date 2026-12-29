@@ -1,11 +1,12 @@
 import type { LaptopAssetManifestEntry, LaptopInternalLayoutProfile } from '@emadcoder/shared';
-import { ContactShadows, Environment, Lightformer, OrbitControls, useGLTF } from '@react-three/drei';
+import { ContactShadows, Environment, Html, Lightformer, OrbitControls, useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { useAppStore } from '../../store/useAppStore.js';
-import { clearLaptopGLB, resolveLaptopModelUrl } from './hardwareLoader.js';
+import { laptopCatalogRenderPath } from '../../lib/laptopCatalogRenders.js';
+import { retainLaptopGLB, resolveLaptopModelUrl } from './hardwareLoader.js';
 import { createLaptopKeycapGeometry } from './laptopKeycaps.js';
 import { createLaptopScreenArt, type LaptopScreenMode } from './laptopScreenArt.js';
 import { resolveHotspotScreenPositions } from './hotspotLayout.js';
@@ -262,8 +263,8 @@ function ModelSpecificLaptopGLB({
 }) {
   const { reducedMotion } = useAppStore();
   const { invalidate } = useThree();
-  const modelUrl = resolveLaptopModelUrl(assetManifest.assetPath!);
-  const gltf = useGLTF(modelUrl);
+  const modelUrl = resolveLaptopModelUrl(assetManifest.assetPath!) + (assetManifest.assetSha256 ? `?v=${assetManifest.assetSha256.slice(0, 12)}` : '');
+  const gltf = useGLTF(modelUrl, false, false);
 
   // Clone scene + materials so selection/dimming/thermal tints never mutate cached GLTFs
   const { clonedScene, namedNodes, basePositions, fanRotors, ownedMaterials, ownedGeometries, screens } = useMemo(() => {
@@ -341,14 +342,15 @@ function ModelSpecificLaptopGLB({
   const screenArt = useMemo(() => createLaptopScreenArt(assetManifest.modelId), [assetManifest.modelId]);
   useEffect(() => () => { screenArt.wallpaper.dispose(); screenArt.test.dispose(); }, [screenArt]);
 
-  // Free cloned materials and previous GLTF cache entry on unmount / model swap
+  // Free owned clones on unmount; retain only a bounded set of original parsed models.
   useEffect(() => {
+    const release = retainLaptopGLB(modelUrl, gltf.scene);
     return () => {
       for (const m of ownedMaterials) m.dispose();
       for (const g of ownedGeometries) g.dispose();
-      clearLaptopGLB(modelUrl);
+      release();
     };
-  }, [ownedMaterials, ownedGeometries, modelUrl]);
+  }, [ownedMaterials, ownedGeometries, modelUrl, gltf.scene]);
 
   const cpuHeat = useMemo(() => new THREE.Color('#EF4444'), []);
   const gpuHeat = useMemo(() => new THREE.Color('#F97316'), []);
@@ -445,17 +447,23 @@ function ModelSpecificLaptopGLB({
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
     const lerp = reducedMotion ? 1 : 1 - Math.exp(-7 * dt);
+    let moving = false;
+    const towards = (current: number, target: number) => {
+      if (Math.abs(current - target) < .001 || reducedMotion) return target;
+      moving = true;
+      return THREE.MathUtils.lerp(current, target, lerp);
+    };
     const ex = THREE.MathUtils.clamp(explodeDistance, 0, 1);
 
     // Lid hinge articulation around real pivot
     const lid = namedNodes.lid_assembly;
     if (lid) {
       const targetRot = lidOpen ? -0.26 : 1.56;
-      lidCurRot.current = THREE.MathUtils.lerp(lidCurRot.current, targetRot, lerp);
+      lidCurRot.current = towards(lidCurRot.current, targetRot);
       lid.rotation.x = lidCurRot.current;
       const base = basePositions.lid_assembly;
       if (base) {
-        lid.position.y = THREE.MathUtils.lerp(lid.position.y, base.y + ex * PART_EXPLODE_Y.display, lerp);
+        lid.position.y = towards(lid.position.y, base.y + ex * PART_EXPLODE_Y.display);
       }
     }
 
@@ -476,7 +484,7 @@ function ModelSpecificLaptopGLB({
       const base = basePositions[nodeName];
       if (!obj || !base) return;
       const targetY = base.y + ex * PART_EXPLODE_Y[partId] + (stepLift[nodeName] ?? 0);
-      obj.position.y = THREE.MathUtils.lerp(obj.position.y, targetY, lerp);
+      obj.position.y = towards(obj.position.y, targetY);
     };
 
     animateNodeY('keyboard_deck', 'keyboard');
@@ -499,6 +507,7 @@ function ModelSpecificLaptopGLB({
         fanRotors[i].rotation.y += dt * speed * (i === 1 ? -1 : 1);
       }
     }
+    if (moving) invalidate();
   });
 
   const handleClick = (e: { stopPropagation: () => void; object: THREE.Object3D }) => {
@@ -561,7 +570,7 @@ function LaptopInner({
   const tmpQuat = useRef(new THREE.Quaternion());
   const tmpTarget = useRef(new THREE.Vector3());
 
-  const { theme, reducedMotion } = useAppStore();
+  const { theme, reducedMotion, language } = useAppStore();
   const isLight = theme === 'light';
 
   // Scale camera distance dynamically from real physical dimensions so 13.4" XPS 13 and 16.1" OMEN 16 fit cleanly!
@@ -694,6 +703,7 @@ function LaptopInner({
       }
     }
 
+    if (transitioning.current && !userDragging.current) invalidate();
     const btns = hotspotButtonsRef?.current;
     if (!btns) return;
     const lines = leaderLinesRef?.current;
@@ -806,7 +816,7 @@ function LaptopInner({
         }}
       />
 
-      <Environment resolution={256} frames={1} environmentIntensity={isLight ? 0.72 : 0.84}>
+      <Environment resolution={128} frames={1} environmentIntensity={isLight ? 0.72 : 0.84}>
         <Lightformer form="rect" intensity={1.8} position={[0, 6, 2]} rotation={[Math.PI / 2, 0, 0]} scale={[14, 10, 1]} color={keyColor} />
         <Lightformer form="rect" intensity={0.9} position={[-6, 3, 2]} rotation={[0, Math.PI / 2, 0]} scale={[10, 5, 1]} color="#DBEAFE" />
         <Lightformer form="rect" intensity={0.85} position={[6, 2.5, -2]} rotation={[0, -Math.PI / 2, 0]} scale={[10, 5, 1]} color={rimColor} />
@@ -824,7 +834,7 @@ function LaptopInner({
         intensity={isLight ? 1.25 : 1.48}
         color={keyColor}
         castShadow
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={[512, 512]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.025}
       />
@@ -832,6 +842,7 @@ function LaptopInner({
       <directionalLight position={[0, 3.2, -4.8]} intensity={isLight ? 0.95 : 1.05} color={rimColor} />
 
       <ContactShadows
+        resolution={128}
         position={[0, 0.002, 0]}
         opacity={isLight ? 0.36 : 0.5}
         scale={6.0}
@@ -840,7 +851,16 @@ function LaptopInner({
         color={isLight ? '#18181B' : '#000000'}
       />
 
-      <Suspense fallback={null}>
+      <Suspense fallback={
+        <Html fullscreen style={{ pointerEvents: 'none' }}>
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[var(--studio-bg)]">
+            {laptopCatalogRenderPath(assetManifest.modelId) && (
+              <img src={import.meta.env.BASE_URL + laptopCatalogRenderPath(assetManifest.modelId)} alt={assetManifest.modelName} className="max-h-[85%] w-full object-contain" />
+            )}
+            <span role="status" className="text-xs text-[var(--text-secondary)]">{language === 'ar' ? 'جاري تحميل المجسم…' : 'Loading 3D model…'}</span>
+          </div>
+        </Html>
+      }>
         <ModelSpecificLaptopGLB
           key={assetManifest.assetPath}
           assetManifest={assetManifest}

@@ -33,6 +33,50 @@ export function clearLaptopGLB(url: string): void {
   }
 }
 
+// Keep only a few recently parsed laptop GLBs. The public-media service worker
+// covers the network cache; this avoids repeating parsing for immediate revisits.
+const laptopModels = new Map<string, { scene: THREE.Object3D; users: number }>();
+const MAX_RETAINED_LAPTOPS = 3;
+
+function evictUnusedLaptopModels() {
+  if (laptopModels.size <= MAX_RETAINED_LAPTOPS) return;
+  for (const [url, entry] of laptopModels) {
+    if (laptopModels.size <= MAX_RETAINED_LAPTOPS) break;
+    if (entry.users > 0) continue;
+    laptopModels.delete(url);
+    clearLaptopGLB(url);
+    const geometries = new Set<THREE.BufferGeometry>();
+    const materials = new Set<THREE.Material>();
+    const textures = new Set<THREE.Texture>();
+    entry.scene.traverse(object => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      geometries.add(mesh.geometry);
+      for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+        materials.add(material);
+        for (const value of Object.values(material)) {
+          if (value && (value as THREE.Texture).isTexture) textures.add(value as THREE.Texture);
+        }
+      }
+    });
+    geometries.forEach(geometry => geometry.dispose());
+    materials.forEach(material => material.dispose());
+    textures.forEach(texture => texture.dispose());
+  }
+}
+
+export function retainLaptopGLB(url: string, scene: THREE.Object3D): () => void {
+  const entry = laptopModels.get(url) ?? { scene, users: 0 };
+  entry.users++;
+  laptopModels.delete(url);
+  laptopModels.set(url, entry);
+  evictUnusedLaptopModels();
+  return () => {
+    entry.users = Math.max(0, entry.users - 1);
+    evictUnusedLaptopModels();
+  };
+}
+
 const configureMeshopt = (loader: { setMeshoptDecoder?: (decoder: unknown) => void }) => {
   loader.setMeshoptDecoder?.(MeshoptDecoder);
 };
@@ -43,6 +87,11 @@ export function useHardwareGLTF(url: string) {
   // Uses self-hosted Draco decoder in public/draco/ (zero external gstatic CDN requests)
   // so Draco-compressed GLBs render offline and under strict CSP.
   return useGLTF(url, LOCAL_DRACO_PATH, true, configureMeshopt as never);
+}
+
+/** Start the selected PC components together, rather than a Suspense waterfall. */
+export function preloadHardwareGLTF(url: string): void {
+  useGLTF.preload(url, LOCAL_DRACO_PATH, true, configureMeshopt as never);
 }
 
 interface NormalizedGLBPartProps {

@@ -1,4 +1,4 @@
-import { Environment, OrbitControls } from '@react-three/drei';
+import { Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
@@ -530,16 +530,18 @@ function HardwareShowroomInner({
         }}
       />
 
-      <Suspense fallback={null}>
-        <Environment preset="studio" environmentIntensity={isLight ? 0.9 : 0.92} />
-      </Suspense>
+      <Environment resolution={128} frames={1} environmentIntensity={isLight ? 0.9 : 0.92}>
+        <Lightformer form="rect" intensity={2} position={[0, 6, 2]} rotation={[Math.PI / 2, 0, 0]} scale={[12, 8, 1]} color="#FFFDF8" />
+        <Lightformer form="rect" intensity={1.1} position={[-5, 2.5, 2]} rotation={[0, Math.PI / 2, 0]} scale={[8, 5, 1]} color="#DBEAFE" />
+        <Lightformer form="rect" intensity={1.4} position={[2, 3, -5]} scale={[8, 5, 1]} color="#F8FAFC" />
+      </Environment>
       <hemisphereLight args={[isLight ? '#FFFFFF' : '#E5E7EB', isLight ? '#C9C8C2' : '#181C24', isLight ? 1.05 : 0.85]} />
       <directionalLight
         position={[5.5, 7.5, 5.5]}
         intensity={isLight ? 1.9 : 2.2}
         color="#FFFDF8"
         castShadow
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={[512, 512]}
       />
       <directionalLight position={[-5.0, 3.8, 2.5]} intensity={isLight ? 0.88 : 0.72} color="#EEF3FA" />
       <directionalLight position={[-2.0, 3.6, -5.2]} intensity={isLight ? 0.95 : 1.05} color="#F8FAFC" />

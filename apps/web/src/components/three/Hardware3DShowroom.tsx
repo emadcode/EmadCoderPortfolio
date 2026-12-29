@@ -9,6 +9,7 @@ import {
   type RigComponentId,
 } from './HardwareShowroomScene.js';
 import { SceneContainer } from './SceneContainer.js';
+import { HARDWARE_MODELS, preloadHardwareGLTF } from './hardwareLoader.js';
 
 export interface Hardware3DShowroomProps {
   isAr?: boolean;
@@ -67,6 +68,21 @@ export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
   const anchorDotsRef = useRef<Partial<Record<RigComponentId, SVGCircleElement | null>>>({});
   const [explodeSlider, setExplodeSlider] = useState(props.exploded ? 1 : 0);
   const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const models: Record<RigComponentId, string> = {
+      case: HARDWARE_MODELS.caseMeshify,
+      motherboard: HARDWARE_MODELS.motherboardStrix,
+      cpu: HARDWARE_MODELS.cpuProcessor,
+      gpu: props.gpuVariant === 'trio' ? HARDWARE_MODELS.gpuTrio : HARDWARE_MODELS.gpuFe,
+      ram: HARDWARE_MODELS.ramVengeance,
+      storage: HARDWARE_MODELS.ssd990Pro,
+      psu: HARDWARE_MODELS.psuAtx,
+      cooling: props.coolerVariant === 'aio' ? HARDWARE_MODELS.coolerAio : HARDWARE_MODELS.coolerAir,
+    };
+    if (props.isolatedPart) preloadHardwareGLTF(models[props.isolatedPart]);
+    else Object.values(models).forEach(preloadHardwareGLTF);
+  }, [props.gpuVariant, props.coolerVariant, props.isolatedPart]);
 
   useEffect(() => {
     setExplodeSlider(props.exploded ? 1 : 0);
