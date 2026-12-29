@@ -898,8 +898,7 @@ export function ServicesPage() {
         </div>
 
         <div className={expandedWorkspace ? 'min-w-0 space-y-4 lg:col-span-12' : 'min-w-0 space-y-4 lg:col-span-7'}>
-          {visualMode !== 'gallery' && (
-          {/* Single Clean Header Above Viewer (ONE accurate mode badge — zero repeated approximation pills!) */}
+          {!['gallery'].includes(visualMode) && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-4 py-3">
             <div className="min-w-0">
               <p className="truncate font-display text-base font-bold text-[var(--text-primary)] sm:text-lg">
