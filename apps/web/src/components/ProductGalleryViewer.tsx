@@ -71,12 +71,15 @@ export function ProductGalleryViewer({
   const [renderFailed, setRenderFailed] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
 
+  const officialSheet = 'https://psref.lenovo.com/syspool/Sys/PDF/LOQ/LOQ_15IRX9/LOQ_15IRX9_Spec.PDF#page=8';
+  const [showSheet, setShowSheet] = useState(false);
   const real = laptopPhotos[renderModelId ?? ''];
-  const photoItem = selectedAngle === 'overview' && real ? {...real,angle:'overview' as const,isExactSku:false,license:'CC0'} :
+  const photoItem = items.find(i => i.angle === selectedAngle && i.isExactSku) ?? (selectedAngle === 'overview' && real ? {...real,angle:'overview' as const,isExactSku:false,license:'CC0'} :
     items.find((i) => i.angle === selectedAngle) ??
-    (selectedAngle === 'overview' ? items[0] : undefined);
+    (selectedAngle === 'overview' ? items[0] : undefined));
 
   useEffect(() => {
+    setShowSheet(false);
     setSelectedAngle('overview');
     setZoomed(false);
     setLightboxOpen(false);
@@ -118,6 +121,20 @@ export function ProductGalleryViewer({
 
   return (
     <div className="bg-[var(--bg-primary)]">
+      {renderModelId === 'lap-loq-15irx9' && (
+        <div className="border-b border-[var(--hairline)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
+            <button type="button" aria-expanded={showSheet} onClick={() => setShowSheet(v => !v)}
+              className="min-h-11 rounded-lg bg-[var(--accent)] px-4 text-sm font-semibold text-white">
+              {showSheet ? (isAr ? 'إغلاق الصور' : 'Close images') : (isAr ? 'صور Lenovo الرسمية للموديل' : 'Official Lenovo model images')}
+            </button>
+            <a href={officialSheet} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm underline">
+              {isAr ? 'فتح صفحة ٨ في نافذة جديدة' : 'Open page 8 separately'} ↗
+            </a>
+          </div>
+          {showSheet && <iframe src={officialSheet + '&zoom=page-fit'} referrerPolicy="no-referrer" title={isAr ? 'صور Lenovo LOQ 15IRX9 من الشركة' : 'Lenovo LOQ 15IRX9 product sheet'} className="h-[65vh] w-full border-0" />}
+        </div>
+      )}
       {/* Main Studio Image / Per-Model Elevation Frame */}
       <div className={`relative w-full overflow-hidden bg-[var(--studio-bg)] ${aspectClass}`}>
         {showImage ? (
@@ -190,7 +207,7 @@ export function ProductGalleryViewer({
         )}
       </div>
 
-      {manufacturerUrl && renderModelId && <a className="flex min-h-11 items-center px-4 text-sm font-medium text-[var(--accent-text)] underline" target="_blank" rel="noopener noreferrer" href={renderModelId === 'lap-loq-15irx9' ? 'https://psref.lenovo.com/syspool/Sys/PDF/LOQ/LOQ_15IRX9/LOQ_15IRX9_Spec.PDF#page=8' : manufacturerUrl}>{renderModelId === 'lap-loq-15irx9' ? (isAr ? 'شاهد صور Lenovo الرسمية من 6 زوايا · PDF' : 'View six official Lenovo images · PDF') : (isAr ? 'صفحة الموديل لدى الشركة' : 'Manufacturer model page')} ↗</a>}
+      {manufacturerUrl && renderModelId && renderModelId !== 'lap-loq-15irx9' && <a className="flex min-h-11 items-center px-4 text-sm underline" target="_blank" rel="noopener noreferrer" href={manufacturerUrl}>{isAr ? 'صفحة الموديل لدى الشركة' : 'Manufacturer model page'} ↗</a>}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-[var(--bg-elevated)] px-3 py-2">
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label={isAr ? 'زوايا التصوير' : 'Gallery angles'}>
           {ANGLE_META.map((ang) => {
