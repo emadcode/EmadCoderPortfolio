@@ -1,6 +1,7 @@
 import type { LaptopGalleryAngle, LaptopGalleryItem } from '@emadcoder/shared';
 import { Box, Maximize2, X, ZoomIn } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { laptopCatalogRenderPath } from '../lib/laptopCatalogRenders.js';
 import { LaptopStudioCard } from './LaptopStudioCard.js';
 
 const ANGLE_META: Array<{ id: LaptopGalleryAngle; en: string; ar: string }> = [
@@ -20,6 +21,7 @@ const ANGLE_META: Array<{ id: LaptopGalleryAngle; en: string; ar: string }> = [
 
 export interface ProductGalleryViewerProps {
   title: string;
+  renderModelId?: string;
   items: LaptopGalleryItem[];
   isAr: boolean;
   photoTypeLabel?: string;
@@ -48,6 +50,7 @@ export interface ProductGalleryViewerProps {
 
 export function ProductGalleryViewer({
   title,
+  renderModelId,
   items,
   isAr,
   photoTypeLabel,
@@ -64,9 +67,10 @@ export function ProductGalleryViewer({
   const [zoomed, setZoomed] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [imgError, setImgError] = useState(false);
+  const [renderFailed, setRenderFailed] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
 
-  const activeItem =
+  const photoItem =
     items.find((i) => i.angle === selectedAngle) ??
     (selectedAngle === 'overview' ? items[0] : undefined);
 
@@ -76,6 +80,7 @@ export function ProductGalleryViewer({
     setLightboxOpen(false);
     setImgError(false);
     setRetryTick(0);
+    setRenderFailed(false);
   }, [title]);
 
   useEffect(() => {
@@ -92,13 +97,22 @@ export function ProductGalleryViewer({
     return () => window.removeEventListener('keydown', onKey);
   }, [lightboxOpen]);
 
+  const renderPath = laptopCatalogRenderPath(renderModelId);
+  const showRender = selectedAngle === 'overview' && Boolean(renderPath) && !renderFailed && (!photoItem?.isExactSku || imgError);
+  const renderItem: LaptopGalleryItem | undefined = showRender && renderPath ? {
+    url: renderPath, angle: 'overview', isExactSku: false,
+    captionEn: 'Reference-based 3D studio render of this model — not an OEM photograph.',
+    captionAr: 'رندر استوديو ثلاثي الأبعاد مرجعي لهذا الموديل — ليس صورة أصلية من المصنع.',
+    sourceName: 'EmadCoder', license: 'Original reference-based geometry (MIT)',
+  } : undefined;
+  const activeItem = renderItem ?? photoItem;
   const resolvedUrl = activeItem
     ? activeItem.url.startsWith('http') || activeItem.url.startsWith('/api/')
       ? activeItem.url
       : `${baseUrl}${activeItem.url.replace(/^\//, '')}${retryTick > 0 ? `?r=${retryTick}` : ''}`
     : '';
 
-  const showImage = Boolean(activeItem && !imgError);
+  const showImage = Boolean(activeItem && (showRender || !imgError));
 
   return (
     <div className="bg-[var(--bg-primary)]">
@@ -111,9 +125,9 @@ export function ProductGalleryViewer({
             alt={isAr ? activeItem!.captionAr : activeItem!.captionEn || title}
             loading="eager"
             decoding="async"
-            onError={() => setImgError(true)}
+            onError={() => showRender ? setRenderFailed(true) : setImgError(true)}
             onClick={() => setZoomed((z) => !z)}
-            className={`h-full w-full object-cover transition-transform duration-300 ${
+            className={`h-full w-full ${showRender ? 'object-contain' : 'object-cover'} transition-transform duration-300 ${
               zoomed ? 'scale-[1.75] cursor-zoom-out' : 'scale-100 cursor-zoom-in'
             }`}
           />
@@ -144,9 +158,9 @@ export function ProductGalleryViewer({
           </div>
         )}
 
-        {photoTypeLabel && showImage && (
+        {(photoTypeLabel || showRender) && showImage && (
           <span className="pointer-events-none absolute start-3 top-3 rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-surface)]/92 px-2.5 py-1 text-[10px] font-semibold text-[var(--text-primary)] shadow-sm backdrop-blur">
-            {photoTypeLabel}
+            {showRender ? (isAr ? 'رندر 3D مرجعي' : 'Reference 3D render') : activeItem?.isExactSku ? (isAr ? 'صورة SKU مطابقة' : 'Exact SKU photo') : (isAr ? 'صورة مرجعية للسلسلة' : 'Family reference')}
           </span>
         )}
 
@@ -177,7 +191,7 @@ export function ProductGalleryViewer({
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] bg-[var(--bg-elevated)] px-3 py-2">
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label={isAr ? 'زوايا التصوير' : 'Gallery angles'}>
           {ANGLE_META.map((ang) => {
-            const hasPhoto = items.some((item) => item.angle === ang.id);
+            const hasPhoto = (ang.id === 'overview' && Boolean(renderPath)) || items.some((item) => item.angle === ang.id);
             const isActive = selectedAngle === ang.id;
             return (
               <button

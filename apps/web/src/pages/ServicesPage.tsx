@@ -5,6 +5,7 @@ import {
   getLaptopWorkloadProfile,
   type EgyptianLaptopProduct,
 } from '@emadcoder/shared/hardware';
+import { laptopCatalogRenderPath } from '../lib/laptopCatalogRenders.js';
 import { useLaptopManifestMap } from '../lib/assetManifestClient.js';
 import { useQuery } from '@tanstack/react-query';
 import { Bookmark, Box, Check, Copy, ExternalLink, GitCompare, HardDrive, Image as ImageIcon, Info, Layers, LayoutGrid, List, Search, ShieldCheck, Video, Wrench } from 'lucide-react';
@@ -934,11 +935,7 @@ export function ServicesPage() {
                 }`}
             >
               {visualMode === 'gallery'
-                ? activeLaptop.photoType === 'exact_sku'
-                  ? isAr ? 'صورة SKU مطابقة' : 'Exact SKU Photo'
-                  : activeLaptop.photoType === 'family_image'
-                    ? isAr ? 'صورة السلسلة' : 'Family Image'
-                    : isAr ? 'مرجع الفئة' : 'Category Reference'
+                ? isAr ? 'معرض الجهاز' : 'Product Gallery'
                 : visualMode === 'internals'
                   ? !hasDedicated3D
                     ? isAr ? 'المعاينة الداخلية غير متوفرة' : 'Internal view unavailable'
@@ -963,7 +960,7 @@ export function ServicesPage() {
               className="flex flex-wrap items-center gap-1 border-b border-[var(--hairline)] bg-[var(--bg-elevated)] px-3 py-2"
             >
               {([
-                { id: 'gallery' as const, en: 'Real Photography', ar: 'صور حقيقية', Icon: ImageIcon, disabled: false, reasonEn: '', reasonAr: '' },
+                { id: 'gallery' as const, en: 'Product Gallery', ar: 'معرض الجهاز', Icon: ImageIcon, disabled: false, reasonEn: '', reasonAr: '' },
                 {
                   id: '3d' as const,
                   en: '3D Preview',
@@ -1026,6 +1023,7 @@ export function ServicesPage() {
               <ProductGalleryViewer
                 title={`${activeLaptop.name} (${activeLaptop.modelNumber})`}
                 items={activeLaptop.gallery}
+                renderModelId={activeLaptop.id}
                 isAr={isAr}
                 photoTypeLabel={
                   activeLaptop.photoType === 'exact_sku'
@@ -1696,7 +1694,7 @@ export function ServicesPage() {
             <p className="text-xs text-[var(--text-muted)]">
               {isAr
                 ? `${allLaptops.length} موديل موثق عبر ${allBrands.length} شركات مصنّعة — بدون تكرار صور بين العلامات التجارية.`
-                : `${allLaptops.length} verified models across ${allBrands.length} brands — zero cross-brand photo reuse.`}
+                : `${allLaptops.length} verified models across ${allBrands.length} brands — model-specific reference renders and verified photos.`}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -2168,7 +2166,12 @@ export function ServicesPage() {
               const rowConfig = lap.regionalConfigurations[rowConfigIdx] ?? lap.regionalConfigurations[0];
               const isSaved = savedLaptopIds.includes(lap.id);
               const isCompared = compareIds.includes(lap.id);
-              const hasPhoto = Boolean(lap.image) && !failedThumbIds[lap.id];
+              const renderPath = laptopCatalogRenderPath(lap.id);
+              const hasExactPhoto = lap.photoType === 'exact_sku' && Boolean(lap.image) && !failedThumbIds[lap.id + ':photo'];
+              const hasRender = Boolean(renderPath) && !failedThumbIds[lap.id + ':render'];
+              const useRender = !hasExactPhoto && hasRender;
+              const thumbPath = hasExactPhoto ? lap.image : useRender ? renderPath : undefined;
+              const hasPhoto = Boolean(thumbPath);
               const rowPrice =
                 market === 'eg' && lap.lowestVerifiedPriceEgp
                   ? `${lap.lowestVerifiedPriceEgp.toLocaleString('en-US')} EGP`
@@ -2180,18 +2183,19 @@ export function ServicesPage() {
                   style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 380px' }}
                   className={`flex flex-col overflow-hidden rounded-xl border bg-[var(--bg-surface)] transition ${active ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]/40' : 'border-[var(--hairline-strong)] hover:border-[var(--accent)]/60'}`}
                 >
-                  <div className="relative h-44 w-full overflow-hidden border-b border-[var(--hairline)] bg-[var(--studio-bg)]">
+                  <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-[var(--hairline)] bg-[var(--studio-bg)]">
                     {hasPhoto ? (
                       <>
                         <img
-                          src={`${baseUrl}${lap.image}`}
-                          alt={`${lap.name} (${lap.modelNumber})`}
+                          src={`${baseUrl}${thumbPath}`}
+                          alt={`${lap.name} (${lap.modelNumber}) — ${useRender ? (isAr ? 'رندر ثلاثي الأبعاد مرجعي' : 'reference 3D render') : (isAr ? 'صورة المنتج' : 'product photo')}`}
                           loading="lazy"
-                          onError={() => setFailedThumbIds((p) => ({ ...p, [lap.id]: true }))}
+                          decoding="async"
+                          onError={() => setFailedThumbIds((p) => ({ ...p, [lap.id + (useRender ? ':render' : ':photo')]: true }))}
                           className="h-full w-full object-cover"
                         />
                         <span className="pointer-events-none absolute bottom-2 start-2 rounded bg-[var(--bg-surface)]/92 px-1.5 py-0.5 font-mono-tech text-[9px] font-medium text-[var(--text-primary)] shadow-sm">
-                          {lap.photoType === 'exact_sku' ? (isAr ? 'صورة SKU' : 'Exact SKU') : isAr ? 'مرجع السلسلة' : 'Family render'}
+                          {useRender ? (isAr ? 'رندر 3D مرجعي' : 'Reference 3D render') : (isAr ? 'صورة SKU' : 'Exact SKU photo')}
                         </span>
                       </>
                     ) : (
@@ -2284,7 +2288,12 @@ export function ServicesPage() {
               const rowConfig = lap.regionalConfigurations[rowConfigIdx] ?? lap.regionalConfigurations[0];
               const isSaved = savedLaptopIds.includes(lap.id);
               const isCompared = compareIds.includes(lap.id);
-              const hasPhoto = Boolean(lap.image) && !failedThumbIds[lap.id];
+              const renderPath = laptopCatalogRenderPath(lap.id);
+              const hasExactPhoto = lap.photoType === 'exact_sku' && Boolean(lap.image) && !failedThumbIds[lap.id + ':photo'];
+              const hasRender = Boolean(renderPath) && !failedThumbIds[lap.id + ':render'];
+              const useRender = !hasExactPhoto && hasRender;
+              const thumbPath = hasExactPhoto ? lap.image : useRender ? renderPath : undefined;
+              const hasPhoto = Boolean(thumbPath);
               const rowPrice =
                 market === 'eg' && lap.lowestVerifiedPriceEgp
                   ? `${lap.lowestVerifiedPriceEgp.toLocaleString('en-US')} EGP`
@@ -2298,13 +2307,19 @@ export function ServicesPage() {
                   <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center">
                     <div className="relative h-36 w-full shrink-0 overflow-hidden rounded-xl border border-[var(--hairline-strong)] bg-[var(--studio-bg)] sm:h-20 sm:w-36">
                       {hasPhoto ? (
+                        <>
                         <img
-                          src={`${baseUrl}${lap.image}`}
-                          alt={`${lap.name} (${lap.modelNumber})`}
+                          src={`${baseUrl}${thumbPath}`}
+                          alt={`${lap.name} (${lap.modelNumber}) — ${useRender ? (isAr ? 'رندر ثلاثي الأبعاد مرجعي' : 'reference 3D render') : (isAr ? 'صورة المنتج' : 'product photo')}`}
                           loading="lazy"
-                          onError={() => setFailedThumbIds((p) => ({ ...p, [lap.id]: true }))}
+                          decoding="async"
+                          onError={() => setFailedThumbIds((p) => ({ ...p, [lap.id + (useRender ? ':render' : ':photo')]: true }))}
                           className="h-full w-full object-cover"
                         />
+                        <span className="absolute bottom-1 start-1 rounded bg-[var(--bg-surface)]/95 px-1 py-0.5 text-[8px] text-[var(--text-primary)]">
+                          {useRender ? (isAr ? 'رندر مرجعي' : '3D render') : (isAr ? 'صورة SKU' : 'SKU photo')}
+                        </span>
+                        </>
                       ) : (
                         <LaptopStudioCard
                           compact
