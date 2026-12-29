@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { useAppStore } from '../../store/useAppStore.js';
 import { clearLaptopGLB, resolveLaptopModelUrl } from './hardwareLoader.js';
+import { createLaptopKeycapGeometry } from './laptopKeycaps.js';
+import { createLaptopScreenArt, type LaptopScreenMode } from './laptopScreenArt.js';
 import { resolveHotspotScreenPositions } from './hotspotLayout.js';
 
 export type LaptopPartId =
@@ -79,6 +81,7 @@ export interface LaptopDiagnosticSceneProps {
   explodeDistance?: number;
   isolatedPart?: LaptopPartId | null;
   lightingPreset?: LaptopLightingPreset;
+  screenMode?: LaptopScreenMode;
   showAirflow?: boolean;
   portSide?: 'left' | 'right';
   cameraViewOverride?: 'front' | 'rear' | null;
@@ -156,7 +159,7 @@ function setSubtreeDim(root: THREE.Object3D | undefined, dimmed: boolean, highli
         if (thermalTint && !dimmed) {
           sm.emissive.copy(thermalTint);
           sm.emissiveIntensity = 0.42;
-        } else if (highlighted && !dimmed) {
+        } else if (highlighted && !dimmed && sm.name !== 'display_screen') {
           sm.emissive.set('#377DFF');
           sm.emissiveIntensity = 0.16;
         } else {
@@ -232,6 +235,7 @@ function ExhaustAirflowParticles({
 
 function ModelSpecificLaptopGLB({
   assetManifest,
+  screenMode = 'wallpaper',
   thermalMode = false,
   selectedPart,
   onSelectPart,
@@ -244,6 +248,7 @@ function ModelSpecificLaptopGLB({
   showAirflow = false,
 }: {
   assetManifest: LaptopAssetManifestEntry;
+  screenMode?: LaptopScreenMode;
   thermalMode?: boolean;
   selectedPart: LaptopPartId | null;
   onSelectPart?: (id: LaptopPartId) => void;
@@ -261,12 +266,15 @@ function ModelSpecificLaptopGLB({
   const gltf = useGLTF(modelUrl);
 
   // Clone scene + materials so selection/dimming/thermal tints never mutate cached GLTFs
-  const { clonedScene, namedNodes, basePositions, fanRotors, ownedMaterials } = useMemo(() => {
+  const { clonedScene, namedNodes, basePositions, fanRotors, ownedMaterials, ownedGeometries, screens } = useMemo(() => {
     const cloned = gltf.scene.clone(true);
     const nodes: Record<string, THREE.Object3D> = {};
     const bases: Record<string, THREE.Vector3> = {};
     const rotors: THREE.Object3D[] = [];
     const mats: THREE.Material[] = [];
+    const geometries: THREE.BufferGeometry[] = [];
+    const keyboards: THREE.Mesh[] = [];
+    const screens: { material: THREE.MeshStandardMaterial; originalMap: THREE.Texture | null }[] = [];
 
     cloned.traverse((obj) => {
       if (obj.name) {
@@ -285,7 +293,15 @@ function ModelSpecificLaptopGLB({
           if ((nm as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
             const sm = nm as THREE.MeshStandardMaterial;
             const isMetal = sm.name === 'hinge_steel' || sm.name === 'copper_pipe' || sm.name === 'gold_fingers' || sm.name === 'screw_steel' || sm.name === 'silicon_die';
-            sm.envMapIntensity = isMetal ? 0.8 : 0.34;
+            const shell = ['lid_metal','chassis_base','deck_surface','touchpad'].includes(sm.name);
+            sm.envMapIntensity = isMetal ? 1.05 : shell ? .83 : .52;
+            if (shell) {
+              sm.roughness = THREE.MathUtils.clamp(sm.roughness - .13, .3, .76);
+              if (sm.metalness > .15) sm.metalness = Math.min(.65, sm.metalness + .13);
+            }
+            if (sm.name === 'port_recess') { sm.roughness = .55; sm.envMapIntensity = .55; }
+            if (sm.name === 'port_accent') { sm.roughness = .32; sm.envMapIntensity = .92; }
+            if (sm.name === 'display_screen') screens.push({ material: sm, originalMap: sm.map });
             if (sm.name === 'display_screen') {
               sm.emissiveIntensity = 0.22;
               sm.roughness = 0.55;
@@ -297,25 +313,42 @@ function ModelSpecificLaptopGLB({
         mesh.material = Array.isArray(mesh.material)
           ? mesh.material.map(cloneOne)
           : cloneOne(mesh.material);
+        if (!Array.isArray(mesh.material) && mesh.material.name === 'keyboard_tex') keyboards.push(mesh);
       }
     });
 
+    // A single merged mesh follows the original UV atlas and stays inside its animated deck.
+    for (const keyboard of keyboards) {
+      keyboard.geometry.computeBoundingBox();
+      if (!keyboard.geometry.boundingBox) continue;
+      const geometry = createLaptopKeycapGeometry(assetManifest.modelId, keyboard.geometry.boundingBox);
+      if (!geometry) continue;
+      const caps = new THREE.Mesh(geometry, keyboard.material);
+      caps.name = 'keycaps_detail';
+      caps.castShadow = true;
+      caps.receiveShadow = true;
+      keyboard.add(caps);
+      geometries.push(geometry);
+    }
     return {
       clonedScene: cloned,
       namedNodes: nodes,
       basePositions: bases,
       fanRotors: rotors,
-      ownedMaterials: mats,
+      ownedMaterials: mats, ownedGeometries: geometries, screens,
     };
-  }, [gltf.scene]);
+  }, [gltf.scene, assetManifest.modelId]);
+  const screenArt = useMemo(() => createLaptopScreenArt(assetManifest.modelId), [assetManifest.modelId]);
+  useEffect(() => () => { screenArt.wallpaper.dispose(); screenArt.test.dispose(); }, [screenArt]);
 
   // Free cloned materials and previous GLTF cache entry on unmount / model swap
   useEffect(() => {
     return () => {
       for (const m of ownedMaterials) m.dispose();
+      for (const g of ownedGeometries) g.dispose();
       clearLaptopGLB(modelUrl);
     };
-  }, [ownedMaterials, modelUrl]);
+  }, [ownedMaterials, ownedGeometries, modelUrl]);
 
   const cpuHeat = useMemo(() => new THREE.Color('#EF4444'), []);
   const gpuHeat = useMemo(() => new THREE.Color('#F97316'), []);
@@ -389,6 +422,22 @@ function ModelSpecificLaptopGLB({
     pipeHeat,
     invalidate,
   ]);
+
+  useEffect(() => {
+    for (const {material,originalMap} of screens) {
+      const map = screenMode === 'wallpaper' ? screenArt.wallpaper : screenMode === 'test' ? screenArt.test : screenMode === 'specs' ? originalMap : null;
+      material.map = map;
+      material.color.set(screenMode === 'off' ? '#07090b' : '#ffffff');
+      material.emissiveMap = map;
+      material.emissive.set(screenMode === 'off' ? '#000000' : '#ffffff');
+      material.emissiveIntensity = screenMode === 'off' ? 0 : .7;
+      material.userData.__origEmissive = material.emissive.getHex();
+      material.userData.__origEmissiveInt = material.emissiveIntensity;
+      material.roughness = .32;
+      material.needsUpdate = true;
+    }
+    invalidate();
+  }, [screens, screenMode, screenArt, invalidate]);
 
   // Smooth lid articulation, disassembly lifts, continuous explode offsets, and exact fan rotation
   const lidCurRot = useRef(-0.26);
@@ -490,6 +539,7 @@ function LaptopInner({
   explodeDistance = 0,
   isolatedPart = null,
   lightingPreset = 'studio',
+  screenMode = 'wallpaper',
   showAirflow = false,
   portSide = 'right',
   cameraViewOverride = null,
@@ -517,8 +567,9 @@ function LaptopInner({
   // Scale camera distance dynamically from real physical dimensions so 13.4" XPS 13 and 16.1" OMEN 16 fit cleanly!
   const fitFactor = useMemo(() => {
     const maxMm = Math.max(assetManifest.dimensionsMm.width, assetManifest.dimensionsMm.depth);
-    return THREE.MathUtils.clamp(maxMm / 335, 0.85, 1.18);
-  }, [assetManifest.dimensionsMm.width, assetManifest.dimensionsMm.depth]);
+    const aspect = size.width / Math.max(1, size.height);
+    return THREE.MathUtils.clamp(maxMm / 335, 0.85, 1.18) * THREE.MathUtils.clamp(1.24 / Math.max(.75, aspect), 1.08, 1.55);
+  }, [assetManifest.dimensionsMm.width, assetManifest.dimensionsMm.depth, size.width, size.height]);
 
   const getCameraGoal = (part: LaptopPartId | null, internals: boolean, ex: number, pSide: 'left' | 'right') => {
     const a = assetManifest.partAnchors;
@@ -570,7 +621,7 @@ function LaptopInner({
     }
     return {
       pos: new THREE.Vector3(3.15 * fitFactor, 2.05 * fitFactor, 4.05 * fitFactor),
-      target: new THREE.Vector3(0, 0.54 * fitFactor, -0.08),
+      target: new THREE.Vector3(0, 0.66, -0.08),
     };
   };
 
@@ -751,7 +802,7 @@ function LaptopInner({
         }}
       />
 
-      <Environment resolution={256} frames={1} environmentIntensity={isLight ? 0.36 : 0.36}>
+      <Environment resolution={256} frames={1} environmentIntensity={isLight ? 0.72 : 0.84}>
         <Lightformer form="rect" intensity={1.8} position={[0, 6, 2]} rotation={[Math.PI / 2, 0, 0]} scale={[14, 10, 1]} color={keyColor} />
         <Lightformer form="rect" intensity={0.9} position={[-6, 3, 2]} rotation={[0, Math.PI / 2, 0]} scale={[10, 5, 1]} color="#DBEAFE" />
         <Lightformer form="rect" intensity={0.85} position={[6, 2.5, -2]} rotation={[0, -Math.PI / 2, 0]} scale={[10, 5, 1]} color={rimColor} />
@@ -761,19 +812,19 @@ function LaptopInner({
         args={[
           isLight ? '#FFFFFF' : '#E2E8F0',
           isLight ? '#C9C8C2' : '#1E2430',
-          lightingPreset === 'technical' ? 0.78 : isLight ? 0.62 : 0.64,
+          lightingPreset === 'technical' ? 0.92 : isLight ? 0.72 : 0.80,
         ]}
       />
       <directionalLight
         position={[3.2, 4.8, 5.2]}
-        intensity={isLight ? 1.1 : 1.02}
+        intensity={isLight ? 1.25 : 1.48}
         color={keyColor}
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.025}
       />
-      <directionalLight position={[-4.5, 3.0, 2.2]} intensity={isLight ? 0.5 : 0.46} color="#DDE7F4" />
+      <directionalLight position={[-4.5, 3.0, 2.2]} intensity={isLight ? 0.64 : 0.72} color="#DDE7F4" />
       <directionalLight position={[0, 3.2, -4.8]} intensity={isLight ? 0.95 : 1.05} color={rimColor} />
 
       <ContactShadows
@@ -789,6 +840,7 @@ function LaptopInner({
         <ModelSpecificLaptopGLB
           key={assetManifest.assetPath}
           assetManifest={assetManifest}
+          screenMode={screenMode}
           thermalMode={thermalMode}
           selectedPart={selectedPart}
           onSelectPart={onSelectPart}
@@ -808,3 +860,4 @@ function LaptopInner({
 export function LaptopDiagnosticScene(props: LaptopDiagnosticSceneProps) {
   return <LaptopInner {...props} />;
 }
+

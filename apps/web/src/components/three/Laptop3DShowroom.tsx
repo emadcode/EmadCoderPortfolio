@@ -37,6 +37,7 @@ import {
   type LaptopPartId,
 } from './LaptopDiagnosticScene.js';
 import { SceneContainer } from './SceneContainer.js';
+import type { LaptopScreenMode } from './laptopScreenArt.js';
 
 export interface LaptopComponentInspectorMeta {
   titleEn: string;
@@ -161,6 +162,7 @@ export default function Laptop3DShowroom({
     defaultStep ?? (defaultInternals ? 'cover' : 'assembled'),
   );
   const [lidOpen, setLidOpen] = useState(true);
+  const [screenMode, setScreenMode] = useState<LaptopScreenMode>('wallpaper');
   const [explodeDistance, setExplodeDistance] = useState(0);
   const [showAirflow, setShowAirflow] = useState(defaultThermalMode);
   const [thermalMode, setThermalMode] = useState(defaultThermalMode);
@@ -194,6 +196,7 @@ export default function Laptop3DShowroom({
     setAssetInfoOpen(false);
     setCameraView('front');
     setLidOpen(true);
+    setScreenMode('wallpaper');
   }, [laptopId, assetManifest?.assetPath, defaultInternals, defaultStep, defaultThermalMode]);
 
   // Strict no-generic-fallback gate: if this laptop has no dedicated GLB asset, show honest notice + real reference photos
@@ -743,6 +746,17 @@ export default function Laptop3DShowroom({
         </div>
       )}
 
+      {!defaultInternals && <div role="group" aria-label={isAr ? 'معاينة الشاشة' : 'Screen preview'} className="flex flex-wrap items-center gap-1.5 border-b border-[var(--hairline)] bg-[var(--bg-surface)] px-3 py-2">
+        <span className="me-1 text-xs font-medium text-[var(--text-secondary)]">{isAr ? 'الشاشة' : 'Display'}</span>
+        {([
+          ['wallpaper', 'Wallpaper', 'خلفية'],
+          ['specs', 'Specifications', 'المواصفات'],
+          ['test', 'Color bars', 'ألوان الاختبار'],
+          ['off', 'Screen off', 'إطفاء الشاشة'],
+        ] as const).map(([mode,en,ar]) => <button key={mode} type="button" aria-pressed={screenMode === mode} onClick={() => setScreenMode(mode)} className="min-h-11 rounded-md border border-[var(--hairline-strong)] px-2.5 text-xs aria-pressed:border-[var(--accent)] aria-pressed:bg-[var(--bg-elevated)] aria-pressed:text-[var(--accent-text)]" title={mode==='test'?(isAr?'عرض توضيحي وليس اختبارًا معايرًا':'Illustrative bars, not a calibrated test'):undefined}>{isAr?ar:en}</button>)}
+        <button type="button" aria-pressed={!lidOpen} onClick={() => setLidOpen(v=>!v)} className="min-h-11 rounded-md border border-[var(--hairline-strong)] px-2.5 text-xs">{lidOpen?(isAr?'إغلاق الغطاء':'Close lid'):(isAr?'فتح الغطاء':'Open lid')}</button>
+      </div>}
+
       {/* Main Workspace Grid: Collapsible Component Tree + Large 3D Viewport */}
       <div className={`grid ${defaultInternals && treeOpen ? 'lg:grid-cols-[200px_1fr]' : 'grid-cols-1'} ${isFullscreen ? 'min-h-0 flex-1' : ''}`}>
         {defaultInternals && treeOpen && (
@@ -813,6 +827,7 @@ export default function Laptop3DShowroom({
               explodeDistance={explodeDistance}
               isolatedPart={isolatedPart}
               lightingPreset={lightingPreset}
+              screenMode={screenMode}
               showAirflow={showAirflow}
               portSide={portSide}
               cameraViewOverride={cameraView}
@@ -1008,3 +1023,4 @@ export default function Laptop3DShowroom({
     </div>
   );
 }
+

@@ -1,0 +1,158 @@
+{
+  "lap-rog-strix-g16-g614": {
+    "numpad": false,
+    "zeroLattice": false
+  },
+  "lap-legion-slim-5-16aph8": {
+    "numpad": true,
+    "zeroLattice": false
+  },
+  "lap-loq-15irx9": {
+    "numpad": true,
+    "zeroLattice": false
+  },
+  "lap-alienware-m16-r2": {
+    "numpad": false,
+    "zeroLattice": false
+  },
+  "lap-macbook-pro-14-m3-pro": {
+    "numpad": false,
+    "zeroLattice": false
+  },
+  "lap-macbook-air-m3-13": {
+    "numpad": false,
+    "zeroLattice": false
+  },
+  "lap-omen-16-wd0": {
+    "numpad": false,
+    "zeroLattice": false
+  },
+  "lap-victus-15-fa1093dx": {
+    "numpad": true,
+    "zeroLattice": false
+  },
+  "lap-predator-helios-neo-16-phn16": {
+    "numpad": true,
+    "zeroLattice": false
+  },
+  "lap-msi-cyborg-15-a13vf": {
+    "numpad": true,
+    "zeroLattice": false
+  },
+  "lap-tuf-a15-fa507nu": {
+    "numpad": true,
+    "zeroLattice": false
+  },
+  "lap-katana-15-b13vfk": {
+    "numpad": true,
+    "zeroLattice": false
+  },
+  "lap-stealth-16-studio-a13v": {
+    "numpad": true,
+    "zeroLattice": false
+  },
+  "lap-acer-nitro-v15-anv15": {
+    "numpad": true,
+    "zeroLattice": false
+  },
+  "lap-gigabyte-g5-kf": {
+    "numpad": true,
+    "zeroLattice": false
+  },
+  "lap-aorus-15-bkf": {
+    "numpad": false,
+    "zeroLattice": false
+  },
+  "lap-razer-blade-14-2024": {
+    "numpad": false,
+    "zeroLattice": false
+  },
+  "lap-xps-13-9340": {
+    "numpad": false,
+    "zeroLattice": true
+  },
+  "lap-thinkpad-e14-g5": {
+    "numpad": false,
+    "zeroLattice": false
+  },
+  "lap-thinkpad-t14-g2-refurb": {
+    "numpad": false,
+    "zeroLattice": false
+  },
+  "lap-proart-p16-h7606": {
+    "numpad": false,
+    "zeroLattice": false
+  },
+  "lap-yoga-7-14iml9": {
+    "numpad": false,
+    "zeroLattice": false
+  },
+  "lap-surface-laptop-7-13": {
+    "numpad": false,
+    "zeroLattice": false
+  },
+  "lap-zenbook-14-ux3405ma": {
+    "numpad": false,
+    "zeroLattice": false
+  },
+  "lap-samsung-book4-pro-14": {
+    "numpad": false,
+    "zeroLattice": false
+  },
+  "lap-swift-go-14-sfg14-73": {
+    "numpad": false,
+    "zeroLattice": false
+  },
+  "lap-latitude-5440": {
+    "numpad": false,
+    "zeroLattice": false
+  },
+  "lap-dell-precision-3581": {
+    "numpad": true,
+    "zeroLattice": false
+  },
+  "lap-elitebook-840-g10": {
+    "numpad": false,
+    "zeroLattice": false
+  },
+  "lap-probook-450-g10": {
+    "numpad": true,
+    "zeroLattice": false
+  },
+  "lap-zbook-power-15-g10": {
+    "numpad": true,
+    "zeroLattice": false
+  },
+  "lap-hp-250-g9": {
+    "numpad": true,
+    "zeroLattice": false
+  },
+  "lap-inspiron-15-3530": {
+    "numpad": true,
+    "zeroLattice": false
+  },
+  "lap-vivobook-15-x1504": {
+    "numpad": true,
+    "zeroLattice": false
+  },
+  "lap-aspire-5-a515-58": {
+    "numpad": true,
+    "zeroLattice": false
+  },
+  "lap-ideapad-slim-5-16imh9": {
+    "numpad": true,
+    "zeroLattice": false
+  },
+  "lap-msi-cyborg-15-a13ve": {
+    "numpad": true,
+    "zeroLattice": false
+  },
+  "lap-thinkpad-t14-g5-21ml00ekiu": {
+    "numpad": false,
+    "zeroLattice": false
+  },
+  "lap-macbook-air-m4-13": {
+    "numpad": false,
+    "zeroLattice": false
+  }
+}
