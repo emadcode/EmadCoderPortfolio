@@ -51,15 +51,22 @@ export function ContactPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setStatus(null);
+    if (!form.consent || submitting) return;
     if (isStaticMode) {
+      const action = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value');
+      if (action === 'whatsapp') {
+        const message = [form.subject, form.message].filter(Boolean).join('\n\n');
+        window.open('https://wa.me/201028835231?text=' + encodeURIComponent(message), '_blank', 'noopener,noreferrer');
+        return;
+      }
       const subject = encodeURIComponent(form.subject || `Portfolio inquiry (${form.inquiryType})`);
       const body = encodeURIComponent(buildDirectBody());
       window.location.href = `mailto:${EMAIL}?subject=${subject}&body=${body}`;
       setStatus({
         kind: 'ok',
         text: isAr
-          ? 'تم فتح تطبيق البريد برسالتك جاهزة للإرسال مباشرة إلى عماد.'
-          : 'Opened your email app with this message ready to send directly to Emad.',
+          ? 'أكمل الإرسال في تطبيق البريد. إذا لم يفتح، انسخ العنوان أعلاه.'
+          : 'Finish sending in your email app. If it did not open, copy the address above.',
       });
       return;
     }
@@ -304,8 +311,8 @@ export function ContactPage() {
                 className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
               />
               <span>
-                {isAr
-                  ? 'أوافق على إرسال بياناتي للرد على هذا الاستفسار.'
+                {isStaticMode ? (isAr ? 'أوافق على مشاركة الرسالة مع التطبيق الذي أختاره.' : 'I agree to share my message with the app I choose.') : isAr
+                  ? 'أوافق على تخزين استفساري حتى يتمكن عماد من الرد.'
                   : 'I consent to storing this inquiry so Emad can respond.'}
               </span>
             </label>
@@ -314,8 +321,8 @@ export function ContactPage() {
               {isStaticMode && (
                 <p className="rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-primary)]/70 px-3 py-2 text-xs text-[var(--text-secondary)]">
                   {isAr
-                    ? 'الاستضافة الحالية ثابتة (GitHub Pages): سيتم إرسال رسالتك مباشرة عبر تطبيق البريد الإلكتروني أو WhatsApp.'
-                    : 'Static hosting mode (GitHub Pages): messages open directly in your email app or WhatsApp — no backend required.'}
+                    ? 'يفتح البريد مسودة ببياناتك. واتساب يستقبل العنوان والرسالة فقط. لا تكتب كلمات مرور أو بيانات دفع.'
+                    : 'Email includes your contact details. WhatsApp receives only the subject and message. Leave out passwords and payment details.'}
                 </p>
               )}
               <div className="flex flex-wrap items-center gap-3">
@@ -334,17 +341,12 @@ export function ContactPage() {
                   {!submitting && <Send className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />}
                 </button>
                 {isStaticMode && (
-                  <a
-                    href={`https://wa.me/201028835231?text=${encodeURIComponent(
-                      `${form.subject ? `${form.subject}\n\n` : ''}${buildDirectBody()}`,
-                    )}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex min-h-12 items-center gap-2 rounded-full border border-[var(--hairline-strong)] px-5 text-sm font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+                  <button type="submit" value="whatsapp" disabled={!form.consent || submitting}
+                    className="disabled:opacity-50 inline-flex min-h-12 items-center gap-2 rounded-full border border-[var(--hairline-strong)] px-5 text-sm font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
                   >
                     <MessageSquare className="h-4 w-4" aria-hidden="true" />
                     <span>WhatsApp</span>
-                  </a>
+                  </button>
                 )}
                 <p
                   role="status"
