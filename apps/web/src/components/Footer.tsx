@@ -13,7 +13,7 @@ export function Footer() {
   return (
     <footer className="relative z-10 border-t border-[var(--hairline)] bg-[var(--bg-primary)]/90 px-4 py-7 pb-10 sm:px-6 sm:pb-7">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-4 text-xs text-[var(--text-muted)]">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={() => setTerminalOpen(true)}
@@ -48,27 +48,29 @@ export function Footer() {
             href="https://github.com/emadcode"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex min-h-9 items-center gap-1 transition hover:text-[var(--accent-text)]"
+            className="inline-flex min-h-11 items-center gap-1 transition hover:text-[var(--accent-text)]"
           >
             <span>GitHub</span>
             <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
           </a>
-          <Link to="/projects" className="inline-flex min-h-9 items-center transition hover:text-[var(--accent-text)]">
+          <Link to="/privacy" className="inline-flex min-h-11 items-center hover:underline">{isAr?'الخصوصية':'Privacy'}</Link>
+          <Link to="/terms" className="inline-flex min-h-11 items-center hover:underline">{isAr?'شروط الاستخدام':'Terms'}</Link>
+          <Link to="/projects" className="inline-flex min-h-11 items-center transition hover:text-[var(--accent-text)]">
             {isAr ? 'المشاريع' : 'Projects'}
           </Link>
-          <Link to="/hardware" className="inline-flex min-h-9 items-center transition hover:text-[var(--accent-text)]">
+          <Link to="/hardware" className="inline-flex min-h-11 items-center transition hover:text-[var(--accent-text)]">
             {isAr ? 'الهاردوير' : 'Hardware'}
           </Link>
-          <Link to="/gaming" className="inline-flex min-h-9 items-center transition hover:text-[var(--accent-text)]">
+          <Link to="/gaming" className="inline-flex min-h-11 items-center transition hover:text-[var(--accent-text)]">
             {isAr ? 'الألعاب' : 'Gaming'}
           </Link>
-          <Link to="/os" className="inline-flex min-h-9 items-center transition hover:text-[var(--accent-text)]">
+          <Link to="/os" className="inline-flex min-h-11 items-center transition hover:text-[var(--accent-text)]">
             EMAD OS
           </Link>
           <button
             type="button"
             onClick={scrollTop}
-            className="inline-flex min-h-9 items-center gap-1.5 text-[var(--text-secondary)] transition hover:text-[var(--accent-text)]"
+            className="inline-flex min-h-11 items-center gap-1.5 text-[var(--text-secondary)] transition hover:text-[var(--accent-text)]"
           >
             <span>{isAr ? 'للأعلى' : 'Back to top'}</span>
             <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
