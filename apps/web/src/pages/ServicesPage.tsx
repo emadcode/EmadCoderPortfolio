@@ -698,35 +698,16 @@ export function ServicesPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-20 overflow-x-hidden px-4 py-10 sm:px-6 lg:py-14">
-      {/* 1. Interactive 3D Laptop Inspection + Exact Model Specs */}
-      <section className="grid min-w-0 items-start gap-10 lg:grid-cols-12">
-        <div className={expandedWorkspace ? 'hidden' : 'min-w-0 space-y-6 lg:col-span-5'}>
-          <div className="space-y-3">
-            <SplitHeading
-              as="h1"
-              trigger="mount"
-              className="font-display text-4xl font-bold leading-tight tracking-[-0.03em] sm:text-5xl"
-            >
-              {isAr ? 'دليل اللابتوب والصيانة — سوق مصر' : 'Laptop & PC Support'}
-            </SplitHeading>
-            <p className="max-w-md text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-              {isAr
-                ? 'استكشف موديلات حقيقية متوفرة في مصر بمواصفاتها الفعلية، إمكانية الترقية، ومقارنة روابط المتاجر المصرية المعتمدة بدون أسعار وهمية.'
-                : 'Inspect verified laptop models sold in Egypt with exact model numbers, upgradeability notes, direct Egyptian retailer links, and interactive 3D hardware inspection.'}
-            </p>
-          </div>
-
+    <div className="mx-auto max-w-7xl space-y-12 overflow-x-hidden px-4 py-6 sm:px-6 lg:py-8">
+      <section className="grid min-w-0 items-start gap-5 lg:grid-cols-12 lg:gap-7">
+        <header className="min-w-0 border-b border-[var(--hairline)] pb-5 lg:col-span-12">
+          <p className="mb-2 text-sm text-[var(--text-secondary)]">{isAr ? 'دليل اللابتوب والصيانة — سوق مصر' : 'Laptop & PC Support'} · <bdi>{activeLaptop.modelNumber}</bdi></p>
+          <h1 className="font-display text-2xl font-bold leading-tight tracking-tight sm:text-4xl"><bdi>{activeLaptop.name}</bdi></h1>
+        </header>
+        <div className={expandedWorkspace ? 'hidden' : 'order-2 min-w-0 space-y-5 lg:col-span-5'}>
           <div className="space-y-4 rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-5">
-            <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--hairline)] pb-3">
-              <div className="space-y-0.5">
-                <p className="font-mono-tech text-[11px] font-medium text-[var(--accent-text)]">
-                  {`${activeLaptop.brand} · ${isAr ? activeLaptop.identifierLabelAr : activeLaptop.identifierLabelEn} ${activeLaptop.modelNumber}`}
-                </p>
-                <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
-                  {activeLaptop.name}
-                </h2>
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-xl font-semibold">{isAr ? 'مواصفات الجهاز' : 'Device specifications'}</h2>
               {activeLaptop.condition === 'refurbished' && (
                 <span className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 font-mono-tech text-[10px] font-semibold text-[var(--status-warning)]">
                   {isAr ? 'مجدد / استيراد' : 'Refurbished'}
@@ -746,7 +727,7 @@ export function ServicesPage() {
                       type="button"
                       aria-pressed={activeConfigIdx === idx}
                       onClick={() => setLaptopConfigIdx(activeLaptop.id, idx)}
-                      className={`rounded-md border px-2 py-1 font-mono-tech text-[10px] font-medium transition ${activeConfigIdx === idx
+                      className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-medium transition ${activeConfigIdx === idx
                         ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
                         : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
                         }`}
@@ -917,6 +898,7 @@ export function ServicesPage() {
         </div>
 
         <div className={expandedWorkspace ? 'min-w-0 space-y-4 lg:col-span-12' : 'min-w-0 space-y-4 lg:col-span-7'}>
+          {visualMode !== 'gallery' && (
           {/* Single Clean Header Above Viewer (ONE accurate mode badge — zero repeated approximation pills!) */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-4 py-3">
             <div className="min-w-0">
@@ -959,12 +941,13 @@ export function ServicesPage() {
             </span>
           </div>
 
+          )}
           {/* 5-Tab Workspace Bar (Real Photography, 3D Preview, 3D Disassembly, Technical Diagram, Video Reviews) */}
           <div className="overflow-hidden rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)]">
             <div
               role="tablist"
               aria-label={isAr ? 'وضع معاينة الجهاز' : 'Device visual mode'}
-              className="flex flex-wrap items-center gap-1 border-b border-[var(--hairline)] bg-[var(--bg-elevated)] px-3 py-2"
+              className="flex flex-wrap items-center gap-1 border-b border-[var(--hairline)] bg-[var(--bg-elevated)] p-2"
             >
               {([
                 { id: 'gallery' as const, en: 'Product Gallery', ar: 'معرض الجهاز', Icon: ImageIcon, disabled: false, reasonEn: '', reasonAr: '' },
@@ -1014,7 +997,7 @@ export function ServicesPage() {
                       setVisualMode(tab.id);
                       setSelectedPart(null);
                     }}
-                    className={`inline-flex min-h-8 items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono-tech text-[10px] font-medium transition ${tab.disabled
+                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 py-2 text-xs font-medium transition ${tab.disabled
                       ? 'cursor-not-allowed border-transparent text-[var(--text-muted)] opacity-50'
                       : active
                         ? 'border-[var(--accent)] bg-[var(--accent)] text-white'
