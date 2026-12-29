@@ -754,7 +754,7 @@ export default function Laptop3DShowroom({
           ['test', 'Color bars', 'ألوان الاختبار'],
           ['off', 'Screen off', 'إطفاء الشاشة'],
         ] as const).map(([mode,en,ar]) => <button key={mode} type="button" aria-pressed={screenMode === mode} onClick={() => setScreenMode(mode)} className="min-h-11 rounded-md border border-[var(--hairline-strong)] px-2.5 text-xs aria-pressed:border-[var(--accent)] aria-pressed:bg-[var(--bg-elevated)] aria-pressed:text-[var(--accent-text)]" title={mode==='test'?(isAr?'عرض توضيحي وليس اختبارًا معايرًا':'Illustrative bars, not a calibrated test'):undefined}>{isAr?ar:en}</button>)}
-        <button type="button" aria-pressed={!lidOpen} onClick={() => setLidOpen(v=>!v)} className="min-h-11 rounded-md border border-[var(--hairline-strong)] px-2.5 text-xs">{lidOpen?(isAr?'إغلاق الغطاء':'Close lid'):(isAr?'فتح الغطاء':'Open lid')}</button>
+        <button type="button" aria-pressed={!lidOpen} onClick={() => { if (lidOpen) { onSelectPart(null); setCameraView('front'); } setLidOpen(v=>!v); }} className="min-h-11 rounded-md border border-[var(--hairline-strong)] px-2.5 text-xs">{lidOpen?(isAr?'إغلاق الغطاء':'Close lid'):(isAr?'فتح الغطاء':'Open lid')}</button>
       </div>}
 
       {/* Main Workspace Grid: Collapsible Component Tree + Large 3D Viewport */}
@@ -876,6 +876,7 @@ export default function Laptop3DShowroom({
                   }}
                   type="button"
                   aria-pressed={active}
+                  tabIndex={-1}
                   onClick={() => onSelectPart(h.id)}
                   style={{ opacity: 0, pointerEvents: 'none', left: 0, top: 0 }}
                   className={`absolute flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 font-mono-tech text-[9px] font-semibold shadow-sm backdrop-blur-md transition-colors ${

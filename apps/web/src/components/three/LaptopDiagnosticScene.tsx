@@ -712,6 +712,8 @@ function LaptopInner({
     const activeIds = new Set<LaptopPartId>();
 
     for (const h of LAPTOP_HOTSPOTS) {
+      // The display and keyboard anchors describe an open lid; do not float them in empty space.
+      if (!lidOpen && (h.id === 'display' || h.id === 'keyboard' || (!openInternals && h.id === 'cooling'))) continue;
       const isModeMatch = openInternals
         ? (bottomCoverRemoved || ex > 0.05 || disassemblyStep !== 'assembled')
           ? ['motherboard', 'cooling', 'ram', 'ssd', 'wifi', 'speakers', 'battery'].includes(h.id) ||
@@ -752,7 +754,7 @@ function LaptopInner({
       const dot = dots?.[h.id];
       const r = resolvedMap.get(h.id);
       if (!activeIds.has(h.id) || !r) {
-        if (el) { el.style.opacity = '0'; el.style.pointerEvents = 'none'; }
+        if (el) { el.style.opacity = '0'; el.style.pointerEvents = 'none'; el.tabIndex = -1; el.setAttribute('aria-hidden','true'); }
         if (line) line.style.opacity = '0';
         if (dot) dot.style.opacity = '0';
         continue;
@@ -761,6 +763,8 @@ function LaptopInner({
         el.style.transform = `translate3d(${r.labelX.toFixed(1)}px, ${r.labelY.toFixed(1)}px, 0) translate(-50%, -50%)`;
         el.style.opacity = '1';
         el.style.pointerEvents = 'auto';
+        el.tabIndex = 0;
+        el.removeAttribute('aria-hidden');
       }
       const dist = Math.hypot(r.labelX - r.anchorX, r.labelY - r.anchorY);
       if (line) {
