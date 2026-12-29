@@ -49,6 +49,8 @@ interface SceneContainerProps {
   transparent?: boolean;
   captureEnabled?: boolean;
   renderOnDemand?: boolean;
+  loadingOverlay?: ReactNode;
+  preferPerformance?: boolean;
   allowWeakDevice?: boolean;
   className?: string;
   ariaLabel?: string;
@@ -64,6 +66,8 @@ export function SceneContainer({
   transparent = false,
   captureEnabled = false,
   renderOnDemand = false,
+  loadingOverlay,
+  preferPerformance = false,
   allowWeakDevice = false,
   className = 'h-[420px] w-full',
   ariaLabel = 'Interactive 3D Scene',
@@ -81,7 +85,7 @@ export function SceneContainer({
   );
   const hostRef = useRef<HTMLDivElement>(null);
   const isLight = theme === 'light';
-  const tier = resolveQualityTier(weakDevice || compact ? "performance" : qualityPreset);
+  const tier = resolveQualityTier(weakDevice || compact || (preferPerformance && qualityPreset === 'auto') ? 'performance' : qualityPreset);
 
   useEffect(() => {
     const el = hostRef.current;
@@ -162,6 +166,7 @@ export function SceneContainer({
         >
           {children}
         </Canvas>
+        {loadingOverlay && <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">{loadingOverlay}</div>}
       </WebGLErrorBoundary>
     </div>
   );

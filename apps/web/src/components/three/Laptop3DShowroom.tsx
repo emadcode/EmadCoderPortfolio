@@ -27,7 +27,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   DISASSEMBLY_ORDER,
   LAPTOP_HOTSPOTS,
@@ -36,6 +36,7 @@ import {
   type LaptopLightingPreset,
   type LaptopPartId,
 } from './LaptopDiagnosticScene.js';
+import { laptopCatalogRenderPath } from '../../lib/laptopCatalogRenders.js';
 import { SceneContainer } from './SceneContainer.js';
 import type { LaptopScreenMode } from './laptopScreenArt.js';
 
@@ -175,6 +176,10 @@ export default function Laptop3DShowroom({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [cameraView, setCameraView] = useState<'front' | 'rear'>('front');
   const [resetKey, setResetKey] = useState(0);
+  const loadKey = `${assetManifest?.assetPath || ''}:${resetKey}`;
+  const [readyKey, setReadyKey] = useState('');
+  const onModelReady = useCallback(() => setReadyKey(loadKey), [loadKey]);
+  const posterPath = laptopCatalogRenderPath(laptopId);
   const [zoomCommand, setZoomCommand] = useState<{ dir: 'in' | 'out' | 'reset'; ts: number } | null>(null);
 
   const portSide = externalPortSide ?? internalPortSide;
@@ -813,9 +818,16 @@ export default function Laptop3DShowroom({
             cameraPosition={[3.15, 2.05, 3.85]}
             ariaLabel="Interactive 3D Laptop Disassembly Stage"
             fallback={fallback}
+            loadingOverlay={readyKey !== loadKey ? (
+              <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[var(--studio-bg)]">
+                {posterPath ? <img src={import.meta.env.BASE_URL + posterPath} alt={laptopName || modelNumber || 'Laptop'} className="max-h-[85%] w-full object-contain" /> : fallback}
+                <span role="status" className="text-xs text-[var(--text-secondary)]">{isAr ? 'جاري تحميل المجسم…' : 'Loading 3D model…'}</span>
+              </div>
+            ) : undefined}
           >
             <LaptopDiagnosticScene
               assetManifest={assetManifest}
+              onReady={onModelReady}
               internalLayout={internalLayout}
               thermalMode={thermalMode}
               selectedPart={selectedPart}

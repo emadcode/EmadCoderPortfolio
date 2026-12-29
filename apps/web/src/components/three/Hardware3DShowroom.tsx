@@ -285,6 +285,7 @@ export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
         }}
       >
         <SceneContainer
+          preferPerformance
           transparent
           fov={35}
           resetKey={props.resetKey}
@@ -466,7 +467,7 @@ export default function Hardware3DShowroom(props: Hardware3DShowroomProps) {
             id="hw-3d-quality"
             name="qualityTier"
             aria-label={isAr ? 'جودة الرسوميات 3D' : '3D graphics quality'}
-            value={qualityPreset === 'low' ? 'performance' : qualityPreset === 'high' ? 'ultra' : qualityPreset === 'auto' ? 'balanced' : qualityPreset}
+            value={qualityPreset === 'low' ? 'performance' : qualityPreset === 'high' ? 'ultra' : qualityPreset === 'auto' ? 'performance' : qualityPreset}
             onChange={(e) => setQualityPreset(e.target.value as 'performance' | 'balanced' | 'ultra')}
             className="rounded border border-[var(--hairline-strong)] bg-[var(--bg-primary)] px-1.5 py-0.5 font-mono-tech text-[10px] text-[var(--text-primary)]"
           >

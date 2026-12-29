@@ -1,11 +1,10 @@
 import type { LaptopAssetManifestEntry, LaptopInternalLayoutProfile } from '@emadcoder/shared';
-import { ContactShadows, Environment, Html, Lightformer, OrbitControls, useGLTF } from '@react-three/drei';
+import { ContactShadows, Environment, Lightformer, OrbitControls, useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { useAppStore } from '../../store/useAppStore.js';
-import { laptopCatalogRenderPath } from '../../lib/laptopCatalogRenders.js';
 import { retainLaptopGLB, resolveLaptopModelUrl } from './hardwareLoader.js';
 import { createLaptopKeycapGeometry } from './laptopKeycaps.js';
 import { createLaptopScreenArt, type LaptopScreenMode } from './laptopScreenArt.js';
@@ -70,6 +69,7 @@ export const LAPTOP_HOTSPOTS: LaptopHotspotMeta[] = [
 
 export interface LaptopDiagnosticSceneProps {
   assetManifest: LaptopAssetManifestEntry;
+  onReady?: () => void;
   internalLayout?: LaptopInternalLayoutProfile;
   thermalMode?: boolean;
   selectedPart: LaptopPartId | null;
@@ -237,6 +237,7 @@ function ExhaustAirflowParticles({
 function ModelSpecificLaptopGLB({
   assetManifest,
   screenMode = 'wallpaper',
+  onReady,
   thermalMode = false,
   selectedPart,
   onSelectPart,
@@ -250,6 +251,7 @@ function ModelSpecificLaptopGLB({
 }: {
   assetManifest: LaptopAssetManifestEntry;
   screenMode?: LaptopScreenMode;
+  onReady?: () => void;
   thermalMode?: boolean;
   selectedPart: LaptopPartId | null;
   onSelectPart?: (id: LaptopPartId) => void;
@@ -265,6 +267,7 @@ function ModelSpecificLaptopGLB({
   const { invalidate } = useThree();
   const modelUrl = resolveLaptopModelUrl(assetManifest.assetPath!) + (assetManifest.assetSha256 ? `?v=${assetManifest.assetSha256.slice(0, 12)}` : '');
   const gltf = useGLTF(modelUrl, false, false);
+  useEffect(() => { onReady?.(); }, [gltf.scene, onReady]);
 
   // Clone scene + materials so selection/dimming/thermal tints never mutate cached GLTFs
   const { clonedScene, namedNodes, basePositions, fanRotors, ownedMaterials, ownedGeometries, screens } = useMemo(() => {
@@ -537,6 +540,7 @@ function ModelSpecificLaptopGLB({
 
 function LaptopInner({
   assetManifest,
+  onReady,
   thermalMode = false,
   selectedPart,
   onSelectPart,
@@ -570,7 +574,7 @@ function LaptopInner({
   const tmpQuat = useRef(new THREE.Quaternion());
   const tmpTarget = useRef(new THREE.Vector3());
 
-  const { theme, reducedMotion, language } = useAppStore();
+  const { theme, reducedMotion } = useAppStore();
   const isLight = theme === 'light';
 
   // Scale camera distance dynamically from real physical dimensions so 13.4" XPS 13 and 16.1" OMEN 16 fit cleanly!
@@ -851,19 +855,11 @@ function LaptopInner({
         color={isLight ? '#18181B' : '#000000'}
       />
 
-      <Suspense fallback={
-        <Html fullscreen style={{ pointerEvents: 'none' }}>
-          <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[var(--studio-bg)]">
-            {laptopCatalogRenderPath(assetManifest.modelId) && (
-              <img src={import.meta.env.BASE_URL + laptopCatalogRenderPath(assetManifest.modelId)} alt={assetManifest.modelName} className="max-h-[85%] w-full object-contain" />
-            )}
-            <span role="status" className="text-xs text-[var(--text-secondary)]">{language === 'ar' ? 'جاري تحميل المجسم…' : 'Loading 3D model…'}</span>
-          </div>
-        </Html>
-      }>
+      <Suspense fallback={null}>
         <ModelSpecificLaptopGLB
           key={assetManifest.assetPath}
           assetManifest={assetManifest}
+          onReady={onReady}
           screenMode={screenMode}
           thermalMode={thermalMode}
           selectedPart={selectedPart}
