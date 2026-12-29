@@ -30,6 +30,21 @@ const HardwareDetailPage = lazy(() =>
 const ServicesPage = lazy(() => import('./pages/ServicesPage.js').then((m) => ({ default: m.ServicesPage })));
 const GamingPage = lazy(() => import('./pages/GamingPage.js').then((m) => ({ default: m.GamingPage })));
 const EmadOSPage = lazy(() => import('./pages/EmadOSPage.js').then((m) => ({ default: m.EmadOSPage })));
+function Policy({privacy, ar}: {privacy:boolean; ar:boolean}) {
+  const rows = privacy ? [
+    [ar?'بيانات التواصل':'Contact details', ar?'نستخدم الاسم والبريد ورقم الهاتف الاختياري ونص الاستفسار للرد عليك. عند تفعيل الإرسال عبر الموقع يُحفظ الطلب في قاعدة البيانات وقد يصل إشعار بالبريد لصاحب الموقع.':'We use your name, email, optional phone and inquiry to respond. When direct submission is enabled, the request is stored in the site database and the owner may receive an email notification.'],
+    [ar?'البريد وواتساب':'Email and WhatsApp', ar?'عند اختيار تطبيق خارجي تنتقل إليه المسودة. يتلقى واتساب الموضوع والرسالة في الرابط. راجع النص قبل المتابعة ولا تدرج كلمات مرور أو بيانات دفع.':'Choosing an external app passes it a draft. WhatsApp receives the subject and message in a URL. Review the text first and omit passwords and payment details.'],
+    [ar?'التخزين والخدمات الخارجية':'Storage and external services',ar?'قد يحفظ المتصفح تفضيلاتك وتجميعاتك والصور محليًا. يمكنك مسحها من إعدادات الموقع. قد تعالج خدمات الاستضافة والحماية عنوان الشبكة لمنع إساءة الاستخدام. تخضع الروابط والفيديوهات الخارجية لسياسات مقدميها.':'Your browser may store preferences, builds and media locally. Clear site data to remove them. Hosting and abuse protection services may process network addresses. External websites and videos follow their providers’ policies.'],
+    [ar?'طلبات الخصوصية':'Privacy requests',ar?'لطلب الاطلاع على استفسار أو تصحيحه أو حذفه، راسلنا من البريد الذي استخدمته.':'To request access, correction or deletion of an inquiry, contact us from the address used to submit it.']
+  ] : [
+    [ar?'الخدمات':'Services',ar?'إرسال استفسار لا يؤكد حجزًا أو شراءً. يتم الاتفاق على نطاق العمل والسعر والموعد قبل البدء.':'An inquiry does not confirm a booking or purchase. Scope, pricing and delivery dates are agreed before work begins.'],
+    [ar?'العتاد والتجميعات':'Hardware and builds',ar?'المعاينات ثلاثية الأبعاد وتقديرات التوافق إرشادية. تحقق من رقم الإصدار والأبعاد والطاقة والضمان قبل الشراء. راجع دليل المصنع قبل الصيانة.':'3D previews and compatibility estimates are illustrative. Verify the exact revision, dimensions, power and warranty before purchasing. Follow the manufacturer’s service guide.'],
+    [ar?'الأسعار وحقوق المحتوى':'Pricing and credits',ar?'الأسعار والتوافر لدى البائع قد يتغيران. تخضع الصور والمجسمات الخارجية لتراخيص أصحابها. لا تستخدم النماذج لإرسال رسائل مزعجة.':'Retailer pricing and stock may change. Third-party photos and models retain their respective licenses. Do not use the forms to send spam.']
+  ];
+  return <article className="mx-auto max-w-3xl px-5 py-10 sm:py-16"><h1 className="mb-8 font-display text-3xl font-bold">{privacy?(ar?'سياسة الخصوصية':'Privacy policy'):(ar?'شروط الاستخدام':'Terms of use')}</h1>
+    {rows.map(([title,body])=><section key={title} className="border-t border-[var(--hairline)] py-5"><h2 className="mb-2 text-lg font-semibold">{title}</h2><p className="leading-8 text-[var(--text-secondary)]">{body}</p></section>)}
+    <a dir="ltr" className="break-all underline" href="mailto:emad.abdelhalim.dev@gmail.com">emad.abdelhalim.dev@gmail.com</a></article>;
+}
 const ContactPage = lazy(() => import('./pages/ContactPage.js').then((m) => ({ default: m.ContactPage })));
 const AdminPage = lazy(() => import('./pages/AdminPage.js').then((m) => ({ default: m.AdminPage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage.js').then((m) => ({ default: m.NotFoundPage })));
@@ -214,6 +229,8 @@ function AppShell() {
             <Route path="/services" element={<ServicesPage />} />
             <Route path="/gaming" element={<GamingPage />} />
             <Route path="/os" element={<EmadOSPage />} />
+            <Route path="/privacy" element={<Policy privacy ar={language === 'ar'} />} />
+            <Route path="/terms" element={<Policy privacy={false} ar={language === 'ar'} />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/preview" element={<Navigate to="/" replace />} />
