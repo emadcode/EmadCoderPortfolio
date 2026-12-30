@@ -19,13 +19,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout main (existing preserved site)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: main
           path: _main
 
       - name: Checkout v3 redesign preview branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: redesign/v3-visual-overhaul
           path: _preview
