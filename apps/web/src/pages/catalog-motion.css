@@ -1,0 +1,32 @@
+.ec-catalog :is(button,select,input[type="search"]):not([role="switch"]) {
+  min-height:44px;
+  min-width:44px;
+}
+.ec-catalog button:is(.w-8,.w-9,.w-10) { width:44px }
+.ec-catalog :is(button,select,summary,a,input):focus-visible,
+.ec-split div:has(>input:focus-visible) {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+.ec-catalog dt {font-size:12px;color:var(--text-secondary)}
+.ec-catalog .ec-gallery button {font-size:14px}
+.ec-catalog .ec-gallery dialog {color: white}
+.ec-catalog .ec-gallery dialog::backdrop {background:rgba(0,0,0,.75)}
+.ec-catalog #laptop-compare select {max-width:100%}
+.ec-catalog #svc-laptop-search {max-width:calc(100vw - 48px)}
+.ec-catalog .ec-split input {touch-action:pan-y}
+@media (prefers-reduced-motion:no-preference) {
+  .ec-gallery dialog[open] img {animation:ec-reveal 180ms ease-out}
+  .ec-catalog button[aria-pressed=true] svg {animation:ec-reveal 120ms ease-out}
+  .ec-split[open] > div {animation:ec-reveal 160ms ease-out}
+}
+@keyframes ec-reveal {from {opacity:.45;transform:scale(.98)} to {opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){
+ .ec-catalog :is(button,img,dialog,select) {animation:none!important;transition:none!important}
+}
+@media(max-width:640px) {
+ .ec-catalog .ec-gallery button {font-size:13px}
+ .ec-catalog #laptop-compare {padding:12px}
+ .ec-catalog #laptop-compare select {font-size:16px}
+ .ec-catalog .ec-split {padding:8px}
+}

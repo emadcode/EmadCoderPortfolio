@@ -120,7 +120,7 @@ export function ProductGalleryViewer({
   const showImage = Boolean(activeItem && (showRender || !imgError));
 
   return (
-    <div className="bg-[var(--bg-primary)]">
+    <div className="ec-gallery bg-[var(--bg-primary)]">
       {renderModelId === 'lap-loq-15irx9' && (
         <div className="border-b border-[var(--hairline)]">
           <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
@@ -147,7 +147,12 @@ export function ProductGalleryViewer({
             decoding="async"
             onError={() => showRender ? setRenderFailed(true) : setImgError(true)}
             onClick={() => setZoomed((z) => !z)}
-            className={`h-full w-full ${showRender ? 'object-contain' : 'object-cover'} transition-transform duration-300 ${
+            onLoad={event=>{
+              const image=event.currentTarget;
+              if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+                image.animate([{opacity:0.35},{opacity:1}],{duration:160,easing:'ease-out'});
+            }}
+            className={`h-full w-full object-contain transition-transform duration-200 ${
               zoomed ? 'scale-[1.75] cursor-zoom-out' : 'scale-100 cursor-zoom-in'
             }`}
           />
@@ -239,7 +244,7 @@ export function ProductGalleryViewer({
           <button
             type="button"
             onClick={() => onJumpTo3DPreset(selectedAngle === 'cooling' ? 'cooling' : 'ports')}
-            className="inline-flex items-center gap-1 rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--accent-text)] transition hover:border-[var(--accent)]"
+            className="inline-flex items-center gap-1 rounded-md border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-medium text-[var(--accent-text)] transition hover:border-[var(--accent)]"
           >
             <Box className="h-3 w-3" aria-hidden="true" />
             <span>{isAr ? 'فحص 3D تقريبي' : 'Inspect 3D'}</span>
@@ -262,17 +267,19 @@ export function ProductGalleryViewer({
       </div>
 
       {lightboxOpen && activeItem && (
-        <div
+        <dialog
+          ref={node=>{if(node&&!node.open)node.showModal()}}
+          onCancel={()=>setLightboxOpen(false)}
           role="dialog"
           aria-modal="true"
           aria-label={title}
           onClick={() => setLightboxOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/88 p-4 backdrop-blur-sm"
+          className="fixed inset-0 m-0 h-dvh w-screen max-h-none max-w-none border-0 z-50 flex items-center justify-center bg-black/88 p-4 backdrop-blur-sm"
         >
           <button
             type="button"
             onClick={() => setLightboxOpen(false)}
-            aria-label="Close lightbox"
+            aria-label={isAr?'إغلاق الصورة':'Close lightbox'}
             className="absolute end-5 top-5 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white"
           >
             <X className="h-5 w-5" aria-hidden="true" />
@@ -283,7 +290,7 @@ export function ProductGalleryViewer({
             onClick={(e) => e.stopPropagation()}
             className="max-h-[90vh] max-w-[92vw] rounded-lg object-contain shadow-2xl"
           />
-        </div>
+        </dialog>
       )}
     </div>
   );

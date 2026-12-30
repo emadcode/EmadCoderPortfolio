@@ -1,3 +1,4 @@
+import './catalog-motion.css';
 import { laptopPhotos } from '../lib/laptopPhotos.js';
 import {
   EGYPTIAN_HARDWARE_RETAILERS,
@@ -306,7 +307,7 @@ export function ServicesPage() {
         setCompareIds(ids);
         setShowCompare(true);
         window.setTimeout(() => {
-          document.getElementById('laptop-compare')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          document.getElementById('laptop-compare')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
         }, 120);
       }
     }
@@ -590,7 +591,7 @@ export function ServicesPage() {
       setCompareIds(laptopViewerCommand.compareIds.slice(0, 4));
       setShowCompare(true);
       window.setTimeout(() => {
-        document.getElementById('laptop-compare')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document.getElementById('laptop-compare')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
       }, 120);
       clearLaptopViewerCommand();
       return;
@@ -602,7 +603,7 @@ export function ServicesPage() {
       disassemblyStep: laptopViewerCommand.disassemblyStep,
       thermalMode: laptopViewerCommand.thermalMode,
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     clearLaptopViewerCommand();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [laptopViewerCommand, allLaptops, clearLaptopViewerCommand]);
@@ -631,7 +632,7 @@ export function ServicesPage() {
 
   const prefillForLaptop = (lap: EgyptianLaptopProduct) => {
     setForm((f) => ({ ...f, deviceType: `${lap.name} (${lap.modelNumber})` }));
-    document.getElementById('service-request')?.scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('service-request')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
 
   const submitRequest = async (e: React.FormEvent) => {
@@ -698,11 +699,11 @@ export function ServicesPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-12 overflow-x-hidden px-4 py-6 sm:px-6 lg:py-8">
+    <div className="ec-catalog mx-auto max-w-7xl space-y-12 overflow-x-hidden px-4 py-6 sm:px-6 lg:py-8">
       <section className="grid min-w-0 items-start gap-5 lg:grid-cols-12 lg:gap-7">
         <header className="min-w-0 border-b border-[var(--hairline)] pb-5 lg:col-span-12">
           <p className="mb-2 text-sm text-[var(--text-secondary)]">{isAr ? 'دليل اللابتوب والصيانة — سوق مصر' : 'Laptop & PC Support'} · <bdi>{activeLaptop.modelNumber}</bdi></p>
-          <h1 className="font-display text-2xl font-bold leading-tight tracking-tight sm:text-4xl"><bdi>{activeLaptop.name}</bdi></h1>
+          <h1 tabIndex={-1} className="font-display text-2xl font-bold leading-tight tracking-tight sm:text-4xl"><bdi>{activeLaptop.name}</bdi></h1>
         </header>
         <div className={expandedWorkspace ? 'hidden' : 'order-2 min-w-0 space-y-5 lg:col-span-5'}>
           <div className="space-y-4 rounded-xl border border-[var(--hairline-strong)] bg-[var(--bg-surface)] p-5">
@@ -1011,7 +1012,7 @@ export function ServicesPage() {
             </div>
 
             {visualMode === 'gallery' && (
-              <ProductGalleryViewer
+              <ProductGalleryViewer key={activeLaptop.id}
                 title={`${activeLaptop.name} (${activeLaptop.modelNumber})`}
                 items={activeLaptop.gallery}
                 renderModelId={activeLaptop.id}
@@ -1502,8 +1503,8 @@ export function ServicesPage() {
                   <button
                     type="button"
                     aria-pressed={market === 'eg'}
-                    onClick={() => setMarket('eg', 'EGP')}
-                    className={`px-2 py-0.5 font-mono-tech text-[10px] font-semibold transition ${market === 'eg' ? 'bg-[var(--accent)] text-white' : 'bg-[var(--bg-primary)] text-[var(--text-muted)]'
+                    aria-pressed={market === 'eg'} onClick={() => setMarket('eg', 'EGP')}
+                    className={`px-3 py-2 font-mono-tech text-xs font-semibold transition ${market === 'eg' ? 'bg-[var(--accent)] text-white' : 'bg-[var(--bg-primary)] text-[var(--text-muted)]'
                       }`}
                   >
                     EG · EGP
@@ -1511,8 +1512,8 @@ export function ServicesPage() {
                   <button
                     type="button"
                     aria-pressed={market === 'eu'}
-                    onClick={() => setMarket('eu', 'EUR')}
-                    className={`px-2 py-0.5 font-mono-tech text-[10px] font-semibold transition ${market === 'eu' ? 'bg-[var(--accent)] text-white' : 'bg-[var(--bg-primary)] text-[var(--text-muted)]'
+                    aria-pressed={market === 'eu'} onClick={() => setMarket('eu', 'EUR')}
+                    className={`px-3 py-2 font-mono-tech text-xs font-semibold transition ${market === 'eu' ? 'bg-[var(--accent)] text-white' : 'bg-[var(--bg-primary)] text-[var(--text-muted)]'
                       }`}
                   >
                     EU · EUR
@@ -1747,7 +1748,7 @@ export function ServicesPage() {
                 }`}
             >
               <GitCompare className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{isAr ? `مقارنة (${compareIds.length}/4)` : `Compare (${compareIds.length}/4)`}</span>
+              <span aria-live="polite" aria-atomic="true">{isAr ? `مقارنة (${compareIds.length}/4)` : `Compare (${compareIds.length}/4)`}</span>
             </button>
           </div>
         </div>
@@ -2002,6 +2003,7 @@ export function ServicesPage() {
               </div>
             </div>
 
+            {comparedLaptops.length >= 2 && <CompareStudio key={comparedLaptops.map(l=>l.id).join(',')} devices={comparedLaptops} isAr={isAr} />}
             {comparedLaptops.length === 0 ? (
               <p className="py-6 text-center text-xs text-[var(--text-muted)]">
                 {isAr ? 'اختر جهازاً واحداً على الأقل من القائمة أعلاه للمقارنة.' : 'Select at least one laptop above to populate the comparison table.'}
@@ -2236,7 +2238,13 @@ export function ServicesPage() {
                         type="button"
                         onClick={() => {
                           selectLaptop(lap, 'gallery');
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                          requestAnimationFrame(() => {
+                            const target = document.querySelector<HTMLElement>('.ec-catalog h1');
+                            target?.focus({preventScroll:true});
+                            if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+                              document.querySelector('.ec-catalog .ec-gallery')?.animate([{opacity:0.5,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'ease-out'});
+                          });
+                          window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
                         }}
                         className={`min-h-8 flex-1 rounded-lg px-3 text-[11px] font-semibold transition ${active
                           ? 'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]'
@@ -2250,7 +2258,7 @@ export function ServicesPage() {
                         aria-pressed={isCompared}
                         disabled={!isCompared && compareIds.length >= 4}
                         onClick={() => toggleCompareLaptop(lap.id)}
-                        className={`inline-flex min-h-8 items-center gap-1 rounded-lg border px-2 text-[10px] font-medium transition disabled:opacity-40 ${isCompared
+                        className={`inline-flex min-h-11 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition disabled:opacity-40 ${isCompared
                           ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
                           : 'border-[var(--hairline-strong)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--accent)]'
                           }`}
@@ -2378,7 +2386,13 @@ export function ServicesPage() {
                       type="button"
                       onClick={() => {
                         selectLaptop(lap, 'gallery');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                          requestAnimationFrame(() => {
+                            const target = document.querySelector<HTMLElement>('.ec-catalog h1');
+                            target?.focus({preventScroll:true});
+                            if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+                              document.querySelector('.ec-catalog .ec-gallery')?.animate([{opacity:0.5,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'ease-out'});
+                          });
+                        window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
                       }}
                       className={`min-h-9 rounded-lg px-4 text-xs font-semibold transition ${active
                         ? 'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]'
@@ -2429,7 +2443,7 @@ export function ServicesPage() {
                   type="button"
                   onClick={() => {
                     selectLaptop(lap);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
                   }}
                   className="rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition hover:border-[var(--accent)]"
                 >
@@ -2632,4 +2646,30 @@ export function ServicesPage() {
       </section>
     </div>
   );
+}
+
+function CompareStudio({devices,isAr}:{devices:readonly EgyptianLaptopProduct[];isAr:boolean}) {
+  const [pair,setPair]=useState([0,1]);
+  const [split,setSplit]=useState(50);
+  const [failed,setFailed]=useState(false);
+  const paths=pair.map(i=>laptopCatalogRenderPath(devices[i]?.id));
+  return <details className="ec-split rounded-lg border border-[var(--hairline-strong)] p-3">
+    <summary className="cursor-pointer py-3 text-sm font-semibold">{isAr?'مقارنة الشكل بالسحب':'Slide to compare designs'}</summary>
+    <div dir="ltr" className="grid grid-cols-2 gap-2">
+      {pair.map((index,side)=><select key={side} value={index} aria-label={side===0?(isAr?'الجهاز الأيسر':'Left laptop'):(isAr?'الجهاز الأيمن':'Right laptop')}
+        className="min-w-0 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2 text-sm"
+        onChange={e=>{const next=[...pair];next[side]=Number(e.target.value);setPair(next);setFailed(false);setSplit(50)}}>
+        {devices.map((l,i)=><option key={l.id} value={i} disabled={pair[1-side]===i}>{l.name}</option>)}
+      </select>)}
+    </div>
+    {failed || paths.some(p=>!p) ? <p>{isAr?'المعاينة غير متاحة لهذا الاختيار':'Preview unavailable for this pair'}</p> :
+    <div dir="ltr" className="relative mx-auto my-2 aspect-[16/10] max-w-2xl overflow-hidden rounded-lg bg-[var(--studio-bg)]">
+      {paths.map((path,i)=><img key={path} loading="lazy" decoding="async" src={import.meta.env.BASE_URL+path} alt={devices[pair[i]].name}
+        onError={()=>setFailed(true)} className="absolute inset-0 h-full w-full object-contain"
+        style={{clipPath:i===0?'inset(0 '+(100-split)+'% 0 0)':'inset(0 0 0 '+split+'%)'}}/>)}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 w-0.5 bg-white shadow" style={{left:split+'%'}}><span className="absolute top-1/2 grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-black/85 text-white">↔</span></div>
+      <input type="range" min="0" max="100" value={split} onChange={e=>setSplit(Number(e.target.value))} aria-label={isAr?'موضع فاصل المقارنة':'Comparison divider'} aria-valuetext={split+'%'} className="absolute inset-0 m-0 h-full w-full cursor-ew-resize opacity-0"/>
+    </div>}
+    <p className="text-sm text-[var(--text-secondary)]">{isAr?'رندرات مرجعية بمقياس تقريبي. اسحب الفاصل أو استخدم الأسهم.':'Reference renders, not to scale. Drag the divider or use arrow keys.'}</p>
+  </details>
 }
