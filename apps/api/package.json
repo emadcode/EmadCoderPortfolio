@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@emadcoder/shared": "*",
-    "hono": "^4.7.5"
+    "hono": "^5.0.6"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250408.0",
