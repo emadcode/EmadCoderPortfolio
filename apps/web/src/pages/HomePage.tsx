@@ -145,7 +145,9 @@ export function HomePage() {
   const { data: gamingData } = useQuery({ queryKey: ['gaming'], queryFn: fetchGamingWithFallback });
 
   const profile = profileData?.profile;
-  const visibleProjects = getVisibleProjects(PUBLIC_PROJECTS);
+  const visibleProjects = getVisibleProjects(PUBLIC_PROJECTS).filter(
+    ({ id }) => id === 'smart-services-bot' || id === 'noor-al-quran',
+  );
   const lab = LAB_TABS.find((x) => x.id === activeLabTab) ?? LAB_TABS[0];
 
   const showcaseGames: ShowcaseGame[] = (
@@ -648,7 +650,7 @@ export function HomePage() {
             as="h2"
             className="font-display text-3xl font-bold tracking-[-0.03em] sm:text-5xl"
           >
-            {isAr ? 'المشاريع' : 'Selected Projects'}
+            {isAr ? 'مشاريع مختارة' : 'Selected Projects'}
           </SplitHeading>
           <Link
             to="/projects"
