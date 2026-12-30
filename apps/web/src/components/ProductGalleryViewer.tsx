@@ -1,7 +1,7 @@
 import { laptopPhotos } from '../lib/laptopPhotos.js';
 import type { LaptopGalleryAngle, LaptopGalleryItem } from '@emadcoder/shared';
 import { Box, Maximize2, X, ZoomIn } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { laptopCatalogRenderPath } from '../lib/laptopCatalogRenders.js';
 import { LaptopStudioCard } from './LaptopStudioCard.js';
 
@@ -66,6 +66,11 @@ export function ProductGalleryViewer({
   const baseUrl = import.meta.env.BASE_URL;
   const [selectedAngle, setSelectedAngle] = useState<LaptopGalleryAngle>('overview');
   const [zoomed, setZoomed] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const closeViewer = () => {
+    setLightboxOpen(false);
+    requestAnimationFrame(() => opener.current?.focus({preventScroll:true}));
+  };
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [imgError, setImgError] = useState(false);
   const [renderFailed, setRenderFailed] = useState(false);
@@ -96,7 +101,7 @@ export function ProductGalleryViewer({
   useEffect(() => {
     if (!lightboxOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setLightboxOpen(false);
+      if (e.key === 'Escape') closeViewer();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -202,6 +207,7 @@ export function ProductGalleryViewer({
             </button>
             <button
               type="button"
+              ref={opener}
               onClick={() => setLightboxOpen(true)}
               aria-label={isAr ? 'عرض بالدقة الكاملة' : 'Open full-resolution lightbox'}
               className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-black/70 text-white backdrop-blur transition hover:bg-black/85"
@@ -269,16 +275,16 @@ export function ProductGalleryViewer({
       {lightboxOpen && activeItem && (
         <dialog
           ref={node=>{if(node&&!node.open)node.showModal()}}
-          onCancel={()=>setLightboxOpen(false)}
+          onCancel={closeViewer}
           role="dialog"
           aria-modal="true"
           aria-label={title}
-          onClick={() => setLightboxOpen(false)}
+          onClick={closeViewer}
           className="fixed inset-0 m-0 h-dvh w-screen max-h-none max-w-none border-0 z-50 flex items-center justify-center bg-black/88 p-4 backdrop-blur-sm"
         >
           <button
             type="button"
-            onClick={() => setLightboxOpen(false)}
+            onClick={closeViewer}
             aria-label={isAr?'إغلاق الصورة':'Close lightbox'}
             className="absolute end-5 top-5 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white"
           >
