@@ -113,7 +113,7 @@ export function GitHubSignals() {
             .sort((a, b) => b.count - a.count)
             .slice(0, 7);
 
-          const topRepos = [...ownRepos]
+          const topRepos = ownRepos.filter(r => ['smartservicesbot','noor-al-quran'].includes(String(r.name).toLowerCase()))
             .sort((a, b) => Number(b.stargazers_count ?? 0) - Number(a.stargazers_count ?? 0))
             .slice(0, 5)
             .map((r) => ({
@@ -412,8 +412,8 @@ export function GitHubSignals() {
         </BezelPanel>
 
         <div className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)] lg:col-span-6">
-          {(data?.topRepos ?? []).length > 0 ? (
-            data!.topRepos.map((repo) => (
+          {data?.topRepos.some(r => ['smartservicesbot','noor-al-quran'].includes(r.name.toLowerCase())) ? (
+            data.topRepos.filter(r => ['smartservicesbot','noor-al-quran'].includes(r.name.toLowerCase())).map((repo) => (
               <a
                 key={repo.name}
                 href={repo.htmlUrl}
