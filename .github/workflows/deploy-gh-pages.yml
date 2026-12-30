@@ -30,7 +30,7 @@ jobs:
           ref: redesign/v3-visual-overhaul
           path: _preview
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
 
