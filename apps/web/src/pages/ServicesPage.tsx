@@ -1503,7 +1503,7 @@ export function ServicesPage() {
                   <button
                     type="button"
                     aria-pressed={market === 'eg'}
-                    aria-pressed={market === 'eg'} onClick={() => setMarket('eg', 'EGP')}
+                    onClick={() => setMarket('eg', 'EGP')}
                     className={`px-3 py-2 font-mono-tech text-xs font-semibold transition ${market === 'eg' ? 'bg-[var(--accent)] text-white' : 'bg-[var(--bg-primary)] text-[var(--text-muted)]'
                       }`}
                   >
@@ -1512,7 +1512,7 @@ export function ServicesPage() {
                   <button
                     type="button"
                     aria-pressed={market === 'eu'}
-                    aria-pressed={market === 'eu'} onClick={() => setMarket('eu', 'EUR')}
+                    onClick={() => setMarket('eu', 'EUR')}
                     className={`px-3 py-2 font-mono-tech text-xs font-semibold transition ${market === 'eu' ? 'bg-[var(--accent)] text-white' : 'bg-[var(--bg-primary)] text-[var(--text-muted)]'
                       }`}
                   >
